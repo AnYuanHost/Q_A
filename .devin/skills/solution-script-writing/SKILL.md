@@ -20,7 +20,11 @@ allowed-tools:
 - **A/P 节点（子图交界坐标）**：解法局部子图里 `AntecedentQuestionOrder` 为空的节点 = **ANode**（前缘边界），`PostQuestionOrder` 为空的节点 = **PNode**（后缘边界）——它们标记局部子图与全局问答流图的交界面，`SolutionReplace` 拼接时专门协调边界链接。`SL_FirstMapANode/PNode`/`SL_SecoundMapANode/PNode` 四索引即四边界表。**`Solution_RemoveNode` = 全局流图中待移除节点**（如 posted 父任务），`Solution_AddNode` = 局部新增节点——移除/添加的对象是全图节点，与 A/P 节点（纯边界标记）是两类语义，严禁混淆。`.lan` 第一 `{}` 块=前置图（父任务挂起占位的**匹配/移除模板**——工厂只实例化 `SL_SecoundMap`，前置图节点不进运行图；头节点按新标准写 `Pending` 声明"本节点即挂起占位"的语义），第二 `{}` 块=后置图（子任务链）。
 - `.pi`：五列 `名 类型 值 语境 登录态`。语境 `Unlimited` = 参数名自身为键；登录态 `Common`（常量输入）、`Login`（Map 会 Occupy 写入的输出槽——不登录即 SubEESSelect miss 越界崩）、`Logout`（**解法部署瞬间**注销语境项——不是解法结束时）。
 - Domain 三种形态：裸名（语境项）、`SI 键`（如 `SuperIndex 164103` 叶子→SI 项元素）、`( 名1 名2 …)` 序组。
-- **文件编码硬性要求**：`.lan`/`.pi` 必须为**无 BOM、LF 换行**——UTF-8 BOM 或 CRLF 会令 `FstreamConstructSolutionLanguageExplainManagerMapFunction` 静默编译失败（WorkshopEcho 首版即踩此坑）。`.lan` 以 **Tab（`\t`）**缩进，层级=`{`/`[` 嵌套深度（`][`/`]`/`}` 行少一层）；前端 `#ws-lan` 已接结构感知缩进（`wireEditorTabs`，app.js）：Tab 按深度规范化触及行（跨行选区=整段重排）、Enter 新行自动带入深度、Shift+Tab 手动减层；`#ws-pi` 为纯插入模式。
+- **文件编码硬性要求（2026-11-29 复测细化）**：`.lan`/`.pi` 必须**无 BOM**——UTF-8 BOM 会令
+  `FstreamConstructSolutionLanguageExplainManagerMapFunction` 静默编译失败
+  （`stage_lan`，无行号；WorkshopEcho 首版即踩此坑）。**换行 CRLF 不会失败**
+  （词法层把 `\r` 视同空白，实测 `ok=True`），仓库统一 LF 只为 diff/工具链一致。
+  `.lan` 以 **Tab（`\t`）**缩进，层级=`{`/`[` 嵌套深度（`][`/`]`/`}` 行少一层）；前端 `#ws-lan` 已接结构感知缩进（`wireEditorTabs`，app.js）：Tab 按深度规范化触及行（跨行选区=整段重排）、Enter 新行自动带入深度、Shift+Tab 手动减层；`#ws-pi` 为纯插入模式。
 - **归档管理（严厉要求）**：脚本方案写完不是终点——任何库的脚本语言解决方案**必须**以归档意向性对象组写入所属库的 KRS 并接受其 ISID 字典管理（档案槽 `ISIOffset+40..47`，伴随对象 `+48` 起，共 16 对象组），运行时档案优先加载、`.lan/.pi` 仅作开发回落。散文件形态不得作为长期形态。结构与生成器写法见 `plugin-development` §9。
 
 ## 2. 自举流水线编排（已验证模式）
@@ -295,12 +299,16 @@ SemRel<任务名> String SemRel<任务名> Unlimited Login
 - **共享参数免桥接**：子链 `.pi` 的入参槽改 `SuperIndex <主链输出SI> Common`
   （如 `InitSource=917520` 对应 `AOutS`/`InitSourceB=917521` 对应 `BOutS`）后，
   主链占位入参可直接写 `AOutS`/`BOutS`——按槽键匹配，省掉 `CopyElement` 桥接节点。
-- **图2 节点数硬上限 = 32**（实证二分：33 节点 `stage_lan` 空 error 编译失败，
-  32 通过；旧 `T4`=34 节点也编不过，属陈旧不可编译数据）。CalculatorStart
-  31+4=35 → 删 3 个 `CopyElement` 桥接（输出直接写 SI 槽名）压到 32。
+- **图2 节点数：32 上限已不成立（2026-11-29 复测更正）**。当年"33 节点 `stage_lan`
+  空 error 失败、32 通过"的二分结论**已陈旧**：现行编译器实测 31/32/33/40/64/**100**
+  节点全部 `ok=True`。CalculatorStart 当年把 31+4=35 删桥接压到 32，是为了过当时的
+  限制，**不必再压**。仍建议单块 ≤ 32 节点，理由改成为可维护性（前端流图可读性、
+  定位成本），超长时优先代数化简，其次按"解码/判定/汇总"分段。
 - **坑**：文本工具改 `.lan` 易引入 **UTF-8 BOM**（原文件无 BOM）——`stage_lan`
-  空 error 批量失败。先 `open(f,'rb').read(3)==b'\xef\xbb\xbf'` 检查；行尾必须 LF。
-  症状：`ws.sol.archive` 全部报 `stage_lan` 而 diff 内容看似正常时，先查 BOM/CRLF。
+  空 error 批量失败。先 `open(f,'rb').read(3)==b'\xef\xbb\xbf'` 检查。
+  **CRLF 不是错误**（2026-11-29 实测：带 CRLF 的 `.lan`/`.pi` 编译 `ok=True`，
+  词法层把 `\r` 视同空白）——仓库仍统一 LF 只为 diff 干净与工具链一致，
+  排查 `stage_lan` 时**不要再把 CRLF 当嫌疑人**，唯一文件层原因是 BOM。
 - **归档路径**：`lan`/`pi` 传**源文件路径**（daemon 自己读文件）；路径相对 daemon
   的 cwd（`x64/Release`）→ 用 `..\..\KRS\Data\KRS_Solution\xxx.lan`；
   `archiveSI` 槽被占报 `archive_si_unavailable`——先 `krs_merged_edit.py drop` 清槽。
@@ -328,31 +336,36 @@ SemRel<任务名> String SemRel<任务名> Unlimited Login
 
 ---
 
-## 7. 硬限制：`.lan` 单块最多 32 节点、只支持两个块（期四十三实证）
+## 7. `.lan` 的图块与节点数限制（期四十三实证，2026-11-29 复测更正）
 
-**必记**：`FstreamConstructSolutionLanguageExplainManagerMapFunction` 解析 `.lan` 时，
-**每个 `{}` 块最多 32 个节点**；且**只认两个块**（第一块前置图、第二块后置图），
-第三个 `{}` 块不会被当作后置图（实测 `1 33` 布局时 `secondNodes` 仍为 1，第三块被忽略）。
+**必记两条（现状）**：
 
-- **超限症状**：`ws.sol.compile` 返回 `compile_failed` + `{'error':'','firstNodes':0,'secondNodes':0}`，
-  daemon 日志停在 `[LAN] parse2 enter` 无 `done`，异常被 `catch(...)` 吞掉——**没有任何错误说明**，
-  极易误判成 `.pi` 或映射名问题。
-- **边界实测**：31 节点 OK、**32 节点 OK**、33 节点失败（串行与并行构造都一样）。
+1. **只认前两个图块**（第一块前置图、第二块后置图）。第三个 `{}` 块**静默丢弃**、
+   **不报错**——实测"空/3 节点/2 节点"三块布局返回 `secondNodes=3`，第三块内容消失；
+   "空/5 节点/2 节点"返回 `secondNodes=5`。症状是"明明写了却完全没生效"，
+   排查 `.lan` 时先数一下有多少个 `{}`。
+2. **32 节点上限已不存在**。早期二分的"33 失败、32 通过"来自旧编译器；
+   现行编译器实测 31/32/33/40/64/**100** 全部 `ok=True`。**不要**为了"过 32"
+   而删节点或拆方案。
+
+- **`stage_lan` 的真实原因**（按命中率排序）：① 文件头 BOM；② 图块数不是 2；
+  ③ 某节点缺行（参数树或状态词缺失）；④ 状态词拼写不在四个关键字内。
+  **CRLF 不在其中**（实测 `ok=True`）。
 - **定位手法**：写生成器批量产 n 节点同构 `.lan`（全部 `UIntAdd(P0,P1)→Rn`），
-  逐 n 试编译，一次定位边界；不要逐个手改方案试。
-- **正确对策——拆分为多解法链**，而不是想办法压缩：
-  - 把计算按「解码/求周延性」→「规则判定」→「汇总收尾」切段，每段一个 `.lan`；
-  - 跨段传递用 `.pi` 参数（上一段输出槽 = 下一段输入槽，`Login`）；
-  - 段间用 `BootstrapPostIf(Engine 键) → 投递下一段键` 衔接（见 §2 收尾图模板）；
-  - **优先做代数化简**再拆：本例用 `DistM1 + DistPPrem == Q1 + CoNeg1`（对 Mid*Pos∈{0,1} 恒等）
-    等恒等式去掉了 4 个冗余节点，把 Stage2 从 34 压到恰好 32。
+  逐 n 试编译——这条手法仍然有效，用于确认"是不是规模问题"而不是逐个手改。
+- **仍建议单块 ≤ 32 节点**，但理由改为**可维护性**（前端流图可读、定位成本、
+  归档对象大小）。超长时的处理次序：
+  - **优先做代数化简**：本例用 `DistM1 + DistPPrem == Q1 + CoNeg1`（对 Mid*Pos∈{0,1} 恒等）
+    等恒等式去掉了 4 个冗余节点；
+  - 其次按「解码/求周延性」→「规则判定」→「汇总收尾」切段，每段一个 `.lan`，
+    跨段用 `.pi` 参数交接（上一段输出槽 = 下一段输入槽，`Login`），
+    段间用 `BootstrapPostIf(Engine 键) → 投递下一段键` 衔接（见 §2 收尾图模板）。
 - **实证拆分**：三段论规则法判定 = `SyllogismStage1`（27 节点：解码 A/E/I/O 字母 + 周延性）
   + `SyllogismStage2`（32 节点：R1–R6 六规则 + 汇总），两段串起来 24 个经典有效式全对。
 - **配套验证器**（可复用）：`tools/logic_lan_eval.py` 直接解析 `.lan` 并用
   `UIntAdd/Sub/Mul/Div/Mod/Less/Greater/ElementEqual/BoolAnd/Or/Not/CopyElement` 语义求值，
-  与 `tools/logic_ref.py` 的参考实现交叉比对——**先验证脚本语义正确再提交编译**，
-  避免在 32 限制与语义错误之间反复试错。注意 `UIntSub` 无符号：
-  求值器要把负中间值记为违例（脚本会下溢），本例实测 0 处。
+  与 `tools/logic_ref.py` 的参考实现交叉比对——**先验证脚本语义正确再提交编译**。
+  注意 `UIntSub` 无符号：求值器要把负中间值记为违例（脚本会下溢），本例实测 0 处。
 
 ---
 
@@ -433,10 +446,14 @@ SemRel<SelfName> String SemRel<SelfName> Unlimited Login
 
 ## 4. 硬约束（踩过的坑）
 
-- **每个 `{}` 块 ≤ 32 节点**，且**只认前两个块**；第三个块被忽略。
-- **每节点严格 4 行**：映射名 / 参数或 `EmptyElement` / 输出槽 / 状态。
+- **只认前两个块**；第三个块被**静默忽略**（不报错，见 §7）。单块节点数**已无 32 上限**
+  （现行编译器 100 节点可编译），≤ 32 仅作可维护性建议。
+- **每节点严格 4 行**：映射名 / 参数或 `EmptyElement` / 输出槽（**单个名字，不写括号**） / 状态。
   漏一行会**吞并后续节点且不报错**。
-- **行尾 LF、无 BOM**。带 BOM 会 `stage_lan` 空 error 批量失败。
+- **无 BOM**。带 BOM 会 `stage_lan` 批量失败；CRLF **不会**失败（实测可编译），
+  仓库统一 LF 只为 diff/工具链一致。
+- **`.pi` 必须 5 列**：`名 类型 值 语境 登录态`。3 列 / 2 列 / 登录态拼错均报 `stage_pi`。
+  类型只有 `String/UInt/SuperIndex/Bool/EmptyElement`，登录态只有 `Login/Logout/Common/LoginOut`。
 - **`lan`/`pi` 传的是文件路径**（daemon 自己读），相对 `x64/Release`。
 - 需 `context` 参数，否则 `context_not_mounted`。
 
@@ -1523,6 +1540,7 @@ CalculatorStart -> CalcIntInit / CalcIntInitB / CalcCompute
 **② `.lan` 换行不统一。** 仓库里 CRLF 与 LF 混着（`CalcIntAdd.lan` 是 CRLF，
 `CalcResultForm.lan` 是 LF）。改写脚本若统一成一种，整文件 diff 就废了。
 按 `'\r\n' if '\r\n' in raw else '\n'` 分块、按同一种 join 回写。
+（CRLF **不影响编译**，所以"混着"本身不是缺陷，纯粹是 diff 卫生问题。）
 
 **③ 占位可以放在图2 中间。** 常见顾虑是「占位后面还有 `BootstrapSemRelease`
 会不会断链」——实测 `TwoIntAdd → 占位(CalcResultForm) → SemRelease` 正常，
@@ -3176,3 +3194,33 @@ UIntAdd ( Le Ge ) Index   TraUntractable
 构建本身没走到——此时看 `[RAPX] ... sslm=`，`sslm=0` 表示路由条目的 SLM 子槽为空，
 `ServiceRouteDomain` 会整对丢弃（见 `kernel-runtime-logic` 期七十六）。
 
+
+## 状态词与前置不匹配：编译通过、运行期才错（2026-11-29 实测）
+
+**症状**：方案编译 `ok=True`、归档 `ok=True`，但运行起来顺序错乱（多个本该串行的节点
+同时执行），或某个节点原地不动、整条链停住。
+
+**定位手法**：按"有无前置"逐个节点核一遍状态词。前置的判定**只看输入链是否为空**：
+
+- 块首的裸节点、块首 `[]` 构造的**每个分支首节点** → 无前置；
+- `][` 之后的下一分支首节点 → **有前置**（上一分支尾节点）；
+- 其余全部 → 有前置。
+
+**根因**：解析器（`FstreamConstructSolutionNodeStateFunction`）只做字面值到状态码的映射，
+**不做任何一致性校验**。实测证据：
+
+| 写法 | 编译 | 运行期 |
+| --- | --- | --- |
+| 有前置节点写 `Tractable` | `ok=True` | 整条链一次性全激活，无视顺序 |
+| 有前置节点写 `Pending` | `ok=True` | 停在挂起链上等不到正确迁移时机 |
+| 后置图首节点写 `TraUntractable` | `ok=True` | 无前驱却等前缀，永不执行 |
+| 状态词拼错（不在四个关键字内） | `stage_lan` 失败 | — |
+
+**修复**：无前置 → 普通工作节点 `Tractable`、占位/模板节点（前置图头、poster 单节点）
+`Pending`；有前置 → 一律 `Untractable`/`TraUntractable`。
+
+**验证判据**：`ws.sol.compile` 通过**不足以**交付；必须再跑一次前端"单方案流图"或
+`sandbox.step` 看节点执行顺序。完整性规则见 `Doc/MD/Solution_Language_Manual.md` §2.6。
+
+**教训**：`ok=True` 只证明"语法与参数能被物化"，不证明"图的语义是对的"。
+凡是动了状态词或调整了 `[ ]` 结构，都要加一次运行期验证。
