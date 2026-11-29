@@ -4722,3 +4722,83 @@ Range.Size = sizeof(Element) * GetUIntElement(Domain);   // N=2 -> 32
 下一步要在**写回图槽之前**确认 `DomainTree` 已带内容——打印点必须放在
 `SolutionFactoryConstructRealityInformationFunction` 内部、递归调用刚返回处，
 放 `ConstructSecoundNodeOrder` 的循环末尾已经太晚（那里读的是图槽）。
+
+
+---
+
+## 期 N+5：叶子对偶判据、半个序残骸、`|=` 静默不生效（工厂最终打通）
+
+### 三个症状（都在同一个函数里）
+
+```
+[BR]  N=3 ks=1 null=0 leaf=1 ord=1        <- 3 项的参数树被当成叶子对偶
+[PO]  rgN=0 rgsz=0 rgks=1                 <- 递归产出"有 KeySpace 但 0 项"
+[RC]  midI=0 npN=0 npks=0                 <- 进递归时参数树已经空了
+```
+
+### 根因一：叶子对偶判据写成"首项为空"，条件太松
+
+```
+( a b c )  ->  解析成 { 空, a, b, c }   // 第 0 槽是解析器塞的占位空元素
+```
+
+所以"首项为空"对**任何**参数树都成立。判据必须写成**恰好两项且第二项非空**：
+
+```cpp
+if (NodeParameterN == 2 && ElementOrderSetTest(...)) {
+    IsLeafPair = NullElementSetTest(GetEleOrder(NP, 0), NullElementSet) &&
+                 !NullElementSetTest(GetEleOrder(NP, 1), NullElementSet);
+}
+```
+
+写错的后果很隐蔽：多参数节点只解析第一项，其余参数**静默丢弃**，整条链
+看起来"跑过了"但域是空的。
+
+### 根因二：真空叶子被造成"半个序"
+
+```cpp
+NewOrderedPairFunction(EmptyElement, Range);   // Size = 32, 2 个空槽
+Range.Size = 0;                                // 变成 {0, KeySpace非空, 子项0}
+```
+
+这个形态 **`Size == 0 && 子项数 == 0 && KeySpace != nullptr` 是非法描述符**：
+上层看到 `KeySpace 非空` 就当有内容，`GetEleOrderSize` 却得 0。
+真空中空叶子只能是 `{Size=0, KeySpace=nullptr}`——直接用
+`ZeroElementFunction(EmptyElement, Range)`。
+
+**排查口诀**：`rgN=0` 而 `rgks=1` 就是这条。
+
+### 根因三：`|=` 只在子槽为空时生效
+
+```cpp
+GetEleOrder(Domain, Domain_NodeParameter) |= GetEleOrder(Copy, midI);
+```
+
+`Domain_NodeParameter` 上一轮结束时留着非空描述符，这句就**静默 no-op**，
+递归拿到空元素，整个序逐项产出空。必须先
+`ZeroElementFunction(EmptyElement, ...)` 再赋值。
+
+同一模式还出现在 `NodeParameterCopy |= 源序`——浅绑回节点，递归里清
+`Domain_ZeroElement` 会顺着共享缓冲把参数名抹掉。同样换成 `CopyTreeOwning`。
+
+### 定位手法（这次一次到位）
+
+在递归**入口**打 `N / KeySpace非空 / NullElement / IsLeafPair / IsOrderSet`
+五元组，再在**外层调用返回后**打产物 `N / Size / KeySpace非空`。入口正常、
+返回为 0 ⇒ 函数内部丢的；入口五元组里 `leaf=1` 但 `N=3` ⇒ 判据错。
+
+### 验证
+
+```
+[PO] rgN=2 rgsz=32 / rgN=3 rgsz=48    （此前恒 rgN=0）
+register ContextMaintainSelfTest  -> code=1
+post     ContextMaintainSelfTest  -> code=1   （此前恒 ok=False）
+register KBProbeE / KBValueProbe / ParadigmSyllogismCaseQuery -> code=1
+```
+
+### 剩余
+
+叶子的第二半（语境键）仍未绑上，`[PDLS] l0(0B) l1(0B)` 依旧；下一步该看
+`[PDG]`（PD 实际取到的 `{语境, 名字}` 与返回值）。注意
+`NodeConstructMapPollingDrivenFunction` 是把**节点本身**当 `Domain[0]`
+往下传的，所以 `[PDLS]` 读的是节点的 `DomainTree` 元信息，不等于 PD 执行域。
