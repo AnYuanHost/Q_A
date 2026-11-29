@@ -2568,6 +2568,9 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 	// 单源防双轨漂移；RouteLoad �?更新时同步刷新�??
 	std::string gSvcRouteOps;
 
+	// 候选页登记（定义在文件后段），前置声明供引擎装配期调用。
+	static void SandboxRegisterCandidatePage(Element& BSDM);
+
 	// 前置声明：按需登记路由键（定义在文件后段；候选登记用它在引擎装配期
 	// 把下一级启发任务的键先登记好）。
 	// 信号量种子项的 SEH 壳。
@@ -3227,6 +3230,16 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			};
 			const unsigned int RowCount = sizeof(Rows) / sizeof(Rows[0]);
 			unsigned int CandLogged = 0;
+
+			// 候选页登记：**与分支候选解耦**。
+			//
+			// 这段原先被放在下面的 `try` 里——`LoadPlanSLM` 只要有一个候选
+			// 失败（当前工作区就是全部失败）整段都被跳过，候选页因此从未
+			// 建立，`CANDREG` 按 164162 查必然落空，`post` 建不出链。
+			// 页登记属于引擎自身的基础设施，不能依赖业务候选加载结果。
+			try { SandboxRegisterCandidatePage(BSDM); }
+			catch (...) { fprintf(stderr, "[CAND] page-register-abort%c", 10); fflush(stderr); }
+
 			try {
 				Element CandDict;
 				NewBootstrapEmptyParentDictionariesFunction(EmptyElement, CandDict);
@@ -3424,6 +3437,74 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		ZeroElementFunction(EmptyElement, ACM);
 		ReleaseElementFunction(EmptyElement, UIntElement);
 		return true;
+	}
+
+	// 候选页登记（164162）：把"空候选字典"挂进 BSDM 的候选页。
+	//
+	// 位置很重要：必须在 `RealCalc` 分支候选的 `try` **之外**执行。
+	// 那段 `try` 里任一 `LoadPlanSLM` 失败都会让整段被跳过，候选页于是
+	// 从未建立，`CANDREG` 按超索引查必然落空 —— 表现就是 `post` 建不出链、
+	// 自举构建停在 `BootstrapBuildKeyedSolution`。
+	static void SandboxRegisterCandidatePage(Element& BSDM)
+	{
+		using namespace BootstrapSolutionDictionariesManager_Struct;
+		using namespace BootstrapEmptyParentDictionaries_Struct;
+
+		Element CandPageDict, UIntElement;
+		Element PageSI, PageAddress, ParaOrder2;
+		NewBootstrapEmptyParentDictionariesFunction(EmptyElement, CandPageDict);
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		NewUIntElementFunction(EmptyElement, PageAddress);
+
+		GetUIntElement(UIntElement) = 164162;
+		UIntToSuperIndexFunction(UIntElement, PageSI);
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder2);
+
+		GetEleOrder(ParaOrder2, 0) |= PageSI;
+		GetEleOrder(ParaOrder2, 1) |= BSDM;
+
+		SelectBootstrapSolutionDictionariesManagerFunction(ParaOrder2, PageAddress);
+		if (GetUIntElement(PageAddress) == UINT_MAX) {
+			try { LoginBootstrapSolutionDictionariesManagerFunction(PageSI, BSDM); }
+			catch (...) { fprintf(stderr, "[CAND] page login-throw%c", 10); fflush(stderr); }
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 1));
+			GetEleOrder(ParaOrder2, 0) |= PageSI;
+			GetEleOrder(ParaOrder2, 1) |= BSDM;
+			SelectBootstrapSolutionDictionariesManagerFunction(ParaOrder2, PageAddress);
+		}
+
+		if (GetUIntElement(PageAddress) != UINT_MAX) {
+			Element DictMove;
+			DictMove &= CandPageDict;
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 1));
+			GetEleOrder(ParaOrder2, 0) |= PageAddress;
+			GetEleOrder(ParaOrder2, 1) &= DictMove;
+			SetBootstrapSolutionDictionariesManagerDictionariesFunction(ParaOrder2, BSDM);
+
+			Element DictMap;
+			GetBEPDDictionariesMapFunction(EmptyElement, DictMap);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 1));
+			GetEleOrder(ParaOrder2, 0) |= PageAddress;
+			GetEleOrder(ParaOrder2, 1) &= DictMap;
+			SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(ParaOrder2, BSDM);
+			fprintf(stderr, "[CAND] page si=164162 registered addr=%u%c",
+				GetUIntElement(PageAddress), 10); fflush(stderr);
+		}
+		else {
+			fprintf(stderr, "[CAND] page si=164162 NOT registered%c", 10); fflush(stderr);
+		}
+
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 1));
+		ReleaseElementFunction(EmptyElement, PageAddress);
+		ReleaseElementFunction(EmptyElement, PageSI);
+		ReleaseElementFunction(EmptyElement, ParaOrder2);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		ReleaseElementFunction(EmptyElement, CandPageDict);
 	}
 
 	// ===== 进程级沙盒（--sandbox daemon）：�?立临时引擎�?�配 + 方�?�试�? =====
