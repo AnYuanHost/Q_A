@@ -1320,6 +1320,10 @@ namespace Q_A {
 	// `ParaPair` 这类临时序对在多点复用，而 `|=` 只在**空槽**上才真的赋值：
 	// 上一轮残留的描述符会让下一轮静默沿用旧值（实测同一 key 一轮命中、
 	// 下一轮不命中）。这里每次进入都先清空两个槽。
+	// 当前 BEPD 操作上下文编号：调用方进入关键路径前设置，用于把
+	// "页变成野指针"的那一刻和具体调用点关联起来。
+	static volatile unsigned int s_BepdCtx = 0;
+
 	// 字典本体是否具备可用的三件套（Order/Parameter + 五个 UInt 参数）。
 	static bool BepdShapeOk(Element& Dict)
 	{
@@ -1383,6 +1387,30 @@ namespace Q_A {
 	// 表现为 `CopyElementFunction` 直接 AV。
 	//
 	// 现在所有 BEPD 条目访问一律经过这里，禁止再手写页号/偏移。
+	// 只读查找：不修改字典（`Select` 二分查找走这条）。
+	static Element* BepdRowReadOnly(Element& Dict, unsigned int N)
+	{
+		using namespace BootstrapEmptyParentDictionaries_Struct;
+		Element& Prm = GetEleOrder(Dict, BEPD_Parameter);
+		if (Prm.KeySpace == nullptr || GetEleOrderSize(Prm) < 3) return nullptr;
+		unsigned int PageSize = GetUIntElement(GetEleOrder(Prm, BEPD_PageSize));
+		unsigned int Stride = PageSize * BEPD_OrderSize;
+		if (Stride == 0) return nullptr;
+		Element& Order = GetEleOrder(Dict, BEPD_Order);
+		if (Order.KeySpace == nullptr) return nullptr;
+		unsigned int PageIdx = N / Stride;
+		if (PageIdx >= GetEleOrderSize(Order)) return nullptr;
+		Element& Page = GetEleOrder(Order, PageIdx);
+		if (Page.KeySpace == nullptr) return nullptr;
+		unsigned int Off = (N % Stride) * BEPD_OrderSize;
+		if (Off + BEPD_OrderSize > GetEleOrderSize(Page)) return nullptr;
+		Element& Row = GetEleOrder(Page, Off);
+		// 只读路径**不**补建：形状不对就当没有这一行，由调用方决定
+		// （二分查找按"未命中"处理，不写字典）。
+		if (Row.KeySpace == nullptr || Row.Size != sizeof(Element) * BEPD_OrderSize) return nullptr;
+		return &Row;
+	}
+
 	static Element* BepdRow(Element& Dict, unsigned int N)
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
@@ -1397,25 +1425,75 @@ namespace Q_A {
 		Element& Order = GetEleOrder(Dict, BEPD_Order);
 		if (Order.KeySpace == nullptr) return nullptr;
 		unsigned int PageIdx = N / Stride;
-		if (PageIdx >= GetEleOrderSize(Order)) return nullptr;
+		if (PageIdx >= GetEleOrderSize(Order)) {
+			fprintf(stderr, "[BRx] N=%u page=%u pages=%u stride=%u ps=%u -> page-oob%c",
+				N, PageIdx, (unsigned int)GetEleOrderSize(Order), Stride, PageSize, 10);
+			fflush(stderr);
+			return nullptr;
+		}
 		Element& Page = GetEleOrder(Order, PageIdx);
-		if (Page.KeySpace == nullptr) return nullptr;
+		{
+			// 页槽内容与"刚写进去时"是否一致：扩容后应立即是 PageSize*OrderSize。
+			// 若这里是 0 而 ordn 正常，说明页缓冲被别处释放/搬走。
+			static unsigned int sPgDbg = 0;
+			if (sPgDbg < 12) {
+				sPgDbg++;
+				fprintf(stderr, "[BRp] N=%u pg=%u pgsz=%u pgn=%u pgks=%p ordks=%p%c",
+					N, PageIdx, Page.Size, (unsigned int)GetEleOrderSize(Page),
+					(void*)Page.KeySpace, (void*)Order.KeySpace, 10);
+				fflush(stderr);
+			}
+		}
+		if (Page.KeySpace == nullptr) {
+			fprintf(stderr, "[BRx] N=%u page=%u pageks=null pages=%u%c",
+				N, PageIdx, (unsigned int)GetEleOrderSize(Order), 10);
+			fflush(stderr);
+			return nullptr;
+		}
+		// 全量指纹：每次读页都记一笔（页号/大小/指针），用于和"写完时"
+		// 的记录比对，定位到底在哪一次调用之间被改写。
+		{
+			fprintf(stderr, "[BRs] N=%u pg=%u pgsz=%u pgn=%u pgks=%p ctx=%u%c",
+				N, PageIdx, Page.Size, (unsigned int)GetEleOrderSize(Page),
+				(void*)Page.KeySpace, s_BepdCtx, 10);
+			fflush(stderr);
+		}
 		unsigned int Off = (N % Stride) * BEPD_OrderSize;
-		if (Off + BEPD_OrderSize > GetEleOrderSize(Page)) return nullptr;
+		if (Off + BEPD_OrderSize > GetEleOrderSize(Page)) {
+			fprintf(stderr, "[BRx] N=%u off=%u pgn=%u pages=%u pks=%p ordn=%u ordsz=%u%c",
+				N, Off, (unsigned int)GetEleOrderSize(Page),
+				(unsigned int)GetEleOrderSize(Order), (void*)Page.KeySpace,
+				(unsigned int)GetEleOrderSize(Order), Order.Size, 10); fflush(stderr);
+			return nullptr;
+		}
 		// 行槽可能只被实化到"够写"的程度（构造/扩容时整页按
 		// `PageSize * OrderSize` 建满，但排序/搬移后个别槽可能只留空描述符）。
 		// 这里只要求**缓冲区可写**，不要求 Size 恰好等于满行：
 		// 空描述符 `{0,nullptr}` 是合法起点，写入方会自己建槽。
 		Element& Row = GetEleOrder(Page, Off);
-		if (Row.KeySpace == nullptr) {
-			// 空槽：就地实化成满行，让调用方可以按 `GetEleOrder(Row, S)` 写。
+		// 行槽必须是**满行**（`BEPD_OrderSize` 个槽）。
+		//
+		// 只判 `KeySpace == nullptr` 不够：页里可能残留一个"尺寸不对"的
+		// 元素（例如单个 4 字节 UInt，Size=4），它既非空也不是行，按
+		// `GetEleOrder(Row, S)` 写就是越界解引用（实测页 SIZE 从 1024
+		// 退化成 4，随后 AV 在引擎准备阶段）。
+		if (Row.KeySpace == nullptr || Row.Size != sizeof(Element) * BEPD_OrderSize) {
+			// 空槽或残骸：就地重建为满行，让调用方可以按 `GetEleOrder(Row, S)` 写。
 			Element Shape;
 			Element UIntShape;
 			NewUIntElementFunction(EmptyElement, UIntShape);
 			GetUIntElement(UIntShape) = BEPD_OrderSize;
 			UIntNewElementOrderFunction(UIntShape, Shape);
 			ReleaseElementFunction(EmptyElement, UIntShape);
-			Row &= Shape;
+			// 重建必须**释放旧缓冲**再接管：只做 `&=` 会让旧缓冲泄漏，
+			// 且页里残留的那个 4 字节元素与新建的行共用描述符来源，
+			// 是之前"页尺寸从 1024 退化成 4"的直接原因。
+			if (Row.KeySpace != nullptr) {
+				delete[] Row.KeySpace;
+			}
+			Row.Size = 0;
+			Row.KeySpace = nullptr;
+			Row |= Shape;
 		}
 		return &Row;
 	}
@@ -1423,7 +1501,10 @@ namespace Q_A {
 	static Element* BepdSlot(Element& Dict, unsigned int N, unsigned int Slot)
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
-		Element* Row = BepdRow(Dict, N);
+		// 槽级访问一律走只读版本：`BepdSlot` 的调用方既可能是读（Select）
+		// 也可能是写（Login），写入方自己会先 `BepdRow` 补建，读方不该
+		// 因为一次查找而改动字典。
+		Element* Row = BepdRowReadOnly(Dict, N);
 		if (Row == nullptr) return nullptr;
 		if (Slot >= GetEleOrderSize(*Row)) return nullptr;
 		return &GetEleOrder(*Row, Slot);
@@ -1551,17 +1632,17 @@ namespace Q_A {
 				[&](const SortEntry& A, const SortEntry& B) -> bool {
 					if (A.Ord != B.Ord) return A.Ord < B.Ord;
 					if (A.Ord == UINT_MAX) return false;
-					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
-					GetEleOrder(Pair, 0) |= A.Key;
-					GetEleOrder(Pair, 1) |= B.Key;
-					bool Less = false;
-					try {
-						SuperIndexLessFunction(Pair, BoolE);
-						Less = GetBoolElement(BoolE);
-					}
-					catch (...) { Less = false; }
-					return Less;
+					// `SuperIndexLessFunction` 直接解引用两个键的 KeySpace，
+					// 键为空就是空指针解引用（实测 AV 在本函数 +0x715）。
+					// 空键统一排到末尾，不再参与比较。
+					if (A.Key.KeySpace == nullptr || A.Key.Size == 0) return false;
+					if (B.Key.KeySpace == nullptr || B.Key.Size == 0) return true;
+					// 直接按字节比较，不再经过 `SuperIndexLessFunction`：
+					// 它按"长度优先、再比字节"处理 SuperIndex，语义正是我们要的，
+					// 但内部没有空指针防护。
+					if (A.Key.Size != B.Key.Size) return A.Key.Size < B.Key.Size;
+					if (A.Key.Size == 0) return false;
+					return memcmp(A.Key.KeySpace, B.Key.KeySpace, A.Key.Size) < 0;
 				});
 			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
 			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
@@ -1569,31 +1650,44 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, BoolE);
 		}
 
-		// 按最终次序整行搬回：先把所有行搬进影子行数组，再统一写回，
-		// 避免"搬一半时源被覆盖"。
+		// 按最终次序整行搬回。
+		//
+		// 两步都必须是"深拷贝"，不能用 `&=` / `|=`：
+		//   · 影子行若只搬描述符，写回后释放影子会把页内槽位的缓冲一起
+		//     释放，页里只剩空描述符；
+		//   · 影子行自身的槽位若不是独占缓冲，析构时也会二次释放
+		//     （实测 AV 在 `MemProbeFree`，栈顶是 `Sort...+0x787`）。
+		// 因此：影子行 → 独立深拷；写回 → 独立深拷；清影子 → 逐槽 Release。
 		{
 			std::vector<Element> Shadow(Entries.size());
 			for (size_t I = 0; I < Entries.size(); I++) {
-				Element* Row = BepdRow(Range, Entries[I].Src);
 				ZeroElementFunction(EmptyElement, Shadow[I]);
+				Element* Row = BepdRowReadOnly(Range, Entries[I].Src);
 				if (Row == nullptr) continue;
 				NewOrderedPairFunction(EmptyElement, Shadow[I]);
 				for (unsigned int S = 0; S < BEPD_OrderSize; S++) {
-					Element* Dst = &GetEleOrder(Shadow[I], S);
 					Element& Src = GetEleOrder(*Row, S);
-					ZeroElementFunction(EmptyElement, *Dst);
+					Element& Dst = GetEleOrder(Shadow[I], S);
 					if (Src.KeySpace == nullptr || Src.Size == 0) continue;
-					Dst->Size = Src.Size;
-					Dst->KeySpace = new char[Src.Size];
-					memcpy(Dst->KeySpace, Src.KeySpace, Src.Size);
+					Dst.Size = Src.Size;
+					Dst.KeySpace = new char[Src.Size];
+					memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
 				}
 			}
 			for (size_t I = 0; I < Entries.size(); I++) {
-				Element* Row = BepdRow(Range, static_cast<unsigned int>(I));
+				Element* Row = BepdRowReadOnly(Range, static_cast<unsigned int>(I));
 				if (Row == nullptr) continue;
 				for (unsigned int S = 0; S < BEPD_OrderSize; S++) {
-					ReleaseElementFunction(EmptyElement, GetEleOrder(*Row, S));
-					GetEleOrder(*Row, S) &= GetEleOrder(Shadow[I], S);
+					Element& Src = GetEleOrder(Shadow[I], S);
+					Element& Dst = GetEleOrder(*Row, S);
+					if (Dst.KeySpace != nullptr && Dst.Size != 0) {
+						delete[] Dst.KeySpace;
+					}
+					Dst.Size = Src.Size;
+					Dst.KeySpace = nullptr;
+					if (Src.KeySpace == nullptr || Src.Size == 0) continue;
+					Dst.KeySpace = new char[Src.Size];
+					memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
 				}
 			}
 			for (size_t I = 0; I < Entries.size(); I++) {
@@ -4622,7 +4716,11 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				GetUIntElement(UIntElement) = 2;
 				UIntNewElementOrderFunction(UIntElement, PutDom);
 				GetEleOrder(PutDom,  0) &= AddrE;
-				GetEleOrder(PutDom,  1) &= SMIM;
+				// `&=` 只搬描述符：字典条目与本地 `SMIM` 共用同一批缓冲，
+				// 作用域结束释放 `SMIM` 后条目悬空（实测 AV 在
+				// `ServiceEnginePrepareFunction`，紧随 [FAT] s5f 之后）。
+				// 字典条目必须独占持有，故此处深拷贝。
+				CopyElementFunction(SMIM, GetEleOrder(PutDom,  1));
 				PutSolutionMatchInformationManagerDictionariesFunction(PutDom, SMIMD);
 				ReleaseElementFunction(EmptyElement, PutDom);
 				fprintf(stderr, "[FAT] s5f put done slot=%u\n", Slot); fflush(stderr);

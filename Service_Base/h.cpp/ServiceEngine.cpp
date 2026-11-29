@@ -387,6 +387,10 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 				fflush(stderr);
 			}
 		}
+		fprintf(stderr, "[CATCH] reached gen=%u%c",
+			ElementOrderSetTest(CatchOrder, ElementOrderSet) ?
+				(unsigned int)GetEleOrderSize(CatchOrder) : 0u, 10);
+		fflush(stderr);
 		if (NullElementSetTest(CatchOrder, NullElementSet)) {
 			// A 0-size order is physically a null element here
 			// (KeySpace=null) - writing it back bricks the BCR
@@ -428,6 +432,11 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 				}
 			}
 		}
+		fprintf(stderr, "[CATCH] anyhit=%d rks=%p rsz=%u gen=%u%c", AnyHit?1:0,
+			(void*)Range.KeySpace, Range.Size,
+			ElementOrderSetTest(CatchOrder, ElementOrderSet) ?
+				(unsigned int)GetEleOrderSize(CatchOrder) : 0u, 10);
+		fflush(stderr);
 		if (AnyHit) {
 			// 交付形状必须"稳定"：下游（BootstrapConstructSolution /
 			// ServiceRouteDomain / BootstrapBuildKeyedSolution）在派单时
@@ -3125,6 +3134,7 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		Element LoopSLM;
 		fprintf(stderr, "[PREP] s%d\n", 10); fflush(stderr);
 		bool Compiled = LoadPlanSLM("ServiceInspireLoop", 0, LoopSLM);
+		fprintf(stderr, "[PREP] s10 compiled=%d%c", (int)Compiled, 10); fflush(stderr);
 
 
 		// 3.5) Register the loop SLM and the catch-all BEPD page so the posted
@@ -3136,6 +3146,7 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				CopyElementFunction(LoopSLM, SLMCopy);
 				PutSvcItem(164150, SLMCopy, true);
 
+				fprintf(stderr, "[P10c] before LoopDict%c", 10); fflush(stderr);
 				Element LoopDictionaries;
 				NewBootstrapEmptyParentDictionariesFunction(
 					EmptyElement, LoopDictionaries);
@@ -3148,6 +3159,7 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				GetEleOrder(Entry, 0) |= EntrySI;
 				CopyElementFunction(LoopSLM, SLMCopy);
 				GetEleOrder(Entry, 1) &= SLMCopy;
+				fprintf(stderr, "[P10d] before loop login%c", 10); fflush(stderr);
 				LoginBootstrapEmptyParentDictionariesFunction(
 					Entry, LoopDictionaries);
 				// BEPD login defaults AllowLoad=false -- without an explicit
@@ -3477,7 +3489,17 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 
 		if (GetUIntElement(PageAddress) != UINT_MAX) {
 			Element DictMove;
-			DictMove &= CandPageDict;
+			// ★ 必须**深拷贝**，不能 `&=`。
+			//
+			// `&=` 只搬描述符：`CandPageDict` 的页缓冲所有权交给了 BSDM 的
+			// 候选页，但本函数末尾仍会 `ReleaseElementFunction(CandPageDict)`
+			// —— 同一块页缓冲被释放两次。第二次释放后候选页里的页条目
+			// 指向已回收内存：描述符看着完好，`pgsz` 却从 1024 变成 0
+			//（实测 [BRs] 页号相同、指针变了、页内槽数为 0），
+			// `CANDREG` 于是永远查不到候选页，`post` 建不出链。
+			//
+			// 这份字典是"引擎自带的基础设施"，必须由 BSDM 页面**独占持有**。
+			CopyElementFunction(CandPageDict, DictMove);
 			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 0));
 			ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 1));
 			GetEleOrder(ParaOrder2, 0) |= PageAddress;
