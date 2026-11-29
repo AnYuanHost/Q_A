@@ -691,6 +691,35 @@ namespace Q_A {
 	// （流/UInt64）会被误判为指针，故本函数不做指针识别，Size==8 元素
 	// 一律按扁平字节拷贝（与修复前语义一致）；真指针叶仅在参数树约定
 	// 域由 RecursionCopyQuestionNodeTreeFunction 单独处理。
+	// 序的子项是否可安全递归：空放行；有子项则要求子项自身也通过校验；
+	// 无子项则必须是可读的裸缓冲（起点为堆块）。
+	static bool OrderChildCopyable(Element& S)
+	{
+		if (S.KeySpace == nullptr) {
+			return true;
+		}
+		if (!SafeIsHeapBlockStart(S.KeySpace)) {
+			return false;
+		}
+		if (S.Size == 0) {
+			return true;
+		}
+		if (S.Size % sizeof(Element) == 0 && GetEleOrderSize(S) > 0) {
+			return SafeOrderChildrenPlausible(S);
+		}
+		return true;
+	}
+
+	// 叶槽是否可安全交给递归：空槽直接放行；有键空间时要求它指向一个
+	// 可读、起始于堆块首的缓冲（`SafeIsHeapBlockStart` 已带 SEH）。
+	static bool LeafSlotCopyable(Element& Slot)
+	{
+		if (Slot.KeySpace == nullptr) {
+			return true;
+		}
+		return SafeIsHeapBlockStart(Slot.KeySpace);
+	}
+
 	bool DeepCopyElementFunction(Element& Src, Element& Dst)
 	{
 		if (NullElementSetTest(Src, NullElementSet)) {
@@ -700,13 +729,28 @@ namespace Q_A {
 		if (Src.KeySpace != nullptr && Src.Size == 0) {
 			// 叶描述符：Size==0 终端标记，KeySpace 携 {绑定,名} 对偶——
 			// 序分支按 GetEleOrderSize==0 跳过、扁平拷贝丢对偶为 null。
+			// 两槽统一交给递归走一遍分支判定。
+			//
+			// 旧实现先把两槽置成空元素再递归，看似安全，实际把**未判形态**
+			// 的源槽直接送进递归：源槽的 KeySpace 若非空而 Size 恰是 16 的倍数
+			// （流型名字缓冲、或指向结构体的裸指针），`ElementOrderSetTest`
+			// 会把它当序去逐项解引用，递归数层后 AV（实测
+			// DeepCopyElement+0x144 连续 6 帧后崩在 task.post）。
+			// 归零交给递归入口的 `NullElementSetTest`/分支各自处理即可。
 			Dst.Size = 0;
 			Dst.KeySpace = new char[2 * sizeof(Element)];
 			Element* DP = (Element*)Dst.KeySpace;
 			DP[0].Size = 0; DP[0].KeySpace = nullptr;
 			DP[1].Size = 0; DP[1].KeySpace = nullptr;
-			DeepCopyElementFunction(((Element*)Src.KeySpace)[0], DP[0]);
-			DeepCopyElementFunction(((Element*)Src.KeySpace)[1], DP[1]);
+			// 源槽先做形态校验再交付递归：只放行"空"或"键空间可读"的槽，
+			// 可疑形态（流缓冲/裸指针被误判成序）按空处理，宁可少拷一槽，
+			// 也不能在递归里解引用野描述符。
+			if (LeafSlotCopyable(((Element*)Src.KeySpace)[0])) {
+				DeepCopyElementFunction(((Element*)Src.KeySpace)[0], DP[0]);
+			}
+			if (LeafSlotCopyable(((Element*)Src.KeySpace)[1])) {
+				DeepCopyElementFunction(((Element*)Src.KeySpace)[1], DP[1]);
+			}
 			return true;
 		}
 		if (ElementOrderSetTest(Src, ElementOrderSet) && GetEleOrderSize(Src) > 0 &&
@@ -717,7 +761,20 @@ namespace Q_A {
 			UIntNewElementOrderFunction(UIntE, Dst);
 			ReleaseElementFunction(EmptyElement, UIntE);
 			for (unsigned int midI = 0; midI < GetEleOrderSize(Src); midI++) {
-				DeepCopyElementFunction(GetEleOrder(Src, midI), GetEleOrder(Dst, midI));
+				// 逐项的形态校验必须在**进入递归前**做。
+				//
+				// `SafeOrderChildrenPlausible` 只保证"直接子项"的 KeySpace 起点
+				// 是堆块；子项自身的 Size 若是 16 的倍数（流型名字缓冲、或
+				// 指向结构体的裸指针），递归里 `ElementOrderSetTest` 仍会把它
+				// 当序继续下钻，几层后解引用野描述符 —— 实测
+				// `DeepCopyElement+0x144` 连续 6 帧后 AV 在 task.post。
+				// 这里对每个子项再判一次：只有"空"或"可信序/可信裸缓冲"
+				// 才递归，其余按空保留。
+				Element& S = GetEleOrder(Src, midI);
+				Element& D = GetEleOrder(Dst, midI);
+				if (OrderChildCopyable(S)) {
+					DeepCopyElementFunction(S, D);
+				}
 			}
 			return true;
 		}

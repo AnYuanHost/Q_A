@@ -1151,18 +1151,41 @@ namespace Q_A {
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
             SelectSolutionLanguageParameterDictionariesFunction(ParaPair, UIntElement);
 
+            // 查不到就不能当行号用：`UINT_MAX` 会让后续 Read* 越界解引用
+            // （实测 daemon 在 task.post 的构建阶段 AV）。
+            if (GetUIntElement(UIntElement) == UINT_MAX) {
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                continue;
+            }
+
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
             ReadSolutionLanguageParameterDictionariesInformationFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(
                 Range, SF_Solution), Solution_LoginElement), midI * 2 + 1));
 
+            // `ParaPair` 是循环内复用槽，`|=` 只在空槽上才真的赋值：
+            // 不清空的话这里读的仍是上一轮的残留描述符（实测 AV 在 +0x5AD）。
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
             ReadContextSolutionLanguageParameterDictionariesFunction(ParaPair, ContextInformation);
 
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
             GetEleOrder(ParaPair, 0) |= ContextInformation;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ContextDictionaries);
             SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
+
+            // 语境名查不到时该行没有登录元素可写，跳过而不是拿 UINT_MAX
+            // 当行号继续索引。
+            if (GetUIntElement(UIntElement) == UINT_MAX) {
+                ZeroElementFunction(EmptyElement, ContextInformation);
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                continue;
+            }
 
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ContextDictionaries);
@@ -1181,18 +1204,39 @@ namespace Q_A {
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
             SelectSolutionLanguageParameterDictionariesFunction(ParaPair, UIntElement);
 
+            if (GetUIntElement(UIntElement) == UINT_MAX) {
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                continue;
+            }
+
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
             ReadSolutionLanguageParameterDictionariesInformationFunction(ParaPair, GetEleOrder(GetEleOrder(GetEleOrder(
                 Range, SF_Solution), Solution_LogoutElement), midI * 2 + 1));
 
+            // `ParaPair` 是循环内复用槽，`|=` 只在空槽上才真的赋值：
+            // 不清空的话这里读的仍是上一轮的残留描述符（实测 AV 在 +0x5AD）。
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ParameterDictionaries);
             ReadContextSolutionLanguageParameterDictionariesFunction(ParaPair, ContextInformation);
 
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
             GetEleOrder(ParaPair, 0) |= ContextInformation;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ContextDictionaries);
             SelectSolutionLanguageContextDictionariesFunction(ParaPair, UIntElement);
+
+            // 语境名查不到时该行没有登录元素可写，跳过而不是拿 UINT_MAX
+            // 当行号继续索引。
+            if (GetUIntElement(UIntElement) == UINT_MAX) {
+                ZeroElementFunction(EmptyElement, ContextInformation);
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                continue;
+            }
 
             GetEleOrder(ParaPair, 0) |= UIntElement;
             GetEleOrder(ParaPair, 1) |= GetEleOrder(Range, SF_ContextDictionaries);

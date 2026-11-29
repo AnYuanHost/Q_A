@@ -769,6 +769,11 @@ namespace Q_A {
 			}
 			fprintf(stderr, "[BSDMsel] chk-c d0ks=%p%c",
 				(void*)GetEleOrder(Domain, 0).KeySpace, 10); fflush(stderr);
+			// `ParaPair` 在二分循环里被反复复用，而 `|=` 只在空槽上才真的赋值：
+			// 上一轮残留的描述符会让下一轮静默沿用旧值，比较结果随上一轮漂移
+			// （实测同一 key 一轮 eq=1、下一轮 eq=0）。
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
 			GetEleOrder(ParaPair, 0) |= GetEleOrder(Domain, 0);
 			GetEleOrder(ParaPair, 1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 				Domain, 1), BSDM_Order), midAddress / PageSize), (midAddress % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
@@ -6015,7 +6020,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			UIntNewElementOrderFunction(UIntE, Dst);
 			ReleaseElementFunction(EmptyElement, UIntE);
 			for (unsigned int midI = 0; midI < GetEleOrderSize(Src); midI++) {
-				DeepCopyElement(GetEleOrder(Src, midI), GetEleOrder(Dst, midI));
+				// 子项形态必须先验：只看"Size % 16 == 0"会把流型名字缓冲或
+				// 指向结构体的裸指针当成序继续下钻，几层后解引用野描述符
+				//（实测 DeepCopyElement+0x144 连续 6 帧后 AV 在 task.post）。
+				Element& S = GetEleOrder(Src, midI);
+				if (S.KeySpace != nullptr && !BsReadable(S.KeySpace, S.Size)) {
+					continue;
+				}
+				DeepCopyElement(S, GetEleOrder(Dst, midI));
 			}
 		}
 		else {
