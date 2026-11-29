@@ -10,6 +10,8 @@
 #include"Intentionality/h.cpp/All_Intentionality.h"
 
 #include<iostream>
+#include<vector>
+#include<string>
 
 namespace Q_A {
 
@@ -4237,101 +4239,143 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		using namespace SolutionLanguageContextDictionaries_Struct;
 		using namespace DomainInformationTypeName;
 
-		unsigned int PDPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_PageSize));
-		unsigned int CDPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_PageSize));
+		// Unlimited 语境的权威语义（用户口径）：
+		//
+		//   `.pi` 的语境列写 Unlimited，表示**该参数不属于任何人为命名的语境**。
+		//   此时引擎要为它**自动分配一个语境名**（在语境字典里能和别的参数
+		//   区分开），而这些不同的语境名**允许指向同一个语境**（超索引相同）。
+		//   要点：是「参数名被加工成语境名」，不是「参数名本身就是语境名」。
+		//
+		// 数据结构事实（决定了这里只能这么做）：
+		//   · `.pi` 解析 Unlimited 时把 SLPD_ContextInformation 写成 EmptyElement；
+		//   · 语境字典行 = {SLCD_Information: 语境名流, SLCD_SuperIndex: 超索引}；
+		//   · 工厂后面按 SLPD_ContextInformation 去语境字典查超索引，
+		//     所以**写回**与**登记**必须用同一个名字，否则工厂必然查不到。
+		//
+		// 实现要点：两遍扫描。
+		//   第 1 遍只探测：为每个 Unlimited 参数算出「参数名#序号」这个未被占用的
+		//               语境名，并暂存。
+		//   第 2 遍统一写回 + 登记。
+		// 不能边探测边 Login：Login 会扩容并重排语境字典的页表，同一遍里后续
+		// 的 Select 读到的是位移过的行，探测结果就不可信了。
 
-		Element Address;
-		NewUIntElementFunction(EmptyElement, Address);
+		unsigned int PDPageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_PageSize));
+		unsigned int PDEnd = GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_End));
+		if (PDPageSize == 0) return true;
+
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element Address;
+		NewUIntElementFunction(EmptyElement, Address);
 
-		Element StreamElement;
-		Element AimStreamElement;
+		// ── 第 1 遍：为每个 Unlimited 参数行算出语境名 ────────────────────
+		struct UnlimitedPick { unsigned int Row; Element Name; };
+		std::vector<UnlimitedPick> Picks;
 
-		Element StringElement;
-		NewStringFunction(EmptyElement, StringElement);
-		Element StringElement1;
-		NewStringFunction(EmptyElement, StringElement1);
+		for (unsigned int midI = 0; midI < PDEnd; midI++) {
+			Element& Row = GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PDPageSize);
+			unsigned int Off = (midI % PDPageSize) * SLPD_OrderSize;
 
-		unsigned int UInt;
-
-		unsigned int midI = 0;
-		for (midI = 0; midI < GetUIntElement(GetEleOrder(GetEleOrder(Domain, SLPD_Parameter), SLPD_End)); midI++) {
-			if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ContextInformation), NullElementSet) ||
-				GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(
-					Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_BIType)) == Empty_Type) {
+			// 只处理「语境未指定」的行：ContextInformation 为空 == Unlimited。
+			if (!NullElementSetTest(GetEleOrder(Row, Off + SLPD_ContextInformation), NullElementSet)) {
+				continue;
+			}
+			// Empty 类型行是空声明，不参与语境分配。
+			if (GetUIntElement(GetEleOrder(Row, Off + SLPD_BIType)) == Empty_Type) {
 				continue;
 			}
 
-			GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ParameterName);
-			GetEleOrder(ParaPair, 1) |= Range;
-			SelectSolutionLanguageContextDictionariesFunction(ParaPair, Address);
-
-			if (GetUIntElement(Address) == UINT_MAX) {
-				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-					Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ParameterName),
-					GetEleOrder(GetEleOrder(GetEleOrder(
-						Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ContextInformation));
-
-				LoginSolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-					Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ParameterName),
-					Range);
+			Element& NameE = GetEleOrder(Row, Off + SLPD_ParameterName);
+			if (NameE.KeySpace == nullptr || NameE.Size == 0) {
+				continue;
 			}
-			else {
-				UInt = 0;
+			std::string BaseName;
+			BaseName.assign(NameE.KeySpace,
+				NameE.KeySpace[NameE.Size - 1] == 0 ? NameE.Size - 1 : NameE.Size);
 
-				do {
-					GetStringElement(StringElement) = std::to_string(UInt);
-					
-					StreamToStringFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-						Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ParameterName),
-						StringElement1);
+			// 加工候选名并探测占用；'#' 分隔避免与用户真声明的 `Got0` 撞车。
+			bool Found = false;
+			for (unsigned int Seq = 0; Seq < 1000; Seq++) {
+				std::string Cand = BaseName + "#" + std::to_string(Seq);
+				Element StrE, CandStream;
+				NewStringFunction(EmptyElement, StrE);
+				GetStringElement(StrE) = Cand;
+				StringToStreamFunction(StrE, CandStream);
+				ReleaseStringFunction(EmptyElement, StrE);
 
-					GetStringElement(StringElement1) += GetStringElement(StringElement);
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				GetEleOrder(ParaPair, 0) |= CandStream;
+				GetEleOrder(ParaPair, 1) |= Range;
+				SelectSolutionLanguageContextDictionariesFunction(ParaPair, Address);
+				bool Taken = GetUIntElement(Address) != UINT_MAX;
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
 
-					StringToStreamFunction(StringElement1, StreamElement);
-
-					GetEleOrder(ParaPair, 0) |= StreamElement;
-					GetEleOrder(ParaPair, 1) |= Range;
-					SelectSolutionLanguageContextDictionariesFunction(ParaPair, Address);
-
-					if (GetUIntElement(Address) == UINT_MAX) {
-						CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-							Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ParameterName),
-							GetEleOrder(GetEleOrder(GetEleOrder(
-								Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ContextInformation));
-
-						LoginSolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-							Domain, SLPD_Order), (midI / PDPageSize)), (midI % PDPageSize) * SLPD_OrderSize + SLPD_ParameterName),
-							Range);
-
-						ReleaseElementFunction(EmptyElement, StreamElement);
-
-						break;
+				// 已被本轮先前的参数占用也算占用（第 1 遍不写字典，
+				// 所以要同时查已暂存的 picks）。
+				if (!Taken) {
+					for (size_t pi = 0; pi < Picks.size(); pi++) {
+						if (Picks[pi].Name.KeySpace == nullptr) continue;
+						if (Picks[pi].Name.Size != CandStream.Size) continue;
+						if (memcmp(Picks[pi].Name.KeySpace, CandStream.KeySpace,
+							CandStream.Size) == 0) { Taken = true; break; }
 					}
-
-					UInt++;
-
-					ReleaseElementFunction(EmptyElement, StreamElement);
-
-					if (UInt == 100) {
-						break;
-					}
-
-				} while (1);
-
-				if (UInt == 100) {
-					Element ExcElement;
-					throw ExcElement;
 				}
+
+				if (!Taken) {
+					UnlimitedPick P;
+					P.Row = midI;
+					ZeroElementFunction(EmptyElement, P.Name);
+					CopyElementFunction(CandStream, P.Name);
+					Picks.push_back(P);
+					Found = true;
+					ReleaseElementFunction(EmptyElement, CandStream);
+					break;
+				}
+				ReleaseElementFunction(EmptyElement, CandStream);
+			}
+			if (!Found) {
+				fprintf(stderr, "[CTXALLOC] param=%.40s 无法分配语境名（1000 次探测全被占用）%c",
+					BaseName.c_str(), 10);
+				fflush(stderr);
 			}
 		}
 
-		ReleaseStringFunction(EmptyElement, StringElement);
-		ReleaseStringFunction(EmptyElement, StringElement);
+		// ── 第 2 遍：写回 SLPD_ContextInformation，并把同一个名字登记进语境字典 ──
+		for (size_t pi = 0; pi < Picks.size(); pi++) {
+			unsigned int midI = Picks[pi].Row;
+			Element& Row = GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PDPageSize);
+			unsigned int Off = (midI % PDPageSize) * SLPD_OrderSize;
 
+			// 写回：该参数从此只认这个加工名（工厂按它查语境字典）。
+			Element& CtxSlot = GetEleOrder(Row, Off + SLPD_ContextInformation);
+			ZeroElementFunction(EmptyElement, CtxSlot);
+			DeepCopyElementFunction(Picks[pi].Name, CtxSlot);
+
+			// 登记：必须用同一个名字，保证后续 Select 必能命中。
+			LoginSolutionLanguageContextDictionariesFunction(Picks[pi].Name, Range);
+
+			{
+				Element& NmE = GetEleOrder(Row, Off + SLPD_ParameterName);
+				unsigned int NL = (NmE.KeySpace != nullptr && NmE.Size > 0)
+					? ((unsigned)NmE.Size < 40u ? (unsigned)NmE.Size : 40u) : 0u;
+				unsigned int CL = (Picks[pi].Name.KeySpace != nullptr && Picks[pi].Name.Size > 0)
+					? ((unsigned)Picks[pi].Name.Size < 40u ? (unsigned)Picks[pi].Name.Size : 40u) : 0u;
+				fprintf(stderr, "[CTXALLOC] param=%.*s -> ctx=%.*s%c",
+					(int)NL, NmE.KeySpace != nullptr ? NmE.KeySpace : "",
+					(int)CL, Picks[pi].Name.KeySpace != nullptr ? Picks[pi].Name.KeySpace : "", 10);
+				fflush(stderr);
+			}
+			fflush(stderr);
+		}
+
+		for (size_t pi = 0; pi < Picks.size(); pi++) {
+			ZeroElementFunction(EmptyElement, Picks[pi].Name);
+		}
+
+		ReleaseElementFunction(EmptyElement, Address);
+		ReleaseElementFunction(EmptyElement, ParaPair);
 		return true;
 	}
 
