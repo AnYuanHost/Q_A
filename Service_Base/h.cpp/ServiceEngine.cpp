@@ -6490,24 +6490,24 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 					Dict, BEPD_Parameter), BEPD_End));
 				for (unsigned int E = 0; E < bEnd; E++) {
 					if (NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-						Dict, BEPD_Order), E / bPg),
-						(E % bPg) * BEPD_OrderSize + BEPD_SuperIndex),
+						Dict, BEPD_Order), E / (bPg * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize)),
+						(E % (bPg * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize)) * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize + BEPD_SuperIndex),
 						NullElementSet)) continue;
 					Element& BAL = GetEleOrder(GetEleOrder(GetEleOrder(
-						Dict, BEPD_Order), E / bPg),
-						(E % bPg) * BEPD_OrderSize + BEPD_AllowLoad);
+						Dict, BEPD_Order), E / (bPg * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize)),
+						(E % (bPg * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize)) * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize + BEPD_AllowLoad);
 					if (!NullElementSetTest(BAL, NullElementSet) &&
 						BAL.KeySpace != nullptr && !GetBoolElement(BAL)) continue;
 					Element& KeyEl = GetEleOrder(GetEleOrder(GetEleOrder(
-						Dict, BEPD_Order), E / bPg),
-						(E % bPg) * BEPD_OrderSize + BEPD_KeyInformation);
+						Dict, BEPD_Order), E / (bPg * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize)),
+						(E % (bPg * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize)) * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize + BEPD_KeyInformation);
 					if (NullElementSetTest(KeyEl, NullElementSet)) continue;
 					if (!Fn(GetEleOrder(GetEleOrder(GetEleOrder(
 						BSDM, BSDM_Order), D / PgSize),
 						(D % PgSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex),
 						GetEleOrder(GetEleOrder(GetEleOrder(
-						Dict, BEPD_Order), E / bPg),
-						(E % bPg) * BEPD_OrderSize + BEPD_SuperIndex), KeyEl, EmptyElement)) return;
+						Dict, BEPD_Order), E / (bPg * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize)),
+						(E % (bPg * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize)) * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize + BEPD_SuperIndex), KeyEl, EmptyElement)) return;
 				}
 			}
 		}

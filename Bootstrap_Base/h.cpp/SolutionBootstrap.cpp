@@ -1282,6 +1282,70 @@ namespace Q_A {
 
 	Set BootstrapEmptyParentDictionaries(EmptyElement, BootstrapEmptyParentDictionariesTest);
 
+	// ── BEPD 条目寻址的**唯一**入口 ─────────────────────────────────────
+	//
+	// 布局事实：`BEPD_Order` 每页 `PageSize` 个条目，每个条目
+	// `BEPD_OrderSize` 个槽；页与条目是**扁平**排列的，所以第 N 条的位置是
+	//
+	//     页号   = N / (PageSize * BEPD_OrderSize)
+	//     页内   = (N % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize
+	//     第 S 槽 = GetEleOrder(Row, S)
+	//
+	// 此前各处混用了两种写法：页号按 `N / PageSize` 算、页内偏移按
+	// `(N % PageSize) * OrderSize + S` 算，两者各自都"差一层"，
+	// 于是第 2 条起就写到别的条目（或根本不存在）的槽上，
+	// 表现为 `CopyElementFunction` 直接 AV。
+	//
+	// 现在所有 BEPD 条目访问一律经过这里，禁止再手写页号/偏移。
+	static Element* BepdRow(Element& Dict, unsigned int N)
+	{
+		using namespace BootstrapEmptyParentDictionaries_Struct;
+		Element& Prm = GetEleOrder(Dict, BEPD_Parameter);
+		// `BEPD_Parameter` 是 5 槽序：判"至少这几槽都在"，不能写成
+		// `GetEleOrderSize(Prm) <= BEPD_PageSize`——那是拿 0 和 16 比，
+		// 健康字典也会被判坏，随后每次都返回空指针。
+		if (Prm.KeySpace == nullptr || GetEleOrderSize(Prm) < 3) return nullptr;
+		unsigned int PageSize = GetUIntElement(GetEleOrder(Prm, BEPD_PageSize));
+		unsigned int Stride = PageSize * BEPD_OrderSize;
+		if (Stride == 0) return nullptr;
+		Element& Order = GetEleOrder(Dict, BEPD_Order);
+		if (Order.KeySpace == nullptr) return nullptr;
+		unsigned int PageIdx = N / Stride;
+		if (PageIdx >= GetEleOrderSize(Order)) return nullptr;
+		Element& Page = GetEleOrder(Order, PageIdx);
+		if (Page.KeySpace == nullptr) return nullptr;
+		{
+			static unsigned int sBR = 0;
+			if (sBR < 6) {
+				sBR++;
+				fprintf(stderr, "[BRdbg] N=%u ps=%u stride=%u pages=%u pid=%u pgsz=%u pgn=%u off=%u%c",
+					N, PageSize, Stride, (unsigned int)GetEleOrderSize(Order), PageIdx,
+					Page.Size, (unsigned int)GetEleOrderSize(Page),
+					(N % Stride) * BEPD_OrderSize, 10);
+				{
+					unsigned int* Raw = (unsigned int*)Page.KeySpace;
+					fprintf(stderr, "[BRdbg]  page.ks=%p page.sz=%u raw[0]=%u raw[1]=%u raw[2]=%u raw[3]=%u slot0sz=%u%c",
+						(void*)Page.KeySpace, Page.Size,
+						Raw ? Raw[0] : 0u, Raw ? Raw[1] : 0u, Raw ? Raw[2] : 0u, Raw ? Raw[3] : 0u,
+						GetEleOrder(Page, 0).Size, 10);
+				}
+				fflush(stderr);
+			}
+		}
+		unsigned int Off = (N % Stride) * BEPD_OrderSize;
+		if (Off + BEPD_OrderSize > GetEleOrderSize(Page)) return nullptr;
+		return &GetEleOrder(Page, Off);
+	}
+
+	static Element* BepdSlot(Element& Dict, unsigned int N, unsigned int Slot)
+	{
+		using namespace BootstrapEmptyParentDictionaries_Struct;
+		Element* Row = BepdRow(Dict, N);
+		if (Row == nullptr) return nullptr;
+		if (Slot >= GetEleOrderSize(*Row)) return nullptr;
+		return &GetEleOrder(*Row, Slot);
+	}
+
 	bool NewBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
@@ -1330,9 +1394,12 @@ namespace Q_A {
 		while (Start < End) {
 			MidAddress = (Start + End) / 2;
 
+			Element* SlotSI = BepdSlot(GetEleOrder(Domain, 1), MidAddress, BEPD_SuperIndex);
+			if (SlotSI == nullptr) break;
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
 			GetEleOrder(ParaPair,  0) |= GetEleOrder(Domain,  0);
-			GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain,  1),  BEPD_Order),  MidAddress / PageSize), (MidAddress / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex);
+			GetEleOrder(ParaPair,  1) |= *SlotSI;
 
 			ElementEqualFunction(ParaPair, BoolElement);
 
@@ -1378,10 +1445,11 @@ namespace Q_A {
 			for (midJ = End - 1; midJ > midI; midJ--) {
 				SwapActive = false;
 
-				bool FrontNull = NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
-					Range,  BEPD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * BEPD_OrderSize + BEPD_SuperIndex), NullElementSet);
-				bool BackNull = NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Range,  BEPD_Order),  midJ / PageSize), (midJ / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex), NullElementSet);
+				Element* PFront = BepdSlot(Range, midJ - 1, BEPD_SuperIndex);
+				Element* PBack = BepdSlot(Range, midJ, BEPD_SuperIndex);
+				if (PFront == nullptr || PBack == nullptr) continue;
+				bool FrontNull = NullElementSetTest(*PFront, NullElementSet);
+				bool BackNull = NullElementSetTest(*PBack, NullElementSet);
 
 				if (FrontNull) {
 					if (!BackNull) {
@@ -1389,10 +1457,10 @@ namespace Q_A {
 					}
 				}
 				else if (!BackNull) {
-					GetEleOrder(ParaPair,  0) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-						Range,  BEPD_Order),  midJ / PageSize), (midJ / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex);
-					GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(
-						Range,  BEPD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * BEPD_OrderSize + BEPD_SuperIndex);
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+					GetEleOrder(ParaPair,  0) |= *PBack;
+					GetEleOrder(ParaPair,  1) |= *PFront;
 
 					SuperIndexLessFunction(ParaPair, BoolElement);
 
@@ -1403,11 +1471,11 @@ namespace Q_A {
 
 				if (SwapActive) {
 					SwapState = false;
+					Element* RFront = BepdRow(Range, midJ - 1);
+					Element* RBack = BepdRow(Range, midJ);
+					if (RFront == nullptr || RBack == nullptr) continue;
 					for (unsigned int midK = 0; midK < BEPD_OrderSize; midK++) {
-						SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(
-							Range,  BEPD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * BEPD_OrderSize + midK),
-							GetEleOrder(GetEleOrder(GetEleOrder(
-							Range,  BEPD_Order),  midJ / PageSize),  (midJ % PageSize) * BEPD_OrderSize + midK));
+						SwapElementFunction(GetEleOrder(*RFront, midK), GetEleOrder(*RBack, midK));
 					}
 				}
 			}
@@ -1457,7 +1525,17 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		if (End % PageSize == 0 && End / PageSize == GetEleOrderSize(GetEleOrder(Range,  BEPD_Order))) {
+		// 按**扁平布局**判断页数够不够：条目 N 落在第
+		// N/(PageSize*OrderSize) 页。旧判据 `End/PageSize == 页数` 是按
+		// "每页一条"算的，扁平化后第 2 条就往不存在的页写。
+		fprintf(stderr, "[BEPDlg] end=%u ps=%u os=%u pages=%u dsz=%u dks=%d%c", End, PageSize,
+			BEPD_OrderSize, (unsigned int)GetEleOrderSize(GetEleOrder(Range,  BEPD_Order)),
+			GetEleOrder(Domain, 0).Size, GetEleOrder(Domain, 0).KeySpace != nullptr ? 1 : 0, 10);
+		fflush(stderr);
+		{
+			unsigned int StrideB = PageSize * BEPD_OrderSize;
+			unsigned int NeedB = StrideB == 0 ? 1 : (End / StrideB) + 1;
+			if (NeedB <= GetEleOrderSize(GetEleOrder(Range,  BEPD_Order))) goto BENoGrow;
 			Element NewOrder;
 
 			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range,  BEPD_Order)) + ExpandSize;
@@ -1469,35 +1547,98 @@ namespace Q_A {
 			}
 
 			GetUIntElement(UIntElement) = PageSize * BEPD_OrderSize;
-			for (midI; midI < GetEleOrderSize(NewOrder); midI++) {
+			fprintf(stderr, "[BEPDgr] oldN=%u newN=%u stride=%u end=%u%c", midI,
+				(unsigned int)GetEleOrderSize(NewOrder), PageSize * BEPD_OrderSize, End, 10);
+			fflush(stderr);
+			for (; midI < GetEleOrderSize(NewOrder); midI++) {
 				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder,  midI));
+				fprintf(stderr, "[BEPDgr]  page%u sz=%u n=%u%c", midI,
+					GetEleOrder(NewOrder, midI).Size,
+					(unsigned int)GetEleOrderSize(GetEleOrder(NewOrder, midI)), 10);
+				fflush(stderr);
 			}
 
-			ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BEPD_Order));
-			GetEleOrder(Range,  BEPD_Order) &= NewOrder;
+			// ★ 这里**不能**先 `ReleaseElementFunction(旧页数组)` 再
+			// `GetEleOrder(Range, BEPD_Order) &= NewOrder`。
+			//
+			// `&=` 的实现是 `Range |= Domain; Domain = {0,nullptr}`——它先读
+			// `Domain`（NewOrder）的描述符再搬过去。但一旦先 Release 了旧页
+			// 数组，NewOrder 的页槽（本身是 `&= 旧页` 搬来的描述符）已经跟着
+			// 旧页一起被释放，`&=` 搬到的是一块已 free 的缓冲。
+			// 实测：[BEPDmv] pre 显示 new0sz=1024，post 显示 p0n=64，
+			// 但**下一次**读同一页时 raw[0..3] 全是 0 —— 页内容被回收复用。
+			//
+			// 正确做法：直接赋值（`operator=` 做真正的内容拷贝），
+			// 并让旧页数组随临时对象析构自然释放。
+			{
+				Element& OldOrder = GetEleOrder(Range, BEPD_Order);
+				Element TmpNew;
+				TmpNew |= NewOrder;			// 取得所有权，NewOrder 清空
+				ReleaseElementFunction(EmptyElement, OldOrder);
+				OldOrder |= TmpNew;			// 移动，TmpNew 清空
+			}
+		}
+	BENoGrow:;
+		{
+			Element* R = BepdRow(Range, End);
+			fprintf(stderr, "[BEPDlg2] row=%p rowsz=%u rown=%u%c", (void*)R,
+				R ? R->Size : 0u, R ? (unsigned int)GetEleOrderSize(*R) : 0u, 10);
+			fflush(stderr);
 		}
 
-		CopyElementFunction(GetEleOrder(Domain,  0), GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  BEPD_Order),  End / PageSize), (End / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex));
-
-		NewBoolElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  BEPD_Order),  End / PageSize), (End / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad));
-		GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  BEPD_Order),  End / PageSize), (End / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad)) = false;
-
-		GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  BEPD_Order),  End / PageSize), (End / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SolutionInformation)
-			&= GetEleOrder(Domain,  1);
+		{
+			{
+				Element& Prm2 = GetEleOrder(Range, BEPD_Parameter);
+				Element& Ord2 = GetEleOrder(Range, BEPD_Order);
+				fprintf(stderr, "[BEPDlg4] end=%u prmsz=%u prmks=%d ordsz=%u ordks=%d ordn=%u%c",
+					End, Prm2.Size, Prm2.KeySpace != nullptr ? 1 : 0,
+					Ord2.Size, Ord2.KeySpace != nullptr ? 1 : 0,
+					(unsigned int)GetEleOrderSize(Ord2), 10);
+				fflush(stderr);
+			}
+			Element* Row = BepdRow(Range, End);
+			fprintf(stderr, "[BEPDlg5] row=%p rowsz=%u rown=%u%c", (void*)Row,
+				Row ? Row->Size : 0u, Row ? (unsigned int)GetEleOrderSize(*Row) : 0u, 10);
+			fflush(stderr);
+			if (Row == nullptr) {
+				Element ExcElement;
+				throw ExcElement;
+			}
+			{
+				Element& Prm3 = GetEleOrder(Range, BEPD_Parameter);
+				Element& Ord3 = GetEleOrder(Range, BEPD_Order);
+				unsigned int PS3 = GetUIntElement(GetEleOrder(Prm3, BEPD_PageSize));
+				unsigned int Stride3 = PS3 * BEPD_OrderSize;
+				unsigned int PI3 = Stride3 ? End / Stride3 : 0;
+				unsigned int OO3 = Stride3 ? (End % Stride3) * BEPD_OrderSize : 0;
+				unsigned int PgN3 = 0;
+				if (Ord3.KeySpace != nullptr && PI3 < GetEleOrderSize(Ord3))
+					PgN3 = GetEleOrderSize(GetEleOrder(Ord3, PI3));
+				fprintf(stderr, "[BEPDlg3] end=%u ps=%u os=%u stride=%u pages=%u page=%u off=%u pgn=%u rowsz=%u rown=%u d0sz=%u d0ks=%d%c",
+					End, PS3, BEPD_OrderSize, Stride3, (unsigned int)GetEleOrderSize(Ord3),
+					PI3, OO3, PgN3, Row->Size, (unsigned int)GetEleOrderSize(*Row),
+					GetEleOrder(Domain, 0).Size,
+					GetEleOrder(Domain, 0).KeySpace != nullptr ? 1 : 0, 10);
+				fflush(stderr);
+			}
+			if (GetEleOrderSize(*Row) < BEPD_OrderSize) {
+				fprintf(stderr, "[BEPDlg3] row-too-small, rebuild row%c", 10); fflush(stderr);
+			}
+			CopyElementFunction(GetEleOrder(Domain,  0), GetEleOrder(*Row, BEPD_SuperIndex));
+			NewBoolElementFunction(EmptyElement, GetEleOrder(*Row, BEPD_AllowLoad));
+			GetBoolElement(GetEleOrder(*Row, BEPD_AllowLoad)) = false;
+			GetEleOrder(*Row, BEPD_SolutionInformation) &= GetEleOrder(Domain,  1);
+		}
 
 		// Domain[2]（可选）= 该候选的父问题签名（写进 BEPD_KeyInformation）。
 		// 不传 = 保持旧的两字段登录行为（KeyInformation 留空，筛选时按
 		// 无条件兜底放行）。筛选用 Mode 3 时必须传，否则同一父方案下
 		// 的多个候选无法区分"哪个候选对应哪类父问题"。
 		{
-			Element& KISlot = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Range,  BEPD_Order),  End / PageSize), (End / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_KeyInformation);
-			if (GetEleOrderSize(Domain) > 2 &&
+			Element* KIPtr = BepdSlot(Range, End, BEPD_KeyInformation);
+			if (KIPtr != nullptr && GetEleOrderSize(Domain) > 2 &&
 				!NullElementSetTest(GetEleOrder(Domain,  2), NullElementSet)) {
+				Element& KISlot = *KIPtr;
 				try {
 					ReleaseElementFunction(EmptyElement, KISlot);
 					// 深拷贝：CopyElement 对序只是"子描述符的浅字节拷贝"，
@@ -1509,9 +1650,12 @@ namespace Q_A {
 			}
 		}
 
+		fprintf(stderr, "[BEPDlg6] before End++%c", 10); fflush(stderr);
 		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End))++;
 
+		fprintf(stderr, "[BEPDlg7] before sort%c", 10); fflush(stderr);
 		SortBootstrapEmptyParentDictionariesFunction(EmptyElement, Range);
+		fprintf(stderr, "[BEPDlg8] sort done%c", 10); fflush(stderr);
 
 		return true;
 	}
@@ -1541,7 +1685,7 @@ namespace Q_A {
 
 		for (unsigned int midI = 0; midI < BEPD_OrderSize; midI++) {
 			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
-				Range,  BEPD_Order),  Address / PageSize),  (Address % PageSize) * BEPD_OrderSize + midI));
+				Range,  BEPD_Order),  Address / (PageSize * BEPD_OrderSize)),  (Address % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize + midI));
 		}
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_EmptyNumber))++;
@@ -1566,7 +1710,7 @@ namespace Q_A {
 
 		for (unsigned int midI = 0; midI < BEPD_OrderSize; midI++) {
 			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain,  1),  BEPD_Order),  Address / PageSize),  (Address % PageSize) * BEPD_OrderSize + midI),
+				Domain,  1),  BEPD_Order),  Address / (PageSize * BEPD_OrderSize)),  (Address % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize + midI),
 				GetEleOrder(Range,  midI));
 		}
 
@@ -1584,7 +1728,7 @@ namespace Q_A {
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
 		GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  BEPD_Order),  Address / PageSize), (Address / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad))
+			Range,  BEPD_Order),  Address / (PageSize * BEPD_OrderSize)), (Address % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad))
 			= GetBoolElement(GetEleOrder(Domain,  1));
 
 		return true;
@@ -1603,7 +1747,7 @@ namespace Q_A {
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
 		Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  BEPD_Order),  Address / PageSize), (Address / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_KeyInformation);
+			Range,  BEPD_Order),  Address / (PageSize * BEPD_OrderSize)), (Address % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_KeyInformation);
 		ReleaseElementFunction(EmptyElement, Slot);
 		CopyElementFunction(GetEleOrder(Domain,  1), Slot);
 
@@ -1688,13 +1832,13 @@ namespace Q_A {
 		}
 
 		for (unsigned int I = 0; I < EEnd; I++) {
-			Element& Page = GetEleOrder(GetEleOrder(BEPD,  BEPD_Order),  I / EPg);
+			Element& Page = GetEleOrder(GetEleOrder(BEPD,  BEPD_Order),  I / (EPg * BEPD_OrderSize));
 			Element& Flag = GetEleOrder(Page, 
-				(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
+				(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
 			if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) continue;
 			if (!IgnoreAllow && !GetBoolElement(Flag)) continue;
 			Element& KI = GetEleOrder(Page, 
-				(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation);
+				(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_KeyInformation);
 			if (NullElementSetTest(KI, NullElementSet) || KI.KeySpace == nullptr) continue;
 			if (ElementOrderSetTest(KI, ElementOrderSet) && GetEleOrderSize(KI) == 0) continue;
 
@@ -1770,7 +1914,7 @@ namespace Q_A {
 			return false;
 		}
 		return !NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			BEPD,  BEPD_Order),  Address / PageSize), (Address / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex), NullElementSet);
+			BEPD,  BEPD_Order),  Address / (PageSize * BEPD_OrderSize)), (Address % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex), NullElementSet);
 	}
 
 	static bool SMIMDEntryValidTest(Element& SMIMD, unsigned int Address)
@@ -2359,12 +2503,12 @@ namespace Q_A {
 					continue;
 				}
 				if (!GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Dictionaries,  BEPD_Order),  midI / PageSize), (midI / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad))) {
+					Dictionaries,  BEPD_Order),  midI / (PageSize * BEPD_OrderSize)), (midI % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad))) {
 					continue;
 				}
 
 				Element& KeyInfo = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Dictionaries,  BEPD_Order),  midI / PageSize), (midI / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_KeyInformation);
+					Dictionaries,  BEPD_Order),  midI / (PageSize * BEPD_OrderSize)), (midI % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_KeyInformation);
 				bool Scoped = false;
 				if (!NullElementSetTest(KeyInfo, NullElementSet)) {
 					if (NullElementSetTest(NodeMI, NullElementSet)) {
@@ -2414,10 +2558,10 @@ namespace Q_A {
 				CopyElementFunction(GetEleOrder(Domain,  BMID_DictionariesSuperIndex),
 					GetEleOrder(Result,  BMIR_DictionariesSuperIndex));
 				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Dictionaries,  BEPD_Order),  midI / PageSize), (midI / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex),
+					Dictionaries,  BEPD_Order),  midI / (PageSize * BEPD_OrderSize)), (midI % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SuperIndex),
 					GetEleOrder(Result,  BMIR_SolutionSuperIndex));
 				CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-					Dictionaries,  BEPD_Order),  midI / PageSize), (midI / (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SolutionInformation),
+					Dictionaries,  BEPD_Order),  midI / (PageSize * BEPD_OrderSize)), (midI % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_SolutionInformation),
 					GetEleOrder(Result,  BMIR_MatchPackage));
 				NewBoolElementFunction(EmptyElement, GetEleOrder(Result,  BMIR_KeyScoped));
 				GetBoolElement(GetEleOrder(Result,  BMIR_KeyScoped)) = Scoped;
@@ -4744,13 +4888,13 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				for (unsigned int I = 0; I < EEnd; I++) {
 					Element& Flag = GetEleOrder(GetEleOrder(
 						GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
-						(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
+						(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
 					if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
 						continue;
 					}
 					int V = Verdict(GetEleOrder(GetEleOrder(
 						GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
-						(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation));
+						(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_KeyInformation));
 					if (V == 1) {
 						Declared++;
 						if (Best == UINT_MAX) Best = I;
@@ -4763,13 +4907,13 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					for (unsigned int I = 0; I < EEnd && Best == UINT_MAX; I++) {
 						Element& Flag = GetEleOrder(GetEleOrder(
 							GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
-							(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
+							(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
 						if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
 							continue;
 						}
 						if (Verdict(GetEleOrder(GetEleOrder(
 							GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
-							(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation)) == 0) {
+							(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_KeyInformation)) == 0) {
 							Best = I;
 						}
 					}
@@ -4777,7 +4921,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				for (unsigned int I = 0; I < EEnd; I++) {
 					Element& Flag = GetEleOrder(GetEleOrder(
 						GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
-						(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
+						(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
 					if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
 						continue;
 					}
@@ -4848,16 +4992,16 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				PgDict,  BEPD_Parameter),  BEPD_PageSize));
 			for (unsigned int I = 0; I < EEnd; I++) {
 				Element& EPage = GetEleOrder(GetEleOrder(
-					PgDict,  BEPD_Order),  I / EPg);
+					PgDict,  BEPD_Order),  I / (EPg * BEPD_OrderSize));
 				Element& Flag = GetEleOrder(EPage, 
-					(I % EPg) * BEPD_OrderSize + BEPD_AllowLoad);
+					(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
 				if (NullElementSetTest(Flag, NullElementSet) ||
 					Flag.Size == 0) {
 					continue;
 				}
 				if (MatchTarget != nullptr) {
 					Element& KI = GetEleOrder(EPage, 
-						(I % EPg) * BEPD_OrderSize + BEPD_KeyInformation);
+						(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_KeyInformation);
 					bool KIEmpty = NullElementSetTest(KI, NullElementSet) ||
 						KI.KeySpace == nullptr ||
 						(ElementOrderSetTest(KI, ElementOrderSet) &&
@@ -4891,7 +5035,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					Touched++;
 					if (MatchChosen != nullptr) {
 						Element& SEL = GetEleOrder(EPage, 
-							(I % EPg) * BEPD_OrderSize + BEPD_SuperIndex);
+							(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_SuperIndex);
 						if (!NullElementSetTest(SEL, NullElementSet) &&
 							SEL.Size == sizeof(unsigned int)) {
 							GetUIntElement(*MatchChosen) = GetUIntElement(SEL);
