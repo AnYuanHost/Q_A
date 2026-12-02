@@ -9544,6 +9544,61 @@ else if (Op == "imgui.runscript") {
 					ReleaseElementFunction(EmptyElement, MBP);
 				}
 			}
+			else if (Op == "kb.obj.resync") {
+				// 把某库的 ISID 区间末端推进到指定 SI（单调前进，不打洞）。
+				//
+				// 为什么需要：合并库写盘走 `CoreKRSBuildMergedRecords`，
+				// 它只遍历 **ISID 区间**里的 SI。一旦区间落后于语境实际对象
+				// （实测：筛选辅助语境有 150 个对象，ISID 只覆盖 7 个），
+				// 写盘快照就只有那几个，`[MPS] skip-shrink old=150 new=7
+				// lost=144` 于是永远拒绝写盘——新对象重启即丢，而
+				// `kb.obj.create` 只会把末端 +1，永远追不上真实数据。
+				//
+				// 走的是 `CoreKRSObjectOpServiceFunction` 的 Op=5
+				// （归档后补扩区），语义是「只推进末端」，不改任何已有对象。
+				unsigned int RewU = 0, EntryR = 0;
+				{
+					Element PrmsR;
+					SvcField(Req, "params", PrmsR);
+					RewU = SvcWsUIntParam(PrmsR, "endSI", 0);
+					EntryR = SvcWsUIntParam(PrmsR, "entry", 0);
+					ReleaseElementFunction(EmptyElement, PrmsR);
+				}
+				if (!EntryR || !RewU) {
+					Ok = false; Err = "bad_params";
+					Pack(3, OpOut, PayPkg);
+				}
+				else {
+					Element U8, Params8;
+					MakeUIntE(8, U8); UIntNewElementOrderFunction(U8, Params8);
+					ReleaseElementFunction(EmptyElement, U8);
+					MakeUIntE(5, GetEleOrder(Params8, 0));
+					MakeUIntE(EntryR, GetEleOrder(Params8, 1));
+					MakeUIntE(RewU, GetEleOrder(Params8, 2));
+					MakeUIntE(0, GetEleOrder(Params8, 3));
+					MakeBytesE("", 1, GetEleOrder(Params8, 4));
+					MakeUIntE(0, GetEleOrder(Params8, 5));
+					MakeUIntE(0, GetEleOrder(Params8, 6));
+					MakeUIntE(0, GetEleOrder(Params8, 7));
+					bool RR = false;
+					try { RR = SvcSehGuardCall("kbresync", CoreKRSObjectOpServiceFunction, *G_KbEnvP, Params8); }
+					catch (...) { }
+					unsigned int OutR = GetEleOrder(Params8, 5).KeySpace != nullptr ?
+						GetUIntElement(GetEleOrder(Params8, 5)) : 0;
+					ReleaseElementFunction(EmptyElement, Params8);
+					if (!RR) {
+						Ok = false; Err = "kb_resync_failed";
+						Pack(3, OpOut, PayPkg);
+					}
+					else {
+						Element SP;
+						UIntPkg(OutR, SP);
+						ObjPkg({ {"endSI",&SP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, SP);
+						Ok = true;
+					}
+				}
+			}
 			else if (Op == "kb.type.info" || Op == "kb.obj.materialtype") {
 				unsigned int TOut[6];
 				const char* Stage = "";

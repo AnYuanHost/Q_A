@@ -7317,9 +7317,42 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 					}
 				}
 				CoreKRSIsidExtendEnd(ISID, EndU);
-				CoreKRSExtendContextObjectEnd(Domain, ContextSI, FolderAddress,
+				bool EO = CoreKRSExtendContextObjectEnd(Domain, ContextSI, FolderAddress,
 					IsidObjU, EndU);
-				fprintf(stderr, "[ISE] top=%u end=%u ok\n", TopU, EndU);
+				// ISID **对象本体**也要写回盘。
+				//
+				// `CoreKRSIsidExtendEnd` 只改内存里的 ISID 结构，
+				// `CoreKRSExtendContextObjectEnd` 写的是语境里那份 ISID 对象；
+				// 对 merged 库，后者走 `ReadKRSMergedFileDictionariesFunction`
+				// 成功分支后只置 `Ok=true`、**不落盘**——末端只在内存前进，
+				// 重启即回到旧值，`[MPS] skip-shrink` 于是永远拒绝写盘。
+				//
+				// 实测：数学库 595 个对象分散在 10 个区间，ISID 末端停在
+				// 0x2A0002，扩到 0x2A0399 后日志报 `objend-ok=1`，
+				// 但下次读 top 仍是 0x2A0002，写盘恒为 `lost=23`。
+				// 这里把语境里的 ISID 对象按库目录再写一次，末端才真正落地。
+				bool ISIDPersist = false;
+				if (IsidObjU != 0) {
+					try {
+						Element CtxISIDObj;
+						Element Uip;
+						NewUIntElementFunction(EmptyElement, Uip);
+						GetUIntElement(Uip) = IsidObjU;
+						Element IsidSI;
+						UIntToSuperIndexFunction(Uip, IsidSI);
+						CoreKRSContextReadObject(Domain, ContextSI, IsidSI, CtxISIDObj);
+						ReleaseElementFunction(EmptyElement, IsidSI);
+						ReleaseElementFunction(EmptyElement, Uip);
+						if (!NullElementSetTest(CtxISIDObj, NullElementSet)) {
+							ISIDPersist = CoreKRSWriteObjectToFolder(
+								FolderAddress, IsidObjU, CtxISIDObj);
+						}
+						ZeroElementFunction(EmptyElement, CtxISIDObj);
+					}
+					catch (...) { ISIDPersist = false; }
+				}
+				fprintf(stderr, "[ISE] top=%u end=%u isidobj=%u objend-ok=%d isid-wrote=%d\n",
+					TopU, EndU, IsidObjU, EO ? 1 : 0, ISIDPersist ? 1 : 0);
 				fflush(stderr);
 			}
 			Ok = true;
