@@ -4480,3 +4480,85 @@ slot0 null=1  slot1 stream='Engine' sz=7
 - **符号化栈是性价比最高的一次性投入**：加上之后，一个 `std::terminate`
   直接把根因指到 `RecursionSolutionFactoryConstructRealityInformation`
   的具体分支，省掉一整轮猜测。
+
+## 案例：ConnInfo 补齐 25 个库——以及为什么 4 个库注定补不上（2026-11-22）
+
+### 症状
+`kb_depend_verify.py` 报「缺失 ConnInfo 25」。这 25 个库里既有老库
+（服务/工作坊/监控/子智能体），也有新建的库（测试样例/沙盒调试），
+看起来像是"后来的库忘了补"。
+
+### 定位手法
+
+**第一步：先确认这 25 个库有没有登记项。**
+`kb_depend_audit.py --apply` 对内核库（entry=2）会 `skip(no-entry)`
+——内核库不在 `kbase.dirs`，`EntryFromEntryU` 解析不了。
+实测这 25 个全是普通库（id 66050–66206），所以不是这个原因。
+
+**第二步：分清"没写"和"写了但读不到"。**
+逐个 `kbase.objects {context}` 找名为 `ConnInfo`/`连接信息` 的对象。
+全都没有 → 是真的没写，不是读取问题。
+
+**第三步（关键）：先跑一次 `--apply`，然后**重启**再查。**
+只有重启后还在的才算落盘。这一步是整件事的分水岭：
+第一次跑完 71 个库**内存里全都有**，重启后**只剩 67 个**。
+
+### 根因（两层）
+
+**层一：工具层面——全量扫描必然把自己跑死。**
+`kb_depend_audit.py` 对全部 71 个库调 `ws.sol.list` 做脚本依赖判定。
+实测累计 **39 次**就把内核推到不可应答（比历史记录的 70 次更早）。
+于是「补齐 ConnInfo」这件事被「建全库方案表」拖垮，来回重启五轮。
+
+对策（已落地 `kb_conninfo_fill.py`）：
+- 方案表、SI 归属索引、ConnInfo 存在性**三份缓存全部落盘**，每批 20 库；
+- 脚本依赖改成**纯本地计算**（`_kb_prov_cache.json` 已有每库方案名，
+  `.lan` 映射名本地解析），不再逐库调 `ws.sol.list`；
+- 意图依赖只用 `kbase.objects` 的 `refs` 字段，不必逐对象查详情。
+
+**层二：存储层面——4 个库的 ISID 元数据与对象分布不符。**
+`Workshop / Epi_InquiryMethods / Filter / Math` 这 4 个库的对象散落在
+4–10 个**不连续** SI 区间里，而 ISID 只登记了第一段：
+
+```
+筛选辅助 语境 150 个对象：7 段 [0x250000,0x250005] [0x250028,0x250030] ...
+          ISID 质料：01000000 ... → 只有 1 个区间
+数学     语境 595 个对象：5 段         ISID：0a000000 → 10 个区间（更乱）
+```
+
+合并库写盘走 `CoreKRSBuildMergedRecords`，**只遍历 ISID 区间**，
+所以快照只有第一段那几个，`[MPS] skip-shrink old=150 new=7 lost=144`
+正确拒绝写盘 —— 放行就等于删掉 144 个对象。
+
+尝试过的修法（都只推进内存、重启即回退）：
+1. `kb.obj.resync {entry,endSI}` → 走 `CoreKRSObjectOpServiceFunction` Op=5，
+   日志 `[ISE] top=... end=... ok` 看起来成功，但下次读 top 还是旧值；
+2. 补一次 ISID 对象本体写回（`isid-wrote=1`）——仍不生效。
+
+**结论：这不是 ConnInfo 的问题，是这 4 个库的 ISID 区间自建立起就不完整。**
+修它要动 merged 快照枚举与 ISID 落盘路径，风险很高（历史上有
+`[OPAV] kb.obj code=0xC0000005`）。所以**保持现状并明确记录**，
+不要为了让数字变好看去放宽 `[MPS]` 护栏。
+
+### 修复（已落地）
+- `tools/kb_conninfo_fill.py`：补齐 71 个库的 ConnInfo，三份缓存、分批、可续跑；
+- `tools/kb_isid_resync.py`：把 ISID 末端推到库内真实最高 SI（对多数库有效）；
+- `kb.obj.resync` op：暴露 Op=5，只前移末端、不删对象；
+- `kb_depend_verify.py`：新增 `UNREAD` 状态，区分「内核不可应答」与「真的缺失」，
+  并把期望值基准改为 `kb_conninfo_truth.json`（写入即落盘），
+  **不再对照 11 月的 `_kb_depend_result.json`**——那份不含新库，
+  会让刚写进去的布尔槽一律判成"不一致"（实测 8 个库全红，而槽里就是 \x01）。
+
+### 验证
+```
+重启后存活 67/71，缺失 4：
+  工作坊知识库 / 意向性探究方法知识库 / 筛选辅助知识库 / 数学知识库
+```
+另外逐文件比对了全部 24 个 `merged.txt` 与 HEAD 的 blob 大小，**无一截断**。
+
+### 两条可复用的教训
+1. **"写成功"不等于"落盘"。** KRS 有内存态与文件态，任何涉及新建对象的
+   结论都必须**重启后再验一次**；只看当次 `kbase.objects` 会把内存态当成果。
+2. **护栏拒写时，先看它拦的是什么。** `[MPS] skip-shrink lost=N` 的 N 就是
+   放行会丢掉的对象数。让它通过的最坏做法是放宽判据；正确做法是让快照真的
+   覆盖全部对象（扩 ISID），做不到就如实记录为已知缺陷。
