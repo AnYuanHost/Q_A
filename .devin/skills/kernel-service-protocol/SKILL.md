@@ -3111,3 +3111,64 @@ RecursionReplace   / Replace
 **另一个坑**：手工 `mkdir` 出 `sandbox\dbg\KRS\Service_Exchange` 会让两个 daemon
 抢所有权，日志刷 `[INST] another daemon already owns ... -- exit`，实例直接不可用。
 要清理就 `stop-all` 后把整个 `webapp\app\data\sandbox` 删掉，重新 `start-all`。
+
+## 沙盒调试：知识库封装与 loadTask（2026-11-22）
+
+### 症状
+审计"沙盒调试能做哪些事"时，知识库里查不到任何 `sandbox.*`：14 个 op 名
+只存在于 `ServiceDaemon.cpp` 的 `Op == "sandbox.x"` 硬编码分支里，全库唯一
+一处提及是 `CaseFixture_KRS` 里的一句散文注释。与此同时前端
+`sandbox.load` 一直在调 `sandbox.loadTask`，而 daemon 从未实现它。
+
+### 定位手法
+三方对账，不读日志：把 `Op == "sandbox.*"` 的分支名、`main.js` 里的调用名、
+知识库登记项各抽成集合，两两求差。
+
+```powershell
+python -X utf8 tools/sandbox_debug_audit.py --verbose
+```
+
+差集立刻暴露两类问题：实现有而声明无（不可审计）、前端有而实现无
+（每次白跑一次往返 + 一条误导性的 unknown_op）。
+
+### 根因
+调试 op 走的是 daemon 硬编码分派，**从来没进过路由表，也没进过知识库**。
+所以它既不能被脚本组合，也不能被审计，更不能被下游知道。
+
+### 修复
+1. `SandboxDebug_KRS`（offset `0x550000`）：12 个 op + 7 个阶段 + 3 个故障层
+   + 3 条链 + 4 个启发性问题。每个 op 记 params / payload / 前置条件 /
+   实现函数 / 门控，使"知识库 ↔ daemon"可机械对账。
+2. 补上 `sandbox.loadTask`：`inspire.start → task.register → task.post → step`
+   一次交换，任一步失败即返回该步错误码，不在半装配的引擎上继续跑。
+3. `step=0`：只装配不泵帧。引擎有既知收敛缺陷时，"装配是否成功"仍可独立判定。
+
+### 验证
+```powershell
+# 起一个隔离沙盒 daemon（复制 KRS 子集，别复用主交换目录）
+python -X utf8 tools/sandbox_probe.py <交换目录> sandbox.status
+python -X utf8 tools/sandbox_probe.py <交换目录> sandbox.loadTask   "{\"name\":\"CalculatorStart\",\"stem\":\"CalculatorStart\",\"step\":0}"
+```
+实测：`code=3`（153ms）→ `code=1`（4.8s），随后 `sandbox.step` 报该节点 `done`。
+
+### 两个看不见的坑
+
+**一、`task.register` 的 Domain 是 4 槽，不是 2 槽。**
+`[0]=Env [1]=Name [2]=Archive [3]=Stem`。只给 2 槽时 `Stem` 读到空串，
+于是 `MaterializeSandboxSLM(0, "")` 返回 false，外层只看到 `code=3`
+（物化失败）——**Domain 形状问题在返回值里完全看不出来**。
+识别指纹：`[REG] enter stem= arch=0`（stem 为空）+ 耗时极短（150ms 级，
+说明根本没走到编译）。给全 4 槽后耗时升到秒级，说明真的开始物化了。
+
+**二、审"任何以 sandbox. 开头的字节"会把人类可读文本当成 op 名。**
+阶段对象的 `stage-ops` 质料里写着 `sandbox.step × N` 这类序列，
+按值前缀扫描会报出 4 条幽灵入口。必须按质量过滤：只读 `op-type`
+对象的 `op-name` 成员。
+
+### 附带发现：object_count 不可作为写入完成判据
+`epi_lib` 建库中途失败会留下已创建的对象（KRS 没有删除 op），
+于是"库内对象数 == spec 对象数"这条校验会**永久**报红，
+反而掩盖真正的问题。改成按 manifest 的 SI 逐条确认"该在的都在"。
+另外 manifest 的 `context` 是建库当时的编号，库重载后会变
+（实测 65281 → 72），查询必须用 `kbase.list` 的实时 `context`，
+否则会误报"全部对象未落地"。
