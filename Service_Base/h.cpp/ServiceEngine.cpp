@@ -3929,10 +3929,14 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		}
 		catch (...) {}
 		if (ElementOrderSetTest(VarsOut, ElementOrderSet)) {
+			fprintf(stderr, "[VARDUMP] outN=%u ok=1%c", GetEleOrderSize(VarsOut), 10);
+			fflush(stderr);
 			ReleaseElementFunction(EmptyElement, Range);
 			Range &= VarsOut;
 		}
 		else {
+			fprintf(stderr, "[VARDUMP] outN=0 ok=0%c", 10);
+			fflush(stderr);
 			ReleaseElementFunction(EmptyElement, VarsOut);
 		}
 		return true;
@@ -3943,6 +3947,126 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 	{
 		std::lock_guard<std::recursive_mutex> GL(gSandboxVarBindMtx);
 		return gSandboxVarBindTag;
+	}
+
+	// 按名字读一个语境项的 UInt 值（案例调试断言用）。
+	//
+	// 为什么不复用 `sandbox.vars`：那条管道的载荷在 `SvcVarsArr` 里
+	// 每项 `GetEleOrderSize(R)==0`，全被 `<7` 挡掉，线上变成 `vars: []`。
+	// 案例断言只需要 {名字 → UInt}，直接按绑定读 EES 更短。
+	//
+	// **输出槽常常没有名字**：绑定的名字取自 spec 叶子描述符的 `LP[1]`，
+	// 而输出槽（`.pi` 里写成 Login 的那个）在 RangeTree 里是裸槽位——
+	// 实测 `OperandA`/`OperandB` 有名、`OperandResult` 无名，
+	// 所以按名查找对它必然失败。因此分两趟：
+	//   第一趟按名字精确匹配；
+	//   第二趟（仅在按名失败时）取**第 NameIdx 个还没被按名认领的无名项**。
+	// `NameIdx` 由调用方按"期望表里的次序"给出，与绑定里参数的插入次序一致
+	// （`DbgSeedSandboxTaskVars` 先灌 Domain 叶、再灌 Range 叶，各自保序）。
+	bool SvcSandboxReadVarUInt(Element& Engine, const std::string& Name,
+		int NameIdx, unsigned int& Out)
+	{
+		Out = 0;
+		std::lock_guard<std::recursive_mutex> GL(gSandboxVarBindMtx);
+		Element* Bind = gSandboxVarBind;
+		if (Bind == nullptr || !ElementOrderSetTest(*Bind, ElementOrderSet))
+			return false;
+		unsigned int N = GetEleOrderSize(*Bind);
+
+		auto ReadAt = [&](Element& Rec) -> bool {
+			Element& Ctx = GetEleOrder(Rec, 1);
+			Element& Key = GetEleOrder(Rec, 2);
+			if (!SuperIndexSetTest(Ctx, SuperIndexSet) ||
+				!SuperIndexSetTest(Key, SuperIndexSet)) return false;
+			Element Para, Val;
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 3;
+			UIntNewElementOrderFunction(U, Para);
+			ReleaseElementFunction(EmptyElement, U);
+			GetEleOrder(Para, 0) |= Ctx;
+			GetEleOrder(Para, 1) |= Key;
+			if (GetEleOrderSize(Engine) >
+				KRSPollingDrivenZero_Struct::KRSPDZ_EES)
+				GetEleOrder(Para, 2) |= GetEleOrder(Engine,
+					KRSPollingDrivenZero_Struct::KRSPDZ_EES);
+			bool Ok = false;
+			try {
+				Ok = ReadElementEnvironmentSearcherFunction(Para, Val) &&
+					Val.KeySpace != nullptr && Val.Size >= 4;
+			}
+			catch (...) { Ok = false; }
+			{
+				unsigned int CU = 0;
+				Element T;
+				NewUIntElementFunction(EmptyElement, T);
+				if (SuperIndexToUIntFunction(Ctx, T)) CU = GetUIntElement(T);
+				fprintf(stderr, "[READAT] ctx=%u engsz=%u rawok=%d vsz=%u%c",
+					CU, (unsigned)GetEleOrderSize(Engine), Ok ? 1 : 0,
+					(unsigned)Val.Size, 10);
+				fflush(stderr);
+				ReleaseElementFunction(EmptyElement, T);
+			}
+			if (Ok) memcpy(&Out, Val.KeySpace, 4);
+			ZeroElementFunction(EmptyElement, Val);
+			ZeroElementFunction(EmptyElement, GetEleOrder(Para, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Para, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Para, 2));
+			ReleaseElementFunction(EmptyElement, Para);
+			return Ok;
+		};
+
+		// 第一趟：按名字精确匹配
+		for (unsigned int I = 0; I < N; I++) {
+			Element& Rec = GetEleOrder(*Bind, I);
+			if (!ElementOrderSetTest(Rec, ElementOrderSet) ||
+				GetEleOrderSize(Rec) < 3) continue;
+			Element& NE = GetEleOrder(Rec, 0);
+			if (NE.KeySpace == nullptr || NE.Size == 0) continue;
+			std::string Rn((const char*)NE.KeySpace, NE.Size);
+			while (!Rn.empty() && Rn.back() == '\0') Rn.pop_back();
+			if (Rn != Name) continue;
+			bool Ok = ReadAt(Rec);
+			fprintf(stderr, "[READVAR] byname %s ok=%d v=%u%c", Name.c_str(),
+				Ok ? 1 : 0, Out, 10);
+			fflush(stderr);
+			return Ok;
+		}
+		// 第二趟：按位次取无名项
+		if (NameIdx < 0) return false;
+		int Seen = 0;
+		for (unsigned int I = 0; I < N; I++) {
+			Element& Rec = GetEleOrder(*Bind, I);
+			if (!ElementOrderSetTest(Rec, ElementOrderSet) ||
+				GetEleOrderSize(Rec) < 3) continue;
+			Element& NE = GetEleOrder(Rec, 0);
+			bool Named = NE.KeySpace != nullptr && NE.Size > 0;
+			if (Named) continue;
+			if (Seen == NameIdx) {
+				bool Ok = ReadAt(Rec);
+				fprintf(stderr, "[READVAR] bypos %s idx=%d ok=%d v=%u%c",
+					Name.c_str(), NameIdx, Ok ? 1 : 0, Out, 10);
+				fflush(stderr);
+				return Ok;
+			}
+			Seen++;
+		}
+		fprintf(stderr, "[READVAR] miss %s idx=%d%c", Name.c_str(), NameIdx, 10);
+		fflush(stderr);
+		return false;
+	}
+
+	// 关掉"只显示本任务链参数"的作用域过滤。
+	// 为什么要有这个入口：`DumpSandboxVars` 在 `gDbgScopeVarNames` 非空时
+	// 只输出**名字在集合里**的项。系统调试的语义是"只看我抛的这条链"，
+	// 集合里只有任务键，于是 `OperandA`/`OperandResult` 这些真正的槽
+	// 全被过滤掉——`sandbox.vars` 返回空数组，而绑定本身是好的
+	// （实测 `solution` 标识已经变成被测方案名，说明 VarBind 已建立）。
+	//
+	// 案例调试要的恰恰相反：它按名字断言槽值，必须能看到全部槽。
+	void SvcSandboxScopeVarFilterOff()
+	{
+		gDbgScopeVarNames.clear();
 	}
 
 	// ==== 步进沙盒（sandbox.load / sandbox.step�?====
@@ -6884,6 +7008,101 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		for (unsigned int I = 0; I < N; I++) {
 			DbgFixSpecLeafBinds(GetEleOrder(Tree, I), SLPD);
 		}
+	}
+
+	// 从**已登记的路由表**取 spec 对（不查解法字典）。
+//
+// 为什么需要：`DbgDictFindKey` 只在方案**已归档进解法字典**时才命中，
+// 而 `sandbox.dbg.case` 的被测方案往往只是 `KRS/Data/KRS_Solution/<stem>.lan`
+// 里的一份源文件，从没归档过。字典查不到 → `SpecPair` 为空 →
+// `DbgSeedSandboxTaskVars` 不执行 → `sandbox.vars` 拿到空数组 →
+// 案例跑完了却读不到任何输出槽（实测 `expect=7 got=0 present=false`）。
+//
+// 路由表里登记的就是同一个 SLM，取它构造 spec 对即可，语义与字典路径一致：
+// spec = {DomainTree, RangeTree}，取图1 里 MI 与键名相同的那个节点。
+	static bool DbgRouteFindSpec(const std::string& Name, Element* SpecOut)
+	{
+		if (SpecOut == nullptr) return false;
+		if (gDbgRoutesEl == nullptr ||
+			!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
+		unsigned int RN = GetEleOrderSize(*gDbgRoutesEl);
+		Element BoolE;
+		NewBoolElementFunction(EmptyElement, BoolE);
+		Element Pair;
+		NewOrderedPairFunction(EmptyElement, Pair);
+		bool Found = false;
+		// 索引 0 保留（与 ServiceRouteDomain 的建表约定一致），从 1 起扫
+		for (unsigned int R = 1; R < RN && !Found; R++) {
+			Element& RE = GetEleOrder(*gDbgRoutesEl, R);
+			if (!ElementOrderSetTest(RE, ElementOrderSet) ||
+				GetEleOrderSize(RE) < 2) continue;
+			Element& NmEl = GetEleOrder(RE, 0);
+			if (NmEl.KeySpace == nullptr || NmEl.Size == 0) continue;
+			std::string N((const char*)NmEl.KeySpace, NmEl.Size);
+			while (!N.empty() && N.back() == '\0') N.pop_back();
+			if (N != Name) continue;
+			Element& SLM = GetEleOrder(RE, 1);
+			if (SLM.KeySpace == nullptr) continue;
+			using namespace SolutionLanguageExplainManager_Struct;
+			using namespace SolutionLanguageNodeOrder_Struct;
+			using namespace QuestionNode_Struct;
+			Element& FMap = GetEleOrder(SLM, SL_FirstMap);
+			if (NullElementSetTest(FMap, NullElementSet) || FMap.KeySpace == nullptr) continue;
+			unsigned int FEnd = 1;
+			try {
+				FEnd = GetUIntElement(GetEleOrder(GetEleOrder(FMap, SLNO_Parameter), SLNO_End));
+				if (FEnd == 0) FEnd = 1;
+			}
+			catch (...) { FEnd = 1; }
+			Element NIdx, PP, SNode;
+			NewUIntElementFunction(EmptyElement, NIdx);
+			NewOrderedPairFunction(EmptyElement, PP);
+			for (unsigned int FI = 0; FI < FEnd && !Found; FI++) {
+				GetUIntElement(NIdx) = FI;
+				GetEleOrder(PP, 0) |= NIdx;
+				GetEleOrder(PP, 1) |= FMap;
+				try { ReadSolutionLanguageNodeOrderFunction(PP, SNode); }
+				catch (...) { ZeroElementFunction(EmptyElement, SNode); }
+				ZeroElementFunction(EmptyElement, GetEleOrder(PP, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(PP, 1));
+				if (NullElementSetTest(SNode, NullElementSet)) continue;
+				// FEnd==1 时 Fig1 只有一个节点，就是它；多节点才按 MI 比对。
+				bool Eq = true;
+				if (FEnd > 1) {
+					GetEleOrder(PP, 0) |= GetEleOrder(SNode, MapInformation);
+					GetEleOrder(PP, 1) |= NmEl;
+					try { ElementEqualFunction(PP, BoolE); }
+					catch (...) { GetBoolElement(BoolE) = true; }
+					ZeroElementFunction(EmptyElement, GetEleOrder(PP, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(PP, 1));
+					Eq = GetBoolElement(BoolE);
+				}
+				if (Eq) {
+					Element U;
+					NewUIntElementFunction(EmptyElement, U);
+					GetUIntElement(U) = 2;
+					UIntNewElementOrderFunction(U, *SpecOut);
+					ReleaseElementFunction(EmptyElement, U);
+					DeepCopyElementFunction(GetEleOrder(SNode, DomainTree),
+						GetEleOrder(*SpecOut, 0));
+					DeepCopyElementFunction(GetEleOrder(SNode, RangeTree),
+						GetEleOrder(*SpecOut, 1));
+					try {
+						Element& SLPD = GetEleOrder(SLM, SL_MapParameter);
+						DbgFixSpecLeafBinds(GetEleOrder(*SpecOut, 0), SLPD);
+						DbgFixSpecLeafBinds(GetEleOrder(*SpecOut, 1), SLPD);
+					}
+					catch (...) {}
+					Found = true;
+				}
+				ZeroElementFunction(EmptyElement, SNode);
+			}
+			ReleaseElementFunction(EmptyElement, NIdx);
+			ReleaseElementFunction(EmptyElement, PP);
+		}
+		ReleaseElementFunction(EmptyElement, Pair);
+		ReleaseElementFunction(EmptyElement, BoolE);
+		return Found;
 	}
 
 	static bool DbgDictFindKey(Element& Env, const std::string& Name,
@@ -10712,6 +10931,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		DbgSpecLeaves(GetEleOrder(SpecPair, 0), DomL);
 		DbgSpecLeaves(GetEleOrder(SpecPair, 1), RngL);
 		unsigned int Total = (unsigned int)(DomL.size() + RngL.size());
+		fprintf(stderr, "[VARSEED] tag=%s dom=%u rng=%u%c", Tag.c_str(),
+			(unsigned)DomL.size(), (unsigned)RngL.size(), 10);
+		fflush(stderr);
 		if (Total == 0) {
 			ReleaseElementFunction(EmptyElement, CtxSI);
 			ReleaseElementFunction(EmptyElement, CU);
@@ -10805,6 +11027,12 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 
 	bool ServiceSandboxTaskPostFunction(Element& Domain, Element& Range)
 	{
+		// Domain[5] = 显式放行标志（调试通路专用），在函数顶层读一次：
+		// 下面的门控块与"字典未命中回退"要用同一个值，
+		// 放在块里会导致回退那段取不到（曾因作用域导致整段回退失效）。
+		bool AllowAnyKey = false;
+		if (GetEleOrderSize(Domain) > 5 && GetEleOrder(Domain, 5).KeySpace != nullptr)
+			AllowAnyKey = GetBoolElement(GetEleOrder(Domain, 5));
 		InitSandboxStepRange(Range);
 		{
 			std::string Nm0;
@@ -10814,7 +11042,12 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				while (N1 > 0 && GetEleOrder(Domain, 1).KeySpace[N1 - 1] == 0) N1--;
 				Nm0.assign(GetEleOrder(Domain, 1).KeySpace, N1);
 			}
-			if (!SvcInspireEntryAllowed(Nm0)) {
+			// 不在全局放宽门控：白名单存在的意义是防止误投（例如把内部
+			// 辅助方案当入口抛出去，链永远不收敛）。放宽它等于把所有方案
+			// 都变成入口。改为**由调用方显式声明**：`sandbox.dbg.case`
+			// 是调试通路，它知道自己在投什么，由它置位；
+			// `sandbox.task.post`（前端/脚本投递）不置位，行为不变。
+			if (!AllowAnyKey && !SvcInspireEntryAllowed(Nm0)) {
 				fprintf(stderr, "[ENTRY] post rejected key=%s%c", Nm0.c_str(), 10);
 				fflush(stderr);
 				SetSandboxCode(Range, 6);
@@ -10959,6 +11192,29 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			}
 			catch (...) { SvcDiagF("[POST] findkey exc\n"); fflush(stderr); }
 			SvcDiagF("[POST] findkey done\n"); fflush(stderr);
+
+			// 字典未命中时的回退：从路由表取 spec。
+			//
+			// 只对"显式放行任意键"的调试通路生效（Domain[5]=true）。
+			// 系统调试的常规投递不走到这里——它投的都是入口字典里的键，
+			// 字典命中即已建好 spec 对，行为完全不变。
+			if (AllowAnyKey && NullElementSetTest(SpecPair, NullElementSet)) {
+				bool RHit = false;
+				try { RHit = DbgRouteFindSpec(UseNm, &SpecPair); }
+				catch (...) { RHit = false; }
+				fprintf(stderr, "[POST] route-spec key=%s hit=%d%c",
+					UseNm.c_str(), RHit ? 1 : 0, 10);
+				fflush(stderr);
+				if (RHit) {
+					GetEleOrder(PostDom, 3) |= SpecPair;
+					try {
+						DbgSeedSandboxTaskVars(Eng, SpecPair,
+							GetEleOrderSize(Domain) > 4 ? &GetEleOrder(Domain, 4) : nullptr,
+							UseNm);
+					}
+					catch (...) {}
+				}
+			}
 		}
 		unsigned int Last = 0;
 		for (unsigned int I = 0; I < Count; I++) {

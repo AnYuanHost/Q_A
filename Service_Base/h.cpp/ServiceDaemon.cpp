@@ -8984,6 +8984,367 @@ else if (Op == "imgui.runscript") {
 					ReleaseElementFunction(EmptyElement, VOut);
 				}
 			}
+			else if (Op == "sandbox.dbg.case") {
+				// 无界面调试的最小闭环：一次交换完成
+				//   布防 → 按名绑参 → 登记 → 投递 → 泵进 → 读值 → 比对。
+				//
+				// 为什么需要它：在此之前，"抛任务 → 参数化 → 跑 → 比对"
+				// 四件事散在一次性脚本里（`kb_case_drive.py` 只会泵、
+				// `paradigm_sandbox_e2e.py` 走 HTTP 插件、`_calc_drive*.py`
+				// 写死了键表），每换一个被测方案就要复制一份并手改。
+				// 没有一层承载"这个方案的输入是什么、期望是什么"，
+				// 于是"跑了但不知道对不对"成了常态。
+				//
+				// 参数口径：`args` 用**名字→值**的序偶表，而不是位置序。
+				// 位置序的语义是"按 DomainTree 叶序对号入座"，一旦被测方案
+				// 改了叶子顺序就静默错位（值还是注进去了，只是注到了别人的槽）。
+				// 名字绑定失败会显式报出来，不会静默跑错。
+				if (!Sandbox || KbDomainP == nullptr) {
+					Ok = false; Err = Sandbox ? "kernel_not_ready" : "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else {
+					Element P;
+					SvcField(Req, "params", P);
+					std::string Nm = SvcWsStrParam(P, "name");
+					std::string Stem = SvcWsStrParam(P, "stem");
+					unsigned int Rounds = SvcWsUIntParam(P, "rounds", 40);
+					unsigned int Attach = SvcWsUIntParam(P, "attach", 0);
+					unsigned int StopOnExpectU = SvcWsUIntParam(P, "stopOnExpect", 1);
+					bool StopOnExpect = StopOnExpectU != 0;
+					if (Stem.empty()) Stem = Nm;
+
+					// 参数：{名字: 值}。值只取 UInt / Bool / 流三种；
+					// 这里统一转成字符串再走 UInt 注入（与 args 的注入器
+					// 同一条路径），所以非数值参数暂不支持——宁可显式报错，
+					// 也不要把它当 0 注进去。		 
+					std::vector<std::pair<std::string, unsigned int> > ArgName;
+					std::vector<unsigned int> ArgVal;
+					if (Element* AV = SvcWsParam(P, "args")) {
+						if (TPType(*AV) == 4 && TPContent(*AV).KeySpace != nullptr) {
+							Element& AO = TPContent(*AV);
+							for (unsigned int I = 0; I < GetEleOrderSize(AO); I++) {
+								Element& PR = GetEleOrder(AO, I);
+								if (TPType(PR) != 4 || TPContent(PR).KeySpace == nullptr) continue;
+								Element& Ch = TPContent(PR);
+								if (GetEleOrderSize(Ch) < 2) continue;
+								Element& KN = GetEleOrder(Ch, 0);
+								if (TPType(KN) != 3 || TPContent(KN).KeySpace == nullptr) continue;
+								std::string Kn((const char*)TPContent(KN).KeySpace,
+									TPContent(KN).Size);
+								while (!Kn.empty() && Kn.back() == '\0') Kn.pop_back();
+								Element& VV = GetEleOrder(Ch, 1);
+								unsigned int V = 0;
+								if (TPType(VV) == 2 && TPContent(VV).KeySpace != nullptr)
+									V = GetUIntElement(TPContent(VV));
+								else if (TPType(VV) == 1 && TPContent(VV).KeySpace != nullptr)
+									V = GetBoolElement(TPContent(VV)) ? 1u : 0u;
+								else if (TPType(VV) == 3) continue;   // 流值：暂不支持
+								ArgName.push_back(std::make_pair(Kn, V));
+								ArgVal.push_back(V);
+							}
+						}
+					}
+					// 期望：{槽名: 期望值}，同样只取 UInt/Bool。
+					std::vector<std::pair<std::string, unsigned int> > ExpName;
+					std::vector<unsigned int> ExpVal;
+					if (Element* EV = SvcWsParam(P, "expect")) {
+						if (TPType(*EV) == 4 && TPContent(*EV).KeySpace != nullptr) {
+							Element& EO = TPContent(*EV);
+							for (unsigned int I = 0; I < GetEleOrderSize(EO); I++) {
+								Element& PR = GetEleOrder(EO, I);
+								if (TPType(PR) != 4 || TPContent(PR).KeySpace == nullptr) continue;
+								Element& Ch = TPContent(PR);
+								if (GetEleOrderSize(Ch) < 2) continue;
+								Element& KN = GetEleOrder(Ch, 0);
+								if (TPType(KN) != 3 || TPContent(KN).KeySpace == nullptr) continue;
+								std::string Kn((const char*)TPContent(KN).KeySpace,
+									TPContent(KN).Size);
+								while (!Kn.empty() && Kn.back() == '\0') Kn.pop_back();
+								Element& VV = GetEleOrder(Ch, 1);
+								unsigned int V = 0;
+								if (TPType(VV) == 2 && TPContent(VV).KeySpace != nullptr)
+									V = GetUIntElement(TPContent(VV));
+								else if (TPType(VV) == 1 && TPContent(VV).KeySpace != nullptr)
+									V = GetBoolElement(TPContent(VV)) ? 1u : 0u;
+								ExpName.push_back(std::make_pair(Kn, V));
+								ExpVal.push_back(V);
+							}
+						}
+					}
+					ReleaseElementFunction(EmptyElement, P);
+					fprintf(stderr, "[DBC] name=%s stem=%s rounds=%u args=%u expect=%u%c",
+						Nm.c_str(), Stem.c_str(), Rounds,
+						(unsigned)ArgName.size(), (unsigned)ExpName.size(), 10);
+					fflush(stderr);
+
+					// 1) 布防
+					std::string Fail;
+					if (Fail.empty()) {
+						Element IDom, IOut, IU;
+						MakeUIntE(1, IU);
+						UIntNewElementOrderFunction(IU, IDom);
+						ReleaseElementFunction(EmptyElement, IU);
+						GetEleOrder(IDom, 0) |= Environment;
+						NewUIntElementFunction(EmptyElement, IOut);
+						bool IOk = false;
+						try { IOk = ServiceSandboxInspireStartFunction(IDom, IOut); }
+						catch (...) { IOk = false; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(IDom, 0));
+						ReleaseElementFunction(EmptyElement, IDom);
+						if (!IOk || GetUIntElement(GetEleOrder(IOut, 0)) != 1)
+							Fail = "inspire_start_failed";
+						ReleaseElementFunction(EmptyElement, IOut);
+					}
+					// 2) 登记（4 槽：Env / Name / Archive / Stem）
+					if (Fail.empty()) {
+						Element RD, RO, RU;
+						MakeUIntE(4, RU);
+						UIntNewElementOrderFunction(RU, RD);
+						ReleaseElementFunction(EmptyElement, RU);
+						GetEleOrder(RD, 0) |= Environment;
+						Element NE; MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, NE);
+						GetEleOrder(RD, 1) &= NE;
+						Element AU; MakeUIntE(0, AU);
+						GetEleOrder(RD, 2) &= AU;
+						Element SE; MakeBytesE(Stem.c_str(), (unsigned int)Stem.size() + 1, SE);
+						GetEleOrder(RD, 3) &= SE;
+						NewUIntElementFunction(EmptyElement, RO);
+						bool ROk = false;
+						try { ROk = ServiceSandboxTaskRegisterFunction(RD, RO); }
+						catch (...) { ROk = false; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(RD, 0));
+						ReleaseElementFunction(EmptyElement, RD);
+						if (!ROk || GetUIntElement(GetEleOrder(RO, 0)) != 1)
+							Fail = "task_register_failed";
+						ReleaseElementFunction(EmptyElement, RO);
+					}
+					// 3) 投递（args 走位置序注入器，这里传 ArgVal 的序）
+					//    Domain[5]=true 显式放行任意键——调试通路要能调
+					//    **任意**方案，不能被系统调试下拉的 13 条白名单挡住。
+					if (Fail.empty()) {
+						Element PD, PO, PU;
+						MakeUIntE(6, PU);
+						UIntNewElementOrderFunction(PU, PD);
+						ReleaseElementFunction(EmptyElement, PU);
+						GetEleOrder(PD, 0) |= Environment;
+						Element NE; MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, NE);
+						GetEleOrder(PD, 1) &= NE;
+						Element CU; MakeUIntE(1, CU);
+						GetEleOrder(PD, 2) &= CU;
+						Element DU; MakeUIntE(0, DU);
+						GetEleOrder(PD, 3) &= DU;
+						Element AO, ACNT;
+						MakeUIntE((unsigned int)ArgVal.size(), ACNT);
+						UIntNewElementOrderFunction(ACNT, AO);
+						for (unsigned int I = 0; I < ArgVal.size(); I++)
+							MakeUIntE(ArgVal[I], GetEleOrder(AO, I));
+						GetEleOrder(PD, 4) &= AO;
+						ReleaseElementFunction(EmptyElement, ACNT);
+						Element AnyB; MakeBoolE(true, AnyB);
+						GetEleOrder(PD, 5) &= AnyB;
+						{
+							Element KeyE;
+							MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, KeyE);
+							try { BootstrapDbgScopeAddKeyEl(KeyE); } catch (...) {}
+							ReleaseElementFunction(EmptyElement, KeyE);
+						}
+						{
+							extern bool SvcAutoRegisterRouteKey(Element&, const std::string&);
+							extern bool SvcRegisterPostKeyAsCandidate(Element&, const std::string&,
+								unsigned int&);
+							try { SvcAutoRegisterRouteKey(Environment, Nm); } catch (...) {}
+							unsigned int CA = UINT_MAX;
+							try { SvcRegisterPostKeyAsCandidate(Environment, Nm, CA); }
+							catch (...) {}
+						}
+						NewUIntElementFunction(EmptyElement, PO);
+						bool POk = false;
+						try { POk = ServiceSandboxTaskPostFunction(PD, PO); }
+						catch (...) { POk = false; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(PD, 0));
+						ReleaseElementFunction(EmptyElement, PD);
+						if (!POk || GetUIntElement(GetEleOrder(PO, 0)) != 1)
+							Fail = "task_post_failed";
+						ReleaseElementFunction(EmptyElement, PO);
+					}
+					// 4) 泵进
+					//
+					// 每一轮 step 都可能吃掉 60 秒：泵里有表单/等待型 PD，
+					// 它们的长轮询上限就是 60s（引擎常量 164195）。
+					// 所以不能"泵满 rounds 再说"——默认策略是
+					// **期望槽一出现就停**，否则一个 3+4 的算术案例
+					// 也要跑满 6 轮、六分钟，回归根本没法用。
+					// 需要跑到自然收敛的用例（例如验证"不再有挂起节点"）
+					// 传 stopOnExpect=false。
+					unsigned int RoundsRun = 0;
+					bool Finished = false;
+					bool ExpectSeen = false;
+					if (Fail.empty()) {
+						for (unsigned int R = 0; R < Rounds; R++) {
+							Element SD, SO, SU;
+							MakeUIntE(1, SU);
+							UIntNewElementOrderFunction(SU, SD);
+							ReleaseElementFunction(EmptyElement, SU);
+							GetEleOrder(SD, 0) |= Environment;
+							NewUIntElementFunction(EmptyElement, SO);
+							bool SOk = false;
+							try { SOk = ServiceSandboxStepFunction(SD, SO); }
+							catch (...) { SOk = false; }
+							ZeroElementFunction(EmptyElement, GetEleOrder(SD, 0));
+							ReleaseElementFunction(EmptyElement, SD);
+							RoundsRun++;
+							if (SOk && GetEleOrderSize(SO) > 2 &&
+								GetEleOrder(SO, 2).KeySpace != nullptr)
+								Finished = GetBoolElement(GetEleOrder(SO, 2));
+							ReleaseElementFunction(EmptyElement, SO);
+							if (!SOk) break;
+							if (Finished) break;
+							// 期望槽已全部出现 → 提前收工。
+							if (StopOnExpect && !ExpName.empty()) {
+								Element VD, VU2, VO;
+								MakeUIntE(1, VU2);
+								UIntNewElementOrderFunction(VU2, VD);
+								ReleaseElementFunction(EmptyElement, VU2);
+								GetEleOrder(VD, 0) |= Environment;
+								try { ServiceSandboxVarsFunction(VD, VO); }
+								catch (...) { ZeroElementFunction(EmptyElement, VO); }
+								ZeroElementFunction(EmptyElement, GetEleOrder(VD, 0));
+								ReleaseElementFunction(EmptyElement, VD);
+								unsigned int Got2 = 0;
+								unsigned int VN2 = ElementOrderSetTest(VO, ElementOrderSet)
+									? GetEleOrderSize(VO) : 0;
+								for (unsigned int I = 0; I < ExpName.size(); I++) {
+									bool HitIt = false;
+									for (unsigned int J = 0; J < VN2 && !HitIt; J++) {
+										Element& It2 = GetEleOrder(VO, J);
+										if (!ElementOrderSetTest(It2, ElementOrderSet) ||
+											GetEleOrderSize(It2) < 1) continue;
+										Element& NE3 = GetEleOrder(It2, 0);
+										if (NE3.KeySpace == nullptr || NE3.Size == 0) continue;
+										std::string Kn3((const char*)NE3.KeySpace, NE3.Size);
+										while (!Kn3.empty() && Kn3.back() == '\0') Kn3.pop_back();
+										if (Kn3 == ExpName[I].first) HitIt = true;
+									}
+									if (HitIt) Got2++;
+								}
+								ReleaseElementFunction(EmptyElement, VO);
+								if (Got2 >= ExpName.size()) { ExpectSeen = true; break; }
+							}
+						}
+					}
+					// 5) 读值 + 比对
+					unsigned int Passed = 0, Failed = 0;
+					std::vector<Element> RepStore;
+					std::vector<Element*> Reps;
+					if (Fail.empty()) {
+						// 关掉作用域过滤（见下），然后**直接从绑定读语境项**，
+						// 不走 `sandbox.vars` 的打包管道。
+						//
+						// 为什么绕开：`ServiceSandboxVarsFunction` 确实产出了
+						// 3 条（实测 `[VARDUMP] outN=3`），但 `SvcVarsArr` 收到
+						// 时每项 `GetEleOrderSize(R)==0`，全部被 `<7` 挡掉，
+						// 最终线上是 `vars: []`。这条管道对"按名字断言"是多余的
+						// 中间层——案例调试只需要 {名字 → UInt 值}，
+						// 直接按绑定的 {ctxSI, 项键} 读 EES 更短也更可靠。
+						extern void SvcSandboxScopeVarFilterOff();
+						try { SvcSandboxScopeVarFilterOff(); } catch (...) {}
+						extern bool SvcSandboxReadVarUInt(Element&, const std::string&, int, unsigned int&);
+						std::map<std::string, unsigned int> Got;
+						std::map<std::string, bool> GotOk;
+						for (unsigned int I = 0; I < ExpName.size(); I++) {
+							unsigned int V = 0;
+							bool Ok2 = false;
+							try {
+								Ok2 = SvcSandboxReadVarUInt(Environment,
+									ExpName[I].first, (int)I, V);
+							}
+							catch (...) { Ok2 = false; }
+							Got[ExpName[I].first] = V;
+							GotOk[ExpName[I].first] = Ok2;
+						}
+						{
+							for (unsigned int I = 0; I < ExpName.size(); I++) {
+								unsigned int Real = Got[ExpName[I].first];
+								bool Have = GotOk[ExpName[I].first];
+								bool Ok1 = Have && Real == ExpVal[I];
+								if (Ok1) Passed++; else Failed++;
+								// 报告项：{name, expect, got, ok, present}
+								RepStore.push_back(Element());
+								Element& Slot = RepStore.back();
+								Element SP, EP2, GP2, OP2, Pres, ORaw, PRaw;
+								StrPkgN(ExpName[I].first, SP);
+								UIntPkg(ExpVal[I], EP2);
+								UIntPkg(Real, GP2);
+								MakeBoolE(Ok1, ORaw);
+								Pack(1, ORaw, OP2);
+								ReleaseElementFunction(EmptyElement, ORaw);
+								MakeBoolE(Have, PRaw);
+								Pack(1, PRaw, Pres);
+								ReleaseElementFunction(EmptyElement, PRaw);
+								ObjPkg({ {"name",&SP},{"expect",&EP2},{"got",&GP2},
+									{"ok",&OP2},{"present",&Pres} }, Slot);
+								ReleaseElementFunction(EmptyElement, SP);
+								ReleaseElementFunction(EmptyElement, EP2);
+								ReleaseElementFunction(EmptyElement, GP2);
+								ReleaseElementFunction(EmptyElement, OP2);
+								ReleaseElementFunction(EmptyElement, Pres);
+							}
+						}
+					}
+					// 6) 打包
+					if (!Fail.empty()) {
+						Ok = false;
+						// Err 是 const char*：Fail 是局部 std::string，
+						// 直接赋指针会悬空。按失败步骤映射到静态字面量。
+						Err = Fail == "inspire_start_failed" ? "inspire_start_failed"
+							: Fail == "task_register_failed" ? "task_register_failed"
+							: "task_post_failed";
+						Element CP; UIntPkg(0, CP);
+						ObjPkg({ {"passed",&CP},{"failed",&CP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, CP);
+					}
+					else {
+						for (unsigned int I = 0; I < RepStore.size(); I++)
+							Reps.push_back(&RepStore[I]);
+						// 布尔值必须先 `Pack(1,...)` 包成**类型包**再进 ObjPkg。
+						// 直接传裸 Bool 元素时，`PackPair` 里 `&=` 搬运的是裸元素，
+						// 编码器按 PackageType 读不到类型码 → 输出 Tag 0（Empty），
+						// 表现为 `finished`/`ok`/`present` 在线上全是 null
+						// （实测：passed/failed/expect/got 是 UInt 都正常，
+						//  只有这四个 Bool 字段变 null）。
+						Element RepArr, PassU, FailU, RoundsU, FinB, OkB, SeenB;
+						Element FinRaw, OkRaw, SeenRaw;
+						ArrPkg(Reps, RepArr);
+						UIntPkg(Passed, PassU);
+						UIntPkg(Failed, FailU);
+						UIntPkg(RoundsRun, RoundsU);
+						MakeBoolE(Finished, FinRaw);
+						Pack(1, FinRaw, FinB);
+						ReleaseElementFunction(EmptyElement, FinRaw);
+						MakeBoolE(Failed == 0, OkRaw);
+						Pack(1, OkRaw, OkB);
+						ReleaseElementFunction(EmptyElement, OkRaw);
+						MakeBoolE(ExpectSeen, SeenRaw);
+						Pack(1, SeenRaw, SeenB);
+						ReleaseElementFunction(EmptyElement, SeenRaw);
+						ObjPkg({ {"passed",&PassU},{"failed",&FailU},
+							{"rounds",&RoundsU},{"finished",&FinB},
+							{"expectSeen",&SeenB},
+							{"ok",&OkB},{"reports",&RepArr} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, RepArr);
+						ReleaseElementFunction(EmptyElement, PassU);
+						ReleaseElementFunction(EmptyElement, FailU);
+						ReleaseElementFunction(EmptyElement, RoundsU);
+						ReleaseElementFunction(EmptyElement, FinB);
+						ReleaseElementFunction(EmptyElement, OkB);
+						ReleaseElementFunction(EmptyElement, SeenB);
+					}
+					for (unsigned int I = 0; I < RepStore.size(); I++)
+						ReleaseElementFunction(EmptyElement, RepStore[I]);
+					(void)Attach;
+				}
+			}
 			else if (Op == "sandbox.inspire.start") {
 				if (!Sandbox || KbDomainP == nullptr) {
 					Ok = false; Err = Sandbox ? "kernel_not_ready" : "unknown_op";

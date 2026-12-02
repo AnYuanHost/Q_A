@@ -1,0 +1,269 @@
+# -*- coding: utf-8 -*-
+"""无界面调试驱动：不启动 web / 前端 / 图形界面，直接起沙盒内核跑调试案例。
+
+## 为什么要有这一份
+
+在此之前，"抛任务 → 参数化 → 跑 → 比对"四件事散在一次性脚本里，且各有硬伤：
+
+  * `paradigm_sandbox_e2e.py` 走 `POST /api/v1/plugins/sandbox/command`，
+    **必须先把 web server 拉起来**——图形界面挂了就调不了；
+  * `kb_case_drive.py` 直连交换目录（这点是对的），但只会"写文件 + 泵 N 轮"，
+    没有参数注入、没有期望比对，对不对要人眼看日志；
+  * `_calc_drive*.py` 把键表和表单回执写死在脚本里，换一个被测方案就得复制一份。
+
+本脚本只依赖两样东西：一个可执行的 `Service_Base.exe`，和一棵完整的 KRS 树。
+两者都在仓库里，因此可以**完全离线、无窗口**地跑回归。
+
+## 它怎么工作
+
+1. 在 `<root>/_dbgcase/` 下布置一个独立沙盒（exe + dll + KRS 副本），
+   交换目录是 `_dbgcase/KRS/Service_Exchange`——与主内核、与前端沙盒都不相交；
+2. `subprocess` 起 `Service_Base.exe --daemon --sandbox`；
+3. 用 `tools/svc.py` 的交换协议直接发 `sandbox.dbg.case`
+   （布防 → 登记 → 按名绑参 → 投递 → 泵进 → 读值 → 比对，一次交换完成）；
+4. 打印逐槽报告并以退出码反映成败，可直接进 CI。
+
+## 用法
+
+    python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.default.json
+    python -X utf8 tools/dbg_case_run.py --stem ParadigmArithStep \
+        --arg OperandA=3 --arg OperandB=4 --expect OperandResult=7
+
+`--case` 读声明式用例表（见 `tools/dbg_cases.default.json`），
+`--stem/--arg/--expect` 是单例快捷方式，两者可混用（命令行优先）。
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+
+SANDBOX = os.path.join(ROOT, '_dbgcase')
+EXCHANGE = os.path.join(SANDBOX, 'KRS', 'Service_Exchange')
+
+# 复制哪些 KRS 库。
+#
+# 这里**不排除任何库**：曾经为了把布置时间从分钟级压到十几秒，跳过
+# `UiFrame_KRS`/`ImGuiCore_KRS`/`_snapshots`，结果沙盒在 `BEPDlg` 阶段
+# 直接 SEH 崩溃（`av=addr=0`，紧跟 `[BEPDlg-w] solinfo ok`）——
+# `--sandbox` 启动时的 BEPD 对话框要按名解析解法档案，缺库就解不到。
+# 布置慢一点可以接受，"能起不来"不可接受。
+KRS_SKIP = {'Service_Exchange', 'Service_Exchange_Test'}
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def find_exe():
+    for rel in (('x64', 'Release', 'Service_Base.exe'),
+                ('Service_Base', 'x64', 'Release', 'Service_Base.exe')):
+        p = os.path.join(ROOT, *rel)
+        if os.path.exists(p):
+            return p
+    raise SystemExit('找不到 Service_Base.exe')
+
+
+def find_dll_dir():
+    for rel in (('x64', 'Debug'), ('x64', 'Release'),
+                ('前端网页', 'app', 'data', 'sandbox', 'dbg', 'x64', 'Debug')):
+        d = os.path.join(ROOT, *rel)
+        if os.path.isdir(d) and any(n.endswith('.dll') for n in os.listdir(d)):
+            return d
+    raise SystemExit('找不到 dll 目录')
+
+
+def stage(reset=False):
+    """布置沙盒：exe + dll + KRS 子集 + 空交换目录。"""
+    exe = find_exe()
+    dlls = find_dll_dir()
+    out_exe = os.path.join(SANDBOX, 'x64', 'Release', 'Service_Base.exe')
+    need = reset or not os.path.exists(out_exe)
+    if need:
+        os.makedirs(os.path.dirname(out_exe), exist_ok=True)
+        shutil.copyfile(exe, out_exe)
+        for n in os.listdir(dlls):
+            if n.lower().endswith('.dll'):
+                shutil.copyfile(os.path.join(dlls, n),
+                                os.path.join(os.path.dirname(out_exe), n))
+        log('  exe -> %s' % out_exe)
+    # KRS：逐个库复制，跳过大的界面库；方案源必须完整（调试要编译它们）
+    src_krs = os.path.join(ROOT, 'KRS')
+    dst_krs = os.path.join(SANDBOX, 'KRS')
+    os.makedirs(dst_krs, exist_ok=True)
+    if need or not os.path.isdir(os.path.join(dst_krs, 'Service_KRS')):
+        n = 0
+        for name in os.listdir(src_krs):
+            if name in KRS_SKIP:
+                continue
+            s = os.path.join(src_krs, name)
+            d = os.path.join(dst_krs, name)
+            if not os.path.isdir(s):
+                continue
+            if os.path.isdir(d):
+                continue
+            shutil.copytree(s, d)
+            n += 1
+        log('  KRS: 复制 %d 个库' % n)
+    for sub in ('requests', 'responses'):
+        os.makedirs(os.path.join(EXCHANGE, sub), exist_ok=True)
+    # owner.txt 是运行时产物；带上会让存活判定认错宿主
+    own = os.path.join(EXCHANGE, 'owner.txt')
+    if os.path.exists(own):
+        try:
+            os.remove(own)
+        except OSError:
+            pass
+    return out_exe
+
+
+def start_daemon():
+    exe = os.path.join(SANDBOX, 'x64', 'Release', 'Service_Base.exe')
+    cwd = os.path.dirname(exe)
+    logf = open(os.path.join(SANDBOX, 'daemon.out'), 'wb')
+    p = subprocess.Popen([exe, '--daemon', '--sandbox'], cwd=cwd,
+                         stdout=logf, stderr=subprocess.STDOUT)
+    os.environ['SVC_EXCHANGE_DIR'] = EXCHANGE
+    import svc
+    svc.REQD = os.path.join(EXCHANGE, 'requests')
+    svc.RSPD = os.path.join(EXCHANGE, 'responses')
+    for _ in range(90):
+        time.sleep(1)
+        try:
+            ok, pay = svc.call('service.ping', {}, timeout=5, quiet=True)
+            if ok:
+                return p, svc
+        except Exception:
+            pass
+    p.terminate()
+    raise SystemExit('沙盒内核未能在 90s 内应答；看 %s' % os.path.join(SANDBOX, 'daemon.out'))
+
+
+def load_cases(path, extra_args, extra_expect):
+    """读用例表；命令行给的单例追加到列表末尾。"""
+    cases = []
+    if path:
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+        for c in (data.get('cases') or []):
+            cases.append({
+                'name': c.get('stem') or c.get('name'),
+                'stem': c.get('stem') or c.get('name'),
+                'rounds': c.get('rounds', 4),
+                'args': dict(c.get('args') or {}),
+                'expect': dict(c.get('expect') or {}),
+            })
+    if extra_args or extra_expect:
+        args, expect = {}, {}
+        for kv in extra_args:
+            k, _, v = kv.partition('=')
+            args[k] = int(v, 0)
+        for kv in extra_expect:
+            k, _, v = kv.partition('=')
+            expect[k] = int(v, 0)
+        # 单例的投递键就是被测方案名：`name` 决定 post 抛什么键、
+        # `stem` 决定编译哪个 .lan。之前这里把 name 写成 '<cli>'，
+        # 结果 post 抛了一个不存在的键（route-spec key=<cli>），
+        # 而栈能"成功"是因为回退按名字找不到就静默退化成无 spec。
+        cases.append({'name': CLI_STEM, 'stem': CLI_STEM, 'rounds': CLI_ROUNDS,
+                      'args': args, 'expect': expect})
+    return cases
+
+
+def run_case(svc, c):
+    """跑一个用例并返回**已转成 Python 对象**的载荷。
+
+    `svc.call` 返回的是解码后的原始 `(tag, content)` 树，不是 dict——
+    直接 `.get()` 会 AttributeError。`epi.to_py` 负责把序偶表转成 dict、
+    把流转成字符串，比对逻辑才能写得像人话。
+    """
+    import epi
+    p = {'name': c['name'], 'stem': c['stem'], 'rounds': c['rounds'],
+         'args': c['args'], 'expect': c['expect']}
+    ok, pay = svc.call('sandbox.dbg.case', p, timeout=600, quiet=True)
+    try:
+        return ok, epi.to_py(pay)
+    except Exception:
+        return ok, {}
+
+
+def report(case, ok, pay):
+    if not ok:
+        log('  FAIL %-28s 调用失败: %s' % (case['name'], str(pay)[:200]))
+        return 1
+    passed = pay.get('passed', 0)
+    failed = pay.get('failed', 0)
+    fin = pay.get('finished')
+    log('  %-28s passed=%s failed=%s rounds=%s finished=%s'
+        % (case['name'], passed, failed, pay.get('rounds'), fin))
+    bad = 0
+    for r in (pay.get('reports') or []):
+        mark = 'ok  ' if r.get('ok') else 'FAIL'
+        if not r.get('ok'):
+            bad += 1
+        log('      [%s] %-22s expect=%-6s got=%-6s present=%s'
+            % (mark, r.get('name'), r.get('expect'), r.get('got'),
+               r.get('present')))
+    return 1 if (failed or bad) else 0
+
+
+CLI_STEM = ''
+CLI_ROUNDS = 4
+
+
+def main():
+    global CLI_STEM, CLI_ROUNDS
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--case', default=None, help='用例表 JSON')
+    ap.add_argument('--stem', default=None, help='单例：被测方案名')
+    ap.add_argument('--arg', action='append', default=[], help='name=value')
+    ap.add_argument('--expect', action='append', default=[], help='name=value')
+    ap.add_argument('--rounds', type=int, default=4)
+    ap.add_argument('--reset', action='store_true', help='重铺沙盒')
+    ap.add_argument('--keep', action='store_true', help='跑完不杀 daemon')
+    a = ap.parse_args()
+
+    CLI_STEM = a.stem or ''
+    CLI_ROUNDS = a.rounds
+    if not a.case and not a.stem:
+        ap.error('至少给 --case 或 --stem')
+
+    log('== 布置沙盒 %s ==' % SANDBOX)
+    stage(reset=a.reset)
+    log('== 启动沙盒内核（--sandbox，无窗口、无 web）==')
+    proc, svc = start_daemon()
+    log('  daemon pid=%d' % proc.pid)
+
+    cases = load_cases(a.case, a.arg, a.expect)
+    log('== 跑 %d 个用例 ==' % len(cases))
+    bad = 0
+    try:
+        for c in cases:
+            t0 = time.time()
+            ok, pay = run_case(svc, c)
+            dt = time.time() - t0
+            log('-- %s (%.1fs)' % (c['name'], dt))
+            bad += report(c, ok, pay)
+    finally:
+        if not a.keep:
+            try:
+                svc.call('service.shutdown', {}, timeout=10, quiet=True)
+            except Exception:
+                pass
+            time.sleep(1)
+            if proc.poll() is None:
+                proc.terminate()
+    log('')
+    log('RESULT: %s (%d/%d 用例通过)'
+        % ('PASS' if bad == 0 else 'FAIL', len(cases) - bad, len(cases)))
+    return 0 if bad == 0 else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
