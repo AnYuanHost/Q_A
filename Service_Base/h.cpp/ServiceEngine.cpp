@@ -5666,6 +5666,16 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		};
 		auto IsCommonVar = [&](unsigned int I) -> bool {
 			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
+			// 页形状守卫：下面按 `(I % Page) * SLPD_OrderSize + 字段` 取槽。
+			// 页序长度不足时 `GetEleOrder` 越界——它以**引用**形式返回，
+			// 异常发生在绑定那一刻，外面的 try 也接不稳（实测
+			// `[GV] InitSandboxCommonVarsInner+0xFC9` 反复抛 236 次，
+			// 每次展开几毫秒，合起来就是"每轮 16 秒什么都没推进"）。
+			// 形状不够一整行就判否，语义等价于"这一行没有可播种项"。
+			if (!ElementOrderSetTest(E, ElementOrderSet)) return false;
+			unsigned int EN = 0;
+			try { EN = GetEleOrderSize(E); } catch (...) { return false; }
+			if (EN < (((I % Page) + 1) * SLPD_OrderSize)) return false;
 			unsigned int O = (I % Page) * SLPD_OrderSize;
 			Element& StateE = GetEleOrder(E, O + SLPD_LoginOutState);
 			Element& NameE = GetEleOrder(E, O + SLPD_ParameterName);
@@ -6138,6 +6148,18 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 
 		for (unsigned int I = 0; I < End; I++) {
 			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
+			// 页形状守卫：下面按 `(I % Page) * SLPD_OrderSize + 字段` 取槽，
+			// 页序长度不足时 `GetEleOrder` 越界抛异常。原防护只比了
+			// "End/Page 不超页数"，没比**单页槽数**——实测每轮抛 236 次
+			// `[GV] av=addr=0`（栈 `SeedSandboxLoginVarsInner+0x205`
+			// <- `InitSandboxCommonVarsInner`），异常展开本身就吃掉十几秒，
+			// 表现为"每轮 16s 什么都没推进"。
+			// 这里要求页序足够容纳至少一整行才继续，否则这一页整体跳过。
+			unsigned int PNeeded = ((I % Page) + 1) * SLPD_OrderSize;
+			if (!ElementOrderSetTest(E, ElementOrderSet)) continue;
+			unsigned int EN2 = 0;
+			try { EN2 = GetEleOrderSize(E); } catch (...) { continue; }
+			if (EN2 < PNeeded) continue;
 			unsigned int O = (I % Page) * SLPD_OrderSize;
 			Element& StateE = GetEleOrder(E, O + SLPD_LoginOutState);
 			unsigned int St = (StateE.KeySpace != nullptr &&
@@ -10899,6 +10921,13 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	static void DbgSpecLeaves(Element& Tree, std::vector<Element*>& Out)
 	{
 		if (Tree.KeySpace != nullptr && Tree.Size == 0) {
+			// 叶子描述符 {绑定值 LP[0], 参数名 LP[1]}，或空序——两者形状相同。
+			// 只收"至少有一个可信槽"的：两个槽都空说明 KeySpace 指向的不是
+			// Element[2]（实测 RangeTree 可能是 `ord=1 n=0` 的空序），
+			// 当叶子读会立刻野指针。
+			// 注意无名叶子是**合法**的（输出槽常是裸槽位），不能因 LP[1] 空就丢。
+			Element* LP = (Element*)Tree.KeySpace;
+			if (LP[0].KeySpace == nullptr && LP[1].KeySpace == nullptr) return;
 			Out.push_back(&Tree);
 			return;
 		}
@@ -10951,12 +10980,21 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			std::vector<Element*>& LV = T == 0 ? DomL : RngL;
 			for (unsigned int LI = 0; LI < LV.size(); LI++) {
 				Element* LP = (Element*)LV[LI]->KeySpace;
+				// 叶子描述符必须是"两个可信槽"。空槽 deep-copy 会把
+				// KeySpace=null 搬进绑定，后续按绑定读语境项时空指针解引用
+				// （实测 [VARSEED] 之后立刻 [SEH] av=addr=0）。
+				// 形状不对就跳过这一叶：少一条绑定好过整条链崩掉。
+				if (LP == nullptr) continue;
 				Element Rec;
 				GetUIntElement(UIntE) = 3;
 				UIntNewElementOrderFunction(UIntE, Rec);
-				DeepCopyElement(LP[1], GetEleOrder(Rec, 0));
+				// 名字可以为空（输出槽就是无名裸槽位），此时把名字槽留空，
+				// 由 `SvcSandboxReadVarUInt` 的第二趟"按无名项位次"兜底匹配。
+				// 早先这里遇到无名直接 continue，等于把所有输出槽排除在绑定之外。
+				if (LP[1].KeySpace != nullptr && LP[1].Size > 0)
+					DeepCopyElement(LP[1], GetEleOrder(Rec, 0));
 				DeepCopyElement(CtxSI, GetEleOrder(Rec, 1));
-				DeepCopyElement(LP[0], GetEleOrder(Rec, 2));
+				if (LP[0].KeySpace != nullptr) DeepCopyElement(LP[0], GetEleOrder(Rec, 2));
 				GetEleOrder(VarBind, VB++) &= Rec;
 				ReleaseElementFunction(EmptyElement, Rec);
 

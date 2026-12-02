@@ -3599,6 +3599,20 @@ int ServiceDaemonMain(bool Sandbox)
 					if (QuestionFlowMapRescueOrphan()) gMonLockOrphans++;
 					if (RecursiveMutexRescueOrphan(KRSWriteMutex)) gMonLockOrphans++;
 					if (RecursiveMutexRescueOrphan(SolutionManagerMutex)) gMonLockOrphans++;
+					// 中毒救援：上面三个 Orphan 只处理"持有者已死"，
+					// 而 `_Count < 0`（unlock 多于 lock）时持有者往往**还活着**，
+					// `OrphanSuspect` 要求 `Cnt != 0 && !OwnerAlive` 于是恒 false，
+					// 锁永远不释放。实证：
+					//   [STALL-RAW] qfm=29736/-2 pump=21744 allotTid=21744
+					//               allotBusy=1 stg=20/6/0 mi=KRSPollingDrivenZeroReplace
+					// 派单线程卡在 AllotPD 入口（stage=20，还没拿到 QFM 锁），
+					// busy 永真；泵每轮等 busy 到 2500ms 上限，整体无法收敛
+					// （一个 3+4 的算术用例跑 4 轮要 195s，第 2 轮直接 180s 超时）。
+					// `RescuePoisoned` 本来就写了 `Cnt<0` 这一档，只是这三个锁
+					// 从没接上看护——接上即可，不新增任何释放语义。
+					if (QuestionFlowMapRescuePoisoned()) gMonLockOrphans++;
+					if (RecursiveMutexRescuePoisoned(KRSWriteMutex)) gMonLockOrphans++;
+					if (RecursiveMutexRescuePoisoned(SolutionManagerMutex)) gMonLockOrphans++;
 					// 派单 busy 孤儿：工作线程死于 busy=1 期间
 					// （或未写 tid 即死）则复位，否则 AllotPD 永停
 					// （实证：busy 卡 1 → 链建好不执行）。
