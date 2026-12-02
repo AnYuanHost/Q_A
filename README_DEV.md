@@ -8,7 +8,7 @@
 
 | 目录 | 内容 |
 |---|---|
-| `Q_A.sln` + 各 `*_Base/`、`Math/`、`Solution/` 等 | 全部 C++ 源码与 Visual Studio 工程（32 个 vcxproj） |
+| `Q_A.sln` + 各 `*_Base/`、`Math/`、`Solution/` 等 | 全部 C++ 源码与 Visual Studio 工程（41 个 vcxproj） |
 | `KRS/` | 知识库数据：`.lan`（问答流图）+ `.pi`（参数声明）+ `*.txt`（归档对象） |
 | `前端网页/` | 前端与 Node 服务端源码（不含 `node_modules`、沙盒副本） |
 | `tools/` | 运维/回归/诊断脚本（Python + PowerShell） |
@@ -134,7 +134,23 @@ taskkill /F /IM Service_Base.exe
 
 ## 3. 运行
 
-### 3.1 启动内核服务
+### 3.1 启动（唯一的正确入口是 `start-all`）
+
+```powershell
+start-all.cmd            # 清场 -> 起内核 -> 起 web -> verify-conn -> 开浏览器
+start-all.cmd --no-browser
+stop-all.cmd
+```
+
+**不要手搓 `Service_Base.exe --daemon` + `node server.js`。** `start-all.cmd` 是仓库里唯一支持的启动路径（源头是 `tools/launch/start-all.ps1`，打包时整目录复制为包内 `scripts/`）。它的硬性语义：
+
+1. 先 `stop-all` 把 web 与内核**全部**杀掉，并**证明杀干净**（退出码 0=真的没了，1=还有存活并列出 pid/端口）；杀不干净就中止；
+2. 起内核 → 起 web → **跑 `verify-conn`**；
+3. `verify-conn` PASS 才开浏览器，FAIL 直接中止并给定位提示。
+
+> `verify-conn` 是"连接成功"的唯一判据。**端口在听、进程活着都不算连接成功**，这也是"页面显示 OFFLINE"最常见的来源。
+
+#### 手动启动（仅用于排障，不是日常路径）
 
 ```powershell
 cd x64\Release
@@ -444,6 +460,37 @@ python tools\s4_regress_isolated.py
 ```
 
 失败时脚本会把现场（日志 + 表单 + 回执）归档到 `logs/fail-<用例>/`。
+
+#### 知识库功能完备性闸门（发布前必跑）
+
+```powershell
+python -X utf8 tools/kb_selftest.py               # 跑全部三层
+python -X utf8 tools/kb_selftest.py l1            # 只跑某项
+python -X utf8 tools/kb_selftest.py --verbose     # 带进度/失败明细
+```
+
+三层，全部跑在真实内核上、只看返回值，不读日志：
+
+| 层 | 判据 | 基线 |
+|---|---|---|
+| `l1` | 每个库 `kbase.list` 可枚举、`mounted=true`、`context≠0`、`kbase.objects` 非空 | 70 库 / 0 失败 |
+| `l2` | 每个归档方案 `ws.sol.list` 的 `hasLan` 与 `hasPi` 都为真 | 157 方案 / 0 失败 |
+| `l3` | 每个 `.lan` 都能过 `ws.sol.compile`（用有效宿主库，不写库） | 223 源 / 0 失败 |
+
+退出码：0 全通过、1 有失败、2 内核不可达（先 `start-all`）。
+
+**它验的是"能力"不是"链路"。** `DbgInspireLoop` 那条业务链目前尚未收敛，把它写进验收会让稳定版本永远出不来；三层的判据都是"能力存在且可调用"，与链路是否收敛无关，适合做发布闸门。
+
+**两个已知的 `ws.sol.list` 缺陷（脚本内已规避，不是数据问题）**：
+
+1. **累计调用会把内核推到不可应答**（约第 70 次之后 `ping` 恒 False）。不是某个库坏了——曾误判为 `ctx=69` / `ctx=71`，但两者单独连查都正常。脚本对策：每 20 次主动重启内核（`KB_SELFTEST_BATCH` 可调）。
+2. **库规模超阈值时该 op 本身会卡死**（`objects=595` 3.5s 正常、`objects=848` 超时）。脚本对 `objects > 700` 的库跳过（`KB_SELFTEST_OBJ_LIMIT` 可调）并在报告里单列。
+
+**判定口径：先重试，再报红。** 单次调用超时不等于失败——批量扫描会让内核偶发一次不应答（实测 `UiMinTest4.lan` 在整轮里报过"编译调用失败"，单独编译却是 `firstNodes=1/secondNodes=5` 完全正常）。脚本对每一次失败都会重试 2 次，仍失败才计入 FAIL；若期间内核已被打死则先重启再重试。
+
+所以：**看到 `RESULT: FAIL` 的那一条是真缺陷**，不是抖动。
+
+跑一轮约 6~8 分钟（含 3 次重启）。
 **归档前先看步数是否跑满**——`no-result` 有两种原因：链路真的停了，或者
 步进次数用完但链还没走完。
 
@@ -580,7 +627,8 @@ MSBuild Q_A.sln -p:Configuration=Release -p:Platform=x64 -m
 6. `python tools\svc.py kbase.list '{}'` 能看到知识库
 7. `python tools\pi_si_type_audit.py` 输出无冲突
 8. `python tools\s4_regress_isolated.py`（`S4_STEPS=900`）跑通算例
-9. 前端 `npm install && node server\server.js` 能打开页面
+9. 前端用 `start-all.cmd` 起（它负责 `verify-conn` 与打开页面）
+10. `python -X utf8 tools\kb_selftest.py` 输出 `RESULT: PASS`
 
 > 注：solution 级构建把 exe 直接输出到仓库根的 `x64\Release\`；单项目构建
 > （`MSBuild Service_Base\Service_Base.vcxproj ...`）则输出到
