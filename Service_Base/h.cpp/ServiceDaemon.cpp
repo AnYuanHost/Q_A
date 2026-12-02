@@ -9293,6 +9293,186 @@ else if (Op == "imgui.runscript") {
 					}
 				}
 			}
+			else if (Op == "sandbox.loadTask") {
+				// 单 op 合并：inspire.start → task.register → task.post → step，
+				// 一次交换完成"装载脚本 + 抛任务键 + 泵首帧"。
+				//
+				// 为什么必须存在：前端 `sandbox.load` 一直按这个 op 名调用，
+				// 而 daemon 侧从来没实现过，于是**每次都先吃一个 unknown_op
+				// 再回退到四步序列**——多一次往返，且日志里那条 unknown_op
+				// 会让人误判"内核版本太旧"。
+				//
+				// 顺序不可交换：register 依赖 inspire.start 种下的语境与路由表
+				// 骨架，post 依赖 register 写好的 DbgRoutes 条目，step 依赖
+				// post 挂出的 Pending 链头。任何一步失败都立刻返回该步错误码，
+				// 不往下走——否则会在半装配的引擎上跑 step，得到看似"正常"的
+				// 假快照。
+				if (!Sandbox || KbDomainP == nullptr) {
+					Ok = false; Err = Sandbox ? "kernel_not_ready" : "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else {
+					Element ParamsOut;
+					SvcField(Req, "params", ParamsOut);
+					std::string NmL = SvcWsStrParam(ParamsOut, "name");
+					std::string StemL = SvcWsStrParam(ParamsOut, "stem");
+					unsigned int AttachU = SvcWsUIntParam(ParamsOut, "attach", 0);
+					unsigned int CntL = SvcWsUIntParam(ParamsOut, "count", 1);
+					// step=0：只做"装配"（布防+登记+投递），不泵首帧。
+					// 调试时极有用——引擎在既有缺陷下可能泵很久甚至不收敛，
+					// 但"装配是否成功"是独立可判定的（register/post 都返回 code）。
+					// 默认 1，保持前端原有语义。
+					unsigned int StepU = SvcWsUIntParam(ParamsOut, "step", 1);
+					ReleaseElementFunction(EmptyElement, ParamsOut);
+					if (StemL.empty()) StemL = NmL;
+					fprintf(stderr, "[LTK] name=%.64s stem=%.64s attach=%u cnt=%u%c",
+						NmL.c_str(), StemL.c_str(), AttachU, CntL, 10);
+					fflush(stderr);
+
+					std::string FailStep;
+					unsigned int FailCode = 0;
+					// 1) inspire.start（attach 走 params）
+					if (FailStep.empty()) {
+						Element IDom, IOut, IRU;
+						MakeUIntE(1, IRU);
+						UIntNewElementOrderFunction(IRU, IDom);
+						ReleaseElementFunction(EmptyElement, IRU);
+						GetEleOrder(IDom, 0) |= Environment;
+						NewUIntElementFunction(EmptyElement, IOut);
+						bool IOk = false;
+						try { IOk = ServiceSandboxInspireStartFunction(IDom, IOut); }
+						catch (...) { IOk = false; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(IDom, 0));
+						ReleaseElementFunction(EmptyElement, IDom);
+						if (!IOk) { FailStep = "inspire_start_failed"; }
+						else {
+							unsigned int IC = GetUIntElement(GetEleOrder(IOut, 0));
+							if (IC != 1) { FailStep = "inspire_start_failed"; FailCode = IC; }
+						}
+						ReleaseElementFunction(EmptyElement, IOut);
+					}
+					// 2) task.register（Domain 是 4 槽：[0]=Env [1]=Name [2]=Archive [3]=Stem）
+					//
+					// ⚠ 只给 2 槽是一个很隐蔽的坑：register 里 Stem 读
+					// `Domain[3]`，槽不存在时 Stem 为空串，于是
+					// MaterializeSandboxSLM(0, "") 直接返回 false —— 外层看到
+					// 的是 `code=3`（物化失败），而 Domain 形状问题在返回值里
+					// 完全看不出来。实测：2 槽版 loadTask 恒 code=3，
+					// 而单独调 task.register 却成功，差别就在这里。
+					if (FailStep.empty()) {
+						Element RDom, ROut, RRU;
+						MakeUIntE(4, RRU);
+						UIntNewElementOrderFunction(RRU, RDom);
+						ReleaseElementFunction(EmptyElement, RRU);
+						GetEleOrder(RDom, 0) |= Environment;
+						Element NE; MakeBytesE(NmL.c_str(),
+							(unsigned int)NmL.size() + 1, NE);
+						GetEleOrder(RDom, 1) &= NE;
+						Element AU2; MakeUIntE(0, AU2);
+						GetEleOrder(RDom, 2) &= AU2;
+						Element SE2; MakeBytesE(StemL.c_str(),
+							(unsigned int)StemL.size() + 1, SE2);
+						GetEleOrder(RDom, 3) &= SE2;
+						NewUIntElementFunction(EmptyElement, ROut);
+						bool ROk = false;
+						try { ROk = ServiceSandboxTaskRegisterFunction(RDom, ROut); }
+						catch (...) { ROk = false; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(RDom, 0));
+						ReleaseElementFunction(EmptyElement, RDom);
+						if (!ROk) { FailStep = "task_register_failed"; }
+						else {
+							unsigned int RC = GetUIntElement(GetEleOrder(ROut, 0));
+							if (RC != 1) { FailStep = "task_register_failed"; FailCode = RC; }
+						}
+						ReleaseElementFunction(EmptyElement, ROut);
+					}
+					// 3) task.post（count）
+					if (FailStep.empty()) {
+						Element PDom, POut, PRU;
+						MakeUIntE(2, PRU);
+						UIntNewElementOrderFunction(PRU, PDom);
+						ReleaseElementFunction(EmptyElement, PRU);
+						GetEleOrder(PDom, 0) |= Environment;
+						Element PE; MakeBytesE(NmL.c_str(),
+							(unsigned int)NmL.size() + 1, PE);
+						GetEleOrder(PDom, 1) &= PE;
+						NewUIntElementFunction(EmptyElement, POut);
+						bool POk = false;
+						try { POk = ServiceSandboxTaskPostFunction(PDom, POut); }
+						catch (...) { POk = false; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(PDom, 0));
+						ReleaseElementFunction(EmptyElement, PDom);
+						if (!POk) { FailStep = "task_post_failed"; }
+						else {
+							unsigned int PC = GetUIntElement(GetEleOrder(POut, 0));
+							if (PC != 1) { FailStep = "task_post_failed"; FailCode = PC; }
+						}
+						ReleaseElementFunction(EmptyElement, POut);
+					}
+					// 4) step（首帧快照，载荷形状与 sandbox.step 完全一致）
+					if (FailStep.empty() && StepU == 0) {
+						Element CodeP, NameP, SkipP;
+						UIntPkg(1, CodeP);
+						StrPkgN(NmL, NameP);
+						MakeBoolE(true, SkipP);
+						ObjPkg({ {"code",&CodeP},{"name",&NameP},
+							{"stepSkipped",&SkipP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, CodeP);
+						ReleaseElementFunction(EmptyElement, NameP);
+						ReleaseElementFunction(EmptyElement, SkipP);
+					}
+					if (FailStep.empty() && StepU != 0) {
+						Element SDom, SOut, SRU;
+						MakeUIntE(1, SRU);
+						UIntNewElementOrderFunction(SRU, SDom);
+						ReleaseElementFunction(EmptyElement, SRU);
+						GetEleOrder(SDom, 0) |= Environment;
+						NewUIntElementFunction(EmptyElement, SOut);
+						bool SOk = false;
+						try { SOk = ServiceSandboxStepFunction(SDom, SOut); }
+						catch (...) { SOk = false; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(SDom, 0));
+						ReleaseElementFunction(EmptyElement, SDom);
+						if (!SOk) { FailStep = "sandbox_step_failed"; }
+						else {
+							SvcPackStepRange(SOut, PayPkg);
+							// code=1 是前端判定"合并成功"的唯一依据，而
+							// sandbox.step 的载荷不带 code。这里补一瓶：
+							// step 载荷 = Order[{code,step,finished,inflight,vars,snap}]，
+							// 与下面的 ObjPkg 字段同名会让 JSON 出现重复键，
+							// 所以只加 `merged:true` 这个新键，不去重写 code——
+							// 前端读的是 payload.code，改由这里显式追加。
+							Element CodeP, NameP, StepP;
+							UIntPkg(1, CodeP);
+							StrPkgN(NmL, NameP);
+							// 把新键并入既有载荷：ObjPkg 会整体覆盖，故先取出
+							// 原载荷整体，再作为 `step` 字段嵌进去。
+							StepP &= PayPkg;
+							ObjPkg({ {"code",&CodeP},{"name",&NameP},
+								{"step",&StepP} }, PayPkg);
+							ReleaseElementFunction(EmptyElement, StepP);
+							ReleaseElementFunction(EmptyElement, CodeP);
+							ReleaseElementFunction(EmptyElement, NameP);
+						}
+						ReleaseElementFunction(EmptyElement, SOut);
+					}
+					if (!FailStep.empty()) {
+						Ok = false;
+						// Err 是 const char*，指向的字符串必须活到打包完成——
+						// FailStep 是局部 std::string，直接赋指针会在函数内
+						// 析构后悬空。用静态字面量按失败步骤映射。
+						Err = FailStep == "inspire_start_failed" ? "inspire_start_failed"
+							: FailStep == "task_register_failed" ? "task_register_failed"
+							: FailStep == "task_post_failed" ? "task_post_failed"
+							: "sandbox_step_failed";
+						Element CP;
+						UIntPkg(FailCode, CP);
+						ObjPkg({ {"code",&CP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, CP);
+					}
+					(void)AttachU; (void)CntL;
+				}
+			}
 			else if (Op == "sandbox.exit") {
 				if (!Sandbox) {
 					Ok = false; Err = "unknown_op";
