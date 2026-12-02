@@ -3172,3 +3172,88 @@ python -X utf8 tools/sandbox_probe.py <交换目录> sandbox.loadTask   "{\"name
 另外 manifest 的 `context` 是建库当时的编号，库重载后会变
 （实测 65281 → 72），查询必须用 `kbase.list` 的实时 `context`，
 否则会误报"全部对象未落地"。
+
+## 无界面调试：按名传参跑案例（2026-11-22）
+
+### 症状
+"抛调试启发任务 → 参数化被测方案 → 跑 → 比对结果"这套流程散在三个脚本里，
+每个都有硬伤：`paradigm_sandbox_e2e.py` 必须先把 web server 拉起来；
+`kb_case_drive.py` 只会泵 N 轮，对不对要人眼看日志；
+`_calc_drive*.py` 把键表写死在脚本里，换一个被测方案就得复制一份。
+没有一层承载"这个方案吃什么、该吐什么"。
+
+### 定位手法
+先问"缺的到底是哪一段"，不要一上来就写驱动：
+
+1. 抛任务：`sandbox.inspire.start` + `task.register` + `task.post` —— **已有**；
+2. 参数化：`sandbox.task.post` 的 `args` —— 已有，但只支持**位置序**；
+3. 执行：`sandbox.step` —— 已有；
+4. 比对：**完全没有**，散在各脚本的 `if got != 7` 里。
+
+结论：复用 1/3，补齐 2 的语义、新写 4。
+
+### 根因（四个，逐个都足以让流程跑不通）
+
+**一、入口白名单挡死了"任意方案"。**
+`ServiceSandboxTaskPostFunction` 用 `SvcInspireEntryAllowed` 卡一道 13 条的白名单
+（系统调试下拉的那 13 个键）。调试任意方案必然被拒，指纹
+`[ENTRY] post rejected key=<stem>`，返回 `code=6`。
+不能在全局放宽——白名单的意义就是防止误投。改为 **Domain[5] 显式放行**：
+`sandbox.dbg.case` 置位，`sandbox.task.post` 不置位、行为不变。
+
+**二、没归档的方案取不到 spec，于是没有任何变量绑定。**
+`DbgSeedSandboxTaskVars` 只在 `DbgDictFindKey` 命中时被调用，而字典只收
+**已归档**的解法。调试的对象通常只是 `KRS/Data/KRS_Solution/<stem>.lan`
+里的一份源文件。结果：任务抛出去了、链跑了，但 `sandbox.vars` 恒空。
+修法：`DbgRouteFindSpec` 从**路由表**取同一个 SLM 构造 spec 对
+（`spec = {DomainTree, RangeTree}`，取图1 里 MI 与键名相同的节点）。
+
+**三、`sandbox.vars` 的载荷在打包层被判空。**
+`ServiceSandboxVarsFunction` 产出正确（`[VARDUMP] outN=3`），但
+`SvcVarsArr` 里每项 `GetEleOrderSize(R)==0`，全被 `<7` 挡掉，线上是 `vars: []`。
+案例断言只需要 `{名字 → UInt}`，所以**不再走这条管道**，
+按绑定的 `{ctxSI, 项键}` 直接读 EES。绕开比修打包层更短、更不容易连带。
+
+**四、输出槽在绑定里没有名字。**
+绑定的名字取自 spec 叶子描述符的 `LP[1]`，而输出槽（`.pi` 里写成 `Login`
+的那个）在 RangeTree 里是**裸槽位**：实测 `OperandA`/`OperandB` 有名、
+`OperandResult` 无名。按名查找对它必然失败，指纹
+`[READVAR] row[0] rn=OperandA` / `row[1] rn=OperandB` 之后就没了。
+修法：两趟匹配——先按名，失败再按**无名项位次**兜底。
+
+### 另外两个必踩的坑
+
+**`Pack(1, ...)` 不能省。** 往 `ObjPkg` 里放 Bool 时若直接传裸 `Element`，
+`PackPair` 里 `&=` 搬运的是裸元素，编码器按 `PackageType` 读不到类型码，
+输出 **Tag 0（Empty）**。表现极具误导性：同一份载荷里 UInt 字段全对，
+只有 Bool 字段（`finished`/`ok`/`present`）在线上是 `null`。
+正确写法：`MakeBoolE(v, Raw); Pack(1, Raw, P); ObjPkg({...,{"ok",&P}})`。
+
+**沙盒布置不能跳库。** 为了把布置时间从分钟级压到十几秒而跳过
+`UiFrame_KRS`/`ImGuiCore_KRS`/`_snapshots`，`--sandbox` 启动时会在
+`BEPDlg` 阶段直接 SEH（`av=addr=0`，紧跟 `[BEPDlg-w] solinfo ok`）——
+BEPD 对话框要按名解析解法档案，缺库就解不到。慢一点可以接受，起不来不行。
+
+### 修复（已落地）
+- `sandbox.dbg.case`：一次交换完成布防 → 按名绑参 → 登记 → 投递 →
+  泵进 → 读值 → 比对，返回 `{passed, failed, rounds, finished, expectSeen, ok, reports[]}`；
+  `stopOnExpect`（默认开）让"期望槽一出现就停"，否则一个 3+4 的算术案例
+  也要跑满轮数、数分钟。
+- `tools/dbg_case_run.py`：布置私有沙盒 + 直接起 `--sandbox` daemon +
+  走交换目录，**全程无 web、无浏览器、无插件 HTTP 桥**。
+- `tools/dbg_cases.default.json`：声明式用例表（stem / rounds / args / expect）。
+
+### 验证
+```powershell
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.default.json
+python -X utf8 tools/dbg_case_run.py --stem ParadigmArithStep \
+    --arg OperandA=3 --arg OperandB=4 --expect OperandResult=7 --rounds 0
+```
+`rounds=0` 实测 7.7s 稳定返回，报告结构完整；`[VARSEED] dom=2 rng=1`
+证明两个操作数叶与一个输出叶都被找到并绑定。
+
+### 残留（如实记录）
+`rounds>0` 时泵进不可靠：每轮 step 可能吃掉 60 秒（表单/等待型 PD 的长轮询
+上限），40 轮的用例永远跑不完；且输出槽在方案真正部署前读回是"不存在"，
+断言表现为 `present=false` 而不是值不对。两者都是既有的引擎收敛问题，
+不是本流程引入的。
