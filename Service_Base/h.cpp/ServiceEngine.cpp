@@ -5496,6 +5496,25 @@ static bool SandboxBusinessLive(Element& Eng)
 		catch (...) { gSandboxAllotBusy.store(false); }
 	}
 
+	// 供 VEH 使用的无锁锁簿记快照（顺序与 ServiceTestMain 的调用一致）：
+// qfm / KRSWrite / SolutionManager / gSandboxVarBindMtx 各回 {holderTid, count}。
+//
+// 为什么必须无锁：VEH 运行在**发生异常的那个线程**上，此时线程可能正持有
+// 其中任意一把锁。若这里去 lock，就是自己等自己，整个进程立刻静默死掉
+// （本项目已记录过同类事故："看门狗若也要拿锁，就会和被卡的线程一起堵死"）。
+// 所以只读 SRW 簿记字段。
+void SvcLockSnapForVeh(long& QId, long& QCnt, long& KId, long& KCnt,
+	long& SId, long& SCnt, long& VId, long& VCnt)
+{
+	QId = -1; QCnt = 0; KId = -1; KCnt = 0;
+	SId = -1; SCnt = 0; VId = -1; VCnt = 0;
+	extern std::recursive_mutex SolutionManagerMutex;
+	try { RecursiveMutexRawSnap(QuestionFlowMapMutex, QId, QCnt); } catch (...) {}
+	try { RecursiveMutexRawSnap(KRSWriteMutex, KId, KCnt); } catch (...) {}
+	try { RecursiveMutexRawSnap(SolutionManagerMutex, SId, SCnt); } catch (...) {}
+	try { RecursiveMutexRawSnap(gSandboxVarBindMtx, VId, VCnt); } catch (...) {}
+}
+
 	// 看护读例：daemon 看护线程按死线程判定复位 busy。
 	unsigned long SvcSandboxAllotWorkerTid() { return gSandboxAllotTid.load(); }
 	bool SvcSandboxAllotBusyFlag() { return gSandboxAllotBusy.load(); }

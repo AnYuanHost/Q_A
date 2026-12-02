@@ -354,6 +354,13 @@ void MemGuardArm(int On)
 	if (Allow < 0) { char* E = nullptr; size_t L = 0; _dupenv_s(&E, &L, "QA_MEMGUARD"); Allow = (E != nullptr) ? 1 : 0; free(E); }
 	MemGuardArmed = (On && Allow) ? 1 : 0;
 }
+// 锁簿记无锁快照（定义在 ServiceEngine.cpp）。文件作用域声明才会产生
+// 外部链接——写在函数体内的 `extern` 在 C++ 下不会，链接期会报 LNK2001。
+// 定义在 `namespace Q_A` 内，这里必须带上同一个命名空间，否则链接期
+// 解析的是全局 ::SvcLockSnapForVeh。
+namespace Q_A { void SvcLockSnapForVeh(long&, long&, long&, long&,
+	long&, long&, long&, long&); }
+
 static LONG CALLBACK MemGuardVeh(EXCEPTION_POINTERS* EP)
 {
 	if (EP->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
@@ -372,6 +379,20 @@ static LONG CALLBACK MemGuardVeh(EXCEPTION_POINTERS* EP)
 		for (unsigned short I = 0; I < N; I++)
 			fprintf(stderr, "[GV]   #%u %p rva=%llX\n", (unsigned int)I, Frames[I],
 				(unsigned long long)((char*)Frames[I] - (char*)HMod));
+		// 锁簿记快照：判断这次 AV 是不是"加锁/解锁簿记已经坏了"导致的。
+		// VEH 里**绝不能取锁**（会与被卡的线程一起堵死），只能无锁读 SRW
+		// 的 _Thread_id/_Count 两个字段——这正是区分两种根因的关键证据：
+		//   * 若异常时某把锁的 Cnt < 0 或 holder 已死 → 竞争/中毒，属并发问题；
+		//   * 若几把锁都干净（-1/0）→ 纯数据形状越界，与加锁无关。
+		try {
+			long Q1 = -1, Q2 = 0, K1 = -1, K2 = 0, S1 = -1, S2 = 0, V1 = -1, V2 = 0;
+			Q_A::SvcLockSnapForVeh(Q1, Q2, K1, K2, S1, S2, V1, V2);
+			fprintf(stderr,
+				"[GV] locks qfm=%ld/%ld krsw=%ld/%ld slm=%ld/%ld varb=%ld/%ld tid=%lu\n",
+				Q1, Q2, K1, K2, S1, S2, V1, V2,
+				(unsigned long)GetCurrentThreadId());
+		}
+		catch (...) {}
 		fflush(stderr);
 	}
 	return EXCEPTION_CONTINUE_SEARCH;
