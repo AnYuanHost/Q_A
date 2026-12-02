@@ -4562,3 +4562,68 @@ slot0 null=1  slot1 stream='Engine' sz=7
 2. **护栏拒写时，先看它拦的是什么。** `[MPS] skip-shrink lost=N` 的 N 就是
    放行会丢掉的对象数。让它通过的最坏做法是放宽判据；正确做法是让快照真的
    覆盖全部对象（扩 ISID），做不到就如实记录为已知缺陷。
+
+## 案例：收敛失败被误判成死锁——其实是异常展开吃掉了整轮（2026-11-22）
+
+### 症状
+一个 `3+4` 的算术用例，每轮 `sandbox.step` 稳定 16 秒且 `finished` 永远 false。
+`[STALL-RAW]` 指向 `crumb=19(drained-calc)` + `allotBusy=1` + `mi=KRSPollingDrivenZeroReplace`，
+看起来就是死锁。第 2 轮更是 180 秒超时。
+
+### 定位手法
+
+**第一步：先量化，不要先猜。**
+写 `tools/dbg_converge_probe.py`：逐轮计 step 耗时、标出超阈值的轮、
+统计"什么都没变"的空转轮。之前只有一个"整次调用 195s"的黑箱，
+什么都看不出来；拆开后立刻看到 **空转轮占比** 才是真问题。
+
+**第二步：分开"慢"和"卡"。**
+16 秒一轮但能返回 = 慢；180 秒不回 = 卡。两者根因不同，
+混在一起查会一直改错地方。
+
+**第三步：看异常次数，不只看崩溃。**
+`grep -c "\[GV\] av="` 数出来 **每轮 236 次** SEH。
+异常展开本身几毫秒一次，236 次就是十几秒——**这就是那 16 秒**。
+
+### 根因（两个，互相独立）
+
+**一、`_Count < 0` 的三把锁从来没接上中毒救援。**
+`RecursiveMutexRescueOrphan` 的判据是 `Cnt != 0 && !OwnerAlive(Id)`，
+**持有者还活着就不救**。而 `_Count` 被打成负数时，持有者往往正在等别的东西，
+于是这条永远为 false，锁永不释放。
+`RecursiveMutexRescuePoisoned` 本来就写了 `Cnt < 0` 这一档，
+Bootstrap 的几个锁都接上了——**QFM / KRSWrite / SolutionManager 这三把没有**。
+指纹：`qfm=29736/-2`（负数计数）+ `stg=20`（派单线程卡在 AllotPD 入口，还没拿到锁）。
+修法：看护线程补三行 `RescuePoisoned`。
+
+**二、参数页按 `(I % Page) * SLPD_OrderSize` 取槽，不校验页容量。**
+`Element& E = GetEleOrder(E, O + 字段)` 返回**引用**——
+越界时异常发生在**绑定那一刻**，外面包着的 `try/catch` 接不住
+（或者接住了但每次都要完整展开）。
+两处：`InitSandboxCommonVarsInner` 的 `IsCommonVar`、`SeedSandboxLoginVarsInner` 的播种循环。
+修法：取槽前先 `ElementOrderSetTest(E) && GetEleOrderSize(E) >= PNeeded`，
+其中 `PNeeded = ((I % Page) + 1) * SLPD_OrderSize`。
+效果：236 次 → 16 次；第 1 轮从 180s 超时降到 16.0s 稳定返回。
+
+### 一个反直觉的教训
+
+**在这个函数里"跳过坏行"和"不能跳过"要分清。**
+`InitSandboxCommonVarsInner` 的注释明确写着"不能直接 return，会让后续拿到
+未初始化绑定（bend 69→20、qfm 打成 -1）"。
+所以守卫不能写成"整函数早退"，必须写成**逐行的形状判否**
+（`IsCommonVar` 返回 false 等价于"这一行没有可播种项"），
+让 `AddN` 计数自然为 0 再走已有的早退分支。
+
+我第一版写成在播种循环里 `continue`，结果**启动就崩**——
+因为启动期 `SvcAutoRegisterRouteKey` 也走这条路径，跳过一行就少一个绑定。
+
+### 验证
+```
+round 0  15.4s -> 18.9s     round 1  180s(超时) -> 16.0s
+[GV] 异常  236次/轮 -> 16次/轮
+```
+
+### 残留（如实记录）
+`finished` 仍为 false，第 2 轮仍会闩停；崩溃点从"每轮"降到"第 2 轮一次"。
+所以这次修掉的是**开销**，不是收敛本身。下一步要查的是
+`InitSandboxCommonVarsInner+0xFC9` 剩下那 16 次异常里到底哪一次穿透了 SEH 壳。
