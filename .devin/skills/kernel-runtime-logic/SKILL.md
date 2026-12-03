@@ -4886,3 +4886,73 @@ post     CalculatorStart / ContextMaintainSelfTest   -> 全部 code=1
 正确顺序是：① 独立探针把**元素形态**这一层彻底钉死；
 ② 给崩溃点加符号化栈；③ 再进 daemon 只验证**行为**。
 本轮前四轮都在①之前就开始改 daemon，全部打回。
+
+---
+
+## 内核启动期"随机降级为 host dispatch"：先量成功率，再找写者
+
+### 症状
+
+- `service engine prepare failed; host dispatch only`，**8 次冷启动里 7 次**。
+- 之后所有依赖 `KbDomainP` 的操作静默走"未就绪"分支：
+  `sandbox.dbg.case` 回 ok 但什么也没做，`[REG]`/`[RT]`/`[BKC]` 一条日志都不出。
+- 极易误判成"探针没插对/代码没执行"。
+
+### 定位手法（按顺序，每步都能独立否决一种假设）
+
+1. **先量成功率**，别信单次运行：
+   `for i in $(seq 1 12); do timeout 6 ./Service_Base.exe --daemon --sandbox >/dev/null 2>&1; grep -aq "\[PREP\] s11" daemon_err.log && echo OK || echo BAD; done`
+   偶发 = 有写者，不是逻辑错。
+2. **daemon 的 stderr 被重定向**：`--daemon` 会把 stderr 接到
+   `daemon_err.log`，**控制台看不到 fprintf**。所有 `[PREP]/[BEPDlg]/[BRo]`
+   都在那个文件里，`probe.out` 只有 stdout。
+3. **`SvcDiagF` 在沙盒里恒静音**：沙盒 spawner 主动删 `QA_DIAG`。
+   用 `SvcDiagF` 写的读数为 0/无输出，**不能**当作"代码没执行"。
+   判断"这段到底跑没跑"必须用常开 `fprintf(stderr, ...)`。
+4. **只读哨兵抓写者**：在已知良好的时刻把缓冲设为只读，
+   下一次写入立刻 AV，`[GV]` 栈帧就是唯一直接证据：
+   ```cpp
+   VirtualProtect(Ord.KeySpace, Ord.Size, PAGE_READONLY, &OldProt);
+   ```
+   注意 `VirtualProtect` 按 **4KB 页**生效，同页邻居也会被保护，
+   `av` 地址离目标几百字节时那是误伤，不是越界。
+5. **map 反查要按 `0001:偏移` 的真值算**：`Address` 列是
+   `段:偏移` + 完整地址，`段号` 要先换成段 RVA；
+   否则整片 `ServiceEngine.cpp` 会显示成同一个符号。
+
+### 根因（本轮的三个，全部已修）
+
+1. **字典写者按两种口径算页号和槽号**：
+   `page = Address / PageSize` 但 `slot = (Address % PageSize) * OrderSize + 域`。
+   `OrderSize != 1` 时两者对不上，`GetEleOrder` 又没有边界检查，
+   于是 `CopyElementFunction` 变成**堆溢出写**，把邻居的 48 字节页表踩成
+   `Size=3/4`。修法：页号、槽号必须同源（`page = N/(PageSize*OrderSize)`，
+   `slot = (N%(PageSize*OrderSize))*OrderSize`），并在写前同时校验
+   页号 < 页数、槽号 < 页槽数。
+2. **`DeepCopyElement` 把字节载体当 Element 树拆**：
+   `DictMap` 是 6 个 `sizeof(Map)=24` 的 Map 结构，整体 `Size=96` 恰好也是
+   `6*16`，于是"6 个元素、每槽 24 字节"看起来合法，递归下去把 Map 的
+   三根指针当 `{Size,KeySpace}` 解引用。修法：`Size % sizeof(Element) != 0`
+   直接字节拷贝；`KeySpace==nullptr && Size!=0` 保形不拆；
+   递归前用 POD SEH 载体探一次首尾字节可读性。
+3. **一批 `try/catch` 在接访问违例**：`try/catch(...)` 接不到
+   `0xC0000005`。凡是"访问历史字典槽位"的函数（`Login` / `Sort` /
+   BSDM 两个写者 / `SandboxFinChkLog` / `ServiceInspectQFlow`）都要
+   **独立 `noinline` + `__try` 壳**，语义是"失败只损失这一项"。
+   `__try` 不能与 C++ 对象展开同帧 → 逻辑放内层 `noinline` 函数，壳只做调用。
+
+### 验证
+
+```
+冷启动到达 [PREP] s11：1/8  ->  16/16
+service engine prepare: 1                （此前 prepare failed）
+sandbox.step: ok=True，泵跑满 512 轮，[ASQ] R=511 出现（此前 crumb 停在 62）
+flow: tractable=4 untractable=1 pending=1，每轮 15~24s（此前 0.2s 空转）
+```
+
+### 教训
+
+**"偶发失败"必须先当成写者问题，而不是当成"这段没跑"。**
+本轮前几轮反复在"探针没输出"上做推断，而真正原因是
+① stderr 被重定向到文件 ② `SvcDiagF` 被沙盒静音。
+先把日志通道确认成"常开且能看见"，再谈代码执行没执行。
