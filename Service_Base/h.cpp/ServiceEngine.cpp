@@ -5639,9 +5639,95 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		}
 	}
 
+	// 读一行参数字段的 SEH 探针（POD 结果，无 C++ 对象展开）。
+	//
+	// 为什么必须 __try：坏页的 `KeySpace` 非空但内部不能按 Element 解引用，
+	// `GetEleOrderSize(E)` 触发的是**访问违例**（0xC0000005），不是 C++
+	// 异常，`catch(...)` 接不到。实测本函数因此整段被外层 `[CVM] seh`
+	// 放弃 —— 常量播种一次都没完成，`DbgRoutes` 在语境里始终为空，
+	// `[RTD] bcr-in sz=0` 就是这么来的。
+	// 坏页只让这一行判否，不再废掉整段初始化。
+	struct CommonRowProbe {
+		unsigned int St;
+		unsigned int EN;
+		bool Ok;
+		bool Rsv;
+		bool IsSI;
+		char Nm[64];
+	};
+
+	// SEH 载体：**只做裸内存读取**，不构造/释放任何 Element，也不带 try。
+	// `__try` 与 C++ 对象展开不能同帧（C2712/C2713），所以这里只填 POD。
+	__declspec(noinline) static bool ReadCommonRowRaw(
+		Element& OrderE, unsigned int Page, unsigned int I, unsigned int* Raw)
+	{
+		__try {
+			Element& E = GetEleOrder(OrderE, I / Page);
+			if (E.KeySpace == nullptr) return false;
+			Raw[0] = (unsigned int)E.Size;
+			Raw[1] = ElementOrderSetTest(E, ElementOrderSet) ? 1u : 0u;
+			Raw[2] = ElementOrderSetTest(E, ElementOrderSet)
+				? (unsigned int)GetEleOrderSize(E) : 0u;
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			return false;
+		}
+	}
+
+	__declspec(noinline) static bool ReadCommonRowProbeCall(
+		Element& OrderE, unsigned int Page, unsigned int I, CommonRowProbe& Out)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+		using namespace DomainInformationTypeName;
+		unsigned int Raw[3] = { 0, 0, 0 };
+		if (!ReadCommonRowRaw(OrderE, Page, I, Raw)) return false;
+		if (Raw[1] == 0) return false;
+		Out.EN = Raw[2];
+		if (Out.EN <= (I % Page)) return false;   // 行号必须落在页内
+		Out.Nm[0] = 0;
+		try {
+			Element& E = GetEleOrder(OrderE, I / Page);
+			Element& Row = GetEleOrder(E, I % Page);
+			Element& StateE = GetEleOrder(Row, SLPD_LoginOutState);
+			Element& NameE = GetEleOrder(Row, SLPD_ParameterName);
+			Element& BITypeE = GetEleOrder(Row, SLPD_BIType);
+			Element& BaseE = GetEleOrder(Row, SLPD_BaseInformation);
+			if (NameE.KeySpace != nullptr && NameE.Size > 0) {
+				unsigned int NL = NameE.Size - 1 < 63 ? NameE.Size - 1 : 63;
+				memcpy(Out.Nm, NameE.KeySpace, NL);
+				Out.Nm[NL] = 0;
+			}
+			Out.St = (StateE.KeySpace != nullptr &&
+				StateE.Size >= sizeof(unsigned int)) ? GetUIntElement(StateE) : 999;
+			Out.IsSI = (BITypeE.KeySpace != nullptr &&
+				BITypeE.Size >= sizeof(unsigned int)) &&
+				GetUIntElement(BITypeE) == SuperIndex_Type;
+			Out.Rsv = false;
+			{
+				unsigned int KU = 0;
+				Element U;
+				NewUIntElementFunction(EmptyElement, U);
+				SuperIndexToUIntFunction(BaseE, U);
+				KU = GetUIntElement(U);
+				ReleaseElementFunction(EmptyElement, U);
+				Out.Rsv = KU == BootstrapInspireContext::DictionariesManagerSI ||
+					KU == BootstrapInspireContext::KRSPDZSI ||
+					KU == BootstrapInspireContext::AddressCreaterSI;
+			}
+		}
+		catch (...) { return false; }
+		Out.Ok = true;
+		return true;
+	}
+
 	static void InitSandboxCommonVarsInner(Element& Env, Element& SLM)
 	{
 		SvcDiagF("[CVM] top" "\n");
+		fprintf(stderr, "[CVMA] enter envsz=%u slmks=%d slmsz=%u%c",
+		    (unsigned)GetEleOrderSize(Env), SLM.KeySpace != nullptr ? 1 : 0,
+		    (unsigned)SLM.Size, 10);
+		fflush(stderr);
 		using namespace SolutionLanguageExplainManager_Struct;
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 		using namespace DomainInformationLoginoutTypeName;
@@ -5649,6 +5735,10 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 
 		Element& MP = GetEleOrder(SLM, SL_MapParameter);
 		Element& PD = GetEleOrder(MP, SLPD_Parameter);
+		fprintf(stderr, "[CVMB] mpks=%d mpsz=%u pdks=%d pdsz=%u%c",
+		    MP.KeySpace != nullptr ? 1 : 0, (unsigned)MP.Size,
+		    PD.KeySpace != nullptr ? 1 : 0, (unsigned)PD.Size, 10);
+		fflush(stderr);
 		// ★ 页槽健康度探测（**只降 End，不 return**）：
 		// SL_MapParameter.Order 的某页可能是空序/叶子元素（KeySpace 非空但
 		// GetEleOrderSize()==0）。此时 GetEleOrder(E, O+k) 会按 Element* 语义
@@ -5676,8 +5766,14 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		// 但函数体前半段的正常副作用（CtxSI 建立、gSandboxVarBind 读取等）
 		// 照旧完成，不会让后续流程拿到未初始化绑定。
 		if ((End + Page - 1) / Page > MPOPages) End = 0;
+		fprintf(stderr, "[CVMC] mpord=%d pages=%u end=%u page=%u%c",
+		    MPOrdOk ? 1 : 0, MPOPages, End, Page, 10);
+		fflush(stderr);
 
 		Element& EES = GetEleOrder(Env, Environment::EES);
+		fprintf(stderr, "[CVMD] eesks=%d eessz=%u%c",
+		    EES.KeySpace != nullptr ? 1 : 0, (unsigned)EES.Size, 10);
+		fflush(stderr);
 		// 沙盒部署�?义：FillInspireContextDictionaries 把一切�??境重定向�?
 		// �?发式固定�?�? 0xFF00—�?�常量�??境项同属该�??境�?�SI 元素形�??
 		// 直接复用已部署绑定的 ctxSI（自�? UIntToSuperIndex 编码�?�?
@@ -5714,6 +5810,9 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		// 判定：LoginOutState==Common 且参数名�?�?�?1指明
 		// （沙�? CompileSolutionSLM 不做 Transform—�?�图树叶子是
 		// 参数名流，按名在 SL_FirstMap 树里 ElementEqual �?描）�?
+		fprintf(stderr, "[CVME] ctxhave=%d ctxks=%d%c",
+		    HaveCtx ? 1 : 0, CtxSI.KeySpace != nullptr ? 1 : 0, 10);
+		fflush(stderr);
 		// Fixed-context items (BSDM/Engine/ACM = SI 1/2/3) are bound by the
 		// deploy phase (FillInspireContextDictionaries). Their "init" is the
 		// key element itself, so seeding them as Common constants overwrites
@@ -5733,61 +5832,85 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				KU == BootstrapInspireContext::KRSPDZSI ||
 				KU == BootstrapInspireContext::AddressCreaterSI;
 		};
+
 		auto IsCommonVar = [&](unsigned int I) -> bool {
-			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
-			// 页形状守卫：下面按 `(I % Page) * SLPD_OrderSize + 字段` 取槽。
-			// 页序长度不足时 `GetEleOrder` 越界——它以**引用**形式返回，
-			// 异常发生在绑定那一刻，外面的 try 也接不稳（实测
-			// `[GV] InitSandboxCommonVarsInner+0xFC9` 反复抛 236 次，
-			// 每次展开几毫秒，合起来就是"每轮 16 秒什么都没推进"）。
-			// 形状不够一整行就判否，语义等价于"这一行没有可播种项"。
-			if (!ElementOrderSetTest(E, ElementOrderSet)) return false;
-			unsigned int EN = 0;
-			try { EN = GetEleOrderSize(E); } catch (...) { return false; }
-			if (EN < (((I % Page) + 1) * SLPD_OrderSize)) return false;
-			unsigned int O = (I % Page) * SLPD_OrderSize;
-			Element& StateE = GetEleOrder(E, O + SLPD_LoginOutState);
-			Element& NameE = GetEleOrder(E, O + SLPD_ParameterName);
-			Element& FirstE = GetEleOrder(E, O + SLPD_FirstAddress);
-			std::string Nm;
-			if (NameE.KeySpace != nullptr && NameE.Size > 0) {
-				Nm.assign(NameE.KeySpace,
-					NameE.KeySpace[NameE.Size - 1] == 0 ? NameE.Size - 1 : NameE.Size);
+			CommonRowProbe P;
+			memset(&P, 0, sizeof(P));
+			if (!ReadCommonRowProbeCall(GetEleOrder(MP, SLPD_Order), Page, I, P))
+				return false;
+			if (!P.Ok) return false;
+			// 逐行判据指纹：addn=0 时必须能区分"状态不是 Common"与
+			// "名字被前置图占用/保留键/被当 SI"。只打前若干行。
+			{
+				static unsigned int sRow = 0;
+				// 先证明"我读的确实是页、页里确实是一行行"：
+				// 打印第 0 页前 3 行的完整槽形状，否则 st=999 无从归因。
+				static bool sShape = false;
+				if (!sShape) {
+					sShape = true;
+					try {
+						Element& OE3 = GetEleOrder(MP, SLPD_Order);
+						unsigned int ON = GetEleOrderSize(OE3);
+						fprintf(stderr, "[CVMS] ordn=%u rowsz=%u sizeofE=%u%c",
+							ON, ON > 0 ? (unsigned)GetEleOrder(OE3, 0).Size : 0u,
+							(unsigned)sizeof(Element), 10);
+						for (unsigned int R = 0; R < ON && R < 2; R++) {
+							Element& RW = GetEleOrder(OE3, R);
+							unsigned int RN = ElementOrderSetTest(RW, ElementOrderSet)
+								? GetEleOrderSize(RW) : 0;
+							fprintf(stderr, "[CVMS] pg%u sz=%u n=%u%c", R,
+								(unsigned)RW.Size, RN, 10);
+							for (unsigned int C = 0; C < RN && C < 8; C++) {
+								Element& CE = GetEleOrder(RW, C);
+								char TX[48] = { 0 };
+								if (CE.KeySpace != nullptr && CE.Size > 0) {
+									unsigned int TL = CE.Size < 47 ? CE.Size : 47;
+									memcpy(TX, CE.KeySpace, TL);
+									for (unsigned int q = 0; q < TL; q++)
+										if ((unsigned char)TX[q] < 32) TX[q] = '.';
+									TX[TL] = 0;
+								}
+								fprintf(stderr, "[CVMS]   c%u sz=%u ks=%d n=%d txt=\"%s\"%c", C,
+									(unsigned)CE.Size, CE.KeySpace != nullptr ? 1 : 0,
+									ElementOrderSetTest(CE, ElementOrderSet) ? 1 : 0, TX, 10);
+								// 若该槽是序，再下探一层：确认"页里放的是行"
+								if (ElementOrderSetTest(CE, ElementOrderSet)) {
+									unsigned int CN = GetEleOrderSize(CE);
+									fprintf(stderr, "[CVMS]     -> ord n=%u%c", CN, 10);
+									for (unsigned int D = 0; D < CN && D < 8; D++) {
+										Element& DE = GetEleOrder(CE, D);
+										char DX[32] = { 0 };
+										if (DE.KeySpace != nullptr && DE.Size > 0) {
+											unsigned int DL = DE.Size < 31 ? DE.Size : 31;
+											memcpy(DX, DE.KeySpace, DL);
+											for (unsigned int q = 0; q < DL; q++)
+												if ((unsigned char)DX[q] < 32) DX[q] = '.';
+											DX[DL] = 0;
+										}
+										fprintf(stderr, "[CVMS]       d%u sz=%u ks=%d txt=\"%s\"%c",
+											D, (unsigned)DE.Size, DE.KeySpace != nullptr ? 1 : 0, DX, 10);
+									}
+								}
+							}
+						}
+					}
+					catch (...) {}
+					fflush(stderr);
+				}
+				if (sRow < 30) {
+					sRow++;
+					fprintf(stderr,
+						"[CVMR] i=%u st=%u nm=\"%.32s\" en=%u rsv=%d si=%d%c",
+						I, P.St, P.Nm, P.EN, (int)P.Rsv, (int)P.IsSI, 10);
+					fflush(stderr);
+				}
 			}
-			unsigned int St = (StateE.KeySpace != nullptr &&
-				StateE.Size >= sizeof(unsigned int)) ? GetUIntElement(StateE) : 999;
-			Element& InfoE0 = GetEleOrder(E, O + SLPD_Information);
-			Element& BITypeE = GetEleOrder(E, O + SLPD_BIType);
-			Element& BaseE = GetEleOrder(E, O + SLPD_BaseInformation);
-			bool InFM = false;
-			try {
-				InFM = ElementTreeHasElement(
-					GetEleOrder(SLM, SL_FirstMap), NameE) ||
-				ElementTreeHasElement(
-					GetEleOrder(SLM, SL_FirstMap),
-					GetEleOrder(E, O + SLPD_BaseInformation));
-			}
-			catch (...) {}
 			// 常量判定：状态 Common 且未被前置流图指明（名字不在 SL_FirstMap 规格树）。
 			// 不限类型：UInt/Bool 常量输入同样需要物化（数学案例的操作数即 UInt 常量）。
 			// SuperIndex-keyed Common is left unseeded: planting the raw SI
 			// bytes as item value shadows dict resolution (ServiceOrderItem
 			// requires Size==4 UInt index; a 3-byte SI yields UINT_MAX no-op).
-			bool Rsv = IsReservedCtxKey(BaseE);
-			bool IsSI = false;
-			try { IsSI = GetUIntElement(BITypeE) == SuperIndex_Type; }
-			catch (...) {}
-			char HB[48]; unsigned int HP = 0;
-			if (BaseE.KeySpace != nullptr)
-				for (unsigned int bi = 0; bi < BaseE.Size && bi < 16; bi++)
-					HP += (unsigned int)sprintf_s(HB + HP, sizeof(HB) - HP,
-						"%02x", (unsigned char)BaseE.KeySpace[bi]);
-			HB[HP] = 0;
-			SvcDiagF("[CVM] p i=%u nm=%.40s st=%u infm=%d rsv=%d si=%d bsz=%u b=%s\n",
-				I, Nm.c_str(), St, (int)InFM, (int)Rsv, (int)IsSI,
-				BaseE.KeySpace != nullptr ? BaseE.Size : 0u, HB);
-			return St == Common_Type && !Nm.empty() && !InFM &&
-				!Rsv && !IsSI;
+			return P.St == Common_Type && P.Nm[0] != 0 && !P.Rsv && !P.IsSI;
 		};
 		unsigned int AddN = 0;
 		for (unsigned int I = 0; I < End; I++) {
@@ -5808,8 +5931,8 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			if (!IsCommonVar(I)) continue;
 			SvcDiagF("[CVM] seed i=%u\n", I); fflush(stderr);
 			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
-			unsigned int O = (I % Page) * SLPD_OrderSize;
-			Element& NameE = GetEleOrder(E, O + SLPD_ParameterName);
+			Element& Row = GetEleOrder(E, I % Page);
+			Element& NameE = GetEleOrder(Row, SLPD_ParameterName);
 			// 规范�?/初�?? = SLPD_BaseInformation：沙�? CompileSolutionSLM
 			// 不做 NormalInformation，SLPD_Information 槽恒空�?��?�初�?
 			// 字面量在 BaseInformation（SI 形�?�，�? Login 项键同族）�??
@@ -5818,7 +5941,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			// an AV at 0xFFFFFFFFFFFFFFFF (same class as the CtxSI fix
 			// above; [GV] InitSandboxCommonVarsInner+0x4d6).
 			Element InfoC;
-			CopyElementFunction(GetEleOrder(E, O + SLPD_BaseInformation), InfoC);
+			CopyElementFunction(GetEleOrder(Row, SLPD_BaseInformation), InfoC);
 			Element& InfoE = InfoC;
 			std::string Nm;
 			if (NameE.KeySpace != nullptr && NameE.Size > 0) {
@@ -6058,9 +6181,14 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		}
 
 		auto IsLoginVar = [&](unsigned int I) -> bool {
+			// 页 -> 行 -> 字段 是**三层**：页里的元素是"整行"（7 槽的序），
+			// 不是扁平槽数组。旧写法 `(I%Page)*SLPD_OrderSize + 字段` 把行号
+			// 乘 7 当槽下标，除 I%Page==0 外全部落空，字段恒为空。
 			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
-			unsigned int O = (I % Page) * SLPD_OrderSize;
-			Element& StateE = GetEleOrder(E, O + SLPD_LoginOutState);
+			if (!ElementOrderSetTest(E, ElementOrderSet) ||
+				GetEleOrderSize(E) <= (I % Page)) return false;
+			Element& Row = GetEleOrder(E, I % Page);
+			Element& StateE = GetEleOrder(Row, SLPD_LoginOutState);
 			unsigned int St = (StateE.KeySpace != nullptr &&
 				StateE.Size >= sizeof(unsigned int)) ? GetUIntElement(StateE) : 999;
 			return St == Login_Type;
@@ -6072,9 +6200,11 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		// 所以这里先按"真正能登记"的条件计数，而不是只按状态位。
 		auto HasKey = [&](unsigned int I) -> bool {
 			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
-			unsigned int O = (I % Page) * SLPD_OrderSize;
-			Element& InfoE = GetEleOrder(E, O + SLPD_Information);
-			Element& BaseE = GetEleOrder(E, O + SLPD_BaseInformation);
+			if (!ElementOrderSetTest(E, ElementOrderSet) ||
+				GetEleOrderSize(E) <= (I % Page)) return false;
+			Element& Row = GetEleOrder(E, I % Page);
+			Element& InfoE = GetEleOrder(Row, SLPD_Information);
+			Element& BaseE = GetEleOrder(Row, SLPD_BaseInformation);
 			Element& KeyE = (InfoE.KeySpace != nullptr && InfoE.Size > 0)
 				? InfoE : BaseE;
 			return KeyE.KeySpace != nullptr && KeyE.Size > 0;
@@ -6094,11 +6224,11 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		for (unsigned int I = 0; I < End; I++) {
 			if (!IsLoginVar(I) || !HasKey(I)) continue;
 			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
-			unsigned int O = (I % Page) * SLPD_OrderSize;
+			Element& Row = GetEleOrder(E, I % Page);
 			// �? = 登录对同款：SLPD_Information（部署期 NormalInformation
 			// 已�?�范化），空则回�? SLPD_BaseInformation�?
-			Element& InfoE = GetEleOrder(E, O + SLPD_Information);
-			Element& BaseE = GetEleOrder(E, O + SLPD_BaseInformation);
+			Element& InfoE = GetEleOrder(Row, SLPD_Information);
+			Element& BaseE = GetEleOrder(Row, SLPD_BaseInformation);
 			Element& KeyE = (InfoE.KeySpace != nullptr && InfoE.Size > 0)
 				? InfoE : BaseE;
 			// 空键不能登记进 gSandboxLoginKeys。
@@ -6278,30 +6408,23 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			// <- `InitSandboxCommonVarsInner`），异常展开本身就吃掉十几秒，
 			// 表现为"每轮 16s 什么都没推进"。
 			// 这里要求页序足够容纳至少一整行才继续，否则这一页整体跳过。
-			unsigned int PNeeded = ((I % Page) + 1) * SLPD_OrderSize;
+			// 行号必须落在页内（页里放的是"整行"，不是扁平槽数组）
 			if (!ElementOrderSetTest(E, ElementOrderSet)) continue;
 			unsigned int EN2 = 0;
 			try { EN2 = GetEleOrderSize(E); } catch (...) { continue; }
-			if (EN2 < PNeeded) continue;
-			unsigned int O = (I % Page) * SLPD_OrderSize;
-			// 索引侧防护：`GetEleOrder` 在 Release 下展开成
-			//   base + (index+1)*sizeof(Element) -> 读 [元素+8] 当 KeySpace
-			// 一旦 index 超过本页实有槽数，读到的是零页，KeySpace==0 立刻 AV
-			// （反汇编实证 14009274A/14009274E，栈 +0x1FE）。
-			// 上面虽已按 PNeeded 挡过，但那用的是同一个 (I%Page)；
-			// 这里再用「本页实有槽数」独立核对一次，避免两处算法同错。
-			if (EN2 <= O + SLPD_OrderSize - 1) continue;
-			Element& StateE = GetEleOrder(E, O + SLPD_LoginOutState);
+			if (EN2 <= (I % Page)) continue;
+			Element& Row = GetEleOrder(E, I % Page);
+			Element& StateE = GetEleOrder(Row, SLPD_LoginOutState);
 			unsigned int St = (StateE.KeySpace != nullptr &&
 				StateE.Size >= sizeof(unsigned int)) ? GetUIntElement(StateE) : 999;
 			if (St != Login_Type) continue;
-			Element& BITypeE = GetEleOrder(E, O + SLPD_BIType);
+			Element& BITypeE = GetEleOrder(Row, SLPD_BIType);
 			bool IsSI = false;
 			try { IsSI = GetUIntElement(BITypeE) == SuperIndex_Type; }
 			catch (...) {}
 			if (IsSI) continue;
-			Element& InfoE = GetEleOrder(E, O + SLPD_Information);
-			Element& BaseE = GetEleOrder(E, O + SLPD_BaseInformation);
+			Element& InfoE = GetEleOrder(Row, SLPD_Information);
+			Element& BaseE = GetEleOrder(Row, SLPD_BaseInformation);
 			Element& KeyE = (InfoE.KeySpace != nullptr && InfoE.Size > 0)
 				? InfoE : BaseE;
 			if (KeyE.KeySpace == nullptr || KeyE.Size == 0) continue;

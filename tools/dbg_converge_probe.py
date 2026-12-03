@@ -97,9 +97,13 @@ def stage(reset=False):
 def start_daemon():
     exe = os.path.join(SANDBOX, 'x64', 'Release', 'Service_Base.exe')
     logf = open(os.path.join(SANDBOX, 'probe.out'), 'wb')
+    # QA_DIAG=1 打开 SvcDiagF 通道：泵/播种的逐项诊断（[CVM]/[ALOT]/[RAP]…）
+    # 默认关，不开就只剩少量常开指纹，极易误判成"这段代码没执行"。
+    env = dict(os.environ)
+    env.setdefault('QA_DIAG', '1')
     p = subprocess.Popen([exe, '--daemon', '--sandbox'],
                          cwd=os.path.dirname(exe), stdout=logf,
-                         stderr=subprocess.STDOUT)
+                         stderr=subprocess.STDOUT, env=env)
     os.environ['SVC_EXCHANGE_DIR'] = EXCHANGE
     import svc
     svc.REQD = os.path.join(EXCHANGE, 'requests')
