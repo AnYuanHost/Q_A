@@ -3414,6 +3414,20 @@ Element ChArr, NArr, EArr, CntArr;
 				GetEleOrder(E, 1).KeySpace == nullptr) continue;
 			Valid++;
 		}
+		{
+			// ä¸¤è·¯åå¼è®°ï¼Routes æ¯èæ¬ä¼ è¿æ¥ç DbgRoutesï¼BC æ¯ BCRã
+			// æ­¤ååªç BCï¼valid=0 æ¶åä¸æ¸âè·¯ç±è¡¨æ²¡ä¼ è¿æ¥âåâä¼ è¿æ¥ä½æ¡ç®ä¸åæ ¼âã
+			unsigned int BadShape = 0, BadKey = 0, BadVal = 0;
+			for (unsigned int mi = 0; mi < N; mi++) {
+				Element& E = GetEleOrder(Routes, mi);
+				if (!ElementOrderSetTest(E, ElementOrderSet) || GetEleOrderSize(E) < 2) { BadShape++; continue; }
+				if (GetEleOrder(E, 0).KeySpace == nullptr) { BadKey++; continue; }
+				if (GetEleOrder(E, 1).KeySpace == nullptr) { BadVal++; continue; }
+			}
+			fprintf(stderr, "[RTD] routes n=%u valid=%u badshape=%u badkey=%u badval=%u rks=%p%c",
+				N, Valid, BadShape, BadKey, BadVal, (void*)Routes.KeySpace, 10);
+			fflush(stderr);
+		}
 		Element U;
 		MakeUInt(1 + Valid * 2 + 2, U);
 		UIntNewElementOrderFunction(U, Range);
