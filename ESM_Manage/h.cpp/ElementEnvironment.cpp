@@ -96,7 +96,7 @@ namespace Q_A {
         
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, EleEnvParameter), EleEnvPageSize));
 
-        unsigned int OrderSize = GetEleOrder(Domain, EleEnvOrder).Size / sizeof(Element);
+        unsigned int OrderSize = GetEleOrderSize(GetEleOrder(Domain, EleEnvOrder));
         
         if (PageEnd == OrderSize && End == 0) {
             unsigned int midI;
@@ -141,6 +141,13 @@ namespace Q_A {
             GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvParameter), EleEnvEnd))) {
             throw Element(ExceptionCode::OrderOut, nullptr);
         }
+        // 与 ElementEnvironmentGetElementFunction 同一坐标：项区是
+        // **行描述符**的序（每页 PageSize 个行描述符，每个行描述符内部
+        // 再挂自己的子项），所以"地址"先定位到行描述符，再进到行内子槽。
+        // 旧写法把 Address 直接当成页内**扁平槽号**投进页序——页只有
+        // PageSize 个元素，任何 Address >= PageSize 都落到别的行描述符
+        // 描述符上（读到 Size=0 的空描述符），这就是 `[RTD] routes
+        // n=0 rsz=10`：路由项在地址 0 上正常，地址 1..15 全是空。
         Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EleEnvOrder), Address / PageSize), Address % PageSize);
         if (EnvDiagOn()) { fprintf(stderr, "[EER] addr=%u env=%p order=%p outsz=%u oks=%p%c", Address, (void*)(&Domain + 1),
             (void*)GetEleOrder(GetEleOrder(Domain, 1), EleEnvOrder).KeySpace, Range.Size, (void*)Range.KeySpace, 10); fflush(stderr); }

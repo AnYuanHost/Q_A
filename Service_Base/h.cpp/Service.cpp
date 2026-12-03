@@ -3398,8 +3398,20 @@ Element ChArr, NArr, EArr, CntArr;
 	bool ServiceRouteDomainFunction(Element& Domain, Element& Range)
 	{
 		Element& Routes = GetEleOrder(Domain, 1);
-		unsigned int N = ElementOrderSetTest(Routes, ElementOrderSet) ?
+		// 路由表按**容量**建（256 槽 × sizeof(Element)），元素个数恒为
+		// 4096 —— 但真正登记过的只有前 gDbgRoutesCount 个。旧写法把整个
+		// 容量当条目数扫，于是 badshape=4080、[RT] names 后半段全是
+		// `<badN>`，BKDom 的宽度也只取决于"扫到多少"，与真实条目无关。
+		// 条目是**前缀连续**的（登记只追加不挖洞），故扫到第一个不满
+		// 2 个子槽的槽即可停。
+		unsigned int Cap = ElementOrderSetTest(Routes, ElementOrderSet) ?
 			GetEleOrderSize(Routes) : 0;
+		unsigned int N = 0;
+		while (N < Cap) {
+			Element& E = GetEleOrder(Routes, N);
+			if (!ElementOrderSetTest(E, ElementOrderSet) || GetEleOrderSize(E) < 2) break;
+			N++;
+		}
 		// Compact valid {key,SLM} pairs: sparse route slots would leave
 		// empty elements in BKDom, and PDExecProbe stage-7 treats any
 		// empty domain element as an unbound leaf and skips the map.
