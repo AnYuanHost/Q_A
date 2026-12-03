@@ -5301,3 +5301,77 @@ if (GetEleOrderSize(Domain) < 2 ||
 凡是 `__try/__except` 壳，`__except` 分支至少打一行
 `GetExceptionCode()`；否则"被吞掉的崩溃"和"正常无结果"没法区分。
 本轮之前已经因此误判过好几回。
+
+---
+
+## 参数字典的行号有两套坐标系：`.pi` 文件顺序 ≠ 字典字母序
+
+### 症状
+
+`.lan` 节点 `( Engine DbgRoutes )` 的两个参数**都绑成空元素**，
+但参数名本身是对的（`[BT] names=Engine,DbgRoutes`）。
+下游表现为 `[CATCH] bad-domain engsz=<垃圾> engks=nullptr`、
+`[RTD] routes n=0`、`[CATCH] anyhit=0`。
+
+`[CATCH] bad-domain` 里 `domsz=2`（槽数对）、`engks=nullptr`、
+两个槽 `Size` 是**同一个垃圾值** —— 这是"两个槽都没被写过"的形态，
+不是"写了空值"。
+
+### 定位手法
+
+1. **先把"名字"和"值"分开验**。`[BT]` 打参数树逐槽的 `Size/KeySpace`
+   与名字；名字全对说明 `.lan` 解析没问题，问题在"名字 → 行"的换算。
+2. **按行号逐行回读字典**（这步是决定性的）：
+   ```cpp
+   for (RX = 0; RX < 12u; RX++)
+       if (ReadParamName(PD, RX, NmX)) fprintf(stderr, "[PDX] row=%u name=%s\n", ...);
+   ```
+   实测输出：`row=0 ACM / row=1 BCR / row=2 BKDom / row=3 BSDM / row=4 Engine`。
+   而 `DbgInspireLoop.pi` 的文件顺序是 `Engine=0`。**两套坐标系完全错位。**
+3. **打绑定侧实际用的行号**（`[CK] param=<行号> key="<键>"`），
+   与 `[PDX]` 对照即可确认"拿 0 号去读，读出来是 ACM"。
+
+### 根因
+
+`LoginSolutionLanguageParameterDictionaries` 每登录一行，末尾都会
+`SortSolutionLanguageParameterDictionaries` 把字典重排成**名字字母序**，
+而 `SelectSolutionLanguageParameterDictionaries` 就是按这个序做二分查找。
+
+`.lan` 解析器给出的 `Domain_UInt` 是**该方案 `.pi` 的文件顺序号**。
+绑定路径直接把它当字典行号用，于是 `(Engine DbgRoutes)` 拿 0/1 去读，
+读到 `ACM`/`BCR` 两行 —— 而这两个名字在本方案里根本不存在，
+`ReadParamContextKey` 取到的是别的方案的语境键，绑成空。
+
+**同类第二个坑（同一处）**：`Select...ContextDictionaries` 的输出**写回了
+`Domain_UInt` 本身**，于是"参数行号"被"语境行号"覆盖，后面再按参数行号
+读参数字典读的是另一行。
+
+**同类第三个坑**：查语境字典用的是**参数名**（`Engine`），
+而 `.pi` 里语境列写 `Unlimited` 的参数在部署期已被 `[CTXALLOC]` 改名成
+`Engine#0`，语境字典里只有加工名。按 `Engine` 查恒 `hit=UINT_MAX`。
+
+### 修复
+
+1. 递归每一层把**当前项序号**写进 `Domain_UInt`（`= midI`），
+   不能沿用上面写的"参数个数"。
+2. 进 leafish 分支后，**用参数名做一次
+   `SelectSolutionLanguageParameterDictionariesFunction`**，把命中的
+   **字典行号**写回 `Domain_UInt`。
+3. `Select...ContextDictionaries` 的输出另存独立 UInt（`CtxRowSel`），
+   绝不写回 `Domain_UInt`。
+4. 查语境字典的键改用该参数行的 `SLPD_ContextInformation`
+   （`ReadParamContextKey`），而不是参数名。
+
+### 验证
+
+- `[CK] param=6 idx=6 pdPS=16 pdEnd=8 have=1 key="Engine#0"`：行号与键都对了
+- `[CD] end=8 hit=4 key="Engine#0"`：语境字典**命中**（修复前 `hit=4294967295`）
+- `布防+登记+投递 ok=True`，`tractable=4 untractable=1 pending=1` 不回退
+
+### 教训
+
+**"名字对"和"值对"是两件事，中间隔着一次行号换算。**
+凡是有"按名字登录、按序号读取"的字典，都要先问一句：
+写入端的排序规则是什么？读取端的序号是谁给的？
+两边坐标系不一致时，日志上看到的是"参数绑成空"，
+而真正错的是"读到的是另一行"，不是"这一行是空的"。
