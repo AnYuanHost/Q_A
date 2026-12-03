@@ -6020,3 +6020,62 @@ fprintf(stderr, "[SFD] p2sz=%zu p2calc=%u", P2SZ, P2N);
 所以下一步要证的不是"谁改坏了它"，而是
 **`[CRD]` 处的 `Domain` 到底是不是同一个 `ParaOrder`**。
 打印 `&Domain` 与 `&ParaOrder` 的地址即可一次判定。
+
+---
+
+## 语境字典读取：全 25 行都完好，却读出 0（当前卡点，已收窄到公式级别）
+
+### 已确证的事实（本轮，探针未污染的前提下）
+
+**字典本身完全正常**，逐行 dump：
+
+```
+[CDU] row=12 infks=1 inf=Engine supks=1 supsz=2     ← addr=12 就是 Engine，超索引 2 字节
+[CDU] row=9  infks=1 inf=SemRel supks=1 supsz=2
+...  row=0..24 全部 infks=1 supks=1 supsz=2
+```
+
+**同一次运行里，读函数却读出 0**：
+
+```
+[CRD] addr=12 ps=16 slot=25 srcks=0 srcsz=0 d1ks=1 d1sz=32 end=25
+```
+
+已排除的可能性（都量过）：
+
+| 假设 | 读数 | 结论 |
+|---|---|---|
+| 行没建 / 名字缺失 | `infks=1` 全 25 行 | 排除 |
+| 超索引槽没写 | `supsz=2` 全 25 行 | 排除 |
+| 字典顶层 `Size` 坏 | `d1sz=32` | 排除（上轮结论是探针假象） |
+| `PageSize` 错 | `ps=16` | 排除 |
+| 槽号算错 | `slot=25` = `12*2+1` | 排除 |
+| `Domain` 不是同一对象 | `&Domain`/`&ParaPair` 地址一致 | 排除 |
+| 自赋值 | `self=0` | 排除 |
+| `GetEleOrder` 逐次求值漂移 | `pg1==pg2 same=1`，均 512 字节 | 排除 |
+
+**剩下的唯一差别**是槽号取法：
+- `[CDU]` 分两步：先 `GetEleOrder(Pg, (RX%PageSize)*OrderSize)` 取**行**，再 `GetEleOrder(行, SLCD_SuperIndex)`
+- `[CRD]` 一步：`GetEleOrder(Pg, (Address%PageSize)*OrderSize + SLCD_SuperIndex)`
+
+数学上 `12*2+1 = 25` 完全等价。**但两者都是 32 槽的页，
+一步取到 25 与两步取到行 24 再取槽 1，在某些 `GetEleOrder`
+实现里可能不等价**——这是下一处要验的。
+
+### 本轮的方法论收获（比结论更重要）
+
+1. **`[CDU]` 最初只 dump 到 12 行，而 `addr=12` 恰好在边界外。**
+   "读到的都正常"是假象，因为**根本没读到出问题的那一行**。
+   枚举类探针的上界必须覆盖实际取值范围（这里是 `end=25`）。
+2. **加 26 行 dump 后 `ok=False` 稳定复现**，说明探针本身会改变行为
+   （大量 `GetEleOrder` 调用可能触发惰性实化/扩容）。
+   已完整回退到 HEAD，基线恢复（18–25s，节点正常推进）。
+3. **一次 `round 0 0.2s` 的运行整片读数不可信**（daemon 启动异常），
+   必须先看 `ok` 与首轮耗时再采信读数。
+
+### 下一轮动作
+
+只打**一个**比值：同一 `addr` 下，
+`GetEleOrder(Pg, N*2+1).Size`（一步）与
+`GetEleOrder(GetEleOrder(Pg, N*2), 1).Size`（两步）是否相等。
+一行探针、无副作用、不改行为。
