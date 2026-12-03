@@ -5375,3 +5375,73 @@ if (GetEleOrderSize(Domain) < 2 ||
 写入端的排序规则是什么？读取端的序号是谁给的？
 两边坐标系不一致时，日志上看到的是"参数绑成空"，
 而真正错的是"读到的是另一行"，不是"这一行是空的"。
+
+---
+
+## 语境行只有名字、没有超索引：查得到行，读不出值
+
+### 症状
+
+绑定链上已经修好了"按名查出行"，`[CD] hit=4 key="Engine#0"` 也确实命中了，
+但参数**仍然绑成空**：`[CE] src sz=0 ks=0`、`[CATCH] bad-domain engks=nullptr`。
+
+这是"查得到"与"读得出"之间的第二个坑，外观和"查不到"完全一样。
+
+### 定位手法
+
+1. **把语境行的两个槽分开打**（不是只看命中行号）：
+   ```cpp
+   Element& Inf = GetEleOrder(Row, SLCD_Information);
+   Element& Sup = GetEleOrder(Row, SLCD_SuperIndex);
+   fprintf(stderr, "[CDR] addr=%u inf=%s infks=%d supks=%d\n",
+       Adr, IB, Inf.KeySpace!=nullptr, Sup.KeySpace!=nullptr);
+   ```
+   实测：`[CDR] addr=4 inf=Engine#0 infks=1 supks=0` ——
+   **名字有、超索引是 `KeySpace=nullptr`、`Size` 是垃圾值**。
+2. **在读函数内部再打一次**，区分"源空"与"写入没落到目标"：
+   ```cpp
+   fprintf(stderr, "[CRD] addr=%u ps=%u slot=%u srcks=%d\n", Address, PageSize, Slot, Src.KeySpace!=nullptr);
+   ```
+3. **两边对照**：同一 `addr`/`slot` 下 `[CDR] supks=1` 而 `[CRD] srcks=0`，
+   说明"不是我这次算错槽位"，而是 `Domain[1]` 在两次读取之间换了内容。
+
+### 根因
+
+1. `LoginSolutionLanguageContextDictionaries` **只写名字**
+   （`SLCD_Information`），`SLCD_SuperIndex` 从来没人写。
+   具名语境那条路径（`.lan` 里 `<名> SuperIndex <n>`）在后面单独
+   `UIntToSuperIndexFunction` 补写；`Unlimited` 走 `[CTXALLOC]`，
+   从来没有补写。
+2. **"登录后再按行号补写超索引"行不通**：`Login` 末尾会
+   `Sort...ContextDictionaries` 重排行序，写入侧记下的序号与之后
+   按名命中的行号不是同一个数（实测同一行写入侧 `row=6`、绑定侧 `hit=4`）。
+3. 顺带一个更隐蔽的：`ParaPair[1] |= <语境字典>` 是**浅绑定**，
+   之后若对它调 `ZeroElementFunction`，`delete` 的是**语境字典本身**
+   的缓冲，不是临时槽。
+
+### 修复
+
+- **超索引和名字必须在同一次登录里写进同一行**，由 `Sort` 整行搬移，
+  编号才始终自洽。改 `Login...ContextDictionaries`，在写
+  `SLCD_Information` 之后补：若 `SLCD_SuperIndex` 为空，写默认语境超索引
+  `0xFF00`（`BootstrapInspireContext::ContextSI`；`Solution` 层不依赖
+  Bootstrap，按值引用并注明出处）。具名语境仍由后续
+  `UIntToSuperIndexFunction` 覆盖。
+- `ParaPair[1]` 与语境字典浅绑定之后，**不要再对 `ParaPair[1]` 清空**，
+  直接重新 `|=` 覆盖描述符即可。
+
+### 验证
+
+- 修复前：`[CDR] addr=4 inf=Engine#0 infks=1 supks=0`
+- 修复后：`[CDR] addr=4 inf=Engine#0 infks=1 supks=1`
+- `布防+登记+投递 ok=True`，`tractable=4 untractable=1 pending=1` 不回退
+
+### 教训
+
+**"字典里查得到这一行"和"这一行里有值"是两个独立的失败面。**
+凡是 `{名字, 值}` 两槽的行，探针必须把两个槽都打出来；
+只看命中行号会把"值槽从没写过"误判成"查找失败"。
+
+**还有一个必须记住的时机约束**：任何"登录进有序字典后按序号回填"
+的写法都不可靠 —— 登录本身会重排。要么在同一次写入里带全字段，
+要么回填前按名字**重新定位**。
