@@ -1038,6 +1038,37 @@ namespace Q_A {
 
 	Map SetBootstrapSolutionDictionariesManagerDictionaries(&OrderedPairSet, &BootstrapSolutionDictionariesManager, SetBootstrapSolutionDictionariesManagerDictionariesFunction);
 
+	// BSDM 两次挂接的 SEH 壳。
+	//
+	// 目标槽位于历史遗留的页表里，形状不受控；`try/catch` 接不到访问违例
+	// （实测 av=8 会在前一条候选被 [BEPDse] 接住之后、下一条候选挂接时冒出）。
+	// 挂接失败只该少一条候选字典，不该让内核启动降级。
+	__declspec(noinline) bool SetBsdmDictionariesGuarded(Element& Domain, Element& Range)
+	{
+		__try {
+			return SetBootstrapSolutionDictionariesManagerDictionariesFunction(Domain, Range);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[BSDMse] set-dict-av code=0x%08X%c",
+				(unsigned int)GetExceptionCode(), 10);
+			fflush(stderr);
+			return false;
+		}
+	}
+
+	__declspec(noinline) bool SetBsdmDictionariesMapGuarded(Element& Domain, Element& Range)
+	{
+		__try {
+			return SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(Domain, Range);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[BSDMse] set-map-av code=0x%08X%c",
+				(unsigned int)GetExceptionCode(), 10);
+			fflush(stderr);
+			return false;
+		}
+	}
+
 	bool GetBootstrapSolutionDictionariesManagerDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
@@ -1868,6 +1899,24 @@ namespace Q_A {
 
 	Map SortBootstrapEmptyParentDictionaries(&NullElementSet, &BootstrapEmptyParentDictionaries, SortBootstrapEmptyParentDictionariesFunction);
 
+	// Sort 的 SEH 壳：`Login` 尾部必调，排序要按字节比较键、按最终次序整行搬回，
+	// 这两步都直接解引用行内槽。一次 `Login` 的中途失败会把字典留在"部分写"
+	// 状态，紧随其后的排序就会踩到这种半成品上（实测 [BEPDse] 之后紧跟
+	// av=8 且不带任何指纹）。排序失败不该让整条登记链崩掉，代价只是
+	// 该字典暂时不有序，下一次成功 `Login` 会重排。
+	__declspec(noinline) bool SortBepdGuarded(Element& Domain, Element& Range)
+	{
+		__try {
+			return SortBootstrapEmptyParentDictionariesFunction(Domain, Range);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[BEPDse] sort-av code=0x%08X%c",
+				(unsigned int)GetExceptionCode(), 10);
+			fflush(stderr);
+			return false;
+		}
+	}
+
 	// Domain = <SolutionSuperIndex, SolutionInformation>; AllowLoad defaults to false —
 	// 条目登录即休眠（分支候选零命中起步）。恒通条目（引擎自驱动循环页）由
 	// 挂接方经 SetBootstrapEmptyParentAllowLoad 显式放行；分支候选由
@@ -2055,15 +2104,18 @@ namespace Q_A {
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End))++;
 
-		SortBootstrapEmptyParentDictionariesFunction(EmptyElement, Range);
+		SortBepdGuarded(EmptyElement, Range);
 
 		{
 			// Login 出口指纹：排序之后再读一次页数组，确认页没有被排序搬走/换掉。
 			Element& Ord = GetEleOrder(Range, BEPD_Order);
+			unsigned int OrdN = (unsigned int)GetEleOrderSize(Ord);
+			Element* Ord0 = (Ord.KeySpace != nullptr && OrdN > 0) ? &GetEleOrder(Ord, 0) : nullptr;
 			fprintf(stderr, "[BEPDlg-o] out end=%u oks=%p ordn=%u o0ks=%p o0sz=%u dic=%p dsz=%u%c",
 				GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End)),
-				(void*)Ord.KeySpace, (unsigned int)GetEleOrderSize(Ord),
-				(void*)GetEleOrder(Ord, 0).KeySpace, GetEleOrder(Ord, 0).Size,
+				(void*)Ord.KeySpace, OrdN,
+				(void*)(Ord0 != nullptr ? Ord0->KeySpace : nullptr),
+				Ord0 != nullptr ? Ord0->Size : 0u,
 				(void*)Range.KeySpace, Range.Size, 10);
 			fflush(stderr);
 			{
@@ -2094,6 +2146,29 @@ namespace Q_A {
 	}
 
 	Map LoginBootstrapEmptyParentDictionaries(&OrderedPairSet, &BootstrapEmptyParentDictionaries, LoginBootstrapEmptyParentDictionariesFunction);
+
+	// Login 的 SEH 壳。
+	//
+	// 为什么需要：`Login` 自己的 `try/catch` 只能接 C++ 异常，接不到访问违例。
+	// 3.6 段按符号登记分支候选时会连续调用它 5 次，任何一次踩到历史遗留的
+	// 坏槽（实测 av=0 / 0x20 / FFFFFFFFFFFFFFFF 交替、失败落在候选 r0..r4
+	// 之间漂移）都会直接 AV，把整个 prepare 打回 host dispatch。
+	// 语义上"某个候选登记失败"只该少一个候选，不该拖垮内核启动，所以把
+	// 这一层边界显式化：单次失败记 [BEPDse] 然后当作"未登记"返回。
+	// 边界条件与 SvcSeedSemGuarded 相同——壳内不得存在 C++ 对象展开，
+	// 因此壳只做一次调用。
+	__declspec(noinline) bool LoginBepdGuarded(Element& Domain, Element& Range)
+	{
+		__try {
+			return LoginBootstrapEmptyParentDictionariesFunction(Domain, Range);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[BEPDse] login-av code=0x%08X%c",
+				(unsigned int)GetExceptionCode(), 10);
+			fflush(stderr);
+			return false;
+		}
+	}
 
 	bool LogoutBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range)
 	{

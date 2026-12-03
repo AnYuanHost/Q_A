@@ -3298,7 +3298,7 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 						fflush(stderr);
 					}
 					GetEleOrder(ParaPair, 1) &= DictMap;
-					SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(
+					SetBsdmDictionariesMapGuarded(
 						ParaPair, BSDM);
 					Registered = true;
 				}
@@ -3395,8 +3395,7 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 					GetEleOrder(Entry, 2) |= KI;
 					bool LoggedOk = false;
 					try {
-						LoginBootstrapEmptyParentDictionariesFunction(Entry, CandDict);
-						LoggedOk = true;
+						LoggedOk = LoginBepdGuarded(Entry, CandDict);
 					}
 					catch (...) { LoggedOk = false; }
 
@@ -3413,19 +3412,27 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				if (CandLogged > 0) {
 					fprintf(stderr, "[CAND] logged=%u cdks=%p cdord=%p cdprm=%p cdprmsz=%u%c",
 						CandLogged, (void*)CandDict.KeySpace,
-						(void*)GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Order).KeySpace,
-						(void*)GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter).KeySpace,
-						GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter).Size, 10);
+						(void*)(CandDict.KeySpace != nullptr
+							? GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Order).KeySpace
+							: nullptr),
+						(void*)(CandDict.KeySpace != nullptr
+							? GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter).KeySpace
+							: nullptr),
+						CandDict.KeySpace != nullptr
+							? GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter).Size
+							: 0u, 10);
 					fflush(stderr);
 					unsigned int EPg = 0, EEnd = 0;
 					{
 						Element* ParamP = BepdSafeSlotAt(CandDict, 0, 0);   // 仅用于确认形状
 						(void)ParamP;
-						Element& PrmE = GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter);
-						if (PrmE.KeySpace != nullptr && GetEleOrderSize(PrmE) >
-							BootstrapEmptyParentDictionaries_Struct::BEPD_End) {
-							EPg = GetUIntElement(GetEleOrder(PrmE, BootstrapEmptyParentDictionaries_Struct::BEPD_PageSize));
-							EEnd = GetUIntElement(GetEleOrder(PrmE, BootstrapEmptyParentDictionaries_Struct::BEPD_End));
+						if (CandDict.KeySpace != nullptr) {
+							Element& PrmE = GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter);
+							if (PrmE.KeySpace != nullptr && GetEleOrderSize(PrmE) >
+								BootstrapEmptyParentDictionaries_Struct::BEPD_End) {
+								EPg = GetUIntElement(GetEleOrder(PrmE, BootstrapEmptyParentDictionaries_Struct::BEPD_PageSize));
+								EEnd = GetUIntElement(GetEleOrder(PrmE, BootstrapEmptyParentDictionaries_Struct::BEPD_End));
+							}
 						}
 					}
 					for (unsigned int midI = 0; EPg != 0 && midI < EEnd; midI++) {
@@ -3511,12 +3518,22 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 						GetEleOrder(ParaOrder2, 0) |= PageAddress;
 						DictMove &= CandDict;
 						GetEleOrder(ParaOrder2, 1) &= DictMove;
-						SetBootstrapSolutionDictionariesManagerDictionariesFunction(
-							ParaOrder2, BSDM);
+						// 这两步是把候选字典挂到 BSDM 的页槽上：目标槽是历史
+						// 遗留页，形状不受控（实测 av=8 紧随 r4 之后出现，
+						// 而 r0..r3 的同一步骤被 [BEPDse] 接住了）。
+						// 挂接失败只该少一条候选字典，不该让内核降级。
+						try {
+							SetBsdmDictionariesGuarded(ParaOrder2, BSDM);
+						}
+						catch (...) {
+							fprintf(stderr, "[CAND] set-dict-abort addr=%u%c",
+								GetUIntElement(PageAddress), 10);
+							fflush(stderr);
+						}
 						Element DictMap;
 						GetBEPDDictionariesMapFunction(EmptyElement, DictMap);
 						GetEleOrder(ParaOrder2, 1) &= DictMap;
-						SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(
+						SetBsdmDictionariesMapGuarded(
 							ParaOrder2, BSDM);
 					}
 					else {

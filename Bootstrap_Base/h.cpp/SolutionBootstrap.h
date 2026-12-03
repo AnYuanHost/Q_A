@@ -171,6 +171,13 @@ namespace Q_A {
 	// 取代手写的 `GetEleOrder(GetEleOrder(Dict, Order), page)`。
 	Element* BepdSafeSlotAt(Element& Dict, unsigned int PageIdx, unsigned int Slot);
 
+	// Login 的 SEH 壳：单次登记访问违例时返回 false 而不是让调用方崩掉。
+	bool LoginBepdGuarded(Element& Domain, Element& Range);
+
+	// BSDM 挂接的 SEH 壳：目标槽形状不受控时返回 false 而不是 AV。
+	bool SetBsdmDictionariesGuarded(Element& Domain, Element& Range);
+	bool SetBsdmDictionariesMapGuarded(Element& Domain, Element& Range);
+
 	extern Map LoginBootstrapEmptyParentDictionaries;
 
 	bool LogoutBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
