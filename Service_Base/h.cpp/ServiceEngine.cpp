@@ -3417,21 +3417,30 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 						(void*)GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter).KeySpace,
 						GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter).Size, 10);
 					fflush(stderr);
-					unsigned int EPg = GetUIntElement(GetEleOrder(
-						GetEleOrder(CandDict,
-							BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter),
-						BootstrapEmptyParentDictionaries_Struct::BEPD_PageSize));
-					unsigned int EEnd = GetUIntElement(GetEleOrder(
-						GetEleOrder(CandDict,
-							BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter),
-						BootstrapEmptyParentDictionaries_Struct::BEPD_End));
+					unsigned int EPg = 0, EEnd = 0;
+					{
+						Element* ParamP = BepdSafeSlotAt(CandDict, 0, 0);   // 仅用于确认形状
+						(void)ParamP;
+						Element& PrmE = GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter);
+						if (PrmE.KeySpace != nullptr && GetEleOrderSize(PrmE) >
+							BootstrapEmptyParentDictionaries_Struct::BEPD_End) {
+							EPg = GetUIntElement(GetEleOrder(PrmE, BootstrapEmptyParentDictionaries_Struct::BEPD_PageSize));
+							EEnd = GetUIntElement(GetEleOrder(PrmE, BootstrapEmptyParentDictionaries_Struct::BEPD_End));
+						}
+					}
 					for (unsigned int midI = 0; EPg != 0 && midI < EEnd; midI++) {
-						Element& SlotSI = GetEleOrder(GetEleOrder(GetEleOrder(
-							CandDict,
-							BootstrapEmptyParentDictionaries_Struct::BEPD_Order),
-							midI / EPg),
-							(midI % EPg) * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize
-								+ BootstrapEmptyParentDictionaries_Struct::BEPD_SuperIndex);
+						// 寻址必须与 BepdRow 同口径（扁平：页 = N/(PageSize*OrderSize)，
+						// 页内 = (N%(PageSize*OrderSize))*OrderSize）。此前这里用
+						// `midI/EPg` 配 `(midI%EPg)*OrderSize`，比 BepdRow 少算一层，
+						// 第 2 条起就取到别的槽；再叠上"链式访问不判空"，
+						// 就是那条 av=0x20 的固定崩溃。改用统一的安全访问器。
+						unsigned int CStride = EPg * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize;
+						Element* SlotP = (CStride == 0) ? nullptr
+							: BepdSafeSlotAt(CandDict, midI / CStride,
+								(midI % CStride) * BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize
+									+ BootstrapEmptyParentDictionaries_Struct::BEPD_SuperIndex);
+						if (SlotP == nullptr) continue;
+						Element& SlotSI = *SlotP;
 						unsigned int SIVal = 0;
 						try {
 							Element SIU;
