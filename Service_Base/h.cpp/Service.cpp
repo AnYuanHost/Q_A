@@ -3441,7 +3441,17 @@ Element ChArr, NArr, EArr, CntArr;
 			fflush(stderr);
 		}
 		Element U;
-		MakeUInt(1 + Valid * 2 + 2, U);
+		// 输出形状必须与**下游算子的 Domain 结构**逐项对齐，而不是与
+		// .lan 里写的实参个数对齐：脚本写 `ServiceRouteDomain
+		// ( BCR DbgRoutes Engine ACM ) -> BKDom`，但算子的输出是被整个
+		// 交给下一节点 BootstrapBuildKeyedSolution 当 Domain 用的，而
+		// 那个 Domain 的结构是 {BCR, BKDom, Engine}（BKDom 是**一个**
+		// 压缩后的序，不是 N 个键对并到顶层）。旧口径 `1+Valid*2+2`
+		// 把全部键对平铺进顶层，于是 BCR 之后的位置上是第一个键、
+		// Engine 落到 Valid 之后的深处——下游读 `Domain[1]` 当 BKDom
+		// 拿到的是裸键或裸 SLM（实证 slmsz=8/12 mapn=0），
+		// 整条捕获-构建链停在占位处且不报任何错。
+		MakeUInt(3, U);
 		UIntNewElementOrderFunction(U, Range);
 		ReleaseElementFunction(EmptyElement, U);
 		{
@@ -3454,6 +3464,31 @@ Element ChArr, NArr, EArr, CntArr;
 		}
 		try { DeepCopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, 0)); }
 		catch (...) { GetEleOrder(Range, 0) |= GetEleOrder(Domain, 0); }
+		// ★ 必须**写回** BCR：Range[0] 拿到的是 BCR 的副本，而脚本里
+		// BCR 是 Common 共享槽——捕获器写在 Range 上的垫底/命中项
+		// 只有写回之后才对下一轮可见。旧口径只拷不写，BCR 永远停在
+		// 首次播种的空白项上：交付出去的 BCR 长度是 4（空序描述符），
+		// BootstrapConstructSolution 读到 `bcr n=0`，BK 拿到空 BCR 后
+		// 在 BootstrapBuildKeyedSolution 里踩 AV。
+		{
+			Element& R0 = GetEleOrder(Range, 0);
+			Element& BCSlot = GetEleOrder(Domain, 0);
+			if (R0.KeySpace != nullptr) {
+				bool Owned = false;
+				try {
+					Element BC;
+					DeepCopyElementFunction(R0, BC);
+					ZeroElementFunction(EmptyElement, BCSlot);
+					BCSlot &= BC;
+					Owned = true;
+				}
+				catch (...) { Owned = false; }
+				if (!Owned) {
+					fprintf(stderr, "[RTD] bcr write-back failed%c", 10);
+					fflush(stderr);
+				}
+			}
+		}
 		fprintf(stderr, "[RTD] out r0ks=%p r0sz=%u bcks=%p\n",
 			(void*)GetEleOrder(Range, 0).KeySpace,
 			GetEleOrder(Range, 0).Size,
@@ -3514,7 +3549,12 @@ Element ChArr, NArr, EArr, CntArr;
 			RB[RP++] = 10; RB[RP] = 0;
 			fputs(RB, stderr); fflush(stderr);
 		}
-		unsigned int W = 1;
+		// BKDom = 序{ {键,SLM} × Valid }，整体放进 Range[1] 这一个子槽。
+		Element BKU, BKDom;
+		MakeUInt(Valid, BKU);
+		UIntNewElementOrderFunction(BKU, BKDom);
+		ReleaseElementFunction(EmptyElement, BKU);
+		unsigned int W = 0;
 		for (unsigned int midI = 0; midI < N; midI++) {
 			Element& E = GetEleOrder(Routes, midI);
 			if (!ElementOrderSetTest(E, ElementOrderSet) ||
@@ -3529,14 +3569,43 @@ Element ChArr, NArr, EArr, CntArr;
 			// buffers - they are freed when the leaf checkout is relieved, so
 			// BKDom would hold dangling name/SLM pointers and the build node
 			// AVs on ElementEqual (BootstrapBuildKeyedSolution +compare).
-			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 0), GetEleOrder(Range, W)))
-				GetEleOrder(Range, W) |= GetEleOrder(E, 0);
-			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 1), GetEleOrder(Range, W + 1)))
-				GetEleOrder(Range, W + 1) |= GetEleOrder(E, 1);
+			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 0), GetEleOrder(BKDom, W)))
+				GetEleOrder(BKDom, W) |= GetEleOrder(E, 0);
+			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 1), GetEleOrder(BKDom, W + 1)))
+				GetEleOrder(BKDom, W + 1) |= GetEleOrder(E, 1);
 			W += 2;
 		}
-		GetEleOrder(Range, W) |= GetEleOrder(Domain, 2);
-		GetEleOrder(Range, W + 1) |= GetEleOrder(Domain, 3);
+		// 空 BKDom 在框架里物理上等于 null 元素（KeySpace=null）：此时
+		// 下游 BK 会把 BCR 当 BKDom 位置读，形状必须始终是一个合法序。
+		GetEleOrder(Range, 1) &= BKDom;
+		// Engine 必须**深拷贝**：`|=` 只是把描述符别名过去，而 Domain[2]
+		// 是脚本层的共享语境项。上游节点（Construct/Prefetch）释放或重建
+		// 该槽之后，别名槽的 KeySpace 就成了已释放的缓冲——下游
+		// BootstrapBuildKeyedSolution 经 Domain 读 Engine->QuestionMap
+		// 时直接踩 AV，而且崩在构建器里，读数全指向"构建器坏了"。
+		{
+			bool Owned = false;
+			try {
+				Element EngC;
+				DeepCopyElementFunction(GetEleOrder(Domain, 2), EngC);
+				GetEleOrder(Range, 2) &= EngC;
+				Owned = true;
+			}
+			catch (...) { Owned = false; }
+			if (!Owned) GetEleOrder(Range, 2) |= GetEleOrder(Domain, 2);
+		}
+		{
+			// 交付形状常开指纹：脚本端按 4 参绑定，任何一项错位都会让
+			// 下游（Construct/BuildKeyed）拿到别的槽而不报错 —— 这是
+			// 本算子最贵的一类故障，必须能一眼看出。
+			fprintf(stderr, "[RTD] out3 bcr=%u bkdom=%u(n=%u) eng=%u%c",
+				(unsigned)GetEleOrder(Range, 0).Size,
+				(unsigned)GetEleOrder(Range, 1).Size,
+				ElementOrderSetTest(GetEleOrder(Range, 1), ElementOrderSet) ?
+					(unsigned)GetEleOrderSize(GetEleOrder(Range, 1)) : 0u,
+				(unsigned)GetEleOrder(Range, 2).Size, 10);
+			fflush(stderr);
+		}
 		return true;
 	}
 

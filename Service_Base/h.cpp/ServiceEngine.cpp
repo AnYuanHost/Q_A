@@ -9532,7 +9532,11 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	extern std::atomic<unsigned int> gPDZRoundHeld;
 	extern std::atomic<unsigned int> gPDZRoundDoneNow;
 
-	bool ServiceSandboxStepFunction(Element& Domain, Element& Range)
+	// 一步之内任何访问违例都必须**显式落地**成 step 的状态码，而不是
+	// 从交换目录里消失。此前 AV 发生在泵里，step 没有任何回包，外部
+	// 只看到 "round N finished=None"——与"引擎还在跑、只是慢"外观
+	// 完全相同，整条诊断线因此被一段空洞阻塞。
+	static bool ServiceSandboxStepBody(Element& Domain, Element& Range)
 	{
 		struct StepCrumbDump {
 			unsigned long long T0;
@@ -10065,6 +10069,28 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			fflush(stderr);
 		}
 		return true;
+	}
+
+	// SEH 外壳：一步之内任何访问违例都显式落成 step 的状态码，而不是
+	// 从交换目录里消失。此前 AV 发生在泵里，step 没有回包，外部只看到
+	// "round N finished=None"——与"引擎还在跑、只是慢"外观完全相同，整条诊断线被止在空洞上。
+	__declspec(noinline) bool ServiceSandboxStepFunction(Element& Domain, Element& Range)
+	{
+		__try {
+			return ServiceSandboxStepBody(Domain, Range);
+		}
+		// 只接**真正的访问违例**。0xE06D7363 是 C++(EHsc) 异常本身的
+		// 传播码：泵内 protected 段里抛出的 Element 异常会穿过这里，
+		// 若一并接住，整个泵连同 `gSandboxStepMtx` 的 lock_guard 一起被
+		// 放弃——后续每次 step 都卡在 crumb=2 拿不到锁，外观是
+		// "0.3s 就返回、finished=None"，比原本要查的 AV 更没线索。
+		__except (GetExceptionCode() == 0xC0000005
+			? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
+			fprintf(stderr, "[STEPAV] code=0x%08X crumb=%lu(%s)%c",
+				GetExceptionCode(), gSvcPumpCrumb, SvcPumpCrumbText(), 10);
+			fflush(stderr);
+			return false;
+		}
 	}
 
 	// �?愈重投：专用引擎�?题图长时间无派单（服务循�?死链/耗尽）时

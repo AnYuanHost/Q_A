@@ -6554,9 +6554,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		Element CatchResult;
 		CatchResult |= GetEleOrder(Domain,  BCS_CatchResult);
-		fprintf(stderr, "[BCS] in bcr sz=%u%c",
+		// BCR 为空时必须把**上游形状**一起打出来：捕获链在本轮没命中时
+		// BCR 保持上一代内容（零命中不覆盖），但 PD 派发时按值绑定槽——
+		// 若这里看到 sz=0，说明拿到的根本不是捕获链写的那只槽，而不是
+		// "本轮没抓到"。两者在旧读数里完全同形（都只剩 [BKC] bcr n=0）。
+		fprintf(stderr, "[BCS] in bcr sz=%u n=%u ks=%p candsz=%u%c",
+			CatchResult.Size,
 			ElementOrderSetTest(CatchResult, ElementOrderSet) ?
-				(unsigned int)GetEleOrderSize(CatchResult) : 0u, 10);
+				(unsigned int)GetEleOrderSize(CatchResult) : 0u,
+			(void*)CatchResult.KeySpace,
+			(unsigned)GetEleOrder(Domain,  BCS_CatchResult).Size, 10);
 		fflush(stderr);
 
 		unsigned int BCRCount = GetEleOrderSize(CatchResult);
@@ -6927,8 +6934,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					}
 				}
 				catch (...) {}
-				fprintf(stderr, "[BKA] i=%u key=%.16s slmsz=%u mapn=%u%c", DI,
-					KE.KeySpace != nullptr ? KE.KeySpace : "", SE.Size, S, 10);
+				// `key=` 走 BsKeyText 而不是直接 `%.16s` 打 KeySpace：
+				// 键字节以 %s 打会停在第一个 0，紧接着的 SLM 键/短串会
+				// 串到同一行，读起来像"键确实是空的"。空键与"键里有 0 前缀"
+				// 必须能分开。
+				fprintf(stderr, "[BKA] i=%u key=\"%s\" kl=%u slmsz=%u mapn=%u%c", DI,
+					BsKeyText(KE).c_str(), (unsigned)KE.Size, SE.Size, S, 10);
 				fflush(stderr);
 			}
 		}
@@ -6950,20 +6961,25 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 越界 KeySpace → [GV] av=addr=FFFFFFFFFFFFFFFF，post 直接返回失败。
 		// 解包本意只有"剥一层包装"，因此只允许 1 次。
 		static thread_local unsigned int s_UnwrapDepth = 0;
+		// 解包条件必须连**子序描述符本身**一起验：`{}`（2 项空序）满足
+		// ElementOrderSetTest，但它的子槽全是 nullptr；再加只限 1 层的
+		// depth 保护，递归进去形参就指向一份临时对象，返回时已释放——
+		// 表现为在构建器内部踩 AV（[AMD] am[1] sz=9，即本轮 Range 的
+		// UInt 描述符），读数全指向"构建器坏了"。
+		Element& Unwrap0 = GetEleOrder(Domain,  0);
 		if (GetEleOrderSize(Domain) == 1 &&
-			ElementOrderSetTest(GetEleOrder(Domain,  0), ElementOrderSet) &&
-			GetEleOrderSize(GetEleOrder(Domain,  0)) >= 5 &&
+			ElementOrderSetTest(Unwrap0, ElementOrderSet) &&
+			Unwrap0.KeySpace != nullptr &&
+			GetEleOrderSize(Unwrap0) >= 5 &&
 			s_UnwrapDepth < 1) {
 			s_UnwrapDepth++;
-			bool R = BootstrapBuildKeyedSolutionFunction(
-				GetEleOrder(Domain,  0), Range);
+			bool R = BootstrapBuildKeyedSolutionFunction(Unwrap0, Range);
 			s_UnwrapDepth--;
 			return R;
 		}
 		fprintf(stderr, "[BKA] s1 domsz=%u%c", GetEleOrderSize(Domain), 10); fflush(stderr);
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		fprintf(stderr, "[BKA] s2%c", 10); fflush(stderr);
-		fprintf(stderr, "[PROBEALIVE7788]%c", 10); fflush(stderr);
 		using namespace BootstrapCatchResult_Struct;
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionNode_Struct;
@@ -7009,7 +7025,26 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		bool CleanupFinal = FlagCount >= 2 &&
 			!NullElementSetTest(GetEleOrder(Domain,  DomainSize - FlagCount + 1), NullElementSet) &&
 			GetBoolElement(GetEleOrder(Domain,  DomainSize - FlagCount + 1));
+		// Engine 槽必须**先验形状再取子项**：域少一项（或键对与
+		// DomainSize 不同步）时 `DomainSize-2-FlagCount` 会落到键/BCR 上，
+		// 对那个元素取 KRSPDZ_QuestionMap 就是野偏移，直接 AV——而且崩在
+		// 这里时 [BKA] s1 之后一条读数都没有，只能看到 [AMD]。
+		if (DomainSize < 3 || DomainSize < 2 + FlagCount) {
+			fprintf(stderr, "[BKA] reject-shape domsz=%u flags=%u%c",
+				DomainSize, FlagCount, 10);
+			fflush(stderr);
+			return true;
+		}
 		Element& Engine = GetEleOrder(Domain,  DomainSize - 2 - FlagCount);
+		if (Engine.KeySpace == nullptr ||
+			GetEleOrderSize(Engine) <= KRSPDZ_SolutionManager ||
+			!KRSPollingDrivenZeroTest(Engine, KRSPollingDrivenZero)) {
+			fprintf(stderr, "[BKA] reject-engine domsz=%u flags=%u engsz=%u engks=%p%c",
+				DomainSize, FlagCount, (unsigned)GetEleOrderSize(Engine),
+				(void*)Engine.KeySpace, 10);
+			fflush(stderr);
+			return true;
+		}
 		Element& QuestionFlowMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
 		Element& SolutionManager = GetEleOrder(Engine,  KRSPDZ_SolutionManager);
 		Element& EES = GetEleOrder(Engine,  KRSPDZ_EES);
@@ -7022,6 +7057,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// SolutionReplace drops every new node on its Addr >= QFEnd guard, leaving
 		// the built solution with an undeployed graph (nodes=[a,a)).
 		// Rebind before each build so allocation and replacement share one map.
+		{
+			// 进重绑段前的形状指纹：AddressCreater 槽若为空/野，
+			// `GetEleOrder(AddressCreater, ACM_QuestionFlowMap)` 就是野偏移，
+			// 崩在这里时 s6 及之后所有读数都不会出现。
+			fprintf(stderr, "[BKW] acmks=%p acmsz=%u acmn=%u%c",
+				(void*)AddressCreater.KeySpace, (unsigned)AddressCreater.Size,
+				(unsigned)GetEleOrderSize(AddressCreater), 10);
+			fflush(stderr);
+		}
 		try {
 			using namespace AddressCreaterManager_Struct;
 			Element& ACMQ = GetEleOrder(AddressCreater,  ACM_QuestionFlowMap);
@@ -7179,6 +7223,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				// 解法槽参数经叶子 {语境,键} 已被 PD 解析为 SLM 元素本体。
 				Element& SLM = GetEleOrder(Domain,  2 + midK * 2);
 				{
+					// 取槽本身就可能越界：Domain 的形状（键对个数）与
+					// PairNumber 一旦不一致，2+midK*2 会落到位序之外，
+					// GetEleOrder 直接解引用野 KeySpace —— 崩在这里时
+					// 后续指纹一条都打不出来，只能看到 [AMD] AV。
+					fprintf(stderr, "[BKY] k=%u dn=%u slmks=%p slmsz=%u%c",
+						midK, (unsigned)GetEleOrderSize(Domain),
+						(void*)SLM.KeySpace, (unsigned)SLM.Size, 10);
+					fflush(stderr);
+				}
+				{
 					// 逐段指纹：SLM 从 Domain 取出时的形状。若这里已是
 					// first=0 second=1，说明截断发生在"进工厂之前"，
 					// 与工厂/深拷贝无关。
@@ -7186,7 +7240,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					using namespace SolutionLanguageNodeOrder_Struct;
 					unsigned int SF = 0, SS = 0;
 					try {
-						if (ElementOrderSetTest(SLM, ElementOrderSet) && GetEleOrderSize(SLM) > SL_SecoundMap) {
+						// 只有**至少 3 项**的 SLM 才可能是 SLM：2 项的 {} 是
+						// 合法空序，其子槽是 nullptr，读 SLNO_End 即 AV。
+						if (ElementOrderSetTest(SLM, ElementOrderSet) && GetEleOrderSize(SLM) >= 3 &&
+							GetEleOrderSize(SLM) > SL_SecoundMap) {
 							Element& F2 = GetEleOrder(SLM,  SL_FirstMap);
 							if (ElementOrderSetTest(F2, ElementOrderSet) && GetEleOrderSize(F2) > SLNO_Parameter) {
 								Element& PF = GetEleOrder(F2,  SLNO_Parameter);
@@ -7280,6 +7337,39 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					bool Built = false;
 					unsigned int ScopeE0 = BsDbgQfmEnd(QuestionFlowMap);
 					Element SolV1;
+					// 进构建器前的形状闸 + 常开指纹：空 Engine/SolutionManager/
+					// 地址分配器/BCR 都会让构建器在内部解引用崩掉，而外层只能
+					// 看到 [AMD] AV，读数全指向"构建器坏了"。这里先判形状，
+					// 缺一即拒绝并如实报出缺的是哪一项。
+					{
+						bool EngOk = ElementOrderSetTest(Engine, ElementOrderSet) &&
+							Engine.KeySpace != nullptr &&
+							GetEleOrderSize(Engine) > KRSPDZ_SolutionManager;
+						bool QfmOk = ElementOrderSetTest(QuestionFlowMap, ElementOrderSet) &&
+							QuestionFlowMap.KeySpace != nullptr;
+						bool SmOk = ElementOrderSetTest(SolutionManager, ElementOrderSet) &&
+							SolutionManager.KeySpace != nullptr;
+						bool AcmOk = ElementOrderSetTest(AddressCreater, ElementOrderSet) &&
+							AddressCreater.KeySpace != nullptr;
+						fprintf(stderr,
+							"[BKG] pre a=%u eng=%d(%u) qfm=%d(%u) sm=%d(%u) acm=%d(%u) bcr=%u slm=%u%c",
+							GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)),
+							(int)EngOk, (unsigned)GetEleOrderSize(Engine),
+							(int)QfmOk, (unsigned)GetEleOrderSize(QuestionFlowMap),
+							(int)SmOk, (unsigned)GetEleOrderSize(SolutionManager),
+							(int)AcmOk, (unsigned)GetEleOrderSize(AddressCreater),
+							(unsigned)GetEleOrder(Range, 0).Size,
+							(unsigned)SLMCopy.Size, 10);
+						fflush(stderr);
+						if (!EngOk || !QfmOk || !SmOk || !AcmOk) {
+							BootstrapInspireSemReleaseEl(
+								GetEleOrder(Node,  MapInformation));
+							fprintf(stderr, "[BKG] skip-shape a=%u%c",
+								GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)), 10);
+							fflush(stderr);
+							continue;
+						}
+					}
 					Built = BsBuildInspireGuarded(
 						GetEleOrder(Item,  BCR_NodeAddress), SLMCopy,
 						Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
