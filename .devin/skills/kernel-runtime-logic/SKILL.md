@@ -6079,3 +6079,75 @@ fprintf(stderr, "[SFD] p2sz=%zu p2calc=%u", P2SZ, P2N);
 `GetEleOrder(Pg, N*2+1).Size`（一步）与
 `GetEleOrder(GetEleOrder(Pg, N*2), 1).Size`（两步）是否相等。
 一行探针、无副作用、不改行为。
+
+---
+
+## 突破：语境超索引读不到 —— 页里放的是"行描述符"而非"扁平槽"
+
+### 症状
+
+`[PDLS] l0(0B)`（参数叶子的语境段永远是 0 字节）、
+`[RTD] routes n=0`、`[CATCH] anyhit=0`、`[CE] src sz=0 ks=0`，
+而字典逐行 dump 25 行全部 `supks=1 supsz=2`。
+
+### 定位手法：一行探针，两种取法，比 `eq`
+
+```cpp
+Element& Pg = GetEleOrder(GetEleOrder(GetEleOrder(Domain,1), SLCD_Order), Adr / PageSize);
+unsigned int Off = (Adr % PageSize) * SLCD_OrderSize;
+size_t OneSz  = GetEleOrder(Pg, Off + SLCD_SuperIndex).Size;   // 一步
+Element& Rw   = GetEleOrder(Pg, Off);
+size_t TwoSz  = GetEleOrder(Rw, SLCD_SuperIndex).Size;          // 两步
+```
+
+结果：
+
+```
+[CMP] adr=12 off=24 one=0/0000000000000000
+      twoRow=32/000002290DE16260  two=2/000002290DD7E320  eq=0
+```
+
+**`eq=0` 就说明取法错了**，不需要再查数据。
+
+### 根因
+
+页里存的是**行描述符**（每行 16 字节，自带一块 2 槽子序），
+不是"行的槽摊平铺在页里"。
+
+一步取 `Pg[行偏移*2 + 1]` 得到的是"第 2 行描述符的起点"，
+不是"第 1 行的第 1 槽"，所以永远是空。
+
+### 修复
+
+先取行、再取行内子槽：
+
+```cpp
+Element& Pg = GetEleOrder(GetEleOrder(GetEleOrder(Domain,1), SLCD_Order), Adr / PageSize);
+Element& Rw = GetEleOrder(Pg, (Adr % PageSize) * SLCD_OrderSize);
+Range |= GetEleOrder(Rw, SLCD_SuperIndex);
+```
+
+`Read` / `Get` / `Put` 三处同一公式，一起改（`8b0ec89c`、`f9e338b3`）。
+
+### 验证
+
+```
+[PDLS] tree node=0 mi=DbgCatchKeyedPending i=0 it(0B) l0(2B) l1(1B)
+```
+
+`l0` 从 **0B → 2B**；每轮耗时从 19–25s 降到 **10–12s**；
+`布防+登记+投递 ok=True` 两轮稳定复现。
+
+### 教训
+
+**"数学等价"不等于"内存等价"。**
+`行偏移*OrderSize + 子槽` 与"先取行再取子槽"在纸上是同一个数，
+但在"页里放描述符"的布局下指向完全不同的位置。
+
+**这类缺陷的形态很特殊：不破坏任何数据，只是永远读不对地方。**
+所以"到处都空、每个环节单独看都正常"时，应当先怀疑**寻址**，
+而不是数据 —— 本轮前面在"谁改坏了数据"上花了十几轮，
+而真正的问题是"根本没读到那一格"。
+
+**`eq` 判据值得推广**：凡是怀疑两套坐标系，就用两种取法各读一次，
+比 `eq`。一行探针，一次否证。
