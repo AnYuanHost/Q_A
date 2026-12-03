@@ -8445,22 +8445,41 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		unsigned int BProc = NU, BPend = NU, BUntr = NU, BTrac = NU, BEnd = 0;
 		unsigned int WaitN = 0;
 		try {
+			// 逐层判空：这几层任一为空时 `GetEleOrder` 返回的是 nullptr+偏移，
+			// 解引用即 AV。本函数是"只读观测"，`try/catch` 接不到 SEH，
+			// 一次 AV 就会让整个 sandbox.step 返回 false（实测 crumb 停在
+			// 62(zombie-done)，之后的 63 与 [ASQ] 一次都不出现）。
 			Element& RO = GetEleOrder(Eng, KRSPDZ_RecursionOrder);
-			RState = GetUIntElement(GetEleOrder(RO, KRSPDZ_RecursionState));
-			Element& RQ = GetEleOrder(RO, KRSPDZ_RecursionMap);
-			Element& RFE = GetEleOrder(RQ, QFM_FEAddress);
-			RProc = GetUIntElement(GetEleOrder(RFE, QFM_ProcessedF));
-			RPend = GetUIntElement(GetEleOrder(RFE, QFM_PendingF));
-			RUntr = GetUIntElement(GetEleOrder(RFE, QFM_UntractableF));
-			RTrac = GetUIntElement(GetEleOrder(RFE, QFM_TractableF));
+			if (RO.KeySpace != nullptr) {
+				Element& RSE = GetEleOrder(RO, KRSPDZ_RecursionState);
+				if (RSE.KeySpace != nullptr) RState = GetUIntElement(RSE);
+				Element& RQ = GetEleOrder(RO, KRSPDZ_RecursionMap);
+				if (RQ.KeySpace != nullptr) {
+					Element& RFE = GetEleOrder(RQ, QFM_FEAddress);
+					if (RFE.KeySpace != nullptr) {
+						if (GetEleOrder(RFE, QFM_ProcessedF).KeySpace != nullptr)
+							RProc = GetUIntElement(GetEleOrder(RFE, QFM_ProcessedF));
+						if (GetEleOrder(RFE, QFM_PendingF).KeySpace != nullptr)
+							RPend = GetUIntElement(GetEleOrder(RFE, QFM_PendingF));
+						if (GetEleOrder(RFE, QFM_UntractableF).KeySpace != nullptr)
+							RUntr = GetUIntElement(GetEleOrder(RFE, QFM_UntractableF));
+						if (GetEleOrder(RFE, QFM_TractableF).KeySpace != nullptr)
+							RTrac = GetUIntElement(GetEleOrder(RFE, QFM_TractableF));
+					}
+				}
+			}
 		}
 		catch (...) {}
 		try {
 			Element& PDM = GetEleOrder(Eng, KRSPDZ_PDManager);
-			if (!NullElementSetTest(PDM, NullElementSet)) {
+			if (!NullElementSetTest(PDM, NullElementSet) && PDM.KeySpace != nullptr) {
 				Element& PPP = GetEleOrder(PDM, PDOrderParameter);
-				PDEnd = GetUIntElement(GetEleOrder(PPP, PDOrderEnd));
-				PDEmpty = GetUIntElement(GetEleOrder(PPP, PDOrderEmptySize));
+				if (PPP.KeySpace != nullptr) {
+					if (GetEleOrder(PPP, PDOrderEnd).KeySpace != nullptr)
+						PDEnd = GetUIntElement(GetEleOrder(PPP, PDOrderEnd));
+					if (GetEleOrder(PPP, PDOrderEmptySize).KeySpace != nullptr)
+						PDEmpty = GetUIntElement(GetEleOrder(PPP, PDOrderEmptySize));
+				}
 			}
 		}
 		catch (...) {}
@@ -8587,6 +8606,26 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		fflush(stderr);
 	}
 
+	// 只读观测的 SEH 壳。
+	//
+	// `SandboxFinChkLog` 要遍历引擎、递归序、PD 池和节点槽，全是链式
+	// `GetEleOrder`；它内部的 try/catch 只能接 C++ 异常，接不到访问违例。
+	// 一次 AV 会让整个 `sandbox.step` 返回 false——实测表现为 crumb 停在
+	// 62(zombie-done)、后面的 63 和 [ASQ] 一次都不出现，而调用方只看到
+	// "step 失败"，看不出是观测函数自己崩的。
+	// 它只是诊断，丢掉一轮观测远好过丢掉整步。
+	__declspec(noinline) static void SandboxFinChkGuarded(Element& Eng, Element& Domain, unsigned int Step)
+	{
+		__try {
+			SandboxFinChkLog(Eng, Domain, Step);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[FINse] chk-av code=0x%08X%c",
+				(unsigned int)GetExceptionCode(), 10);
+			fflush(stderr);
+		}
+	}
+
 	static bool SandboxDbgStarved(Element& Eng)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
@@ -8645,6 +8684,7 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		using namespace QuestionNode_StateCode;
 		using namespace PollingDrivenManager_Struct;
 		if (!QuestionFlowMapMutex.try_lock()) return 0;
+		fprintf(stderr, "[ZRe] locked%c", 10); fflush(stderr);
 		struct QFMUnl { ~QFMUnl() { QuestionFlowMapMutex.unlock(); } } Unl;
 		unsigned int N = 0;
 		unsigned long long Now = GetTickCount64();
@@ -9470,12 +9510,14 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 						gSvcPumpCrumb = 61;
 						unsigned int ZR = SandboxZombiePlaceholderReap(Eng);
 						gSvcPumpCrumb = 62;
+						fprintf(stderr, "[ZR] R=%u reap=%u%c", R, ZR, 10); fflush(stderr);
 						if (ZR != 0) {
 							fprintf(stderr, "[ZPB] reset=%u\n", ZR);
 							fflush(stderr);
 						}
 					}
-					if (R == 0 && SvcDiagOn()) SandboxFinChkLog(Eng, Domain, gSandboxStepCount);
+					if (R == 0 && SvcDiagOn()) SandboxFinChkGuarded(Eng, Domain, gSandboxStepCount);
+					fprintf(stderr, "[FIN] done R=%u%c", R, 10); fflush(stderr);
 					gSvcPumpCrumb = 63;
 					if (!StallLogged) {
 						unsigned long long El = GetTickCount64() - StepCrumbGuard.T0;
