@@ -350,7 +350,7 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			FILE* EF = nullptr; fopen_s(&EF, "svc_engine_crash.log", "a");
 			if (EF) { fprintf(EF, "[SCN] entry domsz=%u eng-ok=%d%c", DomSzP, EngOkP, 10); fclose(EF); }
 			SvcDiagF("[SCN] entry domsz=%u eng-ok=%d%c", DomSzP, EngOkP, 10);
-		{ Element& RT_ = GetEleOrder(Domain, 1); fprintf(stderr, "[SCN2] domsz=%u r1ks=%p r1sz=%u r1n=%u ordtest=%d%c", (unsigned)GetEleOrderSize(Domain), (void*)RT_.KeySpace, (unsigned)RT_.Size, (unsigned)GetEleOrderSize(RT_), (int)ElementOrderSetTest(RT_, ElementOrderSet), 10); fflush(stderr); }
+		{ Element& RT_ = GetEleOrder(Domain, 1); fprintf(stderr, "[SCN2] domsz=%u r1ks=%p r1sz=%zu r1n=%u ordtest=%d%c", (unsigned)GetEleOrderSize(Domain), (void*)RT_.KeySpace, RT_.Size, (unsigned)GetEleOrderSize(RT_), (int)ElementOrderSetTest(RT_, ElementOrderSet), 10); fflush(stderr); }
 			fflush(stderr);
 		}
 		// KRSPollingDrivenZeroTest 只看 Size%%sizeof(Element)，空元素（Size=0）也能通过。
@@ -363,10 +363,14 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			// 早退原因常开指纹：捕获链停摆时最容易被忽略的一种是
 			// "传进来的 Engine 引用已不合法"（语境项被改写/释放），
 			// 此时函数立刻返回空表，下游 SRD/BK 只看到 bcr-in sz=0。
-			fprintf(stderr, "[CATCH] bad-domain domsz=%u eng-ok=%d%c",
+			fprintf(stderr, "[CATCH] bad-domain domsz=%u eng-ok=%d engsz=%zu engks=%p rtssz=%zu rtsks=%p%c",
 				GetEleOrderSize(Domain),
 				(int)(GetEleOrderSize(Domain) > 0 &&
 					KRSPollingDrivenZeroTest(GetEleOrder(Domain, 0), KRSPollingDrivenZero)),
+				GetEleOrderSize(Domain) > 0 ? GetEleOrder(Domain, 0).Size : 0u,
+				GetEleOrderSize(Domain) > 0 ? (void*)GetEleOrder(Domain, 0).KeySpace : nullptr,
+				GetEleOrderSize(Domain) > 1 ? GetEleOrder(Domain, 1).Size : 0u,
+				GetEleOrderSize(Domain) > 1 ? (void*)GetEleOrder(Domain, 1).KeySpace : nullptr,
 				10);
 			fflush(stderr);
 			Element EmptyU;

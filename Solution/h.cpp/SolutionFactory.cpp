@@ -571,8 +571,65 @@ namespace Q_A {
                         GetEleOrder(ParaPair, 0) |= NodeName;
                     }
                 }
+                // ★ 参数字典的行号必须**按名字查**，不能沿用 `.lan` 的文件顺序号。
+                //
+                // 参数字典在每次 `Login...(ParameterDictionaries)` 末尾都会
+                // `Sort...ParameterDictionaries` 重排成**名字字母序**，而
+                // `SelectSolutionLanguageParameterDictionaries` 是按字母序做
+                // 二分查找的。`.lan` 解出来的 `Domain_UInt` 是**该方案 .pi 的
+                // 文件顺序号**，两者不是一个坐标系。
+                //
+                // 实测（`DbgInspireLoop.pi`）：文件顺序 `Engine=0`，而字典里
+                // `row=0` 是 `ACM`、`Engine` 在 `row=4`。绑定于是拿着 0/1 去读
+                // ACM/BCR 两行，`Engine` 与 `DbgRoutes` 双双绑成空元素，
+                // 下游 `[CATCH] bad-domain engks=nullptr`、`[RTD] routes n=0`。
+                {
+                    Element& PD0 = GetEleOrder(Domain, Domain_ParameterDictionaries);
+                    Element SelRow;
+                    NewUIntElementFunction(EmptyElement, SelRow);
+                    GetUIntElement(SelRow) = UINT_MAX;
+                    GetEleOrder(ParaPair, 1) |= PD0;
+                    SelectSolutionLanguageParameterDictionariesFunction(ParaPair, SelRow);
+                    unsigned int HitRow = GetUIntElement(SelRow);
+                    if (HitRow != UINT_MAX) {
+                        GetUIntElement(GetEleOrder(Domain, Domain_UInt)) = HitRow;
+                    }
+                    ReleaseElementFunction(EmptyElement, SelRow);
+                    ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                }
                 GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
-                SelectSolutionLanguageContextDictionariesFunction(ParaPair, GetEleOrder(Domain, Domain_UInt));
+                // ★ 命中的**语境行号**必须另存，绝不能写回 `Domain_UInt`。
+                //
+                // `Domain_UInt` 在这里是**参数字典的行号**（第 648 行的
+                // `ParamIndex`、以及上游递归写入的当前项序号）。旧实现把它
+                // 直接当 `Select` 的输出槽，于是参数行号被语境行号覆盖，
+                // 紧接着按"参数行号"去读参数字典时读的是另一行 ——
+                // `( Engine DbgRoutes )` 两个参数于是都取不到自己的语境键，
+                // 绑成空元素传出（实测 [CATCH] bad-domain engks=nullptr）。
+                Element CtxRowSel;
+                NewUIntElementFunction(EmptyElement, CtxRowSel);
+                GetUIntElement(CtxRowSel) = UINT_MAX;
+                // ★ 查语境字典的键必须是该参数行的 `SLPD_ContextInformation`，
+                // 不能是参数名本身。
+                //
+                // `.pi` 里写 `Unlimited` 的参数在部署期会被 `[CTXALLOC]` 改名
+                // （实测 `param=Engine -> ctx=Engine#0`），参数行与语境字典
+                // 记的都是**加工名**。拿原始参数名 `Engine` 去二分查找，
+                // `hit` 恒为 `UINT_MAX`（实测 `[CD] hit=4294967295 key="Engine"`），
+                // 于是整条参数被当"不是参数引用"判成真空叶。
+                {
+                    unsigned int RowIdx = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
+                    Element CtxKeyProbe;
+                    ZeroElementFunction(EmptyElement, CtxKeyProbe);
+                    if (ReadParamContextKey(GetEleOrder(Domain, Domain_ParameterDictionaries),
+                        RowIdx, CtxKeyProbe) &&
+                        CtxKeyProbe.KeySpace != nullptr && CtxKeyProbe.Size != 0) {
+                        ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                        GetEleOrder(ParaPair, 0) |= CtxKeyProbe;
+                    }
+                    ZeroElementFunction(EmptyElement, CtxKeyProbe);
+                }
+                SelectSolutionLanguageContextDictionariesFunction(ParaPair, CtxRowSel);
 
 
                 // 名不经两个字典（语境表、参数表）== 这不是参数引用。典型
@@ -581,7 +638,8 @@ namespace Q_A {
                 // —— 那会让整份方案部署失败、整条链一条节点都不进图。
                 // 正确形态是**真空叶子**（{Size=0, KeySpace=nullptr}），
                 // 与"无参数树"分支产出的形状一致。
-                if (GetUIntElement(GetEleOrder(Domain, Domain_UInt)) == UINT_MAX) {
+                if (GetUIntElement(CtxRowSel) == UINT_MAX) {
+                    ReleaseElementFunction(EmptyElement, CtxRowSel);
                     ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ParaPair));
                     // 同上：真空叶子必须是 `{Size=0, KeySpace=nullptr}`。
                     // `NewOrderedPairFunction` + `Size = 0` 会留下一个
@@ -613,8 +671,10 @@ namespace Q_A {
                         // DbgRoutes 一条都打不出来。
                         bool WantCk = false;
                     bool HaveKey = false;
+                    unsigned int ParamIndexUsed = UINT_MAX;
                     {
                         unsigned int ParamIndex = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
+                        ParamIndexUsed = ParamIndex;
                         Element& ParamDict = GetEleOrder(Domain, Domain_ParameterDictionaries);
                         Element Probe;
                         ZeroElementFunction(EmptyElement, Probe);
@@ -637,13 +697,14 @@ namespace Q_A {
                             ZeroElementFunction(EmptyElement, NameProbe);
                         }
                     WantCk = (HaveKey && CtxKey.KeySpace != nullptr &&
-                        CtxKey.Size > 1 && memcmp(CtxKey.KeySpace, "DbgRoutes", 9) == 0);
+                        CtxKey.Size > 1 && (memcmp(CtxKey.KeySpace, "DbgRoutes", 9) == 0 ||
+                        memcmp(CtxKey.KeySpace, "Engine", 6) == 0));
                     }
                     {
                         static unsigned int sCk = 0;
                         if (WantCk || sCk < 3) {
                             sCk++;
-                            unsigned int PI = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
+                            unsigned int PI = ParamIndexUsed;
                             Element& PD2 = GetEleOrder(Domain, Domain_ParameterDictionaries);
                             unsigned int PS2 = 0, EN2 = 0;
                             try {
@@ -665,8 +726,8 @@ namespace Q_A {
                                 }
                                 fprintf(stderr, "%c", 10);
                             }
-                            fprintf(stderr, "[CK] idx=%u pdPS=%u pdEnd=%u have=%d key=\"%.*s\"%c",
-                                PI, PS2, EN2, HaveKey ? 1 : 0,
+                            fprintf(stderr, "[CK] param=%u idx=%u pdPS=%u pdEnd=%u have=%d key=\"%.*s\"%c",
+                                ParamIndexUsed, PI, PS2, EN2, HaveKey ? 1 : 0,
                                 (int)(CtxKey.Size < 24 ? CtxKey.Size : 24),
                                 CtxKey.KeySpace != nullptr ? CtxKey.KeySpace : "-", 10);
                         }
@@ -683,7 +744,13 @@ namespace Q_A {
                         SelectSolutionLanguageContextDictionariesFunction(ParaPair, CtxRow);
                         {
                             static unsigned int sCd = 0;
-                            if (WantCk || sCd < 3) {
+                            bool Want2 = WantCk;
+                            if (!Want2 && CtxKey.KeySpace != nullptr) {
+                                // Engine 走的是 Unlimited 加工名（Engine#0），
+                                // 只盯 DbgRoutes 会漏掉它，这里一并纳入。
+                                if (memcmp(CtxKey.KeySpace, "Engine", 6) == 0) Want2 = true;
+                            }
+                            if (Want2 || sCd < 3) {
                                 sCd++;
                                 Element& CD = GetEleOrder(Domain, Domain_ContextDictionaries);
                                 unsigned int Pg = GetUIntElement(GetEleOrder(GetEleOrder(CD, SolutionLanguageContextDictionaries_Struct::SLCD_Parameter), SolutionLanguageContextDictionaries_Struct::SLCD_PageSize));
@@ -714,6 +781,7 @@ namespace Q_A {
                     }
                     ZeroElementFunction(EmptyElement, CtxKey);
                 }
+                ReleaseElementFunction(EmptyElement, CtxRowSel);
 
                 // ★ 必须深拷。`CopyElementFunction` 只复制描述符
                 // {Size, KeySpace}，`Range[0]` 于是与临时槽 `Domain_ZeroElement`
@@ -830,6 +898,13 @@ namespace Q_A {
             // [SD] src(N=2 a1sz=7 a1k=1) dst(N=0)。
             ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_NodeParameter));
             GetEleOrder(Domain, Domain_NodeParameter) |= GetEleOrder(NodeParameterCopy, midI);
+            // 递归的每一层都要拿到**当前项的序号**。上面第 855 行把这个槽写成
+            // 了"参数个数"，递归里读出 `SLPD_ContextInformation` 时用的就是它：
+            // 个数恒等于 N，除以页大小后落在最后一页的同一行，`(Engine DbgRoutes)`
+            // 于是两项都取到同一个（通常不存在的）语境行、绑成空。
+            // 实测 [BT] names=Engine,DbgRoutes 名称全对，但 [CK]/[CD] 里一个
+            // Engine 都没有，[CATCH] 收到 engks=nullptr。
+            GetUIntElement(GetEleOrder(Domain, Domain_UInt)) = midI;
             RecursionSolutionFactoryConstructRealityInformationFunction(Domain, GetEleOrder(Range, midI));
             // 递归只产出叶子对偶的第一半（语境超索引），第二半（检索
             // 信息）必须在这里补上，否则叶子是 {超索引, 空}，PD 侧取值
