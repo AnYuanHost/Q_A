@@ -9577,7 +9577,12 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	// `DbgRoutes#0` 读，两边是两个不同的语境项——实测 `[KEYX] slot=15
 	// raw=4096 ctx=0`，路由表写进去 4096 项而脚本读到 0 项，最终 [RT] valid=0。
 	// 具名语境保留原名，脚本与 C++ 才指同一项。
-	static const char* const kDbgRoutesKey = "DbgRoutes";
+	//
+	// 注意写的是**语境的键名**而不是参数名：`[KEYX] named=0` 说明按参数名
+	// "DbgRoutes" 探测不到脚本实际读取的项，而脚本侧传进来的是语境名
+	// （`SLPD_ContextInformation` = .pi 的语境列）。两个名字必须一致，
+	// 否则即便不再被改名，写入与读取仍是两个不同的语境项。
+	static const char* const kDbgRoutesKey = "DbgRoutesCtx";
 
 	static bool DbgRoutesItemAppend(Element& Env, Element& NameEl,
 		unsigned int ArchU, const std::string& Stem, unsigned int Slot)
