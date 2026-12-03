@@ -4582,18 +4582,21 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			Range |= GetEleOrder(Rw, SLCD_SuperIndex);
 		}
 		{
-			// 读侧路径指纹：`[CDR]` 用同一公式能读到值，而这里读出来是空，
-			// 说明差别在 `PageSize`/页定位的来源，不在公式本身。
-			Element& Src = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain,  1),  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
-			fprintf(stderr, "[CRD] addr=%u ps=%u slot=%u srcks=%d srcsz=%zu dstks=%d d1ks=%d d1sz=%zu ordks=%d ordn=%u%c",
-				Address, PageSize, (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex,
-				Src.KeySpace != nullptr ? 1 : 0, Src.Size,
-				Range.KeySpace != nullptr ? 1 : 0,
-				GetEleOrder(Domain, 1).KeySpace != nullptr ? 1 : 0,
-				GetEleOrder(Domain, 1).Size,
-				GetEleOrder(GetEleOrder(Domain, 1), SLCD_Order).KeySpace != nullptr ? 1 : 0,
-				(unsigned)GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), SLCD_Order)), 10);
+			// 读侧路径指纹。所有派生量**先落局部再打印**：
+			// `GetEleOrderSize` 是宏，与 `.Size` 混在同一个实参列表里
+			// 会因求值顺序打出"子项数对而字节数是天文数字"这种
+			// 不可能的组合（据此误判过一次）。
+			Element& D1 = GetEleOrder(Domain, 1);
+			size_t D1Sz = D1.Size;
+			int D1Ks = D1.KeySpace != nullptr ? 1 : 0;
+			Element& PgD = GetEleOrder(GetEleOrder(D1, SLCD_Order), Address / PageSize);
+			Element& RwD = GetEleOrder(PgD, (Address % PageSize) * SLCD_OrderSize);
+			Element& Src = GetEleOrder(RwD, SLCD_SuperIndex);
+			size_t SrcSz = Src.Size;
+			int SrcKs = Src.KeySpace != nullptr ? 1 : 0;
+			size_t DstSz = Range.Size;
+			fprintf(stderr, "[CRD] addr=%u ps=%u srcks=%d srcsz=%zu dstsz=%zu d1ks=%d d1sz=%zu%c",
+				Address, PageSize, SrcKs, SrcSz, DstSz, D1Ks, D1Sz, 10);
 			fflush(stderr);
 		}
 
@@ -4660,15 +4663,23 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		for (midI = 1; midI < End; midI++) {
 			SwapState = true;
 			for (midJ = End - 1; midJ >= midI; midJ--) {
-				GetEleOrder(ParaPair,  0) |= GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  midJ / PageSize),  (midJ % PageSize) * SLCD_OrderSize + SLCD_Information);
-				GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_Information);
+				// 两步取：页里是**行描述符**，一步取 `行偏移*OrderSize+槽`
+				// 会越过行描述符、指向下一行的起点，读到的永远是空。
+				// 这里比较的是名字，取错会让 `Sort` 在"全空"上排序，
+				// 行序因此随机 —— 表现为"登录换了行号"。
+				Element& PgA = GetEleOrder(GetEleOrder(Range, SLCD_Order), midJ / PageSize);
+				Element& PgB = GetEleOrder(GetEleOrder(Range, SLCD_Order), (midJ - 1) / PageSize);
+				Element& RwA = GetEleOrder(PgA, (midJ % PageSize) * SLCD_OrderSize);
+				Element& RwB = GetEleOrder(PgB, ((midJ - 1) % PageSize) * SLCD_OrderSize);
+				GetEleOrder(ParaPair,  0) |= GetEleOrder(RwA, SLCD_Information);
+				GetEleOrder(ParaPair,  1) |= GetEleOrder(RwB, SLCD_Information);
 				StreamLexicographicalOrderBeforeFunction(ParaPair, BoolElement);
 				if (GetBoolElement(BoolElement)) {
 					SwapState = false;
-					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  midJ / PageSize),  (midJ % PageSize) * SLCD_OrderSize + SLCD_Information),
-						GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_Information));
-					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  midJ / PageSize),  (midJ % PageSize) * SLCD_OrderSize + SLCD_SuperIndex),
-						GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
+					SwapElementFunction(GetEleOrder(RwA, SLCD_Information),
+						GetEleOrder(RwB, SLCD_Information));
+					SwapElementFunction(GetEleOrder(RwA, SLCD_SuperIndex),
+						GetEleOrder(RwB, SLCD_SuperIndex));
 				}
 			}
 			if (SwapState) {
@@ -4749,7 +4760,14 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			}
 
 			GetFstreamElement(Domain) >> GetUIntElement(InUInt);
-			UIntToSuperIndexFunction(InUInt, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range,  SL_MPContext),  SLCD_Order),  GetUIntElement(UIntElement) / PageSize),  (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
+			// 两步取：页里是行描述符，一步取会越过行描述符。
+			{
+				unsigned int AdrU = GetUIntElement(UIntElement);
+				Element& CtxD = GetEleOrder(Range, SL_MPContext);
+				Element& PgU = GetEleOrder(GetEleOrder(CtxD, SLCD_Order), AdrU / PageSize);
+				Element& RwU = GetEleOrder(PgU, (AdrU % PageSize) * SLCD_OrderSize);
+				UIntToSuperIndexFunction(InUInt, GetEleOrder(RwU, SLCD_SuperIndex));
+			}
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 
