@@ -353,8 +353,13 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		{ Element& RT_ = GetEleOrder(Domain, 1); fprintf(stderr, "[SCN2] domsz=%u r1ks=%p r1sz=%u r1n=%u ordtest=%d%c", (unsigned)GetEleOrderSize(Domain), (void*)RT_.KeySpace, (unsigned)RT_.Size, (unsigned)GetEleOrderSize(RT_), (int)ElementOrderSetTest(RT_, ElementOrderSet), 10); fflush(stderr); }
 			fflush(stderr);
 		}
+		// KRSPollingDrivenZeroTest 只看 Size%%sizeof(Element)，空元素（Size=0）也能通过。
+		// 此前因此把一个 KeySpace 为空的 Engine 放行，
+		// 随后 GetEleOrder(Engine, KRSPDZ_QuestionMap) 就是 nullptr+偏移，
+		// 整段扫描被 SEH 接住，捕获链因此恒为空。
 		if (GetEleOrderSize(Domain) < 2 ||
-			!KRSPollingDrivenZeroTest(GetEleOrder(Domain, 0), KRSPollingDrivenZero)) {
+		    GetEleOrder(Domain, 0).KeySpace == nullptr ||
+		    !KRSPollingDrivenZeroTest(GetEleOrder(Domain, 0), KRSPollingDrivenZero)) {
 			// 早退原因常开指纹：捕获链停摆时最容易被忽略的一种是
 			// "传进来的 Engine 引用已不合法"（语境项被改写/释放），
 			// 此时函数立刻返回空表，下游 SRD/BK 只看到 bcr-in sz=0。
