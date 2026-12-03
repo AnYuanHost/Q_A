@@ -6275,3 +6275,156 @@ unsigned int B0 = (L0.KeySpace != nullptr && L0.Size >= 4)
 两者都在 `0xFF00` 上下文、都用 `DbgRoutes` 这个名字，
 所以差别只可能在 `DbgCtxPutItem` 内部 `Key` 的构造
 （是否多带了 NUL 或用了不同的字节长度）。
+
+---
+
+## 绑定链闭合（`[RTD] routes n=0` → `n=16 valid=16`）：三个"形似正确"的缺陷
+
+前面几轮把叶子（`l0=0xFF00`、`l1=DbgRoutes`）验到了字面正确，但
+`[RTD] routes n=0 rsz=10` 一直在。真正的原因是**三个叠在一起的缺陷**，
+每个单看都像"已经修好了"。
+
+### 一、EES 项区读侧的坐标错了（`ElementEnvironmentReadElementFunction`）
+
+**症状**：`[RTD] routes n=0 valid=0 badshape=0 badkey=0 badval=0`，
+`Routes.KeySpace` 非空但 `Size=10`（正好是参数名 `DbgRoutes` 的长度 + 1）。
+`[KEYX]` 直接读却能看到 `param=4096`。
+
+**定位手法**：把 `Read` 与 `Get` 两个函数并排看——同一份项区，
+`ElementEnvironmentGetElementFunction` 用
+`GetEleOrder(GetEleOrder(Order, A/PageSize), A%PageSize)`（**两步**），
+而 `Read` 用 `GetEleOrder(GetEleOrder(Order, A/PageSize), A%PageSize)`
+以外的一步写法（把地址当**页内扁平槽号**）。
+
+**根因**：项区是**行描述符的序**（每页 `PageSize` 个行描述符，
+每个行描述符内部再挂 `{信息, 超索引, 占用}` 三个子槽）。
+`page[A % PageSize]` 在 `A >= PageSize` 时落到相邻的行描述符上，
+读到的是**空描述符**。地址 0 恰好正确，1..15 全空。
+
+**修复**：与 `GetElementFunction` 统一为两步寻址。
+
+**验证**：`[RTD] routes n=0` → `n=4096`（容量），随后 `valid=16`。
+
+### 二、把"容量"当成了"条目数"
+
+**症状**：修完坐标后变成 `n=4096 valid=16 badshape=4080`，
+`[RT] names` 后半段全是 `<badN>`，`BKDom` 宽度变成 4096。
+
+**根因**：路由表按 `256 * sizeof(Element)` 建序，元素个数恒为 4096，
+但真正登记过的只有前 `gDbgRoutesCount` 个。条目是**前缀连续**的
+（登记只追加不挖洞）。
+
+**修复**：扫到第一个不满 2 个子槽的槽即停，`N` 用"前缀长度"而不是容量。
+
+**验证**：`[RTD] routes n=16 valid=16 badshape=0 badkey=0 badval=0`。
+
+### 三、算子交付的形状与下游算子期望的形状不一致
+
+**症状**：`[BKA] i=0 key="BCR" slmsz=256 mapn=4`，紧接着
+`[BKA] i=2 key="0"`（看起来像键是空/是数字），
+`[BCS] in bcr sz=4 n=0`，BK 里踩 AV。
+
+**定位手法**：把**运算符链上每个节点的 Domain 结构**写下来对齐：
+
+```
+ServiceRouteDomain  输出 → 被下一个节点当 Domain
+BootstrapBuildKeyedSolution 的 Domain = {BCR, BKDom, Engine}
+BootstrapConstructSolution 的 Domain = {BCR, Engine, ACM}
+```
+
+而 `.lan` 里写的是 `ServiceRouteDomain ( BCR DbgRoutes Engine ACM ) -> BKDom`
+——**实参个数是 4，但输出被整个当下游 Domain 用**，所以输出的形状
+必须等于下游的 Domain 结构，而不是等于实参个数。
+
+**根因**：输出写成 `1 + Valid*2 + 2`（BCR + 全部键对平铺 + Engine + ACM）。
+下游读 `Domain[1]` 期望"压缩后的单个 BKDom"，实际拿到第一个键；
+`Domain[2]` 期望 Engine，实际拿到 ACM 或键。
+
+**修复**：输出固定 3 项 `{BCR, BKDom, Engine}`，其中
+`BKDom = 序{ {键,SLM} × Valid }` 整体放进 `Range[1]` 这**一个**子槽。
+
+**验证**：`[RTD] out3 bcr=4 bkdom=256(n=16) eng=160`、
+`[BKA] i=0 key="BCR" slmsz=256 mapn=4`。
+
+### 四、BCR 只读不写（隐藏最深）
+
+`ServiceRouteDomain` 把 `Domain[0]` 拷进 `Range[0]` 后就再没写回，
+于是脚本侧的 `BCR`（Common 共享槽）永远停在 `inspire.start` 播种的
+两项空白上。表现是**捕获链明明命中了**，`BootstrapConstructSolution`
+却读到 `bcr n=0`。
+
+判据：`[BCS] in bcr sz=4 n=0` —— `sz=4` 是"空序描述符"（`{空,空}`），
+`n=0` 说明一个有效项都没有。**只要 sz 恰为 4，就先怀疑是空序而不是"没传"**。
+
+修复：压缩结果**深拷贝写回** `Domain[0]`。注意写回必须拥有自己的缓冲，
+不能 `|=` 别名（源是共享项）。
+
+### 五、AV 读数把问题指错了地方：SEH 外壳 + crumb
+
+**症状**：外部只看到 `round N 0.3s finished=None`，
+与"引擎还在跑、只是慢"完全同形；日志里只找到
+`[AMD] av` 指向 `BootstrapBuildKeyedSolution`，
+于是一路在"构建器坏了"的方向上改。
+
+**定位手法**：
+1. 给 `sandbox.step` 的本体套 SEH 外壳，**只接 `0xC0000005`**，
+   `__except` 里打 `[STEPAV] code=... crumb=N(名字)`。
+   crumb 直接指出违例发生在泵的哪一段（本轮是 `40(prefetch)`）。
+2. 在可疑段前后各加一条"进来了吗"指纹（`[BK] enter` / `[BKA] enter` /
+   `[BKA] s1` / `[BKW]`），用**指纹消失的位置**夹出真正的那一行。
+
+**关键教训（必须记住）**：SEH 外壳里**不能**接 C++ 的异常传播码
+`0xE06D7363`。一旦接住，栈连同 `std::lock_guard` 一起被放弃，
+`gSandboxStepMtx` 永久无法再取——之后每次 step 都卡在 `crumb=2`，
+外观是"0.3s 就返回、finished=None"，比原本要查的 AV 更没线索。
+正确写法：
+
+```cpp
+__except (GetExceptionCode() == 0xC0000005
+    ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH)
+```
+
+### 六、`{}` 是合法空序，不是"空元素"
+
+两处 AV 都源于把 `{}`（`Size=2*sizeof(Element)`，子槽全 `nullptr`）
+当成可下钻的结构：
+
+- SLM 指纹里对 2 项的序读 `SLNO_End` → 加 `GetEleOrderSize(SLM) >= 3` 门控。
+- 单序包装域解包条件只看 `ElementOrderSetTest(子序)` → `{}` 满足，
+  递归进去后形参指向临时对象 → 再加 `Unwrap0.KeySpace != nullptr`，
+  并且**用引用变量**传递而不是二次调用 `GetEleOrder`。
+
+**通用判据**：凡"下钻前先验形状"，`ElementOrderSetTest` 只是必要条件，
+还要验 `KeySpace != nullptr` **和** 子槽数够不够你要读的那个下标。
+
+### 本轮验证口径（可复现）
+
+```bash
+MSBuild.exe Q_A.sln -p:Configuration=Release -p:Platform=x64 -t:Service_Base
+cp x64/Release/Service_Base.exe Service_Base/x64/Release/
+cp x64/Release/Service_Base.exe _dbgcase/x64/Release/
+md5sum x64/Release/Service_Base.exe _dbgcase/x64/Release/Service_Base.exe   # 必须一致
+python -X utf8 tools/dbg_converge_probe.py --stem ParadigmArithStep --rounds 4
+python -X utf8 tools/align_check.py -v | tail -1
+```
+
+期望读数：
+
+```
+[RTD] routes n=16 valid=16 badshape=0 badkey=0 badval=0
+[RT]  valid=16: DbgLoop[s1/k1] CalcCompute[s1/k1] ... ParadigmArithStep[s1/k1]
+[RTD] out3 bcr=4 bkdom=256(n=16) eng=160
+[BKA] i=0 key="BCR" slmsz=256 mapn=4
+[BCS] in bcr sz=4 n=0        ← 若仍是 0，问题在捕获链没命中，不在形状
+```
+
+### 仍未闭合
+
+`[CATCH] anyhit=0`：`DbgCatchScanCore` 里 `[SCN] pend=8 mi=ParadigmArithStep`
+被 `[CATCH] skip a=8 raw=0x2` 跳过——所有挂起节点的原始状态都是 `0x2`
+（Tractable），既不是 `0x103`（Pending|Inspire）也不是 `0x104`
+（Untractable|Inspire），因此**一个都不参与捕获**。这说明
+`BootstrapPostInspireQuestion` 写回节点状态时没有把 `0x100 | Pending`
+真正落到节点上，而 `[WB] node=8 st=5 ok=1` 又显示泵把 Wait 写成了
+Success(5)。下一步应从"投递置 0x103 → 立即被 AllotPD 派发并改成
+Wait/Success"这条时序入手，而不是继续改形状。
