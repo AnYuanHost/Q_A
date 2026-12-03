@@ -10121,7 +10121,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	// `named=4096 param=0`：项建了、但脚本按参数名取值，取不到。
 	// 修正后两端同一个项。
 
-	static const char* const kDbgRoutesKey = "DbgRoutes";
+	static const char* const kDbgRoutesKey = "DbgRoutes#0";
 
 	static bool DbgRoutesItemAppend(Element& Env, Element& NameEl,
 		unsigned int ArchU, const std::string& Stem, unsigned int Slot)
