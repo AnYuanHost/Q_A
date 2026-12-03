@@ -4609,8 +4609,13 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLCD_Parameter),  SLCD_PageSize));
 
-		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain,  1),  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
+		// 两步取，理由同 `Read...`：页里放的是行描述符，不是扁平的行槽。
+		{
+			Element& Pg = GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLCD_Order),
+				Address / PageSize);
+			Element& Rw = GetEleOrder(Pg, (Address % PageSize) * SLCD_OrderSize);
+			Range &= GetEleOrder(Rw, SLCD_SuperIndex);
+		}
 
 		return true;
 	}
@@ -4624,9 +4629,12 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  SLCD_Parameter),  SLCD_PageSize));
 
-		GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex)
-			&= GetEleOrder(Domain,  1);
+		// 两步取，理由同 `Read...`：页里放的是行描述符，不是扁平的行槽。
+		{
+			Element& Pg = GetEleOrder(GetEleOrder(Range, SLCD_Order), Address / PageSize);
+			Element& Rw = GetEleOrder(Pg, (Address % PageSize) * SLCD_OrderSize);
+			GetEleOrder(Rw, SLCD_SuperIndex) &= GetEleOrder(Domain,  1);
+		}
 
 		return true;
 	}
