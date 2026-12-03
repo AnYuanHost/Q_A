@@ -6428,3 +6428,86 @@ python -X utf8 tools/align_check.py -v | tail -1
 真正落到节点上，而 `[WB] node=8 st=5 ok=1` 又显示泵把 Wait 写成了
 Success(5)。下一步应从"投递置 0x103 → 立即被 AllotPD 派发并改成
 Wait/Success"这条时序入手，而不是继续改形状。
+
+---
+
+## 捕获链静止的最后一环：状态字是「基础态 | 标志位」
+
+### 症状
+
+路由表已经全对（`[RTD] routes n=16 valid=16 badshape=0`），
+`[BKD] matched`、`[BKA] i=0 smlsz=256 mapn=4` 也都正常，
+但捕获器仍然 `[CATCH] anyhit=0`，且每个挂起节点都被跳过：
+
+```
+[CATCH] skip a=8 raw=0x2 chain=0 k=0x2 key=ParadigmArithStep
+```
+
+### 定位手法
+
+1. 先确认"投递侧到底写的是什么"。`BootstrapPostInspireQuestion` 里
+   明确写的是 `QN_Pending | QN_Inspire`（= 0x103），并且
+   `[ADDQ] a=8 st=0x103 ok=1` 证明入链时**确实**是 0x103。
+2. 再看"入链之后被谁改了"。`[WB] node=8 st=5` 是最后落到的状态
+   —— 泵把节点从 Tractable 改成 Wait、再改成 Success。
+3. 于是把嫌疑锁到改状态的那一个函数：
+
+```cpp
+GetUIntElement(GetEleOrder(Range, MapActiveState)) = GetUIntElement(Domain);
+```
+
+**整体覆盖**。`0x100` 是 Inspire 标志，与基础态正交，被这一行抹掉。
+
+### 根因
+
+状态字是**位域**：`基础态(0x7) | Inspire(0x100)`。
+任何"只改基础态"的写入都必须保留标志位，否则
+「启发占位」与「已部署的普通节点」变得完全同形——
+捕获器按 `0x103/0x104` 判据过滤，于是一个都不认领。
+
+这类缺陷特别隐蔽，因为：
+- 没有任何报错（`skip` 是设计内的正常路径）；
+- 节点看起来"执行过、成功了"（st=5）；
+- 只有把**入链状态**与**最终状态**并排看，才能看出中间丢了位。
+
+### 修复
+
+```cpp
+unsigned int Want = GetUIntElement(Domain);
+if (Want & 0x100u) GetUIntElement(Slot) = Want;              // 显式重设标志
+else GetUIntElement(Slot) =
+    (GetUIntElement(Slot) & ~0x7u) | (Want & 0x7u);          // 只改基础态
+```
+
+### 验证
+
+`[CATCH] skip` 指纹改为打印**未加工**状态字 + 链号 + `0x107` 视图：
+
+```
+[CATCH] skip a=8 raw=0x%X chain=%u k=0x%X key=%s
+```
+
+修好后这些行应当从 `raw=0x2` 变成 `raw=0x103/0x104`（或直接消失，
+因为节点被正常捕获）。
+
+### 还剩什么
+
+修好后仍未出现 `anyhit>0`，说明在同一条链上还有一处状态写入。
+已排除：`SolutionReplace` 的根提升（用 `& ~0x7 | QN_Tractable`，保留标志）、
+`PutQuestionFlowMap`（整槽深拷，不改状态）。
+下一处要查的是 `BootstrapPostInspireQuestion` 的
+`[PQ] wb-pre` → `PutQuestionFlowMap` 这一段（它做
+`ReleaseElementFunction(DomainTree/RangeTree)` + `DeepCopyElement`，
+节点内层缓冲被换掉后 `PutQuestionFlowMap` 的 `SafeQuestionNodeTouch`
+可能判坏并拒绝写入）。
+
+### 相关工具陷阱（本轮踩到的）
+
+- 给 `sandbox.step` 套 SEH 外壳**只接 0xC0000005**。接住 C++ EH 码
+  `0xE06D7363` 会连带放弃 `std::lock_guard`，之后每次 step 都死在
+  `crumb=2`，比原 bug 更难查。
+- `[INJ] st=%u` 来自 `state & 0x7`：**它永远看不到 Inspire 位**。
+  判断"占位是否被降级"必须读原始状态字，不能读这种已加工的读数。
+- 大段抛异常的诊断（在热路径里 `fprintf` + 额外 `ReadQuestionFlowMap`）
+  会让 `sandbox.dbg.case` 从 `ok=True` 变成 `ok=False`，测出来的东西
+  不可信。加探针后**先确认 ok 仍为 True 且投递成功**，否则先回退探针。
