@@ -4244,7 +4244,6 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 
 		unsigned int Start = 0;
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLCD_Parameter),  SLCD_End));
-		{ Element& D1_ = GetEleOrder(Domain, 1); fprintf(stderr, "[SEL] dks=%p dsz=%u ps=%u end=%u%c", (void*)D1_.KeySpace, (unsigned)D1_.Size, PageSize, End, 10); fflush(stderr); }
 
 		unsigned int Address;
 
@@ -4342,13 +4341,6 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		}
 
 
-		{
-			Element& IP_ = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), End / PageSize), (End % PageSize) * SLCD_OrderSize), SLCD_Information);
-			char K_[40] = {0};
-			if (IP_.KeySpace != nullptr && IP_.Size > 1) { unsigned int L_ = IP_.Size - 1 < 39 ? IP_.Size - 1 : 39; memcpy(K_, IP_.KeySpace, L_); }
-			fprintf(stderr, "[CTXLOG] end=%u key=\"%s\" sz=%u dks=%p%c", End, K_, (unsigned)IP_.Size, (void*)Range.KeySpace, 10);
-			fflush(stderr);
-		}
 		GetUIntElement(GetEleOrder(GetEleOrder(Range,  SLCD_Parameter),  SLCD_End))++;
 
 		// è¯­å¢å­å¸çè¯»åè·¯å¾ `Select...ContextDictionaries`

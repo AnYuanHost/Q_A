@@ -573,7 +573,6 @@ namespace Q_A {
                 }
                 GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
                 SelectSolutionLanguageContextDictionariesFunction(ParaPair, GetEleOrder(Domain, Domain_UInt));
-                { unsigned int H_ = GetUIntElement(GetEleOrder(Domain, Domain_UInt)); Element& N_ = GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1); char T_[40] = {0}; if (N_.KeySpace != nullptr && N_.Size > 1) { unsigned int L_ = N_.Size - 1 < 39 ? N_.Size - 1 : 39; memcpy(T_, N_.KeySpace, L_); } Element& CD_ = GetEleOrder(Domain, Domain_ContextDictionaries); unsigned int CEn_ = 0; Element& CP_ = GetEleOrder(CD_, 1); if (CP_.KeySpace != nullptr) { Element& CE_ = GetEleOrder(CP_, 1); if (CE_.KeySpace != nullptr) CEn_ = GetUIntElement(CE_); } fprintf(stderr, "[BND] key=\"%s\" hit=%u cdks=%p cden=%u%c", T_, H_, (void*)CD_.KeySpace, CEn_, 10); fflush(stderr); }
 
 
                 // 名不经两个字典（语境表、参数表）== 这不是参数引用。典型
