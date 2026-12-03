@@ -5765,3 +5765,71 @@ Range.KeySpace = nullptr;
 把前者当后者，就会把"安全的交换"误判成"悬空"，然后去改一个没坏的地方。
 本轮我在动手改 `Swap` 之前先读了实现，才没有把错误修进去 ——
 **这个"先读实现再下结论"的顺序，正是上几轮吃亏换来的。**
+
+---
+
+## 改槽位之前必须先量 `Domain` 有几槽（本轮一次越界 AV 的教训）
+
+### 症状与我的错误
+
+看 `SolutionFactoryConstructRealityInformationFunction` 里这两行：
+
+```cpp
+GetEleOrder(ParaOrder, Domain_ParameterDictionaries) |= GetEleOrder(Domain, 1);
+GetEleOrder(ParaOrder, Domain_ContextDictionaries) |= GetEleOrder(Domain, 2);
+```
+
+我判断"`Domain` 是 7 槽的 `SolutionLanguageExplainManager`，
+`SL_MapParameter=2`、`SL_MPContext=3`，所以这里整个错位一格"，
+于是把 `Domain[1]`/`Domain[2]` 改成 `Domain[2]`/`Domain[3]`。
+
+结果：`布防+登记+投递 ok=False`，每轮从 20s 掉到 0.2s，
+日志里 `[SEH] code=0xC0000005` —— **越界访问**。
+
+### 决定性读数
+
+加一行探针即可否证：
+
+```cpp
+fprintf(stderr, "[SFD] domN=%u d1ks=%d d2ks=%d d3ks=%d\n",
+    (unsigned)GetEleOrderSize(Domain), ...);
+```
+
+```
+[SFD] domN=3 d1ks=1 d2ks=1 d3ks=0
+```
+
+**`Domain` 只有 3 槽**，`Domain[3]` 不存在。原代码
+`Domain[1]`=参数、`Domain[2]`=语境是**正确**的。
+
+### 根因
+
+`SolutionFactoryConstructRealityInformation` 的 `Domain` 由**调用方**构造，
+不是 SLM。名字相同不等于结构相同 —— 这里 `Domain` 只是
+`{空, 参数字典, 语境字典}` 这样一个 3 槽对偶。
+
+### 定位手法
+
+**凡是跨函数修改"槽号常量"之前，先在不改任何逻辑的前提下
+打印 `GetEleOrderSize(Domain)` 和每个候选槽的 `KeySpace`/子项数。**
+一行探针就能避免一次越界 AV，成本远低于一次"改→编译→AV→回退"。
+
+### 附带确认（同一轮量到的）
+
+绑定期遇两类语境字典规模：
+
+```
+[CDEND] end=25 ps=16 ordn=2   （43 次，全局合并字典）
+[CDEND] end=8  ps=16 ordn=2   （28 次，DbgInspireLoop 自己的字典）
+```
+
+时序上 `end=25` 全部在前（行 1–3254），`end=8` 从行 4109 起。
+所以"`addr` 超出写入侧 `end`"那条判据**在本场景里不成立** ——
+`DbgInspireLoop` 走的确实是它自己那份 `end=8`。
+上一节据此推断的"两侧不是同一份字典"因此也要收回。
+
+### 教训
+
+**结构相同 ≠ 槽位相同。** 名字里带 `Domain` 的形参，
+在不同 map 里是完全不同的东西。任何"槽号错位"的推断，
+都必须先用 `GetEleOrderSize` 量出来再动手。
