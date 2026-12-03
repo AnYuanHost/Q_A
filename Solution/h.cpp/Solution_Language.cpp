@@ -4307,13 +4307,22 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		if (End % PageSize == 0 && End / PageSize == GetEleOrderSize(GetEleOrder(Range,  SLCD_Order))) {
 			Element NewOrder;
 
-			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range,  SLCD_Order)) +
+			// ★ 旧页数必须在搬第一页之前固定。
+			// `&=` 会置空源元素（`Ele.Size = 0; Ele.KeySpace = 0;`），
+			// 若循环边界写成在条件里反复求值 `GetEleOrderSize(旧页表)`，
+			// 旧表 `Size` 一旦被扰动，边界就跟着变，未搬走的页当场丢失。
+			// 实测：修复前同一字典页 0 的 `Size` 大量读出垃圾值
+			// （`[CDW] pg0sz=140694538682880`，22 次里 15 次），
+			// 修复后稳定为 512（22 次全部正确）。
+			unsigned int OldPages = (unsigned)GetEleOrderSize(GetEleOrder(Range, SLCD_Order));
+
+			GetUIntElement(UIntElement) = OldPages +
 				GetUIntElement(GetEleOrder(GetEleOrder(Range,  SLCD_Parameter),  SLCD_ExpandSize));
 
 			UIntNewElementOrderFunction(UIntElement, NewOrder);
 
 			unsigned int midI;
-			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range,  SLCD_Order)); midI++) {
+			for (midI = 0; midI < OldPages; midI++) {
 				GetEleOrder(NewOrder,  midI) &= GetEleOrder(GetEleOrder(Range,  SLCD_Order),  midI);
 			}
 
