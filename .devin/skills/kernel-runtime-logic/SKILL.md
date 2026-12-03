@@ -5698,3 +5698,70 @@ for (midI = 0; midI < OldPages; midI++)
 
 第 1 步不成立时，第 2、3 步的读数全部不可信 —— 前几轮就是在这个
 前提下反复误判的。
+
+---
+
+## 写入端已正确、读侧仍空：先核对"是不是同一份字典"，不是同一份就别再查字段
+
+### 症状
+
+上一层的页问题修好后，写入端读数已经是正确的：
+
+```
+[CTXW] end=0 rown=2 infsz=<名字流> supks=0 supsz=0     ← 写入前，超索引槽空（对）
+[CTXS] rown=2 infks=1 supsz=2                          ← Sort 后，超索引 2 字节（对）
+```
+
+但读侧仍然全是空：
+
+```
+[CDRF] param=13 addr=12 lfks=0 lfsz=140698833649664
+[CDRF] param=1  addr=1  lfks=0 lfsz=140698833649664     ← 21 次全空
+```
+
+### 判据：先看 `addr` 的取值范围对不对
+
+读侧的 `addr` 出现 `12`、`19`、`22`，而写入侧那次 `Login` 的 `end` 只到 `0..7`
+（`DbgInspireLoop.pi` 只有 8 个参数）。
+
+**`addr` 超出写入时的行数范围，就说明读的不是同一份字典**
+（这里是"全局合并后的语境字典" vs "单方案解析期的语境字典"）。
+这种情况下继续查 `SLCD_SuperIndex` 的 `Size`、查槽号换算、查 `Sort` 搬移，
+全都是在错的字典上做无用功。
+
+### 定位手法
+
+1. 写入侧打 `end` + 该行两个槽的描述符（`[CTXW]` / `[CTXS]`）。
+2. 读侧打 `param` + `addr` + 目标描述符（`[CDRF]`）。
+3. **第一步只比对 `addr` 是否落在写入侧的 `end` 范围内**，
+   不吻合就先解决"字典实例不一致"，不要动字段级逻辑。
+
+### 教训（本轮的一次误判，记下来避免重犯）
+
+我看到 `SwapElementFunction` 的实现时，一度判定它会造成悬空：
+
+```cpp
+Element midEle;
+midEle |= Range;      // 浅绑定
+Range |= Domain;
+Domain |= midEle;
+ZeroElementFunction(EmptyElement, midEle);
+```
+
+并据此认定"`Domain` 拿到的是已释放指针"。**这个判断是错的** ——
+去读 `ZeroElementFunction` 才发现它只做两件事：
+
+```cpp
+Range.Size = 0;
+Range.KeySpace = nullptr;
+```
+
+**它清零描述符，不 `delete`**。所以 `SwapElementFunction` 是安全的。
+
+教训：**`ZeroElementFunction` / `ReleaseElementFunction` 的语义必须分开记。**
+- `ZeroElementFunction`：只清零 `{Size, KeySpace}`，**不释放缓冲**。
+- `ReleaseElementFunction`：`delete` 缓冲**并**清零。
+
+把前者当后者，就会把"安全的交换"误判成"悬空"，然后去改一个没坏的地方。
+本轮我在动手改 `Swap` 之前先读了实现，才没有把错误修进去 ——
+**这个"先读实现再下结论"的顺序，正是上几轮吃亏换来的。**
