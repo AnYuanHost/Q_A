@@ -4956,3 +4956,115 @@ flow: tractable=4 untractable=1 pending=1，每轮 15~24s（此前 0.2s 空转�
 本轮前几轮反复在"探针没输出"上做推断，而真正原因是
 ① stderr 被重定向到文件 ② `SvcDiagF` 被沙盒静音。
 先把日志通道确认成"常开且能看见"，再谈代码执行没执行。
+
+---
+
+## 参数字典的行怎么寻址：页里是"槽"还是"行"
+
+### 症状
+
+同一份 `.pi`（8 行参数），读回时只有第 0 行和第 7 行有名字，其余全是空；
+`[CVM] seed` 只播 1 个常量，而 `.pi` 里 Common 常量有 5 个。
+换成 25 行的 `.pi` 又"看起来正常"（因为它前 7 行恰好覆盖到），极易误判成
+"这份 .pi 没被解析"。
+
+### 定位手法
+
+1. **dump 页的真实布局**，不要靠数推算：
+   打印 `Page.Size`、`GetEleOrderSize(Page)`、以及前 N 个页元素的
+   `{KeySpace, Size, 名字}`。实测 `pg0n=112 pgsz=未打印`、`r0 sz=112 nm="ACM"`、
+   `r7 sz=112 nm="BCR"`、`r14 nm="BKDom"`、`r21 nm="BSDM"`。
+2. **用等差关系判定布局**：`0,7,14,21` 步长 7 = `SLPD_OrderSize`
+   → 行首槽号 = `行号 * 7`，即**页是扁平槽数组**，一页
+   `PageSize * SLPD_OrderSize` 个槽，行本身是其中连续 7 槽。
+3. **反过来核对写者**：`CTXALLOC` 里就是
+   `Row = GetEleOrder(GetEleOrder(Domain, SLPD_Order), midI / PDPageSize);`
+   `Off = (midI % PDPageSize) * SLPD_OrderSize;`
+   —— 写者一直是扁平口径。读侧与它不一致就是错的。
+
+### 根因
+
+读侧写成了 `GetEleOrder(Page, N % PageSize)`（把行号当页元素下标），
+而写侧是 `GetEleOrder(Page, (N % PageSize) * OrderSize)`。
+`OrderSize=7` 时两者只在 `N ∈ {0, 7}` 重合 —— 正好解释了
+"只有第 0 行和第 7 行有内容"。
+
+### 修复
+
+所有行查找统一为：
+
+```cpp
+Element& Page = GetEleOrder(OrderE, I / Page);
+if (GetEleOrderSize(Page) <= (I % Page) * SLPD_OrderSize) return false;
+Element& Row  = GetEleOrder(Page, (I % Page) * SLPD_OrderSize);
+```
+
+涉及 5 处（`SeedRowLocate` / `HasKey` / `ReadCommonRowProbeCall` /
+播种循环 / `CollectSandboxLoginKeys`），边界判断也要同步改成 `* SLPD_OrderSize`。
+`SeedRowLocate` 这类文件作用域 helper 里没有 `using namespace
+SolutionLanguageParameterDictionaries_Struct;`，要自己补。
+
+### 验证
+
+```
+[CVR] I=0 ACM / I=1 BCR / I=2 BKDom / I=3 BSDM
+      I=4 DbgRoutes / I=5 DictBuilt / I=6 Engine / I=7 Produced
+[CVM] enter end=8 page=16 addn=5      （此前 addn=1）
+[CVM] seed i=1 / i=2 / i=4            （i=4 就是 DbgRoutes）
+```
+
+### 教训
+
+**"看起来已经正常"的行号，往往是算错后偶然对齐的那几个。**
+`N=0` 永远对齐、`N=OrderSize` 也可能对齐，于是小样本（前两行）读数会骗人。
+判定布局必须用**步长等差关系**，而不是"第 0 行能不能读到"。
+
+---
+
+## 语境名与参数名是两层，不能混成一个键
+
+### 症状
+
+`[RT] valid=0` 长期不变。分别按三种名字探测语境项，得到
+`named=4096 ctx=0 param=0`（或 `raw=4096 named=0 param=0`），
+即"项建好了，但有一端按另一个名字去找，找不到"。
+
+### 定位手法
+
+1. **同一时刻三路探针**（必须是三个**不同**字面量，否则是在自己跟自己比）：
+   ```cpp
+   HR = ProbeKey("DbgRoutes", ...);     // 参数名
+   HC = ProbeKey("DbgRoutes#0", ...);   // Unlimited 改名后的语境项
+   HN = ProbeKey("DbgRoutesCtx", ...);  // .pi 语境列写的名字
+   ```
+2. **看 `[CTXALLOC]`**：`.pi` 里语境列写 `Unlimited` 的行会被改名为
+   `<参数名>#0`；写具名语境的行不会被改名。
+3. **看 `[BND]`**：绑定路径是拿 `NodeParameter[1]`（参数名）去
+   **语境字典** `Select`。`hit=UINT_MAX` 说明这个名字在语境字典里不存在。
+
+### 根因（两个，都踩过）
+
+1. 把写入键从参数名改成了语境名（`DbgRoutesCtx`），而 `.lan` 按参数名引用，
+   `param=0` —— 项建好了没人能读。
+2. `.pi` 语境列写了一个**代码里从未注册**的名字（`DbgRoutesCtx`），
+   该名字只出现在 `.pi` 里。语境字典查不到 → 绑定拿不到语境 SI → 整个参数为空。
+
+**两层职责**：语境（`ContextInformation` 列）决定"去哪个语境找"，
+参数名（第二列）决定"在那个语境里取哪一项"。两者不能collapse成一个字符串。
+
+### 修复
+
+- 写入键 = **参数名**（脚本按键名取项）。
+- `.pi` 的语境列要么写 `Unlimited`（走改名，得到 `<名>#0`），
+  要么写一个**确实会被注册**的具名语境；不能凭空写一个。
+
+### 验证
+
+`[KEYX] slot=1 raw=4096 ctx=4096 named=0 param=0`（写入走语境项）
+之后改为参数名口径，两端同一个键。
+
+### 教训
+
+**"4096 有值"不等于"脚本能读到"。** 语境项的存在、语境名、参数名是三个
+独立的字符串，任何一个不一致都表现为"表是空的"，而日志上看到的是有值。
+探针必须三个名字同时打，并且用三个**不同**的字面量。
