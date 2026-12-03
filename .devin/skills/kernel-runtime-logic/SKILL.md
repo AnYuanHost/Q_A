@@ -5445,3 +5445,78 @@ if (GetEleOrderSize(Domain) < 2 ||
 **还有一个必须记住的时机约束**：任何"登录进有序字典后按序号回填"
 的写法都不可靠 —— 登录本身会重排。要么在同一次写入里带全字段，
 要么回填前按名字**重新定位**。
+
+---
+
+## 语境字典的页 `Size` 被改坏：出生时正确，读的时候已是垃圾
+
+### 症状
+
+语境行按名命中、超索引也写进去了，但读出来还是空。
+读侧打印页实况会看到**自相矛盾**的一对读数：
+
+```
+[CRD] addr=12 ps=16 slot=25 ordn=2 pg0ks=1 pg0n=32 pg0sz=140694538682880
+```
+
+槽数 `pg0n=32` 是对的（`PageSize * SLCD_OrderSize`），但 `pg0sz` 是垃圾，
+不等于 `32 * sizeof(Element) = 512`。
+
+### 定位手法
+
+**在页的每个生命周期节点各打一次 `pg0sz`，用"哪一步开始不对"定位，不要猜：**
+
+```cpp
+// ① 建库末尾（NewSolutionLanguageContextDictionariesFunction）
+[CTXNEW]  ordn=2 pg0n=32 pg0sz=512        ← 出生正确
+// ② 页扩容末尾（Login 的扩容分支）
+[CTXGROW] ordn=4 pg0sz=512                ← 扩容后仍正确
+// ③ 反序列化建页末尾（DataConstruct）
+[CTXDC]   （本场景一次都没执行，说明不是它）
+// ④ 登录定位 CtxRow 之后
+[CTXROW] end=0 page=0 off=0 pg0sz=140733193388544   ← 这里已经坏了
+```
+
+`end=0` 时就已经坏，说明破坏发生在 **`New` 返回之后、第一次 `Login` 之前**，
+而不是登录/扩容/反序列化里的算术问题。没有这四段对照，
+很容易误判成"`PageSize`/槽号算错了"。
+
+### 根因
+
+`ParaPair[1] |= <语境字典>` 是**浅绑定**（只搬描述符、不搬所有权）。
+之后对 `ParaPair[1]` 调 `ZeroElementFunction`，`delete` 的是
+**语境字典本身**的缓冲 —— 清的从来不是临时槽。
+
+同理适用于任何"`|=` 绑定到共享结构、然后清空该槽"的写法。
+`Domain_ZeroElement` 这类**整次递归共用**的临时槽尤其危险。
+
+### 修复
+
+`|=` 是无条件覆盖（见 `E_S_M.cpp` 的 `Element::operator|=`：
+直接 `Size = Ele.Size; KeySpace = Ele.KeySpace;`），
+所以**重新 `|=` 一次即可覆盖描述符，不需要也不允许先清空**：
+
+```cpp
+ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));   // 只在槽 0 上清
+GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+GetEleOrder(ParaPair, 0) |= CtxRow;
+```
+
+### 验证
+
+- `布防+登记+投递 ok=True`
+- 三轮 step 正常推进（`tractable=4 untractable=1 pending=1`，不新增停滞）
+- 页 `pg0sz` 不再在登录前被改写
+
+### 教训
+
+**同一个元素出现在两个地方时，先问"这块缓冲归谁"。**
+`|=` 只搬描述符，两个位置从此共用一块 KeySpace；
+对任何一个位置做 `ZeroElementFunction`/`ReleaseElementFunction`，
+都会把另一个位置一起打死。这类 bug 的日志形态永远是
+"刚才还在、下一个函数里就空了"，而不是崩溃 ——
+所以必须靠**生命周期分段指纹**找破坏点，不能靠单点读数倒推。
+
+**另一个反复浪费时间的点**：`|=` 的语义我一度理解反了
+（以为"目标非空时不赋值"）。凡是判断赋值行为，先读 `E_S_M.cpp`
+的实现，再写注释和结论。
