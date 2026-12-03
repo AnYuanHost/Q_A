@@ -734,9 +734,14 @@ namespace Q_A {
                     }
                     if (HaveKey) {
                         ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-                        ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
-                        GetEleOrder(ParaPair, 0) |= CtxKey;
+                        // ★ 不能对 `ParaPair[1]` 调 `ZeroElementFunction`。
+                        //
+                        // 它此前已用 `|=` 与 `Domain_ContextDictionaries`
+                        // **浅绑定**（只搬描述符、不搬所有权）。清空它
+                        // `delete` 的不是临时槽，而是语境字典本身的缓冲。
+                        // 重新 `|=` 一次即覆盖描述符，无需先清。
                         GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+                        GetEleOrder(ParaPair, 0) |= CtxKey;
                         // 命中行号必须另存：`Domain_UInt` 仍是**参数行号**，
                         // 后面的 `SLPD_ContextInformation` / 参数名读取都要用它。
                         Element CtxRow;
@@ -771,9 +776,9 @@ namespace Q_A {
                         }
                         if (GetUIntElement(CtxRow) != UINT_MAX) {
                             ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-                            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
-                            GetEleOrder(ParaPair, 0) |= CtxRow;
+                            // 同上：`ParaPair[1]` 与语境字典浅绑定，不能清空。
                             GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+                            GetEleOrder(ParaPair, 0) |= CtxRow;
                             ReadSolutionLanguageContextDictionariesFunction(
                                 ParaPair, LeafHalf);
                         }
