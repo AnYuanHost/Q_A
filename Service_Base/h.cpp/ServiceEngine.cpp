@@ -5675,6 +5675,72 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		}
 	}
 
+	// 播种循环专用的 POD 探针：把"取行 + 读登录态 + 判 SI"一次做完。
+	//
+	// 播种循环里 `HasKey`/`IsLoginVar` 各取过一次 `Row`，循环体再取一次；
+	// 三次取值之间没有任何一致性保证，中间任何一次落在坏页上就是
+	// 访问违例（实测 `SeedSandboxLoginVarsInner+0x427`，紧接
+	// `ServiceSandboxInspireStartFunction`）。这里让**循环体自己**在 SEH
+	// 保护下重取一次并拿到全部判据，不再依赖前面两次的结果。
+	struct SeedRowProbe {
+		unsigned int St;
+		unsigned int KeyLen;
+		unsigned int KeyBytes;
+		bool IsSI;
+		bool Ok;
+	};
+
+	// 只做"定位行"，把 Row 指针交出去；取值本身在 SEH 内完成，
+	// 调用方拿到指针后就不再触碰页层，避免坏页在保护外 AV。
+	__declspec(noinline) static bool SeedRowLocate(
+		Element& OrderE, unsigned int Page, unsigned int I, Element** OutRow)
+	{
+		if (OutRow != nullptr) *OutRow = nullptr;
+		__try {
+			Element& E = GetEleOrder(OrderE, I / Page);
+			if (E.KeySpace == nullptr) return false;
+			if (!ElementOrderSetTest(E, ElementOrderSet)) return false;
+			if (GetEleOrderSize(E) <= (I % Page)) return false;
+			Element& Row = GetEleOrder(E, I % Page);
+			if (Row.KeySpace == nullptr) return false;
+			if (!ElementOrderSetTest(Row, ElementOrderSet)) return false;
+			if (OutRow != nullptr) *OutRow = &Row;
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			return false;
+		}
+	}
+
+	__declspec(noinline) static bool SeedRowRaw(
+		Element& OrderE, unsigned int Page, unsigned int I, SeedRowProbe& Out)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+		using namespace DomainInformationTypeName;
+		__try {
+			Element& E = GetEleOrder(OrderE, I / Page);
+			if (E.KeySpace == nullptr) return false;
+			if (!ElementOrderSetTest(E, ElementOrderSet)) return false;
+			if (GetEleOrderSize(E) <= (I % Page)) return false;
+			Element& Row = GetEleOrder(E, I % Page);
+			if (Row.KeySpace == nullptr || !ElementOrderSetTest(Row, ElementOrderSet))
+				return false;
+			if (GetEleOrderSize(Row) <= SLPD_BaseInformation) return false;
+			Element& StateE = GetEleOrder(Row, SLPD_LoginOutState);
+			Out.St = (StateE.KeySpace != nullptr &&
+				StateE.Size >= sizeof(unsigned int)) ? GetUIntElement(StateE) : 999;
+			Element& BITypeE = GetEleOrder(Row, SLPD_BIType);
+			Out.IsSI = (BITypeE.KeySpace != nullptr &&
+				BITypeE.Size >= sizeof(unsigned int)) &&
+				GetUIntElement(BITypeE) == SuperIndex_Type;
+			Out.Ok = true;
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			return false;
+		}
+	}
+
 	__declspec(noinline) static bool ReadCommonRowProbeCall(
 		Element& OrderE, unsigned int Page, unsigned int I, CommonRowProbe& Out)
 	{
@@ -5897,8 +5963,8 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 					catch (...) {}
 					fflush(stderr);
 				}
-				if (sRow < 30) {
-					sRow++;
+				// 只关心路由表这一行：它直接决定 DbgRoutes 能否被播种。
+				if (P.Nm[0] != 0 && strstr(P.Nm, "DbgRoutes") != nullptr) {
 					fprintf(stderr,
 						"[CVMR] i=%u st=%u nm=\"%.32s\" en=%u rsv=%d si=%d%c",
 						I, P.St, P.Nm, P.EN, (int)P.Rsv, (int)P.IsSI, 10);
@@ -6184,14 +6250,14 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			// 页 -> 行 -> 字段 是**三层**：页里的元素是"整行"（7 槽的序），
 			// 不是扁平槽数组。旧写法 `(I%Page)*SLPD_OrderSize + 字段` 把行号
 			// 乘 7 当槽下标，除 I%Page==0 外全部落空，字段恒为空。
-			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
-			if (!ElementOrderSetTest(E, ElementOrderSet) ||
-				GetEleOrderSize(E) <= (I % Page)) return false;
-			Element& Row = GetEleOrder(E, I % Page);
-			Element& StateE = GetEleOrder(Row, SLPD_LoginOutState);
-			unsigned int St = (StateE.KeySpace != nullptr &&
-				StateE.Size >= sizeof(unsigned int)) ? GetUIntElement(StateE) : 999;
-			return St == Login_Type;
+			// 走与循环体同一个 SEH 载体：`GetEleOrderSize(E) > I%Page` 只说明
+			// 索引不越界，**不保证取到的行可解引用**——坏页会给出看似合理的
+			// 计数，随后 `Row` 为空，读 `[Row+0x48]` 即 AV
+			// （反汇编 140093507: mov rax,[rdx+48h]，rdx==0）。
+			SeedRowProbe IProbe;
+			memset(&IProbe, 0, sizeof(IProbe));
+			if (!SeedRowRaw(GetEleOrder(MP, SLPD_Order), Page, I, IProbe)) return false;
+			return IProbe.Ok && IProbe.St == Login_Type;
 		};
 		// 计数必须"预分配 == 实写"。`Keys` 是定长序，槽位按这个数一次分配，
 		// 循环里若再 `continue` 跳过某一行（例如键为空），就会留下空槽——
@@ -6199,15 +6265,19 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		// （实测帧 #0 rva=CD354 = ??_V@YAXPEAX_K@Z）。
 		// 所以这里先按"真正能登记"的条件计数，而不是只按状态位。
 		auto HasKey = [&](unsigned int I) -> bool {
-			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
-			if (!ElementOrderSetTest(E, ElementOrderSet) ||
-				GetEleOrderSize(E) <= (I % Page)) return false;
-			Element& Row = GetEleOrder(E, I % Page);
-			Element& InfoE = GetEleOrder(Row, SLPD_Information);
-			Element& BaseE = GetEleOrder(Row, SLPD_BaseInformation);
-			Element& KeyE = (InfoE.KeySpace != nullptr && InfoE.Size > 0)
-				? InfoE : BaseE;
-			return KeyE.KeySpace != nullptr && KeyE.Size > 0;
+			// 同 IsLoginVar：页计数合理不等于行可解引用，必须走 SEH 载体。
+			Element* RowP = nullptr;
+			if (!SeedRowLocate(GetEleOrder(MP, SLPD_Order), Page, I, &RowP))
+				return false;
+			if (RowP == nullptr) return false;
+			try {
+				Element& InfoE = GetEleOrder(*RowP, SLPD_Information);
+				Element& BaseE = GetEleOrder(*RowP, SLPD_BaseInformation);
+				Element& KeyE = (InfoE.KeySpace != nullptr && InfoE.Size > 0)
+					? InfoE : BaseE;
+				return KeyE.KeySpace != nullptr && KeyE.Size > 0;
+			}
+			catch (...) { return false; }
 		};
 		unsigned int AddN = 0;
 		for (unsigned int I = 0; I < End; I++) {
@@ -6280,6 +6350,13 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		unsigned int N = GetEleOrderSize(Keys);
 		for (unsigned int I = 0; I < N; I++) {
 			Element& Rec = GetEleOrder(Keys, I);
+			// 形状守卫：`Keys` 是定长序，写入侧跳过某些行时会留空槽。
+			// 空槽的 KeySpace 为 null，`GetEleOrderSize(Rec)` 会展开成
+			// `[Rec+8]` 再解引用 -> AV 0x8（实测
+			// ClearSandboxLoginValues+0x1F1 <- InitSandboxCommonVarsInner+0xE7D）。
+			// 先只比描述符，确认是序再进去取槽。
+			if (Rec.KeySpace == nullptr) continue;
+			if (!ElementOrderSetTest(Rec, ElementOrderSet)) continue;
 			if (GetEleOrderSize(Rec) < 2) continue;
 			// 读取侧同样挡空键：`gSandboxLoginKeys` 是跨代数保留的静态绑定，
 			// 早期版本（本次修复前）可能已经登记过空键；只修写入侧的话，
@@ -6400,7 +6477,6 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		}
 
 		for (unsigned int I = 0; I < End; I++) {
-			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
 			// 页形状守卫：下面按 `(I % Page) * SLPD_OrderSize + 字段` 取槽，
 			// 页序长度不足时 `GetEleOrder` 越界抛异常。原防护只比了
 			// "End/Page 不超页数"，没比**单页槽数**——实测每轮抛 236 次
@@ -6409,20 +6485,19 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			// 表现为"每轮 16s 什么都没推进"。
 			// 这里要求页序足够容纳至少一整行才继续，否则这一页整体跳过。
 			// 行号必须落在页内（页里放的是"整行"，不是扁平槽数组）
-			if (!ElementOrderSetTest(E, ElementOrderSet)) continue;
-			unsigned int EN2 = 0;
-			try { EN2 = GetEleOrderSize(E); } catch (...) { continue; }
-			if (EN2 <= (I % Page)) continue;
-			Element& Row = GetEleOrder(E, I % Page);
-			Element& StateE = GetEleOrder(Row, SLPD_LoginOutState);
-			unsigned int St = (StateE.KeySpace != nullptr &&
-				StateE.Size >= sizeof(unsigned int)) ? GetUIntElement(StateE) : 999;
-			if (St != Login_Type) continue;
-			Element& BITypeE = GetEleOrder(Row, SLPD_BIType);
-			bool IsSI = false;
-			try { IsSI = GetUIntElement(BITypeE) == SuperIndex_Type; }
-			catch (...) {}
-			if (IsSI) continue;
+			// 循环体自己在 SEH 保护下重取行与判据：前两次（IsLoginVar/HasKey）
+			// 的取值不能当作本体的安全保证，实测这里会 AV。
+			SeedRowProbe SP;
+			memset(&SP, 0, sizeof(SP));
+			if (!SeedRowRaw(GetEleOrder(MP, SLPD_Order), Page, I, SP)) continue;
+			if (!SP.Ok || SP.St != Login_Type || SP.IsSI) continue;
+			// 本体的 Row/KeyE 必须在同一层 SEH 保护下再取一次：
+			// `GetEleOrder` 返回引用，坏页在绑定那一刻就 AV，
+			// 而上面的 SeedRowRaw 保护的是它自己那一帧。
+			Element* RowP = nullptr;
+			if (!SeedRowLocate(GetEleOrder(MP, SLPD_Order), Page, I, &RowP)) continue;
+			if (RowP == nullptr) continue;
+			Element& Row = *RowP;
 			Element& InfoE = GetEleOrder(Row, SLPD_Information);
 			Element& BaseE = GetEleOrder(Row, SLPD_BaseInformation);
 			Element& KeyE = (InfoE.KeySpace != nullptr && InfoE.Size > 0)
