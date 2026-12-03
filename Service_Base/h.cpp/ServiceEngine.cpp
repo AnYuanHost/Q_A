@@ -3239,6 +3239,18 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				GetEleOrder(Entry, 0) |= EntrySI;
 				CopyElementFunction(LoopSLM, SLMCopy);
 				GetEleOrder(Entry, 1) &= SLMCopy;
+				// 先把循环方案的 Common 常量播种进语境（DbgRoutes / BCR / DictBuilt 等）。
+				//
+				// .pi 里这些是 `Common` 行，值落在语境项里，脚本按参数名取值。
+				// 此前这里只做了 `Login`（把 SLM 写进候选字典），从未做常量
+				// 播种，于是 `DbgRoutes` 在语境里根本不存在：
+				// `[RTD] bcr-in sz=0` → `[RT] valid=0` → `[BKC] bcr n=0`
+				// → `BootstrapBuildKeyedSolution` 永远停在 pending。
+				// 播种必须早于 Login：Login 会把 End 推进并在其下标写行。
+				try { InitSandboxCommonVarsGuarded(Env, LoopSLM); }
+				catch (...) {
+					fprintf(stderr, "[P10s] seed-abort%c", 10); fflush(stderr);
+				}
 				fprintf(stderr, "[P10d] before loop login%c", 10); fflush(stderr);
 				LoginBootstrapEmptyParentDictionariesFunction(
 					Entry, LoopDictionaries);
@@ -5954,7 +5966,8 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			Out.IsSI = (BITypeE.KeySpace != nullptr &&
 				BITypeE.Size >= sizeof(unsigned int)) &&
 				GetUIntElement(BITypeE) == SuperIndex_Type;
-			Out.Ok = true;
+		Out.Ok = true;
+		Out.Ok = true;
 			return true;
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) {
@@ -5980,6 +5993,9 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			// 不够：空的/半建的行会让 SLPD_LoginOutState(4)、
 			// SLPD_BaseInformation(2) 这些取到 nullptr+偏移，随后的
 			// 解引用就 AV（实测 [CVMI] 永远只到 I=0/I=1）。
+			if (I < 8) { fprintf(stderr, "[CVRr] I=%u rowks=%p rowsz=%u rown=%u ordtest=%d need=%u%c",
+				I, (void*)Row.KeySpace, Row.Size, (unsigned int)GetEleOrderSize(Row),
+				(int)ElementOrderSetTest(Row, ElementOrderSet), SLPD_OrderSize, 10); fflush(stderr); }
 			if (Row.KeySpace == nullptr ||
 				GetEleOrderSize(Row) < SLPD_OrderSize ||
 				!ElementOrderSetTest(Row, ElementOrderSet)) {
@@ -6021,6 +6037,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			}
 		}
 		catch (...) { return false; }
+		if (I < 8) { fprintf(stderr, "[CVR] I=%u st=%u nm=\"%.24s\" rsv=%d si=%d en=%u%c", I, Out.St, Out.Nm, (int)Out.Rsv, (int)Out.IsSI, Out.EN, 10); fflush(stderr); }
 		Out.Ok = true;
 		return true;
 	}
@@ -6218,7 +6235,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 					fflush(stderr);
 				}
 				// 只关心路由表这一行：它直接决定 DbgRoutes 能否被播种。
-				if (P.Nm[0] != 0 && strstr(P.Nm, "DbgRoutes") != nullptr) {
+			if (P.Nm[0] != 0 && (strstr(P.Nm, "DbgRoutes") != nullptr || I == 3)) {
 					fprintf(stderr,
 						"[CVMR] i=%u st=%u nm=\"%.32s\" en=%u rsv=%d si=%d%c",
 						I, P.St, P.Nm, P.EN, (int)P.Rsv, (int)P.IsSI, 10);
