@@ -203,7 +203,6 @@ namespace Q_A {
                 }
             }
             fprintf(stderr, "%c", 10);
-            fflush(stderr);
         }
         CopySolutionLanguageParameterDictionariesFunction(GetEleOrder(GetEleOrder(
             Range, SF_SolutionInformation), SL_MapParameter), GetEleOrder(
@@ -223,7 +222,6 @@ namespace Q_A {
                 }
             }
             fprintf(stderr, "%c", 10);
-            fflush(stderr);
         }
 
         CopySolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(
@@ -467,7 +465,6 @@ namespace Q_A {
                         S1.Size, S1.KeySpace != nullptr ? 1 : 0);
                 }
                 fprintf(stderr, "%c", 10);
-                fflush(stderr);
             }
         }
         // 叶子对偶的判据：`Size == 0 && KeySpace != nullptr`，内容是**恒定的
@@ -577,17 +574,6 @@ namespace Q_A {
                 GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
                 SelectSolutionLanguageContextDictionariesFunction(ParaPair, GetEleOrder(Domain, Domain_UInt));
 
-                {
-                    unsigned int Hit_ = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
-                    Element& NM_ = GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
-                    char Tx_[48] = {0};
-                    if (NM_.KeySpace != nullptr && NM_.Size > 1) {
-                        unsigned int L_ = NM_.Size - 1 < 47 ? NM_.Size - 1 : 47;
-                        memcpy(Tx_, NM_.KeySpace, L_);
-                    }
-                    fprintf(stderr, "[BND] key=\"%s\" sz=%u ns=%u hit=%u%c", Tx_, NM_.Size, (unsigned)GetEleOrderSize(GetEleOrder(Domain, Domain_NodeParameter)), Hit_, 10);
-                    fflush(stderr);
-                }
 
                 // 名不经两个字典（语境表、参数表）== 这不是参数引用。典型
                 // 就是脚本里"无参数"的节点：它的参数树是 `( EmptyElement )`，
@@ -678,13 +664,11 @@ namespace Q_A {
                                         (C.KeySpace && C.Size < 12 && C.Size > 0) ? C.KeySpace : "");
                                 }
                                 fprintf(stderr, "%c", 10);
-                                fflush(stderr);
                             }
                             fprintf(stderr, "[CK] idx=%u pdPS=%u pdEnd=%u have=%d key=\"%.*s\"%c",
                                 PI, PS2, EN2, HaveKey ? 1 : 0,
                                 (int)(CtxKey.Size < 24 ? CtxKey.Size : 24),
                                 CtxKey.KeySpace != nullptr ? CtxKey.KeySpace : "-", 10);
-                            fflush(stderr);
                         }
                     }
                     if (HaveKey) {
@@ -716,7 +700,6 @@ namespace Q_A {
                                         N0.Size, N0.KeySpace != nullptr ? 1 : 0);
                                 }
                                 fprintf(stderr, "%c", 10);
-                                fflush(stderr);
                             }
                         }
                         if (GetUIntElement(CtxRow) != UINT_MAX) {
@@ -749,7 +732,6 @@ namespace Q_A {
                             GetUIntElement(GetEleOrder(Domain, Domain_UInt)),
                             GetBoolElement(GetEleOrder(Domain, Domain_Bool)) ? 1 : 0);
                         fprintf(stderr, "%c", 10);
-                        fflush(stderr);
                     }
                 }
                 CopyOwned(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 0));
@@ -760,7 +742,6 @@ namespace Q_A {
                         Element& L0 = GetEleOrder(Range, 0);
                         fprintf(stderr, "[CE2] dst sz=%u ks=%d%c", L0.Size,
                             L0.KeySpace != nullptr ? 1 : 0, 10);
-                        fflush(stderr);
                     }
                 }
 
@@ -826,7 +807,6 @@ namespace Q_A {
                             L1.KeySpace != nullptr ? 1 : 0,
                             (int)(L1.Size < 16 ? L1.Size : 16),
                             L1.KeySpace != nullptr ? L1.KeySpace : "-", 10);
-                        fflush(stderr);
                     }
                 }
             }
@@ -963,7 +943,6 @@ namespace Q_A {
         // 唯一能区分"解析未读到"与"工厂循环提前退出"的就是这里的 End/PageSize。
         fprintf(stderr, "[C2ND] end=%u page=%u addn=%u%c", End, PageSize,
             (unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)), 10);
-        fflush(stderr);
 
         GetUIntElement(UIntElement) = End;
         UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode));
