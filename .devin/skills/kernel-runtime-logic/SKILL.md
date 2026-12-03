@@ -5123,3 +5123,54 @@ SolutionLanguageParameterDictionaries_Struct;`，要自己补。
 只打键名会一直误导到"改名字"上去；把**字典地址 + End** 一起打出来，
 一次就能看出是两个实例。本轮前两次改名字（参数名↔语境名）都是在
 错误的层面上打转。
+
+## 修正：语境字典"查不到"的真实原因是**两边字节形态不同**
+
+上文"两个实例""只追加不排序"两条都是**真实缺陷**，但它们都不是
+`hit=UINT_MAX` 的主要原因。把两边的字节打出来就一眼看清：
+
+```
+[CTXLOG] Login 写入时  key="ACM" sz=4        ← 裸流 "ACM\0"
+[SELLH]  Select 读取时 [0:sz=32 b=0300]      ← 2 个 Element
+                                             （Type=3 String + 长度）
+```
+
+`sz=32` = 2×`sizeof(Element)`，首字节 `03 00` / `04 00` 是
+**TypedPackage 头**（`Type=3` 表示 String）。而查找键是
+`StringToStreamFunction` 产出的**裸字节**（`sz=4`）。
+
+**一边是 TypedPackage 包装、一边是裸流，`ElementEqualFunction` 永远不等。**
+
+### 定位手法（这次真正奏效的一步）
+
+不要只打"名字"，要打**每条的 Size 与前两个字节**：
+
+```cpp
+for (hi_ = 0; hi_ < End && hi_ < 4; hi_++) {
+    Element& Hr_ = GetEleOrder(GetEleOrder(手取页, hi_/PageSize),
+                               (hi_%PageSize)*SLCD_OrderSize + SLCD_Information);
+    fprintf(stderr, " [%u:sz=%u b=%02X%02X]", hi_, Hr_.Size,
+            Hr_.Size>0 ? (unsigned char)Hr_.KeySpace[0] : 0,
+            Hr_.Size>1 ? (unsigned char)Hr_.KeySpace[1] : 0);
+}
+```
+
+判断口径：
+- `sz` 等于"名字长度"→ 裸流
+- `sz` 等于 `2*n` 且首字节是 `03 00`（或 `04 00` 等小类型码）→ TypedPackage
+
+### 教训
+
+**"键不匹配"要先看两边的 `Size`，不要先看名字对不对。**
+`sz=4` 对 `sz=32` 是"形态不同"，`"ACM"` 对 `"ACM#0"` 才是"名字不同"。
+本轮前三次改名字（参数名↔语境名↔.pi 语境列）全部无效，
+因为没有一次把 `Size` 打出来——而它一打出来，答案立刻就明确了。
+
+### 另外两个顺带确认的坑
+
+1. `SLCD_End = 2`（不是 1，1 是 `PageSize`）。探针里写
+   `GetEleOrder(Param, 1)` 取到的是 `PageSize=16`，会让人误读成
+   `End=2`；这类"槽位常量凭印象写"的读数会直接把人带偏。
+2. `ReleaseSolutionLanguageContextDictionariesFunction` 里
+   `End = ... SLCD_PageSize` 是**抄写错误**（应为 `SLCD_End`），
+   释放时会少放/多放，属同类隐患。
