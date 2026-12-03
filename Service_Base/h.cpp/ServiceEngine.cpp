@@ -10112,17 +10112,16 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	// 路由表在语境里的项名。
 	//
 	// `DbgInspireLoop.pi` 把该参数声明成**具名语境** `DbgRoutesCtx`，而不是
-	// `Unlimited`：Unlimited 会让 `LoginUnlimitedSolutionLanguageContextDictionaries`
-	// 把语境名改写成 `参数名#0`，于是 C++ 侧按字面量 "DbgRoutes" 写、脚本按
-	// `DbgRoutes#0` 读，两边是两个不同的语境项——实测 `[KEYX] slot=15
-	// raw=4096 ctx=0`，路由表写进去 4096 项而脚本读到 0 项，最终 [RT] valid=0。
-	// 具名语境保留原名，脚本与 C++ 才指同一项。
+	// 写入键必须是**参数名**，不是语境名。
+	// 
+	// 语境遍历由参数行的 `SLPD_ContextInformation`（.pi 的语境列 `DbgRoutesCtx`）决定，
+	// 项键则由参数名 `DbgRoutes` 决定。两者是两层，不能混用。
 	//
-	// 注意写的是**语境的键名**而不是参数名：`[KEYX] named=0` 说明按参数名
-	// "DbgRoutes" 探测不到脚本实际读取的项，而脚本侧传进来的是语境名
-	// （`SLPD_ContextInformation` = .pi 的语境列）。两个名字必须一致，
-	// 否则即便不再被改名，写入与读取仍是两个不同的语境项。
-	static const char* const kDbgRoutesKey = "DbgRoutesCtx";
+	// 实测（[KEYX] 三路对照）：按语境名 `DbgRoutesCtx` 写入时，
+	// `named=4096 param=0`：项建了、但脚本按参数名取值，取不到。
+	// 修正后两端同一个项。
+
+	static const char* const kDbgRoutesKey = "DbgRoutes";
 
 	static bool DbgRoutesItemAppend(Element& Env, Element& NameEl,
 		unsigned int ArchU, const std::string& Stem, unsigned int Slot)
@@ -10176,7 +10175,8 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			// 工厂按它在语境字典里查超索引；这里同步探测该名在语境中的项，
 			// 用来区分"键名对了但语境项没建"与"名字仍不匹配"。
 			unsigned int HN = ProbeKey("DbgRoutesCtx", 13);
-			fprintf(stderr, "[KEYX] slot=%u raw=%u ctx=%u named=%u%c", Slot, HR, HC, HN, 10);
+			unsigned int HP = ProbeKey("DbgRoutes", 10);   // 参数名本身
+			fprintf(stderr, "[KEYX] slot=%u raw=%u ctx=%u named=%u param=%u%c", Slot, HR, HC, HN, HP, 10);
 			fflush(stderr);
 		}
 		try {
