@@ -4344,6 +4344,31 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			}
 			ZeroElementFunction(EmptyElement, GetEleOrder(CtxRow, SLCD_Information));
 			CopyElementFunction(Domain, GetEleOrder(CtxRow, SLCD_Information));
+			// ★ 超索引必须和名字**在同一次登录里**写进同一行。
+			//
+			// 旧实现只写 `SLCD_Information`，槽 1（`SLCD_SuperIndex`）一直是
+			// `{Size=垃圾, KeySpace=nullptr}`：语境能按名命中，却读不出超索引
+			// （实测 `[CDR] addr=4 inf=Engine#0 infks=1 supks=0`，
+			// 绑定侧 `[CE] src sz=0 ks=0`，参数照样绑成空元素）。
+			//
+			// 也不能"登录后再按行号补写"：本函数末尾会
+			// `Sort...ContextDictionaries` 重排行序，登录时记下的序号与
+			// 之后按名命中的行号不是同一个数（实测写入侧 `row=6`、
+			// 绑定侧 `hit=4`）。写进同一行、由 `Sort` 整行搬移，
+			// 编号才始终自洽。
+			//
+			// 具名语境（`.lan` 里 `<名> SuperIndex <n>`）会在本函数返回后
+			// 用 `UIntToSuperIndexFunction` 覆盖该槽，这里给的是默认值。
+			if (GetEleOrder(CtxRow, SLCD_SuperIndex).KeySpace == nullptr) {
+				Element DefSI;
+				NewUIntElementFunction(EmptyElement, DefSI);
+				// `Unlimited` 语义："不同的语境名允许指向同一个语境"，
+				// 默认即固定语境超索引 0xFF00（`BootstrapInspireContext::ContextSI`；
+				// 本层不依赖 Bootstrap，按值引用并在此注明出处）。
+				GetUIntElement(DefSI) = 0xFF00u;
+				UIntToSuperIndexFunction(DefSI, GetEleOrder(CtxRow, SLCD_SuperIndex));
+				ReleaseElementFunction(EmptyElement, DefSI);
+			}
 		}
 
 
@@ -4492,6 +4517,8 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			DeepCopyElementFunction(Picks[pi].Name, CtxSlot);
 
 			// 登记：必须用同一个名字，保证后续 Select 必能命中。
+			// 超索引由 `Login...ContextDictionaries` 在同一次写入里补上，
+			// 随 `Sort` 整行搬移，不需要在这里按行号回填。
 			LoginSolutionLanguageContextDictionariesFunction(Picks[pi].Name, Range);
 
 			{
@@ -4528,6 +4555,21 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 
 		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 			Domain,  1),  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
+		{
+			// 读侧路径指纹：`[CDR]` 用同一公式能读到值，而这里读出来是空，
+			// 说明差别在 `PageSize`/页定位的来源，不在公式本身。
+			Element& Src = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
+				Domain,  1),  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
+			fprintf(stderr, "[CRD] addr=%u ps=%u slot=%u srcks=%d srcsz=%zu dstks=%d d1ks=%d d1sz=%zu ordks=%d ordn=%u%c",
+				Address, PageSize, (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex,
+				Src.KeySpace != nullptr ? 1 : 0, Src.Size,
+				Range.KeySpace != nullptr ? 1 : 0,
+				GetEleOrder(Domain, 1).KeySpace != nullptr ? 1 : 0,
+				GetEleOrder(Domain, 1).Size,
+				GetEleOrder(GetEleOrder(Domain, 1), SLCD_Order).KeySpace != nullptr ? 1 : 0,
+				(unsigned)GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1), SLCD_Order)), 10);
+			fflush(stderr);
+		}
 
 		return true;
 	}
