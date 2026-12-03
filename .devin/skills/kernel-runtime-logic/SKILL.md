@@ -5174,3 +5174,56 @@ for (hi_ = 0; hi_ < End && hi_ < 4; hi_++) {
 2. `ReleaseSolutionLanguageContextDictionariesFunction` 里
    `End = ... SLCD_PageSize` 是**抄写错误**（应为 `SLCD_End`），
    释放时会少放/多放，属同类隐患。
+
+## 定案：`Select` 少了一层"行"，与"字节形态"是同一件事的两面
+
+上文"TypedPackage vs 裸流"的描述是对的，但**根因更准确的说法是层数错**：
+
+```
+Login  写：页 → 行((End%PageSize)*SLCD_OrderSize) → 信息槽(SLCD_Information)   ← 三层
+Select 读：页 → ((Address%PageSize)*SLCD_OrderSize + SLCD_Information)          ← 两层
+```
+
+`Select` 把"行首槽"和"信息槽"**加在了同一层**，于是它拿来比较的
+是**整行**（`Size = 2*16 = 32`，首字节是该行第 0 槽的 `Size`，即名字长度
+`03 00` / `04 00`），而查找键是裸名字流（`"ACM"`，`Size=4`）。
+
+**"一边 32 字节一边 4 字节"不是编码差异，是差了一层取址。**
+修好后 `Size` 自然一致，不需要任何格式转换。
+
+### 定位手法（这次真正一击命中的三条读数）
+
+```
+[W1] 写入时   end=0  sz=4   b=41434D      ← "ACM"，裸流
+[W3] 目标页   page=0 pgsz=512 n=32 e0sz=32 b=03
+[W2] 拷贝后   end=25 [0:sz=32 b=0300]
+```
+
+`e0sz=32 b=03` 是关键：目标页第 0 个元素 **Size=32**、首字节 **03**。
+它已经不是"名字"，而是"一行"。再回头看 `Login` 的取址是三层、
+`Select` 是两层，问题立刻定位。
+
+### 验证
+
+修好后跑 `[SELM]`，`end=25` 上的 miss 全部是**别的方案的参数名**
+（`Zero`/`WriteBusy`/`TrueVal` 属 `ServiceInspireLoop`），
+而 `BCR`/`BKDom`/`BSDM` 等本方案的名字不再 miss。
+
+### 教训
+
+**同一个结构在两个函数里被按不同层数取值，是最难发现也最容易修的一类错。**
+症状会伪装成"编码不一致""名字对不上""字典是空的"三种假象，
+因为它们都表现为"比较不相等"。
+判据：**把两边的 `Size` 打出来，再数一遍各自的 `GetEleOrder` 嵌套层数**，
+层数不一致就是它。
+
+---
+
+## 另一处已确认但尚未修：`Release...ContextDictionaries` 的抄写错误
+
+```cpp
+unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter), SLCD_PageSize));
+```
+
+`End` 取了 `SLCD_PageSize`（=0），应为 `SLCD_End`（=2）。
+释放时会按错误的条数遍历。属独立隐患，与上面的主链路无耦合。
