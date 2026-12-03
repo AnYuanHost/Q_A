@@ -4562,8 +4562,25 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLCD_Parameter),  SLCD_PageSize));
 
-		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain,  1),  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
+		// ★ 必须**两步**取：先取行，再取行内的 `SLCD_SuperIndex` 子槽。
+		//
+		// 旧写法一步取 `GetEleOrder(页, 行偏移*OrderSize + SuperIndex)`，
+		// 数学上与两步等价，实测**不等价**：
+		//
+		//   [CMP] adr=12 off=24 one=0/0000000000000000
+		//                twoRow=32/000002290DE16260 two=2/000002290DD7E320 eq=0
+		//
+		// 同一个 `addr`，一步取到空，两步取到 2 字节超索引。
+		// 而逐行 dump（同样两步）25 行全部 `supks=1 supsz=2`。
+		// 也就是说页里的 `Element` 并非"行槽扁平铺开"：行是**独立分配的
+		// 2 槽子序**（`Size=32`，自己的 `KeySpace`），页里放的是**行描述符**。
+		// 一步取法把"行描述符"当成了"行内子槽"，于是永远读到空。
+		{
+			Element& Pg = GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLCD_Order),
+				Address / PageSize);
+			Element& Rw = GetEleOrder(Pg, (Address % PageSize) * SLCD_OrderSize);
+			Range |= GetEleOrder(Rw, SLCD_SuperIndex);
+		}
 		{
 			// 读侧路径指纹：`[CDR]` 用同一公式能读到值，而这里读出来是空，
 			// 说明差别在 `PageSize`/页定位的来源，不在公式本身。
