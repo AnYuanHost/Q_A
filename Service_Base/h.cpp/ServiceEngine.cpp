@@ -5993,14 +5993,10 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			// 不够：空的/半建的行会让 SLPD_LoginOutState(4)、
 			// SLPD_BaseInformation(2) 这些取到 nullptr+偏移，随后的
 			// 解引用就 AV（实测 [CVMI] 永远只到 I=0/I=1）。
-			if (I < 8) { fprintf(stderr, "[CVRr] I=%u rowks=%p rowsz=%u rown=%u ordtest=%d need=%u%c",
-				I, (void*)Row.KeySpace, Row.Size, (unsigned int)GetEleOrderSize(Row),
-				(int)ElementOrderSetTest(Row, ElementOrderSet), SLPD_OrderSize, 10); fflush(stderr); }
-			if (Row.KeySpace == nullptr ||
-				GetEleOrderSize(Row) < SLPD_OrderSize ||
-				!ElementOrderSetTest(Row, ElementOrderSet)) {
-				return false;
-			}
+			// 未实化的行（{0,nullptr}）是合法的“这一格还没写过”，
+			// 不是错误。直接判“不是 Common”，不去解引用。
+			if (Row.KeySpace == nullptr || Row.Size == 0) return false;
+			if (GetEleOrderSize(Row) < SLPD_OrderSize) return false;
 			Element& StateE = GetEleOrder(Row, SLPD_LoginOutState);
 			Element& NameE = GetEleOrder(Row, SLPD_ParameterName);
 			Element& BITypeE = GetEleOrder(Row, SLPD_BIType);
