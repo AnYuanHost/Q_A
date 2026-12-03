@@ -95,6 +95,10 @@ namespace Q_A {
 	// 读引擎 KRSPDZ_QuestionMap → 节点遍历 → {nodes,edges,counts}
 	bool ServiceInspectQFlowFunction(Element& Domain, Element& Range);
 
+	// SEH 壳：快照遍历中途访问违例时清空 Range 并返回 false，
+	// 而不是留下半填的结果让上层误判"图里没有节点"。
+	bool ServiceInspectQFlowGuardedFunction(Element& Domain, Element& Range);
+
 	// ServiceInspectMachine：Domain = {KRSPDZ 元素, served UInt 元素}；
 	// 读 KRSPDZ 引擎状态 → {name, role, state, round, exit, inFlight, questionFlow}
 	bool ServiceInspectMachineFunction(Element& Domain, Element& Range);

@@ -1865,13 +1865,20 @@ void ReleaseOrderDeep(Element& E)
 			Element& SO = GetEleOrder(Domain, 1);
 			// Domain[1] ���ڼ�������ģʽ������ = �ռ����޸��ٶ���ʱ����ʾ�κνڵ㣩��
 			// ��ȱʡ���޸òۣ�ʱ����ȫͼ��inspect �Ⱦɵ�����Ϊ���䡣
-			ScopeOn = true;
 			for (unsigned int si = 0; si < GetEleOrderSize(SO); si++) {
 				Element& SE = GetEleOrder(SO, si);
 				if (SE.KeySpace != nullptr && SE.Size == sizeof(unsigned int)) {
 					ScopeAddrs.insert(GetUIntElement(SE));
 				}
 			}
+			// 只有收到至少一个有效 UInt 时才启用 scope。
+			// 此前只要有下标 1 且它的形状能过
+			// ElementOrderSetTest 就置 ScopeOn=true，于是一个
+			// 「2 槽但第 1 槽为空」的调用方（引擎装配期的
+			// FakeEng 包装就是这种）会得到 ScopeOn=true + 空地址集，
+			// 「不在 scope 内」对每个节点都成立，整张图被过滤成 nodes=[]。
+			// 实测：RecursionMap 有 10 个节点，快照却恒为空。
+			ScopeOn = !ScopeAddrs.empty();
 		}
 		auto InScope = [&](unsigned int Addr) -> bool {
 			return !ScopeOn || ScopeAddrs.count(Addr) != 0;
@@ -2062,6 +2069,26 @@ void ReleaseOrderDeep(Element& E)
 		for (auto& E : EStore) ReleaseElementFunction(EmptyElement, E);
 		ReleaseElementFunction(EmptyElement, UIntE);
 		return true;
+	}
+
+	// ServiceInspectQFlowFunction 的 SEH 壳。
+	//
+	// 它按 End 遍历整张 QuestionFlowMap，逐节点取标签/状态/后继，
+	// 中间任何一层为空都会解引用 nullptr+偏移。函数体内没有
+	// __try，而访问违例不是 C++ 异常，catch(...) 接不到——表现是
+	// Range 只被填了一部分（实测 snapn=2，正常应是 4 项），上层
+	// 看到 flow.nodes=[] 却不知道是这里中途崩了。
+	__declspec(noinline) bool ServiceInspectQFlowGuardedFunction(Element& Domain, Element& Range)
+	{
+		__try {
+			return ServiceInspectQFlowFunction(Domain, Range);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[QFLOWse] av code=0x%08X%c", (unsigned int)GetExceptionCode(), 10);
+			fflush(stderr);
+			ZeroElementFunction(EmptyElement, Range);
+			return false;
+		}
 	}
 
 	// ===== 系统调试链式流图：按"任务链"出图而非整图过滤 =====
@@ -3525,6 +3552,8 @@ __declspec(dllexport) Q_A::Map ServiceInspectContexts(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectContextsFunction);
 	__declspec(dllexport) Q_A::Map ServiceInspectQFlow(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectQFlowFunction);
+	__declspec(dllexport) Q_A::Map ServiceInspectQFlowGuarded(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectQFlowGuardedFunction);
 	__declspec(dllexport) Q_A::Map ServiceInspectMachine(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectMachineFunction);
 	__declspec(dllexport) Q_A::Map ServiceRouteLoad(

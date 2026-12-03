@@ -3923,7 +3923,7 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				UIntNewElementOrderFunction(IU, IDom);
 				ReleaseElementFunction(EmptyElement, IU);
 				GetEleOrder(IDom, 0) |= *HeapEngine;
-				ServiceInspectQFlowFunction(IDom, Snap);
+				ServiceInspectQFlowGuardedFunction(IDom, Snap);
 				ZeroElementFunction(EmptyElement, GetEleOrder(IDom, 0));
 				ReleaseElementFunction(EmptyElement, IDom);
 			}
@@ -4855,15 +4855,98 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			UIntNewElementOrderFunction(IU, IDom);
 			ReleaseElementFunction(EmptyElement, IU);
 			GetEleOrder(IDom, 0) |= FakeEng;
+
+			{
+				// 调用前的源图形状。ServiceInspectQFlowFunction 要求
+				// Engine[KRSPDZ_QuestionMap] 是 QFM：QFM_Parameter(=2) 槽是
+				// 参数序，且 GetEleOrderSize(Prm) > QFM_End(=3)。任何一条不满足
+				// 都会走 SvcEmptyPkg 返回一个 2 项空包（实测 snapn=2），
+				// 上层只看到 nodes=[]，看不出是形状不符。
+				using namespace KRSPollingDrivenZero_Struct;
+				using namespace QuestionFlowMap_Struct;
+				Element& RM0 = GetEleOrder(GetEleOrder(Eng, KRSPDZ_RecursionOrder), KRSPDZ_RecursionMap);
+				unsigned int Rmn = 0, PrmN = 0, E0 = 0, Pg0 = 0, Ord0 = 0;
+				if (RM0.KeySpace != nullptr) {
+					Rmn = (unsigned int)GetEleOrderSize(RM0);
+					if (ElementOrderSetTest(RM0, ElementOrderSet)) {
+						Ord0 = (unsigned int)GetEleOrderSize(GetEleOrder(RM0, QFM_Order));
+						if (Rmn > QFM_Parameter) {
+							Element& P0 = GetEleOrder(RM0, QFM_Parameter);
+							if (P0.KeySpace != nullptr) {
+								PrmN = (unsigned int)GetEleOrderSize(P0);
+								if (PrmN > QFM_End) {
+									E0 = GetUIntElement(GetEleOrder(P0, QFM_End));
+									if (GetEleOrder(P0, QFM_PageSize).KeySpace != nullptr)
+										Pg0 = GetUIntElement(GetEleOrder(P0, QFM_PageSize));
+								}
+							}
+						}
+					}
+				}
+				fprintf(stderr, "[FLOW] pre rmks=%p rmn=%u ordtest=%d ordn=%u prmn=%u rmend=%u rmpg=%u%c",
+					(void*)RM0.KeySpace, Rmn, (int)ElementOrderSetTest(RM0, ElementOrderSet),
+					Ord0, PrmN, E0, Pg0, 10);
+				fflush(stderr);
+			}
 			// 递归机件图保持全图：作用域地址是 QuestionMap 槽位，
 			// 与 RecursionMap 槽位不同义，过滤只会得到随机子集。
-			ServiceInspectQFlowFunction(IDom, Snap);
+			ServiceInspectQFlowGuardedFunction(IDom, Snap);
 			ZeroElementFunction(EmptyElement, GetEleOrder(IDom, 0));
 			ZeroElementFunction(EmptyElement, GetEleOrder(FakeEng, 0));
 			ReleaseElementFunction(EmptyElement, FakeEng);
 			ReleaseElementFunction(EmptyElement, IDom);
 		}
 		catch (...) {}
+		{
+			// flow 快照取自 RecursionMap（经 FakeEng 映射到 QuestionMap 槽 0）。
+			// 快照为空时上层只看到 "flow.nodes=[]"，看不出是 QFM 里真的没有
+			// 节点、还是这里取错了层。把快照形状打出来对账。
+			fprintf(stderr, "[FLOW] snapks=%p snapsz=%u snapn=%u ordtest=%d%c",
+				(void*)Snap.KeySpace, Snap.Size, (unsigned int)GetEleOrderSize(Snap),
+				(int)ElementOrderSetTest(Snap, ElementOrderSet), 10);
+			fflush(stderr);
+			{
+				// 主图 vs 递归图：注入的节点落在哪一个、两边的 End 各是多少。
+				// 只看到 flow.nodes=[] 时无法区分"图里没有节点"和"读错了图"。
+				using namespace KRSPollingDrivenZero_Struct;
+				using namespace QuestionFlowMap_Struct;
+				Element& QM = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+				unsigned int QMEnd = 0, QMPg = 0, QMOrdN = 0;
+				if (QM.KeySpace != nullptr && ElementOrderSetTest(QM, ElementOrderSet) &&
+					GetEleOrderSize(QM) > QFM_Parameter) {
+					Element& P = GetEleOrder(QM, QFM_Parameter);
+					if (P.KeySpace != nullptr && GetEleOrderSize(P) > QFM_End) {
+						QMEnd = GetUIntElement(GetEleOrder(P, QFM_End));
+						if (GetEleOrder(P, QFM_PageSize).KeySpace != nullptr)
+							QMPg = GetUIntElement(GetEleOrder(P, QFM_PageSize));
+					}
+					QMOrdN = (unsigned int)GetEleOrderSize(GetEleOrder(QM, QFM_Order));
+				}
+				fprintf(stderr, "[FLOW] qmks=%p qmend=%u qmpg=%u qmordn=%u%c",
+					(void*)QM.KeySpace, QMEnd, QMPg, QMOrdN, 10);
+				fflush(stderr);
+				{
+					// 快照的源图：RecursionMap 自己的 End / 页容量。
+					Element& RM = GetEleOrder(GetEleOrder(Eng, KRSPDZ_RecursionOrder),
+						KRSPDZ_RecursionMap);
+					unsigned int RMEnd = 0, RMPg = 0, RMOrdN = 0;
+					if (RM.KeySpace != nullptr && ElementOrderSetTest(RM, ElementOrderSet) &&
+						GetEleOrderSize(RM) > QFM_Parameter) {
+						Element& P2 = GetEleOrder(RM, QFM_Parameter);
+						if (P2.KeySpace != nullptr && GetEleOrderSize(P2) > QFM_End) {
+							RMEnd = GetUIntElement(GetEleOrder(P2, QFM_End));
+							if (GetEleOrder(P2, QFM_PageSize).KeySpace != nullptr)
+								RMPg = GetUIntElement(GetEleOrder(P2, QFM_PageSize));
+						}
+						RMOrdN = (unsigned int)GetEleOrderSize(GetEleOrder(RM, QFM_Order));
+					}
+					fprintf(stderr, "[FLOW] rmks=%p rmend=%u rmpg=%u rmordn=%u same_as_qm=%d%c",
+						(void*)RM.KeySpace, RMEnd, RMPg, RMOrdN,
+						(RM.KeySpace == QM.KeySpace) ? 1 : 0, 10);
+					fflush(stderr);
+				}
+			}
+		}
 		if (ElementOrderSetTest(Snap, ElementOrderSet)) {
 			ZeroElementFunction(EmptyElement, GetEleOrder(Range, 5));
 			GetEleOrder(Range, 5) &= Snap;
