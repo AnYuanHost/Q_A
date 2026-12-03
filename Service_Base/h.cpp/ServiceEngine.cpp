@@ -5928,13 +5928,14 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 	__declspec(noinline) static bool SeedRowLocate(
 		Element& OrderE, unsigned int Page, unsigned int I, Element** OutRow)
 	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
 		if (OutRow != nullptr) *OutRow = nullptr;
 		__try {
 			Element& E = GetEleOrder(OrderE, I / Page);
 			if (E.KeySpace == nullptr) return false;
 			if (!ElementOrderSetTest(E, ElementOrderSet)) return false;
-			if (GetEleOrderSize(E) <= (I % Page)) return false;
-			Element& Row = GetEleOrder(E, I % Page);
+			if (GetEleOrderSize(E) <= (I % Page) * SLPD_OrderSize) return false;
+			Element& Row = GetEleOrder(E, (I % Page) * SLPD_OrderSize);
 			if (Row.KeySpace == nullptr) return false;
 			if (!ElementOrderSetTest(Row, ElementOrderSet)) return false;
 			if (OutRow != nullptr) *OutRow = &Row;
@@ -5954,8 +5955,8 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			Element& E = GetEleOrder(OrderE, I / Page);
 			if (E.KeySpace == nullptr) return false;
 			if (!ElementOrderSetTest(E, ElementOrderSet)) return false;
-			if (GetEleOrderSize(E) <= (I % Page)) return false;
-			Element& Row = GetEleOrder(E, I % Page);
+			if (GetEleOrderSize(E) <= (I % Page) * SLPD_OrderSize) return false;
+			Element& Row = GetEleOrder(E, (I % Page) * SLPD_OrderSize);
 			if (Row.KeySpace == nullptr || !ElementOrderSetTest(Row, ElementOrderSet))
 				return false;
 			if (GetEleOrderSize(Row) <= SLPD_BaseInformation) return false;
@@ -5981,22 +5982,22 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		using namespace SolutionLanguageParameterDictionaries_Struct;
 		using namespace DomainInformationTypeName;
 		unsigned int Raw[3] = { 0, 0, 0 };
-		if (!ReadCommonRowRaw(OrderE, Page, I, Raw)) return false;
-		if (Raw[1] == 0) return false;
+		if (!ReadCommonRowRaw(OrderE, Page, I, Raw)) { if (I < 20) fprintf(stderr, "[CVA] I=%u ret=A%c", I, 10); fflush(stderr); return false; }
+		if (Raw[1] == 0) { if (I < 20) fprintf(stderr, "[CVA] I=%u ret=B%c", I, 10); fflush(stderr); return false; }
 		Out.EN = Raw[2];
-		if (Out.EN <= (I % Page)) return false;   // 行号必须落在页内
+		if (Out.EN <= (I % Page) * SLPD_OrderSize) return false;   // 行号必须落在页内
 		Out.Nm[0] = 0;
 		try {
 			Element& E = GetEleOrder(OrderE, I / Page);
-			Element& Row = GetEleOrder(E, I % Page);
+			Element& Row = GetEleOrder(E, (I % Page) * SLPD_OrderSize);
 			// 行必须真的有 SLPD_OrderSize 个字段槽。只检查"页里有这一行"
 			// 不够：空的/半建的行会让 SLPD_LoginOutState(4)、
 			// SLPD_BaseInformation(2) 这些取到 nullptr+偏移，随后的
 			// 解引用就 AV（实测 [CVMI] 永远只到 I=0/I=1）。
 			// 未实化的行（{0,nullptr}）是合法的“这一格还没写过”，
 			// 不是错误。直接判“不是 Common”，不去解引用。
-			if (Row.KeySpace == nullptr || Row.Size == 0) return false;
-			if (GetEleOrderSize(Row) < SLPD_OrderSize) return false;
+			if (Row.KeySpace == nullptr || Row.Size == 0) { if (I < 20) fprintf(stderr, "[CVA] I=%u ret=C%c", I, 10); fflush(stderr); return false; }
+			if (GetEleOrderSize(Row) < SLPD_OrderSize) { if (I < 20) fprintf(stderr, "[CVA] I=%u ret=D%c", I, 10); fflush(stderr); return false; }
 			Element& StateE = GetEleOrder(Row, SLPD_LoginOutState);
 			Element& NameE = GetEleOrder(Row, SLPD_ParameterName);
 			Element& BITypeE = GetEleOrder(Row, SLPD_BIType);
@@ -6052,6 +6053,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 
 		Element& MP = GetEleOrder(SLM, SL_MapParameter);
 		Element& PD = GetEleOrder(MP, SLPD_Parameter);
+		fprintf(stderr, "[CVM0] slmks=%p slmsz=%u mpks=%p mpsz=%u mpsz1=%u%c", (void*)SLM.KeySpace, (unsigned)SLM.Size, (void*)MP.KeySpace, (unsigned)MP.Size, MP.KeySpace!=nullptr ? (unsigned)GetEleOrderSize(MP) : 0u, 10); fflush(stderr);
 		fprintf(stderr, "[CVMB] mpks=%d mpsz=%u pdks=%d pdsz=%u%c",
 		    MP.KeySpace != nullptr ? 1 : 0, (unsigned)MP.Size,
 		    PD.KeySpace != nullptr ? 1 : 0, (unsigned)PD.Size, 10);
@@ -6089,6 +6091,28 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		if ((End + Page - 1) / Page > MPOPages) End = 0;
 		fprintf(stderr, "[CVMC] mpord=%d pages=%u end=%u page=%u%c",
 		    MPOrdOk ? 1 : 0, MPOPages, End, Page, 10);
+		{
+			Element& OE_ = GetEleOrder(MP, SLPD_Order);
+			unsigned int P0N_ = (unsigned)GetEleOrderSize(OE_);
+			if (P0N_ > 0) {
+				Element& PG_ = GetEleOrder(OE_, 0);
+				unsigned int GN_ = (unsigned)GetEleOrderSize(PG_);
+				fprintf(stderr, "[CVMP] pg0n=%u pgsz=%u%c", GN_, (unsigned)PG_.Size, 10);
+				for (unsigned int R_ = 0; R_ < GN_ && R_ < 32; R_++) {
+					Element& RW_ = GetEleOrder(PG_, R_);
+					char NM_[48] = {0};
+					if (RW_.KeySpace != nullptr && GetEleOrderSize(RW_) >= SLPD_OrderSize) {
+						Element& NE_ = GetEleOrder(RW_, SLPD_ParameterName);
+						if (NE_.KeySpace != nullptr && NE_.Size > 1) {
+							unsigned int L_ = NE_.Size - 1 < 47 ? NE_.Size - 1 : 47;
+							memcpy(NM_, NE_.KeySpace, L_);
+						}
+					}
+					fprintf(stderr, "[CVMP]  r%u ks=%p sz=%u nm=\"%s\"%c", R_, (void*)RW_.KeySpace, (unsigned)RW_.Size, NM_, 10);
+				}
+			}
+		}
+		fflush(stderr);
 		fflush(stderr);
 
 		Element& EES = GetEleOrder(Env, Environment::EES);
@@ -6265,7 +6289,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			if (!IsCommonVar(I)) continue;
 			fprintf(stderr, "[CVM] seed i=%u%c", I, 10); fflush(stderr);
 			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
-			Element& Row = GetEleOrder(E, I % Page);
+			Element& Row = GetEleOrder(E, (I % Page) * SLPD_OrderSize);
 			Element& NameE = GetEleOrder(Row, SLPD_ParameterName);
 			// 规范�?/初�?? = SLPD_BaseInformation：沙�? CompileSolutionSLM
 			// 不做 NormalInformation，SLPD_Information 槽恒空�?��?�初�?
@@ -6566,7 +6590,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		for (unsigned int I = 0; I < End; I++) {
 			if (!IsLoginVar(I) || !HasKey(I)) continue;
 			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
-			Element& Row = GetEleOrder(E, I % Page);
+			Element& Row = GetEleOrder(E, (I % Page) * SLPD_OrderSize);
 			// �? = 登录对同款：SLPD_Information（部署期 NormalInformation
 			// 已�?�范化），空则回�? SLPD_BaseInformation�?
 			Element& InfoE = GetEleOrder(Row, SLPD_Information);
