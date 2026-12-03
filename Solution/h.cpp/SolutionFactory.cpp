@@ -610,6 +610,10 @@ namespace Q_A {
                     Element& LeafHalf = GetEleOrder(Domain, Domain_ZeroElement);
                     Element CtxKey;
                     ZeroElementFunction(EmptyElement, CtxKey);
+                        // 目标参数名（路由表）：[CK]/[CD] 两处探针共用该判据。原先各自用
+                        // 静态配额（前 20 / 前 12），启动阶段就被别的参数用光，
+                        // DbgRoutes 一条都打不出来。
+                        bool WantCk = false;
                     bool HaveKey = false;
                     {
                         unsigned int ParamIndex = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
@@ -634,10 +638,12 @@ namespace Q_A {
                             }
                             ZeroElementFunction(EmptyElement, NameProbe);
                         }
+                    WantCk = (HaveKey && CtxKey.KeySpace != nullptr &&
+                        CtxKey.Size > 1 && memcmp(CtxKey.KeySpace, "DbgRoutes", 9) == 0);
                     }
                     {
                         static unsigned int sCk = 0;
-                        if (sCk < 20) {
+                        if (WantCk || sCk < 3) {
                             sCk++;
                             unsigned int PI = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
                             Element& PD2 = GetEleOrder(Domain, Domain_ParameterDictionaries);
@@ -681,7 +687,7 @@ namespace Q_A {
                         SelectSolutionLanguageContextDictionariesFunction(ParaPair, CtxRow);
                         {
                             static unsigned int sCd = 0;
-                            if (sCd < 12) {
+                            if (WantCk || sCd < 3) {
                                 sCd++;
                                 Element& CD = GetEleOrder(Domain, Domain_ContextDictionaries);
                                 unsigned int Pg = GetUIntElement(GetEleOrder(GetEleOrder(CD, SolutionLanguageContextDictionaries_Struct::SLCD_Parameter), SolutionLanguageContextDictionaries_Struct::SLCD_PageSize));
