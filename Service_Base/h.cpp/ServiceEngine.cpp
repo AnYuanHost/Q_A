@@ -690,8 +690,14 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 							unsigned int SR = 0;
 							try { SK = CalcStreamStr(GetEleOrder(Node, MapInformation)); } catch (...) {}
 							try { SR = GetUIntElement(GetEleOrder(Node, MapActiveState)); } catch (...) {}
-							fprintf(stderr, "[CATCH] skip a=%u raw=0x%X key=%s", SA, SR, SK.c_str());
-							fputc(10, stderr); fflush(stderr);
+							// `raw` 必须是**未加工**的状态值：0x100 位是
+							// Inspire，削掉它（例如 `& 0x7`）会让所有投递占位
+							// 与"已部署的普通 Pending 节点"同形，
+							// "[CATCH] skip raw=0x2" 这类读数就再也分不清
+							// "没抛出去" 与 "抛了但被归一化"。
+							fprintf(stderr, "[CATCH] skip a=%u raw=0x%X chain=%u k=0x%X key=%s%c",
+								SA, SR, ChainSel, SR & 0x107, SK.c_str(), 10);
+							fflush(stderr);
 						}
 					}
 					// Reap leaked placeholders: raw 0x101 is

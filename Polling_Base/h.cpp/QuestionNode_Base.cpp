@@ -363,7 +363,26 @@ namespace Q_A {
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		using namespace QuestionNode_StateCode;
 
-		GetUIntElement(GetEleOrder(Range, MapActiveState)) = GetUIntElement(Domain);
+		// 状态字是 **基础态 | 标志位**：`0x100`(Inspire) 是"这是启发占位"，
+		// 与基础态正交。旧写法整体覆盖，于是泵把 Tractable 改成 Wait、
+		// 再改成 Success 时把 Inspire 位一并抹掉——占位节点在捕获器眼里
+		// 就变成了"已部署的普通节点"（`[CATCH] skip raw=0x2/0x5`），
+		// 一个都不捕获，整条替换链在第一个占位处静止，而且没有任何报错。
+		// 只允许在**显式请求**时清除标志位：Domain 带 0x100 位即表示
+		// 调用方要重设标志，否则只改基础态、保留原有标志。
+		{
+			unsigned int Want = GetUIntElement(Domain);
+			Element& Slot = GetEleOrder(Range, MapActiveState);
+			if (Want & 0x100u) {
+				GetUIntElement(Slot) = Want;
+			}
+			else if (Slot.KeySpace != nullptr && Slot.Size == sizeof(unsigned int)) {
+				GetUIntElement(Slot) = (GetUIntElement(Slot) & ~0x7u) | (Want & 0x7u);
+			}
+			else {
+				GetUIntElement(Slot) = Want;
+			}
+		}
 
 		return true;
 	}
