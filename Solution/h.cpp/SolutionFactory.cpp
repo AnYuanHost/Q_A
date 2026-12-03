@@ -577,6 +577,18 @@ namespace Q_A {
                 GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
                 SelectSolutionLanguageContextDictionariesFunction(ParaPair, GetEleOrder(Domain, Domain_UInt));
 
+                {
+                    unsigned int Hit_ = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
+                    Element& NM_ = GetEleOrder(GetEleOrder(Domain, Domain_NodeParameter), 1);
+                    char Tx_[48] = {0};
+                    if (NM_.KeySpace != nullptr && NM_.Size > 1) {
+                        unsigned int L_ = NM_.Size - 1 < 47 ? NM_.Size - 1 : 47;
+                        memcpy(Tx_, NM_.KeySpace, L_);
+                    }
+                    fprintf(stderr, "[BND] key=\"%s\" hit=%u%c", Tx_, Hit_, 10);
+                    fflush(stderr);
+                }
+
                 // 名不经两个字典（语境表、参数表）== 这不是参数引用。典型
                 // 就是脚本里"无参数"的节点：它的参数树是 `( EmptyElement )`，
                 // 工厂把默认节点名当作参数名送进来。整棵树不该因此抛异常

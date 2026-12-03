@@ -350,6 +350,7 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			FILE* EF = nullptr; fopen_s(&EF, "svc_engine_crash.log", "a");
 			if (EF) { fprintf(EF, "[SCN] entry domsz=%u eng-ok=%d%c", DomSzP, EngOkP, 10); fclose(EF); }
 			SvcDiagF("[SCN] entry domsz=%u eng-ok=%d%c", DomSzP, EngOkP, 10);
+		{ Element& RT_ = GetEleOrder(Domain, 1); fprintf(stderr, "[SCN2] domsz=%u r1ks=%p r1sz=%u r1n=%u ordtest=%d%c", (unsigned)GetEleOrderSize(Domain), (void*)RT_.KeySpace, (unsigned)RT_.Size, (unsigned)GetEleOrderSize(RT_), (int)ElementOrderSetTest(RT_, ElementOrderSet), 10); fflush(stderr); }
 			fflush(stderr);
 		}
 		if (GetEleOrderSize(Domain) < 2 ||
@@ -10121,7 +10122,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	// `named=4096 param=0`：项建了、但脚本按参数名取值，取不到。
 	// 修正后两端同一个项。
 
-	static const char* const kDbgRoutesKey = "DbgRoutes#0";
+	static const char* const kDbgRoutesKey = "DbgRoutes";
 
 	static bool DbgRoutesItemAppend(Element& Env, Element& NameEl,
 		unsigned int ArchU, const std::string& Stem, unsigned int Slot)
