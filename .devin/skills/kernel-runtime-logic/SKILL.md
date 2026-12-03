@@ -5565,3 +5565,80 @@ GetEleOrder(ParaPair, 0) |= CtxRow;
 
 **注意打印自身也可能改变行为**：`fprintf` 里的 `GetEleOrder` 调用
 本身会触碰元素；探针要读已经取到的引用，不要再触发新的寻址。
+
+---
+
+## 页表扩容：循环边界不能用会被搬移改变的量
+
+### 症状
+
+同一个语境字典，页 0 的 `Size` **交替**读出正确值与垃圾值，
+且与读取的 `addr` 是否跨页强相关：
+
+```
+[CDW] param=13 addr=12 pg0sz=512               ← addr 在页 0
+[CDW] param=20 addr=19 pg0sz=140694538682880   ← addr 在页 1，同一字典
+```
+
+读出来是空的参数跟着出现在**跨页**的那一侧。
+这不是"页没建"，而是"页表在扩容时丢了一部分页"。
+
+### 定位手法
+
+1. **把 `addr` 与页号一起打**（`addr=19 page=1`），
+   才能看出"坏的那一侧是不是跨页"。
+2. **在扩容分支前后各打一次页 0 的 `Size`**：
+   扩容前 512、扩容后 512 却在下一次读取时变垃圾，
+   说明破坏发生在扩容搬移期间，而不是读取期间。
+3. **注意交替性**：同一个结构时而对、时而错，
+   基本可以排除"建的时候不对"，指向"搬的时候丢了一半"。
+
+### 根因
+
+`Login...ContextDictionaries` 的页扩容是两步：
+先用 `&=` 把旧页逐页**转移**进 `NewOrder`，再
+`ReleaseElementFunction(旧页表)` + `GetEleOrder(Range, SLCD_Order) &= NewOrder`。
+
+旧写法把**循环边界**写成在循环条件里反复求值：
+
+```cpp
+for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range, SLCD_Order)); midI++)
+    GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, SLCD_Order), midI);
+```
+
+`&=` 会把源元素置空（`Ele.Size = 0; Ele.KeySpace = 0;`）。
+只要旧页表的 `Size` 在这期间被任何路径扰动，
+循环边界就跟着变，**未搬走的页当场丢失**（描述符已空、缓冲无人持有）。
+新页表里那些槽是空的，读出来就是垃圾。
+
+### 修复方向
+
+**凡是被"转移"的容器，循环边界必须在搬第一页之前固定下来**：
+
+```cpp
+unsigned int OldPages = (unsigned)GetEleOrderSize(GetEleOrder(Range, SLCD_Order));
+GetUIntElement(UIntElement) = OldPages + ExpandSize;
+UIntNewElementOrderFunction(UIntElement, NewOrder);
+for (midI = 0; midI < OldPages; midI++)
+    GetEleOrder(NewOrder, midI) &= GetEleOrder(GetEleOrder(Range, SLCD_Order), midI);
+```
+
+**但这条改动本次实测未通过**：单独启用后两次都出现
+`ok=False` 或单轮 180s 超时（基线同期也在 26–27s，
+说明沙盒环境本身在抖动，不能全归因于改动）。
+按仓库规则已完整回退到 HEAD，改动未保留。
+下次重试前必须先确立**同环境下的基线耗时**，
+否则无法区分"改动变慢"与"环境抖动"。
+
+### 教训
+
+**"转移型循环"是本项目的高频雷区。**
+`&=`（搬走+置空）、`ReleaseElementFunction`（释放+置空）
+都会改变源容器自身的可观测状态；
+任何用源容器的 `GetEleOrderSize` 作循环条件的写法，
+都在赌"这期间没人扰动它"。正确做法一律是**先取值、再循环**。
+
+**还有一个方法论教训**：沙盒单轮耗时本身波动很大（12s–180s）。
+把"耗时变慢"当作改动的判据之前，必须先在**同一环境、同一时刻**
+跑一次 HEAD 基线；否则会把环境抖动误判成代码回退，
+或者反过来把真实回退当成抖动放过去。
