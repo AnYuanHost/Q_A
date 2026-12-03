@@ -5976,6 +5976,15 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		try {
 			Element& E = GetEleOrder(OrderE, I / Page);
 			Element& Row = GetEleOrder(E, I % Page);
+			// 行必须真的有 SLPD_OrderSize 个字段槽。只检查"页里有这一行"
+			// 不够：空的/半建的行会让 SLPD_LoginOutState(4)、
+			// SLPD_BaseInformation(2) 这些取到 nullptr+偏移，随后的
+			// 解引用就 AV（实测 [CVMI] 永远只到 I=0/I=1）。
+			if (Row.KeySpace == nullptr ||
+				GetEleOrderSize(Row) < SLPD_OrderSize ||
+				!ElementOrderSetTest(Row, ElementOrderSet)) {
+				return false;
+			}
 			Element& StateE = GetEleOrder(Row, SLPD_LoginOutState);
 			Element& NameE = GetEleOrder(Row, SLPD_ParameterName);
 			Element& BITypeE = GetEleOrder(Row, SLPD_BIType);
@@ -5991,12 +6000,20 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				BITypeE.Size >= sizeof(unsigned int)) &&
 				GetUIntElement(BITypeE) == SuperIndex_Type;
 			Out.Rsv = false;
-			{
+			// `SuperIndexToUIntFunction` 直接解引用参数的 KeySpace；这一行如果
+			// 没有 BaseInformation（空描述符，实测第 2 行起就是），它就是
+			// nullptr+偏移。`catch(...)` 接不到访问违例，整个常量播种会因此
+			// 被外层 [CVM] seh 放弃（[CVMI] 只打到 I=0/I=1、[CVM] enter 从不出现，
+			// DbgRoutes 因而始终没被播种）。
+			if (BaseE.KeySpace != nullptr && BaseE.Size > 0) {
 				unsigned int KU = 0;
 				Element U;
 				NewUIntElementFunction(EmptyElement, U);
-				SuperIndexToUIntFunction(BaseE, U);
-				KU = GetUIntElement(U);
+				try {
+					SuperIndexToUIntFunction(BaseE, U);
+					KU = GetUIntElement(U);
+				}
+				catch (...) { KU = 0; }
 				ReleaseElementFunction(EmptyElement, U);
 				Out.Rsv = KU == BootstrapInspireContext::DictionariesManagerSI ||
 					KU == BootstrapInspireContext::KRSPDZSI ||
@@ -6040,7 +6057,11 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		// "if (Page == 0 || End == 0) return;" 自然生效 —— 语义等价于
 		// "没有可播种项"，但函数体前半段的正常副作用照旧完成。
 		Element& MPOrdE = GetEleOrder(MP, SLPD_Order);
-		bool MPOrdOk = ElementOrderSetTest(MPOrdE, ElementOrderSet);
+		// 先判缓冲再问形状：ElementOrderSetTest 自己就要解引用 KeySpace，
+		// 对空元素调用它就是 nullptr+偏移（实测 [CVME] 之后立刻 [CVM] seh，
+		// 每次 register 都发生，整段常量播种因此从未完成）。
+		bool MPOrdOk = MPOrdE.KeySpace != nullptr &&
+			ElementOrderSetTest(MPOrdE, ElementOrderSet);
 		unsigned int MPOPages = MPOrdOk ? GetEleOrderSize(MPOrdE) : 0;
 		unsigned int End = MPOrdOk
 			? GetUIntElement(GetEleOrder(PD, SLPD_End)) : 0;
@@ -6110,7 +6131,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			try {
 				Element U;
 				NewUIntElementFunction(EmptyElement, U);
-				SuperIndexToUIntFunction(KeyE, U);
+				if (KeyE.KeySpace != nullptr && KeyE.Size > 0) SuperIndexToUIntFunction(KeyE, U);
 				KU = GetUIntElement(U);
 				ReleaseElementFunction(EmptyElement, U);
 			}
@@ -6121,6 +6142,9 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		};
 
 		auto IsCommonVar = [&](unsigned int I) -> bool {
+			fprintf(stderr, "[CVMI] I=%u end=%u page=%u mpks=%p mpordsz=%u mpordok=%d%c", I, End, Page,
+				(void*)MP.KeySpace, (unsigned)GetEleOrderSize(MP), MPOrdOk ? 1 : 0, 10);
+			fflush(stderr);
 			CommonRowProbe P;
 			memset(&P, 0, sizeof(P));
 			// `MP` 自身为空时 `GetEleOrder(MP, SLPD_Order)` 就是 nullptr+偏移，
@@ -6212,7 +6236,8 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		for (unsigned int I = 0; I < End; I++) {
 			if (IsCommonVar(I)) AddN++;
 		}
-		SvcDiagF("[CVM] enter end=%u page=%u addn=%u" "%s", End, Page, AddN, "\n");
+		fprintf(stderr, "[CVM] enter end=%u page=%u addn=%u%c", End, Page, AddN, 10);
+		fflush(stderr);
 		if (AddN == 0) {
 			ReleaseElementFunction(EmptyElement, CtxSI);
 			return;
@@ -6225,7 +6250,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		AddN = 0;
 		for (unsigned int I = 0; I < End; I++) {
 			if (!IsCommonVar(I)) continue;
-			SvcDiagF("[CVM] seed i=%u\n", I); fflush(stderr);
+			fprintf(stderr, "[CVM] seed i=%u%c", I, 10); fflush(stderr);
 			Element& E = GetEleOrder(GetEleOrder(MP, SLPD_Order), I / Page);
 			Element& Row = GetEleOrder(E, I % Page);
 			Element& NameE = GetEleOrder(Row, SLPD_ParameterName);
@@ -6438,7 +6463,11 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		// "if (Page == 0 || End == 0) return;" 自然生效 —— 语义等价于
 		// "没有可播种项"，但函数体前半段的正常副作用照旧完成。
 		Element& MPOrdE = GetEleOrder(MP, SLPD_Order);
-		bool MPOrdOk = ElementOrderSetTest(MPOrdE, ElementOrderSet);
+		// 先判缓冲再问形状：ElementOrderSetTest 自己就要解引用 KeySpace，
+		// 对空元素调用它就是 nullptr+偏移（实测 [CVME] 之后立刻 [CVM] seh，
+		// 每次 register 都发生，整段常量播种因此从未完成）。
+		bool MPOrdOk = MPOrdE.KeySpace != nullptr &&
+			ElementOrderSetTest(MPOrdE, ElementOrderSet);
 		unsigned int MPOPages = MPOrdOk ? GetEleOrderSize(MPOrdE) : 0;
 		unsigned int End = MPOrdOk
 			? GetUIntElement(GetEleOrder(PD, SLPD_End)) : 0;
@@ -6645,7 +6674,11 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		// "if (Page == 0 || End == 0) return;" 自然生效 —— 语义等价于
 		// "没有可播种项"，但函数体前半段的正常副作用照旧完成。
 		Element& MPOrdE = GetEleOrder(MP, SLPD_Order);
-		bool MPOrdOk = ElementOrderSetTest(MPOrdE, ElementOrderSet);
+		// 先判缓冲再问形状：ElementOrderSetTest 自己就要解引用 KeySpace，
+		// 对空元素调用它就是 nullptr+偏移（实测 [CVME] 之后立刻 [CVM] seh，
+		// 每次 register 都发生，整段常量播种因此从未完成）。
+		bool MPOrdOk = MPOrdE.KeySpace != nullptr &&
+			ElementOrderSetTest(MPOrdE, ElementOrderSet);
 		unsigned int MPOPages = MPOrdOk ? GetEleOrderSize(MPOrdE) : 0;
 		unsigned int End = MPOrdOk
 			? GetUIntElement(GetEleOrder(PD, SLPD_End)) : 0;
