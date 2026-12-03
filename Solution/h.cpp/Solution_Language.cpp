@@ -4244,6 +4244,7 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 
 		unsigned int Start = 0;
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLCD_Parameter),  SLCD_End));
+		{ Element& D1_ = GetEleOrder(Domain, 1); fprintf(stderr, "[SEL] dks=%p dsz=%u ps=%u end=%u%c", (void*)D1_.KeySpace, (unsigned)D1_.Size, PageSize, End, 10); fflush(stderr); }
 
 		unsigned int Address;
 
@@ -4341,7 +4342,22 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		}
 
 
+		{
+			Element& IP_ = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SLCD_Order), End / PageSize), (End % PageSize) * SLCD_OrderSize), SLCD_Information);
+			char K_[40] = {0};
+			if (IP_.KeySpace != nullptr && IP_.Size > 1) { unsigned int L_ = IP_.Size - 1 < 39 ? IP_.Size - 1 : 39; memcpy(K_, IP_.KeySpace, L_); }
+			fprintf(stderr, "[CTXLOG] end=%u key=\"%s\" sz=%u dks=%p%c", End, K_, (unsigned)IP_.Size, (void*)Range.KeySpace, 10);
+			fflush(stderr);
+		}
 		GetUIntElement(GetEleOrder(GetEleOrder(Range,  SLCD_Parameter),  SLCD_End))++;
+
+		// è¯­å¢å­å¸çè¯»åè·¯å¾ `Select...ContextDictionaries`
+		// æ¯**äºåæ¥æ¾**ï¼èæ¬å½æ°ä¸ç´åªè¿½å ãä»ä¸æåºã
+		// äºæ¯é¤äºç¬¬ 0 æ¡ï¼å¡æ¯æ¥è¯¢çé½å¾ `UINT_MAX`ï¼
+		// éå¥è·¯å¾å æ­¤æ¿ä¸å°è¯­å¢ SIï¼æ´ä¸ªåæ°æ¥ç©ºå¼ã
+		// å®æµï¼åä¸æ¹é¡¹æ `{ContextSI, åå­}` è¯» EES è½å½ä¸­ï¼
+		// èæè¯­å¢å­å¸ `Select` å¨é¨ `hit=UINT_MAX`ã
+		SortSolutionLanguageContextDictionariesFunction(EmptyElement, Range);
 
 		// 语境字典**保持插入顺序**，不排序。
 		//
