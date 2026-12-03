@@ -5068,3 +5068,58 @@ SolutionLanguageParameterDictionaries_Struct;`，要自己补。
 **"4096 有值"不等于"脚本能读到"。** 语境项的存在、语境名、参数名是三个
 独立的字符串，任何一个不一致都表现为"表是空的"，而日志上看到的是有值。
 探针必须三个名字同时打，并且用三个**不同**的字面量。
+
+---
+
+## 语境字典：二分查找 + 只追加 = 全量假阴性
+
+### 症状
+
+绑定路径上**每一个**参数都拿到 `hit=UINT_MAX`（`BSDM`/`BCR`/`Engine`/`BKDom`
+/`Produced` 一视同仁），而同一批项按 `{ContextSI=0xFF00, 名字}` 读 EES
+却能命中 4096。表象像"名字对不上"，改名字只会换一个不命中。
+
+### 定位手法
+
+1. **打三路对照**（必须是三个不同字面量）：参数名 / `<名>#0` / 语境列名。
+   三者只要有一个是 0，就是"写在一处、读在另一处"。
+2. **在 Select 入口打 `End` 与字典地址**：
+   ```
+   [SEL] dks=0x...BCA0 dsz=32 ps=16 end=0/1/2/3...
+   ```
+   `end` 一路涨说明字典本身在长；若绑定侧 `cden` 是另一个小数字，
+   就说明**读的是另一个实例**，不是"名字不对"。
+3. **在 Login 出口打键名与字典地址**：
+   ```
+   [CTXLOG] end=0 key="ACM" sz=4 dks=0x...C60
+   ```
+   与 `[SEL] dks` 对比地址是否一致。
+
+### 根因（两层，都会表现为"表是空的"）
+
+1. **`LoginSolutionLanguageContextDictionariesFunction` 只追加、从不排序**，
+   而 `SelectSolutionLanguageContextDictionariesFunction` 是**二分查找**。
+   于是除第 0 条外全部查不到。修法：`Login` 尾部补
+   `SortSolutionLanguageContextDictionariesFunction(EmptyElement, Range);`
+   （该排序函数早已存在，只是没人调用；`SLCD_OrderSize = 2`，
+   交换 `Information` + `SuperIndex` 两槽就是整行，逻辑是完整的）。
+2. **两个字典实例**：`Login` 填的是编译期 SLM 的 `SL_MPContext`
+   （`dks` 一路涨到 25 条），而绑定域读的是
+   `SolutionFactory` 自己那份 `SF_ContextDictionaries`
+   （`NewSolutionFactoryFunction` 建的空字典，被
+   `SolutionFactoryCopyParameterInformationFunction` 拷过一次，
+   `cden=2`）。**Copy 的时机早于 Login 填满**，于是拷到的是半成品。
+
+### 验证
+
+```
+[SEL]   end=0..24  dks=0x28E82D70C60     ← Login 填满 25 条
+[BND]   cden=2     cdks=0x28E82D733A0    ← 绑定读的是另一个地址
+```
+
+### 教训
+
+**"查不到"要先分清是`键不对`还是`字典不对`。**
+只打键名会一直误导到"改名字"上去；把**字典地址 + End** 一起打出来，
+一次就能看出是两个实例。本轮前两次改名字（参数名↔语境名）都是在
+错误的层面上打转。
