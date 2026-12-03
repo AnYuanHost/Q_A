@@ -6123,7 +6123,16 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		auto IsCommonVar = [&](unsigned int I) -> bool {
 			CommonRowProbe P;
 			memset(&P, 0, sizeof(P));
-			if (!ReadCommonRowProbeCall(GetEleOrder(MP, SLPD_Order), Page, I, P))
+			// `MP` 自身为空时 `GetEleOrder(MP, SLPD_Order)` 就是 nullptr+偏移，
+			// 解引用即 AV；而这个 lambda 被播种循环逐行调用，一次 AV 会让
+			// 整段常量播种被外层 [CVM] seh 放弃 —— DbgRoutes 因此始终为空，
+			// 表现为 [RTD] bcr-in sz=0 / [RT] valid=0 / BuildKeyedSolution
+			// 永不落定。直接复用外层已判过的 `MPOrdE`，不再重复取一次。
+			if (MP.KeySpace == nullptr || MPOrdE.KeySpace == nullptr ||
+				!MPOrdOk) {
+				return false;
+			}
+			if (!ReadCommonRowProbeCall(MPOrdE, Page, I, P))
 				return false;
 			if (!P.Ok) return false;
 			// 逐行判据指纹：addn=0 时必须能区分"状态不是 Common"与
