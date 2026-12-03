@@ -2239,6 +2239,20 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 			return;
 		}
 		if (ElementOrderSetTest(Src, ElementOrderSet)) {
+			// 非 Element 的字节载体不能递归。
+			//
+			// `Element` 序的大小一定是 sizeof(Element) 的整数倍；当 Size 不是
+			// 整数倍时，缓冲里装的是别的东西（实测 BSDM 字典的 DictMap：
+			// 6 个 sizeof(Map)=24 字节的 Map 结构，整体 Size=96 恰好也是
+			// 6*16，于是 `GetEleOrderSize` 报 6、每槽看起来像 Size=24 的
+			// Element，递归下去把 Map 的三根指针当 {Size,KeySpace} 解引用，
+			// 在 DeepCopyElement 里 AV(addr=7)，内核退回 host dispatch）。
+			// 这类载荷只该整体字节拷贝，深拷会把它当树拆开。
+			unsigned int SlotSize = Src.Size / GetEleOrderSize(Src);
+			if (Src.Size != 0 && SlotSize % sizeof(Element) != 0) {
+				CopyElementFunction(Src, Dst);
+				return;
+			}
 			Element UIntE;
 			NewUIntElementFunction(EmptyElement, UIntE);
 			GetUIntElement(UIntE) = GetEleOrderSize(Src);
@@ -2614,14 +2628,20 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace BootstrapInspireContext;
 
+		fprintf(stderr, "[PREP] enter domks=%p domsz=%u rngks=%p%c",
+			(void*)Domain.KeySpace, Domain.Size, (void*)Range.KeySpace, 10); fflush(stderr);
 		if (NullElementSetTest(Range, NullElementSet)) {
 			NewUIntElementFunction(EmptyElement, Range);
 		}
 		GetUIntElement(Range) = 0;
 
+		fprintf(stderr, "[PREP] s0 domsz=%u%c", GetEleOrderSize(Domain), 10); fflush(stderr);
 		Element& Env = GetEleOrder(Domain, 0);
+		fprintf(stderr, "[PREP] s0a envks=%p envsz=%u%c", (void*)Env.KeySpace, Env.Size, 10); fflush(stderr);
 		Element& EES = GetEleOrder(Env, Environment::EES);
 		Element& CoreKRSD = GetEleOrder(Env, Environment::CoreKRSDictionaries);
+		fprintf(stderr, "[PREP] s0b eesks=%p eessz=%u ckks=%p%c",
+			(void*)EES.KeySpace, EES.Size, (void*)CoreKRSD.KeySpace, 10); fflush(stderr);
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
@@ -3202,6 +3222,21 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 						ParaPair, BSDM);
 					Element DictMap;
 					GetBEPDDictionariesMapFunction(EmptyElement, DictMap);
+					{
+						// DictMap 是"6 个 Map 原始字节"的序：每槽 Size=sizeof(Map)，
+						// 缓冲里是 {Set*,Set*,MapFunction}。它只是搬运载体，
+						// 不该被 DeepCopyElement 当 Element 递归；这里把每槽形状打出来。
+						fprintf(stderr, "[MAPD] dmks=%p dmsz=%u dmn=%u sizeofMap=%u%c",
+							(void*)DictMap.KeySpace, DictMap.Size,
+							(unsigned int)GetEleOrderSize(DictMap), (unsigned int)sizeof(Map), 10);
+						for (unsigned int MI = 0; MI < GetEleOrderSize(DictMap) && MI < 6; MI++) {
+							Element& ME = GetEleOrder(DictMap, MI);
+							fprintf(stderr, "[MAPD]  s%u ks=%p sz=%u ordtest=%d%c",
+								MI, (void*)ME.KeySpace, ME.Size,
+								(int)ElementOrderSetTest(ME, ElementOrderSet), 10);
+						}
+						fflush(stderr);
+					}
 					GetEleOrder(ParaPair, 1) &= DictMap;
 					SetBootstrapSolutionDictionariesManagerDictionariesMapFunction(
 						ParaPair, BSDM);

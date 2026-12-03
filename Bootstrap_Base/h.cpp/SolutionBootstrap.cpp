@@ -839,6 +839,21 @@ namespace Q_A {
 		// （实测 [BSDMsel] end=6 page=16 ordn=2 → 随后 ordN=0）。
 		// 需要的页数 = 写入地址所在页 + 1（End 是下一条记录序号）。
 		unsigned int NeedPages = PageSize == 0 ? 0 : (End / PageSize) + 1;
+		{
+			// 类型自检：本函数按 BSDM 的 OrderSize(=3) 计算写入偏移。
+			// 若 Range 实际是 BEPD(OrderSize=4)，偏移会小 1/4 并踩到相邻页槽，
+			// 甚至越过 Order 数组本身——而两者 Order/Parameter 槽位完全相同
+			// (0/1)，混用时没有任何形状判据会拒绝，只能靠页槽数分辨：
+			// BSDM 页 = PageSize*3 槽，BEPD 页 = PageSize*4 槽。
+			unsigned int OrdN = (unsigned int)GetEleOrderSize(GetEleOrder(Range, BSDM_Order));
+			unsigned int P0N = OrdN > 0 ? (unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, BSDM_Order), 0)) : 0;
+			if (OrdN > 0 && PageSize != 0 &&
+				P0N != PageSize * BSDM_OrderSize && P0N != 0) {
+				fprintf(stderr, "[BSDMc!] dict-is-not-BSDM ordn=%u p0n=%u expect=%u end=%u ps=%u%c",
+					OrdN, P0N, PageSize * BSDM_OrderSize, End, PageSize, 10);
+				fflush(stderr);
+			}
+		}
 		if (PageSize != 0 &&
 			GetEleOrderSize(GetEleOrder(Range,  BSDM_Order)) < NeedPages) {
 
@@ -870,8 +885,39 @@ namespace Q_A {
 			GetEleOrder(Range,  BSDM_Order) &= NewOrder;
 		}
 
-		CopyElementFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  BSDM_Order),  End / PageSize),  (End % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex));
+		// 写入位置必须先验证：`GetEleOrder` 不做边界检查，越界时返回的是
+		// 数组外的堆指针，`CopyElementFunction` 就成了堆溢出写。
+		// 实测（QA_BEPD_GUARD 只读哨兵 + map 反查）写者正是本函数
+		// `+0x167` 的 DeepCopyElement，目标落在 Order 数组 +0x128 处，
+		// 把邻近的 48 字节页表踩成 Size=3/4，随后 BepdRow 读到坏页、
+		// prepare 抛异常、整个内核退化为 host dispatch（8 次里 7 次）。
+		// 判据同时校验页号与页内槽号，任一越界就不写（由调用方重试或放弃）。
+		{
+			unsigned int OrdN = (unsigned int)GetEleOrderSize(GetEleOrder(Range, BSDM_Order));
+			unsigned int PgIdx = PageSize == 0 ? 0 : (End / PageSize);
+			unsigned int Slot = PageSize == 0 ? 0 : ((End % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+			bool ShapeOk = PageSize != 0 && OrdN > 0 && PgIdx < OrdN;
+			unsigned int PgN = ShapeOk ? (unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, BSDM_Order), PgIdx)) : 0;
+			if (ShapeOk && Slot >= PgN) {
+				fprintf(stderr, "[BSDMw!] write-oob end=%u page=%u ordn=%u pgn=%u slot=%u%c",
+					End, PgIdx, OrdN, PgN, Slot, 10);
+				fflush(stderr);
+				ShapeOk = false;
+			}
+			if (ShapeOk) {
+				Element& Pg = GetEleOrder(GetEleOrder(Range, BSDM_Order), PgIdx);
+				fprintf(stderr, "[BSDMw] end=%u pg=%u ordn=%u pgn=%u slot=%u pgks=%p ordks=%p%c",
+					End, PgIdx, OrdN, PgN, Slot, (void*)Pg.KeySpace,
+					(void*)GetEleOrder(Range, BSDM_Order).KeySpace, 10);
+				fflush(stderr);
+			}
+			if (!ShapeOk) {
+				Element ExcElement;
+				throw ExcElement;
+			}
+			CopyElementFunction(Domain, GetEleOrder(GetEleOrder(GetEleOrder(
+				Range,  BSDM_Order),  PgIdx),  Slot));
+		}
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_End))++;
 
@@ -955,8 +1001,37 @@ namespace Q_A {
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
+		{
+			// 越界守卫：Address 必须落在已建页的容量内。
+			unsigned int OrdN = (unsigned int)GetEleOrderSize(GetEleOrder(Range, BSDM_Order));
+			unsigned int PgIdx = PageSize == 0 ? 0 : (Address / PageSize);
+			unsigned int Slot = PageSize == 0 ? 0 : ((Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
+			unsigned int PgN = (PgIdx < OrdN) ? (unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, BSDM_Order), PgIdx)) : 0;
+			if (PageSize == 0 || PgIdx >= OrdN || Slot >= PgN) {
+				fprintf(stderr, "[BSDMo!] set-dict-oob addr=%u ps=%u ordn=%u pg=%u pgn=%u slot=%u%c",
+					Address, PageSize, OrdN, PgIdx, PgN, Slot, 10);
+				fflush(stderr);
+				Element ExcElement;
+				throw ExcElement;
+			}
+		}
+
+		{
+			// 目标槽写入前的形状：非空时 `&=` 会先 Release，若该槽是别的
+			// 形状（例如 Map 字节流）就会按 Element 解释并 AV。
+			Element& Tgt = GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order),
+				Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
+			Element& Src = GetEleOrder(Domain, 1);
+			fprintf(stderr, "[BSDMs] addr=%u tgtks=%p tgtsz=%u srcks=%p srcsz=%u srcn=%u%c",
+				Address, (void*)Tgt.KeySpace, Tgt.Size, (void*)Src.KeySpace, Src.Size,
+				(unsigned int)GetEleOrderSize(Src), 10);
+			fflush(stderr);
+		}
+
 		GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries)
 			&= GetEleOrder(Domain,  1);
+
+		fprintf(stderr, "[BSDMs] after addr=%u done%c", Address, 10); fflush(stderr);
 
 		return true;
 	}
@@ -1018,8 +1093,30 @@ namespace Q_A {
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BSDM_Parameter),  BSDM_PageSize));
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
+		{
+			unsigned int OrdN = (unsigned int)GetEleOrderSize(GetEleOrder(Range, BSDM_Order));
+			unsigned int PgIdx = PageSize == 0 ? 0 : (Address / PageSize);
+			unsigned int Slot = PageSize == 0 ? 0 : ((Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap);
+			unsigned int PgN = (PgIdx < OrdN) ? (unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, BSDM_Order), PgIdx)) : 0;
+			if (PageSize == 0 || PgIdx >= OrdN || Slot >= PgN) {
+				fprintf(stderr, "[BSDMo!] set-map-oob addr=%u ps=%u ordn=%u pg=%u pgn=%u slot=%u%c",
+					Address, PageSize, OrdN, PgIdx, PgN, Slot, 10);
+				fflush(stderr);
+				Element ExcElement;
+				throw ExcElement;
+			}
+			Element& Tgt = GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), PgIdx), Slot);
+			Element& Src = GetEleOrder(Domain, 1);
+			fprintf(stderr, "[BSDMM] addr=%u slot=%u tgtks=%p tgtsz=%u srcks=%p srcsz=%u srcn=%u%c",
+				Address, Slot, (void*)Tgt.KeySpace, Tgt.Size, (void*)Src.KeySpace, Src.Size,
+				(unsigned int)GetEleOrderSize(Src), 10);
+			fflush(stderr);
+		}
+
 		GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap)
 			&= GetEleOrder(Domain,  1);
+
+		fprintf(stderr, "[BSDMM] after addr=%u%c", Address, 10); fflush(stderr);
 
 		return true;
 	}
@@ -1424,6 +1521,38 @@ namespace Q_A {
 		if (Stride == 0) return nullptr;
 		Element& Order = GetEleOrder(Dict, BEPD_Order);
 		if (Order.KeySpace == nullptr) return nullptr;
+		{
+			// 页数组自身的指纹：Order 的缓冲地址 + 元素数，以及第 0 页的描述符。
+			// 目的：区分"页被换过"（Order.KeySpace 变）与"页内容被改"（同缓冲、槽变）。
+			fprintf(stderr, "[BRo] N=%u oks=%p ordn=%u o0ks=%p o0sz=%u tid=%lu%c",
+				N, (void*)Order.KeySpace, (unsigned int)GetEleOrderSize(Order),
+				(void*)GetEleOrder(Order, 0).KeySpace, GetEleOrder(Order, 0).Size,
+				(unsigned long)GetCurrentThreadId(), 10);
+			if (GetEleOrder(Order, 0).Size < Stride * sizeof(Element)) {
+				// 页已被换/损坏：把三页的描述符全打出来，连同字典本身，
+				// 用于区分"页槽被写成别的元素"和"页数组被整体替换"。
+				for (unsigned int PI = 0; PI < 3 && PI < GetEleOrderSize(Order); PI++) {
+					Element& P = GetEleOrder(Order, PI);
+					fprintf(stderr, "[BRo!] pg%u ks=%p sz=%u ordtest=%d dic=%p dsz=%u prmks=%p%c",
+						PI, (void*)P.KeySpace, P.Size,
+						(int)ElementOrderSetTest(P, ElementOrderSet),
+						(void*)Dict.KeySpace, Dict.Size,
+						(void*)GetEleOrder(Dict, BEPD_Parameter).KeySpace, 10);
+				}
+				// 数组头 16 字节原始快照：判"整块被复用" vs "只有第 0 槽被改"。
+				{
+					unsigned int W[8] = {0,0,0,0,0,0,0,0};
+					if (Order.KeySpace != nullptr) {
+						unsigned int NW = Order.Size / 4 < 8 ? Order.Size / 4 : 8;
+						memcpy(W, Order.KeySpace, NW * 4);
+					}
+					fprintf(stderr, "[BRo#] raw=%08X %08X %08X %08X %08X %08X ordsz=%u%c",
+						W[0], W[1], W[2], W[3], W[4], W[5], Order.Size, 10);
+				}
+				fflush(stderr);
+			}
+			fflush(stderr);
+		}
 		unsigned int PageIdx = N / Stride;
 		if (PageIdx >= GetEleOrderSize(Order)) {
 			fprintf(stderr, "[BRx] N=%u page=%u pages=%u stride=%u ps=%u -> page-oob%c",
@@ -1494,6 +1623,9 @@ namespace Q_A {
 			Row.Size = 0;
 			Row.KeySpace = nullptr;
 			Row |= Shape;
+			fprintf(stderr, "[BRr] rebuild N=%u pg=%u off=%u rowsz=%u tid=%lu%c",
+				N, PageIdx, Off, Row.Size, (unsigned long)GetCurrentThreadId(), 10);
+			fflush(stderr);
 		}
 		return &Row;
 	}
@@ -1736,11 +1868,12 @@ namespace Q_A {
 
 		{
 			Element& PrmI = GetEleOrder(Range, BEPD_Parameter);
-			fprintf(stderr, "[BEPDlg-in] rsz=%u rks=%d rn=%u prmsz=%u prmks=%d prmn=%u dsz=%u dks=%d%c",
+			fprintf(stderr, "[BEPDlg-in] rsz=%u rks=%d rn=%u prmsz=%u prmks=%d prmn=%u dsz=%u dks=%d tid=%lu%c",
 				Range.Size, Range.KeySpace != nullptr ? 1 : 0, (unsigned int)GetEleOrderSize(Range),
 				PrmI.Size, PrmI.KeySpace != nullptr ? 1 : 0,
 				(unsigned int)GetEleOrderSize(PrmI),
-				Domain.Size, GetEleOrder(Domain, 0).KeySpace != nullptr ? 1 : 0, 10);
+				Domain.Size, GetEleOrder(Domain, 0).KeySpace != nullptr ? 1 : 0,
+				(unsigned long)GetCurrentThreadId(), 10);
 			fflush(stderr);
 			if (PrmI.KeySpace != nullptr) {
 				fprintf(stderr, "[BEPDlg-in]  p0sz=%u p1sz=%u p2sz=%u p3sz=%u p4sz=%u%c",
@@ -1883,6 +2016,39 @@ namespace Q_A {
 		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End))++;
 
 		SortBootstrapEmptyParentDictionariesFunction(EmptyElement, Range);
+
+		{
+			// Login 出口指纹：排序之后再读一次页数组，确认页没有被排序搬走/换掉。
+			Element& Ord = GetEleOrder(Range, BEPD_Order);
+			fprintf(stderr, "[BEPDlg-o] out end=%u oks=%p ordn=%u o0ks=%p o0sz=%u dic=%p dsz=%u%c",
+				GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End)),
+				(void*)Ord.KeySpace, (unsigned int)GetEleOrderSize(Ord),
+				(void*)GetEleOrder(Ord, 0).KeySpace, GetEleOrder(Ord, 0).Size,
+				(void*)Range.KeySpace, Range.Size, 10);
+			fflush(stderr);
+			{
+				// 出口原始快照：与 [BRo#] 同口径，用于定位"数组何时被覆盖"。
+				unsigned int W[8] = {0,0,0,0,0,0,0,0};
+				if (Ord.KeySpace != nullptr) {
+					unsigned int NW = Ord.Size / 4 < 8 ? Ord.Size / 4 : 8;
+					memcpy(W, Ord.KeySpace, NW * 4);
+				}
+				fprintf(stderr, "[BEPDlg-o#] raw=%08X %08X %08X %08X %08X %08X ordsz=%u%c",
+					W[0], W[1], W[2], W[3], W[4], W[5], Ord.Size, 10);
+				fflush(stderr);
+				// 留下只读哨兵：下一次对这 48 字节页数组的写入会立刻 AV，
+				// [GV] 的栈帧就是"谁改的"的唯一直接证据（此前的对比只能证明
+				// 值变了，证明不了谁写的）。
+				if (GetEnvironmentVariableA("QA_BEPD_GUARD", nullptr, 0) != 0 &&
+					Ord.KeySpace != nullptr && Ord.Size != 0) {
+					DWORD OldProt = 0;
+					VirtualProtect(Ord.KeySpace, Ord.Size, PAGE_READONLY, &OldProt);
+					fprintf(stderr, "[BEPDlg-o^] guard ks=%p sz=%u%c",
+						(void*)Ord.KeySpace, Ord.Size, 10);
+					fflush(stderr);
+				}
+			}
+		}
 
 		return true;
 	}
