@@ -585,7 +585,7 @@ namespace Q_A {
                         unsigned int L_ = NM_.Size - 1 < 47 ? NM_.Size - 1 : 47;
                         memcpy(Tx_, NM_.KeySpace, L_);
                     }
-                    fprintf(stderr, "[BND] key=\"%s\" hit=%u%c", Tx_, Hit_, 10);
+                    fprintf(stderr, "[BND] key=\"%s\" sz=%u ns=%u hit=%u%c", Tx_, NM_.Size, (unsigned)GetEleOrderSize(GetEleOrder(Domain, Domain_NodeParameter)), Hit_, 10);
                     fflush(stderr);
                 }
 
