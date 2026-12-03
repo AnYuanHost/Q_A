@@ -1642,6 +1642,26 @@ namespace Q_A {
 		return &GetEleOrder(*Row, Slot);
 	}
 
+	// 安全版槽访问：给外部（ServiceEngine 的候选页段等）用。
+	//
+	// 手写 `GetEleOrder(GetEleOrder(Dict, BEPD_Order), page)` 这种链式访问
+	// 只要任一层为空，`GetEleOrder` 就返回 `nullptr + 偏移`，
+	// 随后解引用即 AV（实测 addr=4/8/9 与 FFFFFFFFFFFFFFFF 交替出现，
+	// 崩溃点在 r0..r4 之间随机漂移——是同一处堆破坏的不同暴露面）。
+	// 这里把"三层都非空且槽号在界内"一次判完，越界返回 nullptr。
+	Element* BepdSafeSlotAt(Element& Dict, unsigned int PageIdx, unsigned int Slot)
+	{
+		using namespace BootstrapEmptyParentDictionaries_Struct;
+		if (Dict.KeySpace == nullptr) return nullptr;
+		Element& Order = GetEleOrder(Dict, BEPD_Order);
+		if (Order.KeySpace == nullptr) return nullptr;
+		if (PageIdx >= (unsigned int)GetEleOrderSize(Order)) return nullptr;
+		Element& Page = GetEleOrder(Order, PageIdx);
+		if (Page.KeySpace == nullptr) return nullptr;
+		if (Slot >= (unsigned int)GetEleOrderSize(Page)) return nullptr;
+		return &GetEleOrder(Page, Slot);
+	}
+
 	bool NewBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range)
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
@@ -1808,7 +1828,17 @@ namespace Q_A {
 			}
 			for (size_t I = 0; I < Entries.size(); I++) {
 				Element* Row = BepdRowReadOnly(Range, static_cast<unsigned int>(I));
-				if (Row == nullptr) continue;
+				if (Row == nullptr) {
+					static unsigned int sNullRow = 0;
+					if (sNullRow < 10) {
+						sNullRow++;
+						fprintf(stderr, "[SRT!] null-row I=%u end=%u n=%u src=%u%c",
+							(unsigned int)I, End, (unsigned int)Entries.size(),
+							Entries[I].Src, 10);
+						fflush(stderr);
+					}
+					continue;
+				}
 				for (unsigned int S = 0; S < BEPD_OrderSize; S++) {
 					Element& Src = GetEleOrder(Shadow[I], S);
 					Element& Dst = GetEleOrder(*Row, S);
@@ -1893,6 +1923,16 @@ namespace Q_A {
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_End));
 		unsigned int ExpandSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_ExpandSize));
+
+		// End 是下一条记录的序号，必须是有限值：它来自字典里的一个 UInt 槽，
+		// 任何一次误写都会让它变成 UINT_MAX，而 `End / PageSize` 会把页号
+		// 推到天文数字，`GetEleOrder` 又没有任何边界检查——最终是一个
+		// 0xFFFFFFFFFFFFFFFF 的解引用（实测 [GV] av=FFFFFFFFFFFFFFFF）。
+		if (End == UINT_MAX) {
+			fprintf(stderr, "[BEPDlg!] end-underflow%c", 10); fflush(stderr);
+			Element ExcElement;
+			throw ExcElement;
+		}
 
 		// 入口形状校验：`Domain[0]` 必须是可拷的裸缓冲，PageSize 必须非零。
 		// 两者缺一，下面 `CopyElementFunction` 和 `End / PageSize` 就是未定义

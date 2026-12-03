@@ -2222,8 +2222,46 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 	// 递归深拷贝（�? SolutionBootstrap.cpp:DeepCopyElement）：
 	// CopyElementFunction �?拷顶层缓冲，复合元素的子槽仍共享�? KeySpace—�??
 	// 工厂/字典释放后子槽悬空�?�登�?/登出�?须按此接管独立持有�??
+	// 源缓冲可读性探针（纯 POD，无 C++ 对象展开，可与 __try 同帧）。
+	//
+	// 深拷是唯一会把"描述符指向的缓冲"整体读一遍的地方，因此悬空/越界的
+	// 源会在这里 AV。AV 栈全部落在 DeepCopyElement 内（实测 addr=3/4/6/7/8/9，
+	// 全是小整数 = 空指针加偏移），而形状判据（Size%16、KeySpace==null）
+	// 拦不住"指针非空但缓冲已失效"这一类。探一次首尾字节即可判定：
+	// 可读才递归，不可读就按字节保形拷贝，让上层看到"取不到值"而不是崩溃。
+	__declspec(noinline) static bool DcSourceReadableRaw(const void* P, unsigned int N)
+	{
+		if (P == nullptr || N == 0) return false;
+		__try {
+			volatile char C0 = ((const char*)P)[0];
+			volatile char C1 = ((const char*)P)[N - 1];
+			(void)C0; (void)C1;
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			return false;
+		}
+	}
+
 	static void DeepCopyElement(Element& Src, Element& Dst)
 	{
+		{
+			// 深度指纹：只在深递归（>3 层）时打印，定位"哪一层的槽被当
+			// Element 拆开"。浅层是正常结构，打出来只会淹没日志。
+			static thread_local unsigned int sDepth = 0;
+			static unsigned int sDcDeep = 0;
+			struct DepthGuard {
+				DepthGuard() { sDepth++; }
+				~DepthGuard() { sDepth--; }
+			} DG;
+			if (sDepth > 3 && sDcDeep < 30) {
+				sDcDeep++;
+				fprintf(stderr, "[DCd] d=%u size=%u ks=%p mod16=%u tid=%lu%c",
+					sDepth, Src.Size, (void*)Src.KeySpace, Src.Size % sizeof(Element),
+					(unsigned long)GetCurrentThreadId(), 10);
+				fflush(stderr);
+			}
+		}
 		if (Src.KeySpace != nullptr && Src.Size == 0) {
 			// leaf descriptor: Size==0 marks the leaf while KeySpace
 			// carries the {ctx, key} slot pair. Order-copying it as an
@@ -2236,6 +2274,28 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 			DP[1].Size = 0; DP[1].KeySpace = nullptr;
 			DeepCopyElement(((Element*)Src.KeySpace)[0], DP[0]);
 			DeepCopyElement(((Element*)Src.KeySpace)[1], DP[1]);
+			return;
+		}
+		if (Src.Size != 0 && Src.KeySpace == nullptr) {
+			// 损坏描述符：有长度却没有缓冲。递归下去 `GetEleOrder` 会把
+			// nullptr 加偏移解引用（实测 AV addr=3/4/7 全部落在本函数）。
+			// 保留长度、不拆解，让上层按"不可用"处理而不是崩溃。
+			Dst.Size = Src.Size;
+			Dst.KeySpace = nullptr;
+			return;
+		}
+		if (Src.Size != 0 && !DcSourceReadableRaw(Src.KeySpace, Src.Size)) {
+			// 指针非空但缓冲已失效（悬空/越界）：形状判据看不出来，只有真读
+			// 才知道。保形拷贝，交给上层按"空值"处理。
+			static unsigned int sUnread = 0;
+			if (sUnread < 20) {
+				sUnread++;
+				fprintf(stderr, "[DCu] unreadable size=%u ks=%p%c",
+					Src.Size, (void*)Src.KeySpace, 10);
+				fflush(stderr);
+			}
+			Dst.Size = 0;
+			Dst.KeySpace = nullptr;
 			return;
 		}
 		if (ElementOrderSetTest(Src, ElementOrderSet)) {
@@ -3287,16 +3347,21 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			try { SandboxRegisterCandidatePage(BSDM); }
 			catch (...) { fprintf(stderr, "[CAND] page-register-abort%c", 10); fflush(stderr); }
 
+			fprintf(stderr, "[CAND] s36-enter%c", 10); fflush(stderr);
 			try {
 				Element CandDict;
 				NewBootstrapEmptyParentDictionariesFunction(EmptyElement, CandDict);
+				fprintf(stderr, "[CAND] canddict=%p ordks=%p%c", (void*)CandDict.KeySpace,
+					(void*)GetEleOrder(CandDict, 0).KeySpace, 10); fflush(stderr);
 
 				for (unsigned int midR = 0; midR < RowCount; midR++) {
 					Element CandSLM;
+					fprintf(stderr, "[CAND] r%u load %s%c", midR, Rows[midR].Candidate, 10); fflush(stderr);
 					if (!LoadPlanSLM(Rows[midR].Candidate, 0, CandSLM)) {
 						ReleaseElementFunction(EmptyElement, CandSLM);
 						continue;
 					}
+					fprintf(stderr, "[CAND] r%u loaded sz=%u%c", midR, CandSLM.Size, 10); fflush(stderr);
 					try { InitSandboxCommonVarsGuarded(Env, CandSLM); } catch (...) {}
 					try { SeedSandboxLoginVarsGuarded(Env, CandSLM); } catch (...) {}
 					try { SvcAutoRegisterRouteKey(Env, Rows[midR].NextKey); } catch (...) {}
@@ -3346,6 +3411,12 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				// 候选登录即休眠（AllowLoad=false）——这里按超索引回查条目
 				// 地址（登录会重排序），只放开我们自己登记的这几条。
 				if (CandLogged > 0) {
+					fprintf(stderr, "[CAND] logged=%u cdks=%p cdord=%p cdprm=%p cdprmsz=%u%c",
+						CandLogged, (void*)CandDict.KeySpace,
+						(void*)GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Order).KeySpace,
+						(void*)GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter).KeySpace,
+						GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter).Size, 10);
+					fflush(stderr);
 					unsigned int EPg = GetUIntElement(GetEleOrder(
 						GetEleOrder(CandDict,
 							BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter),
@@ -3410,12 +3481,18 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 								GetEleOrder(CandDict, BEPD_Parameter), BEPD_End));
 							unsigned int KI0 = 0, AL0 = 0;
 							if (Epg2 != 0 && Eend2 > 0) {
-								Element& KIe = GetEleOrder(GetEleOrder(GetEleOrder(
-									CandDict, BEPD_Order), 0), BEPD_KeyInformation);
-								KI0 = KIe.KeySpace != nullptr ? KIe.Size : 0;
-								Element& ALe = GetEleOrder(GetEleOrder(GetEleOrder(
-									CandDict, BEPD_Order), 0), BEPD_AllowLoad);
-								try { AL0 = GetBoolElement(ALe) ? 1u : 0u; } catch (...) { AL0 = 9u; }
+								// 链式 GetEleOrder 必须逐层判空：任一层为 null 时
+								// `GetEleOrder` 返回的是 nullptr+偏移，解引用即 AV
+								// （实测 addr=4/8/9 与 FFFFFFFFFFFFFFFF 交替）。
+								if (Element* Row0 = BepdSafeSlotAt(CandDict, 0, 0)) {
+									Element& KIe = GetEleOrder(*Row0, BEPD_KeyInformation);
+									KI0 = KIe.KeySpace != nullptr ? KIe.Size : 0;
+									Element& ALe = GetEleOrder(*Row0, BEPD_AllowLoad);
+									try { AL0 = GetBoolElement(ALe) ? 1u : 0u; } catch (...) { AL0 = 9u; }
+								}
+								else {
+									fprintf(stderr, "[CAND] row0-unavailable%c", 10); fflush(stderr);
+								}
 							}
 							fprintf(stderr,
 								"[CAND] page si=164162 addr=%u end=%u ki0sz=%u allow0=%u%c",

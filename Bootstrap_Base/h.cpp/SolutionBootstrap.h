@@ -166,6 +166,11 @@ namespace Q_A {
 
 	bool LoginBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
 
+	// 安全槽访问：页号/槽号越界或任一中间层为空时返回 nullptr，
+	// 而不是把 nullptr+偏移 交给调用方解引用。3.6 段的候选页注册用它
+	// 取代手写的 `GetEleOrder(GetEleOrder(Dict, Order), page)`。
+	Element* BepdSafeSlotAt(Element& Dict, unsigned int PageIdx, unsigned int Slot);
+
 	extern Map LoginBootstrapEmptyParentDictionaries;
 
 	bool LogoutBootstrapEmptyParentDictionariesFunction(Element& Domain, Element& Range);
