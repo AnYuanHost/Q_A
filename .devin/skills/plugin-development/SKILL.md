@@ -1,4 +1,10 @@
-﻿# Q_A 插件开发——向内核注册插件知识库
+
+> **强制前置**：本 Skill 涉及结构槽位、坐标系、单位、赋值语义、命名、
+> 容器不变式、时序、验证判据中任意一类时，**先过
+> `.devin/rules/alignment.md` 的验算清单**。该文件是跨领域契约，
+> 本文件是领域机制与实例；两者冲突时以契约为准。
+
+# Q_A 插件开发——向内核注册插件知识库
 
 本 Skill 说明"向系统内核添加插件需要提供哪些基础信息、如何提供"。概念模型来自 `KRS/Data/Obsidian/Q_A` 质性/质料图谱与 `KRS/KRS_Base` 实测；落地实现参照 `Bootstrap_Base` 插件（`Bootstrap_Base/h.cpp/SolutionBootstrap.cpp`、`BootstrapIntentionalitySuperIndex.h`）。
 

@@ -10,6 +10,11 @@ allowed-tools:
   - glob
 ---
 
+> **强制前置**：本 Skill 涉及结构槽位、坐标系、单位、赋值语义、命名、
+> 容器不变式、时序、验证判据中任意一类时，**先过
+> `.devin/rules/alignment.md` 的验算清单**。该文件是跨领域契约，
+> 本文件是领域机制与实例；两者冲突时以契约为准。
+
 # 脚本语言编写（.lan/.pi 解决方案）
 
 面向 `KRS/Data/KRS_Solution/` 下的脚本解决方案编写。执行语义见 `kernel-runtime-logic` §5（编译）§6（引擎）§6.1（收尾）；插件提交流程见 `plugin-development` §3。

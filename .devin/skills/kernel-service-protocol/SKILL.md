@@ -1,7 +1,12 @@
-﻿---
+---
 name: kernel-service-protocol
 description: Q_A 内核与前端之间的服务数据交换协议——交换目录文件布局、TLV 类型包编码、请求/响应语义、原子认领与防重放规则。实现位于 Service_Base/h.cpp/Service.cpp。
 ---
+
+> **强制前置**：本 Skill 涉及结构槽位、坐标系、单位、赋值语义、命名、
+> 容器不变式、时序、验证判据中任意一类时，**先过
+> `.devin/rules/alignment.md` 的验算清单**。该文件是跨领域契约，
+> 本文件是领域机制与实例；两者冲突时以契约为准。
 
 # kernel-service-protocol —— 前后端交互数据文件格式
 

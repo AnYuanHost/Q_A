@@ -1,4 +1,4 @@
-﻿---
+---
 name: kernel-runtime-logic
 description: Q_A 系统内核基础运行逻辑——内核启动与环境构造、EES 资源挂载、知识库（KRS）意向性对象存取与增删改同步、脚本语言编译/加载、零轮询机（KRSPollingDrivenZero）启动与解决方案解释执行
 triggers:
@@ -9,6 +9,11 @@ allowed-tools:
   - grep
   - glob
 ---
+
+> **强制前置**：本 Skill 涉及结构槽位、坐标系、单位、赋值语义、命名、
+> 容器不变式、时序、验证判据中任意一类时，**先过
+> `.devin/rules/alignment.md` 的验算清单**。该文件是跨领域契约，
+> 本文件是领域机制与实例；两者冲突时以契约为准。
 
 # Q_A 系统内核基础运行逻辑
 

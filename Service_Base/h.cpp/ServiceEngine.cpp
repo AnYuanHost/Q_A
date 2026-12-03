@@ -12080,8 +12080,13 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		GetEleOrder(Ent, 1) &= SLM;
 		GetEleOrder(Ent, 2) &= Fl;
 		SvcDiagF("[REG] s4 pre-append\n");
-		// 槽容量按元素数换算（GetEleOrderSize 返回字节数）。
-		unsigned int N = GetEleOrderSize(*gDbgRoutesEl) / sizeof(Element);
+		// ★ `GetEleOrderSize` 宏本身就是 `Size` 除以 `sizeof(Element)`，
+		// 返回的**已经是元素个数**，不能再除一次。
+		// 旧写法多做了一次除法，把它算成 0，
+		// 于是下面 `gDbgRoutesCount >= N` 恒为真、每次都在这里 return，
+		// 路由项从来没写进 `gDbgRoutesEl` —— 这就是捕获侧拿不到路由、
+		// `[RTD] routes n=0`、`[CATCH] anyhit=0` 的直接原因。
+		unsigned int N = GetEleOrderSize(*gDbgRoutesEl);
 		if (gDbgRoutesCount >= N) {
 			SetSandboxCode(Range, 4);
 			SvcDiagF("[REG] s7 post-item\n");
