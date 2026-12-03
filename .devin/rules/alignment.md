@@ -330,3 +330,70 @@ python -X utf8 tools/align_check.py -v    # 附带 INFO 统计
 新增一条对齐类经验时：**先判断它属于哪一条契约**，
 把它补进本文件对应章节的"真实事故"里；
 只有在涉及新机制时才新开 Skill 条目。
+---
+
+## 9. 容器元素是"行描述符"还是"扁平槽"（本条已造成长期故障）
+
+### 强制要求
+
+**访问页内的子槽之前，必须先确认页里放的是什么：**
+是**行的描述符**（行自己有一块 2 槽子序），还是**行槽扁平铺开的数组**。
+
+判据只有一条：**两者都必须能读到同一个值。读不到就是取法错了。**
+
+### 真实事故
+
+语境字典的页，`PageSize=16` 行、每行 `SLCD_OrderSize=2` 槽。
+访问超索引写成了**一步**：
+
+```cpp
+GetEleOrder(GetEleOrder(GetEleOrder(Domain,1), SLCD_Order), Address / PageSize)
+    [(Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex]
+```
+
+数学上 `行偏移*2 + 1` 与"先取行、再取第 1 槽"等价，
+**实测不等价**：
+
+```
+[CMP] adr=12 off=24 one=0/0000000000000000
+      twoRow=32/000002290DE16260   two=2/000002290DD7E320   eq=0
+```
+
+- 一步取：**0 字节**
+- 两步取：行 `Size=32`（正常的 2 槽子序），行内第 1 槽 **2 字节**
+
+而在同一进程里逐行 dump（两步）25 行全部 `supsz=2`。
+
+### 根因
+
+页里存的是**行描述符**（每个 16 字节，指向自己那块 2 槽缓冲），
+不是"行的槽摊平在页里"。一步取法把"行描述符"当成了"行内子槽"，
+读到的是行描述符之后的下一行描述符位置，永远是空。
+
+### 修复
+
+```cpp
+Element& Pg = GetEleOrder(GetEleOrder(GetEleOrder(Domain,1), SLCD_Order), Address / PageSize);
+Element& Rw = GetEleOrder(Pg, (Address % PageSize) * SLCD_OrderSize);
+Range |= GetEleOrder(Rw, SLCD_SuperIndex);      // 先取行，再取子槽
+```
+
+同一公式在 `Read` / `Get` / `Put` 三处都存在，必须一起改。
+
+### 验证
+
+```
+[PDLS] tree node=0 mi=DbgCatchKeyedPending i=0 it(0B) l0(2B) l1(1B)
+```
+
+参数叶子 `l0` 由 **0B → 2B**，每轮耗时由 19–25s 降到 10–12s。
+
+### 教训
+
+**"数学等价"不等于"内存等价"。**
+只要涉及"容器里装的是描述符还是元素"，就必须用两种取法各读一次比对，
+`eq=1` 才算对。这条判据成本只有一行探针，却能一次性否证整条假设链。
+
+**这个缺陷的形态是"到处都空、每个环节单独看都正常"**，
+因为它不破坏任何数据，只是**永远读不对位置**。
+凡是这种形态，优先怀疑"寻址"，而不是"数据"。
