@@ -4255,7 +4255,13 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 
 			Address = (Start + End) / 2;
 
-			GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_Information);
+			// 行首槽与信息槽是**两层**：页→行(扁平槽号)→信息槽。
+			// 此前把两者加在同一层，取到的是"整行"而非"名字"
+			// 键因此对不上。
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(
+				GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLCD_Order),  Address / PageSize),
+					(Address % PageSize) * SLCD_OrderSize),
+				SLCD_Information);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement) == true) {
 				GetUIntElement(Range) = Address;
