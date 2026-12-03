@@ -5227,3 +5227,77 @@ unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SLCD_Parameter)
 
 `End` 取了 `SLCD_PageSize`（=0），应为 `SLCD_End`（=2）。
 释放时会按错误的条数遍历。属独立隐患，与上面的主链路无耦合。
+
+---
+
+## 捕获链恒为空：空 Engine 通过了门控，扫描在第一次解引用就 AV
+
+### 症状
+
+- `[CATCH] anyhit=0 rks=null gen=2`，`[RTD] routes n=0`，`[RT] valid=0`
+- **`[SCN] pend=` / `[SCN] untra=` 一条都不出** —— 两条扫描链上一个节点都没被看到
+- 往 `DbgCatchScanCore` 里加的探针**一条都不打印**，而它外层的
+  `[CATCH] reached` 有输出
+- 极易误判成"链真的是空的"或"探针插错位置"
+
+### 定位手法
+
+1. **给 SEH 壳补异常码**。`__except (EXCEPTION_EXECUTE_HANDLER)` 里原本
+   只做清理、不打日志，于是"扫描抛了异常"和"扫描正常但没结果"在日志上
+   完全同形：
+   ```cpp
+   __except (EXCEPTION_EXECUTE_HANDLER) {
+       fprintf(stderr, "[SCANE] scan-av code=0x%08X\n", (unsigned)GetExceptionCode());
+       ...
+   }
+   ```
+   实测立刻得到 `[SCANE] scan-av code=0xC0000005` ×2，一锤定音。
+2. **内层探针不打印而外层有输出 ⇒ 内层在第一个语句前就崩了**，
+   而不是"位置插错"。往下排 `DbgCatchScanCore` 的前几条语句即可。
+
+### 根因
+
+```cpp
+if (GetEleOrderSize(Domain) < 2 ||
+    !KRSPollingDrivenZeroTest(GetEleOrder(Domain, 0), KRSPollingDrivenZero))
+    // 早退
+```
+
+而 `KRSPollingDrivenZeroTest` 的实现是：
+
+```cpp
+return ElementOrderSetTest(Ele, ElementOrderSet);   // 即 Size % sizeof(Element) == 0
+```
+
+**`Size == 0` 也是 0 的倍数**，所以空元素（`KeySpace == nullptr`）
+被判定为"合法引擎"放行。紧接着
+`GetEleOrder(Engine, KRSPDZ_QuestionMap)` 就是 `nullptr + 偏移`，
+整段扫描被 SEH 接住，`Ok=false`，返回空表。
+
+### 修复
+
+门控必须同时看**缓冲是否真的存在**：
+
+```cpp
+if (GetEleOrderSize(Domain) < 2 ||
+    GetEleOrder(Domain, 0).KeySpace == nullptr ||
+    !KRSPollingDrivenZeroTest(GetEleOrder(Domain, 0), KRSPollingDrivenZero))
+```
+
+### 验证
+
+`[CATCH] bad-domain domsz=2 eng-ok=1` —— 现在诚实早退，
+不再"进得去、崩在里面"。图状态不变（`tractable=4 untractable=1 pending=1`），
+`布防+登记+投递 ok=True`。
+
+### 教训
+
+**"判据函数返回真"不等于"对象可用"。**
+`*SetTest` 一类函数在本项目里普遍只做尺寸取模判断，空元素（Size=0）
+一律通过。凡是在 `*Test` 之后立刻 `GetEleOrder(...)` 取子项的地方，
+都要自己补一次 `KeySpace != nullptr`。
+
+**另一个反复咬人的点：`__except` 里不打异常码。**
+凡是 `__try/__except` 壳，`__except` 分支至少打一行
+`GetExceptionCode()`；否则"被吞掉的崩溃"和"正常无结果"没法区分。
+本轮之前已经因此误判过好几回。
