@@ -9391,6 +9391,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			EmptyNodeAddress |= RAddr;
 			fprintf(stderr, "[PQR] remove-placeholder addr=%u%c",
 				GetUIntElement(RAddr), 10);
+			// 登记为"已消费"：这个占位地址之后不再代表任何节点，
+			// 但它会残留在替换出来的子图节点的前驱表里。
+			// 门控/派单若拿它去解析节点就会 AV。
+			{
+				extern void PdZMarkConsumed(unsigned int Addr);
+				try { PdZMarkConsumed(GetUIntElement(RAddr)); } catch (...) {}
+			}
 			fflush(stderr);
 			ReleaseElementFunction(EmptyElement, RAddr);
 		}

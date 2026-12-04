@@ -1989,15 +1989,48 @@ static unsigned int SLMSlotBorn[8192];
 		char PDZCurMI[24] = { 0 };
 		// 派单期一次算好 arena 上界，门控里不再重复解引用 PDZQFMMap。
 		unsigned int CachedQEnd = UINT_MAX;
+		// 本图**实际分配过的地址**位图：前驱表里的地址可能指向另一张图
+		// 的节点，仅用 `addr < QFM_End` 判断会放行不存在的槽，
+		// 随后 `ReadQuestionFlowMapFunction` 直接 AV
+		// （实测 `[PP1] a=0 p=8 hit=0` → `[PDMX] seh code=0xC0000005`，
+		// `MathUIntAdd` 因此永远派不出去）。
+		static unsigned char PDZValidAddr[4096];
+		unsigned int PDZValidAddrN = 0;
 		{
 			try {
 				Element& CP = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
-				if (CP.KeySpace != nullptr && GetEleOrderSize(CP) > QuestionFlowMap_Struct::QFM_End)
+				if (CP.KeySpace != nullptr && GetEleOrderSize(CP) > QuestionFlowMap_Struct::QFM_End) {
 					CachedQEnd = GetUIntElement(GetEleOrder(CP, QuestionFlowMap_Struct::QFM_End));
+					unsigned int PS6 = GetUIntElement(GetEleOrder(CP, QuestionFlowMap_Struct::QFM_PageSize));
+					Element& ORD = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Order);
+					if (PS6 != 0 && CachedQEnd <= 4096 && ORD.KeySpace != nullptr) {
+						memset(PDZValidAddr, 0, sizeof(PDZValidAddr));
+						for (unsigned int A6 = 0; A6 < CachedQEnd; A6++) {
+							unsigned int Pg6 = A6 / PS6;
+							if (Pg6 >= GetEleOrderSize(ORD)) break;
+							Element& PG6 = GetEleOrder(ORD, Pg6);
+							if (PG6.KeySpace == nullptr || A6 % PS6 >= GetEleOrderSize(PG6)) continue;
+							Element& SL6 = GetEleOrder(PG6, A6 % PS6);
+							if (!NullElementSetTest(SL6, NullElementSet)) {
+								PDZValidAddr[A6] = 1;
+								PDZValidAddrN++;
+							}
+						}
+					}
+				}
 			}
 			catch (...) {}
 		}
-
+		{
+			static unsigned int s_VaLog = 0;
+			if (s_VaLog < 12) {
+				s_VaLog++;
+				fprintf(stderr, "[VALA] end=%u n=%u bit0=%d bit8=%d%c",
+					CachedQEnd, PDZValidAddrN,
+					(int)PDZValidAddr[0], (int)PDZValidAddr[8], 10);
+				fflush(stderr);
+			}
+		}
 		Element PDElement;
 		Element TractableNode;
 
@@ -2431,6 +2464,10 @@ static unsigned int SLMSlotBorn[8192];
 								// `[PP1] a=3 p=2 hit=0` 之后立刻
 								// `[GV] av=addr=0x28`，崩的就是这一行。
 								if (CachedQEnd != UINT_MAX && PreAddr2 >= CachedQEnd) continue;
+								// 地址必须在本图**真实分配过**：仅靠范围判断会
+								// 放行另一张图残留的地址，随后读槽即 AV。
+								if (PDZValidAddrN > 0 && PreAddr2 < 4096 &&
+									PDZValidAddr[PreAddr2] == 0) continue;
 								// 自我引用不算前驱：残留/装配错误的前驱序里可能
 							// 存着自己的地址，那会让节点永远等自己落定。
 							// 实测捕获器 `[DISP] a=4 mi=DbgCatchKeyedPending`
@@ -2458,15 +2495,12 @@ static unsigned int SLMSlotBorn[8192];
 										fflush(stderr);
 									}
 								}
-								// 前驱门控到此为止：本步只认"前驱本轮刚落定"
-								// 这一条判据。任何对 `PDZQFMMap` 的进一步读取
-								// 都会在两张图交替时踩到结构不一致的槽——
-								// 实测 `[PP1] a=1 p=0` 之后紧跟
-								// `[GV] av=addr=0x28`，且 try/catch 接不住。
-								//
-								// 退化成"一轮一层"是可接受的：递进仍会发生，
-								// 只是每步最多推进一层；而读一次 QFM 就可能
-								// 让整个 daemon 掉一个 step。
+								// 无效/跨图前驱：跳过它，但**不跳过整个门控**。
+								// 早先这里直接 `continue`，把后面的 arena 与
+								// "地址是否真实分配过"检查一并跳过，
+								// 于是节点带着指向别图的地址去派单，
+								// `PDMain` 读它时 AV（`[PP1] a=0 p=8` →
+								// `[PDMX] seh code=0xC0000005`）。
 								continue;
 							}
 						}
@@ -2523,6 +2557,40 @@ static unsigned int SLMSlotBorn[8192];
 					fflush(stderr);
 					ZeroElementFunction(EmptyElement, TractableNode);
 					break;
+				}
+				// 派单前清理前驱表：把指向"本图未分配地址"的项摘掉。
+				// 否则 `PDMain` 自己遍历前驱时会读不存在的槽并 AV
+				// （实测 `[PP1] a=0 p=8` 之后 `[PDMX] seh code=0xC0000005`，
+				// 而 `a=0` 已通过门控即将派单）。
+				if (PDZValidAddrN > 0 && TractableNode.KeySpace != nullptr &&
+					TractableNode.Size >= (AntecedentQuestionOrder + 1) * sizeof(Element)) {
+					try {
+						Element& AN7 = GetEleOrder(TractableNode, AntecedentQuestionOrder);
+						if (ElementOrderSetTest(AN7, ElementOrderSet) && AN7.KeySpace != nullptr) {
+							unsigned int AN7N = GetEleOrderSize(AN7);
+							unsigned int AN7C = (unsigned int)(AN7.Size / sizeof(Element));
+							if (AN7C < AN7N) AN7N = AN7C;
+							for (unsigned int A7 = 0; A7 + 1 < AN7N; A7 += 2) {
+								Element& E7 = GetEleOrder(AN7, A7);
+								if (E7.KeySpace == nullptr || E7.Size != sizeof(unsigned int)) continue;
+								unsigned int P7 = GetUIntElement(E7);
+								bool Drop = (P7 < 4096 && PDZValidAddr[P7] == 0);
+								// 已被替换掉的占位地址同样要摘掉：它不再是节点，
+								// `PDMain` 读它必崩（实测 `[PP1] a=0 p=8` 之后
+								// `[PDMX] seh code=0xC0000005`，而 a=8 正是
+								// `ParadigmArithStep` 占位被替换前的地址）。
+								if (!Drop) {
+									extern bool PdZIsConsumed(unsigned int Addr);
+									if (PdZIsConsumed(P7)) Drop = true;
+								}
+								if (Drop) {
+									ZeroElementFunction(EmptyElement, E7);
+									ZeroElementFunction(EmptyElement, GetEleOrder(AN7, A7 + 1));
+								}
+							}
+						}
+					}
+					catch (...) {}
 				}
 				{
 					bool IsC4 = false;
