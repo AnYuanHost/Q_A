@@ -2137,6 +2137,8 @@ static unsigned int SLMSlotBorn[8192];
 
 			unsigned int ANState = 0;
 			bool ANStateOk = SafeReadQuestionNodeState(TractableNode, ANState);
+			// 派单前的原始基础态（改写为 Wait 之前抓下来，供失败回退用）。
+			unsigned int DispatchOrigBase = ANStateOk ? (ANState & 0x7u) : 0xFFu;
 			memset(PDZCurMI, 0, sizeof(PDZCurMI));
 			if (TractableNode.KeySpace != nullptr &&
 				TractableNode.Size >= (MapInformation + 1) * sizeof(Element)) {
@@ -2770,9 +2772,17 @@ static unsigned int SLMSlotBorn[8192];
 							// 上（实证 ContextMaintainPut 声明 0x7、部署后恒 0x2，
 							// 下游 ContextMaintainGet 永远等不到前驱结算）。
 							// 只有原本就可执行（Tractable/Wait）的才回 Tractable。
-							unsigned int RetryOrig = QN_Tractable;
-							try { RetryOrig = GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7u; }
-							catch (...) {}
+							// 必须用**派单前**缓存的原状态：派单时已经把节点
+							// 改写成 `QN_Wait`（0x5），到这里再读只会得到 0x5，
+							// 于是 TraUntractable 永远回退成 Tractable，
+							// 节点丢掉"等图内前驱落定"的语义、又不在等待链上，
+							// 结果是"既不被捕获、构造也失败"——`mi=BootstrapInspireRearm`
+							// 与 `mi=MathUIntAdd` 都停在 `st=0x5`、MI 仍是方案名。
+							unsigned int RetryOrig = DispatchOrigBase;
+							if (RetryOrig == 0xFFu) {
+								try { RetryOrig = GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7u; }
+								catch (...) { RetryOrig = QN_Tractable; }
+							}
 							unsigned int RetryState =
 								(RetryOrig == QN_TraUntractable) ? QN_TraUntractable :
 								(RetryOrig == QN_Untractable) ? QN_Untractable :
