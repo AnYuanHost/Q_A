@@ -11797,6 +11797,12 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		Element& SpecPair, Element* ArgsOrd, const std::string& Tag)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
+		fprintf(stderr, "[VARSEED0] tag=%s spok=%d spn=%u argsn=%u%c", Tag.c_str(),
+			(int)ElementOrderSetTest(SpecPair, ElementOrderSet),
+			ElementOrderSetTest(SpecPair, ElementOrderSet) ?
+				(unsigned)GetEleOrderSize(SpecPair) : 0u,
+			ArgsOrd != nullptr ? (unsigned)GetEleOrderSize(*ArgsOrd) : 0u, 10);
+		fflush(stderr);
 		if (!ElementOrderSetTest(SpecPair, ElementOrderSet) ||
 			GetEleOrderSize(SpecPair) < 2) return;
 		Element& EES = GetEleOrder(Engine, KRSPDZ_EES);

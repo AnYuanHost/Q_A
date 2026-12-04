@@ -7346,3 +7346,33 @@ Destruct 等）常驻 `0x7`，永不落定成 Processed/Success。把它们当�
 注意 `Solution_RemoveNode` 存的是**节点序号**而非 QFM 地址，
 必须用解析后的 `ARemove[]`（实测直接读前者得到 `[RMRK] rmn=1: 16`，
 而真正的占位是 a=8）。
+
+---
+
+## 沙盒参数注入的两个独立读数：`dom` 与 `rng`
+
+`DbgSeedSandboxTaskVars` 的 `[VARSEED] tag=? dom=? rng=?` 是判断
+"参数注入到底走到哪一步"的唯一分界：
+
+```
+[VARSEED0] tag=ParadigmArithStep spok=1 spn=2 argsn=2   ← spec 有效、参数就绪
+[VARSEED]  tag=ParadigmArithStep dom=2 rng=0            ← 只注入了输入侧
+```
+
+- `dom` = spec 的 `DomainTree` 叶子数（方案的输入参数），
+- `rng` = spec 的 `RangeTree` 叶子数（方案的**输出槽**）。
+
+`dom>0, rng=0` 的含义很具体：**输入值灌进去了，但输出槽没有被纳入绑定**，
+所以结果永远不会被读回（`OperandResult present=False`）。
+这不是"注入失败"，也不是"算子没跑"，而是 spec 的 Range 侧为空。
+
+`rng=0` 时往下查 `DbgRouteFindSpec` 里
+`DeepCopyElementFunction(GetEleOrder(SNode, RangeTree), GetEleOrder(*SpecOut, 1))`
+——`SNode` 是 `.lan` 图1 的节点模板，它的 `RangeTree` 直接来自编译期。
+输出参数若声明为 `Login`，语义是"运行时登录后才有槽"，
+编译期 `RangeTree` 可以为空，此时必须在注入阶段按 `.pi` 的
+输出名补建槽，否则整条链跑到最后一步仍然取不到结果。
+
+**判读顺序**：`[VARSEED0] spok/spn/argsn` → `[VARSEED] dom/rng` →
+`[BL] trhead a=? st=0x? mi=<目标算子>`（算子是否真的被派单执行）。
+三者齐全才能说"注入成功"或定位到"输出槽缺失"。
