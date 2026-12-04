@@ -8216,3 +8216,77 @@ Catch → Construct → RouteDomain → Build 四个节点，**没有
 **判据**：凡是想给 `DbgInspireLoop` 加再入节点，先看
 `[RARM]` 是否打印、以及 `[GATE] hold … =hit0` 里的前驱是不是上一代地址。
 是的话别继续调脚本，直接转整链方案。
+
+### 第三、四次证伪：项补齐之后仍然不行
+
+把自举语境项全量移植进沙盒（见下节）后重试，串行与并行两种写法**依旧不通**，
+但失败点变了，这一点值得记：
+
+```
+# 补齐后、串行接在 Build 之后
+[GATE] hold a=4 mi=BootstrapInspireRearm c=0 doneN=3: p3=hit1/rdy0
+[PDG] node=4 … k1=02                     got sz=160 ord=1     ← Engine 取到
+[PDG] node=4 … k1="DbgInspireLoop"       got sz=15  ord=0     ← LoopKey 取到
+[PDMX] seh code=0xE06D7363 pdms=99 live=2 cst=14
+```
+
+`hit1` 说明地址**这次在**（项补齐确实改善了门控），两个参数也都取到了，
+但 `cst=14` 落在 `PollingDriven_Base.cpp` 的
+`GetMapElement(EESGetMap).MapActive(EESParameter, Range)`——
+参数树构造阶段抛 C++ 异常，PD 回退重试。
+
+关键点：**`[RMEN]` / `[RARM]` 一次都不打印**（`[RMEN]` 是本轮专门加在
+`BootstrapInspireRearmFunction` 第一行的入口指纹）。
+`[RMEN]` 为 0 就是铁证：**函数体根本没执行**，失败在 PD 取参数，
+不是 Rearm 的内部判定。所以"给 Rearm 补参数/调 SkipOrder"完全没有意义——
+它连入口都没进。
+
+去掉 `SkipOrder` 参数重试，`cst` 仍是 14，证明不是 SkipOrder 的锅。
+再加 `EmptyElement` 到 `.pi`（`BootstrapInspireBuild.pi` 有、调试壳缺）
+仍然 `hit0` 回退到门控卡死。
+
+**结论（四次证伪后可以定论）**：
+`BootstrapInspireRearm` 在**常驻循环图**里以普通 PD 节点身份**无法执行**，
+无论参数怎么配。它必须作为构建之后的一次性键控子方案（正式链那样）。
+调试壳这条路到此为止，不要再投入。
+
+**排查手法沉淀**：给"疑似没被调用"的函数第一行加入口指纹，
+比在它内部加分支打印更早、更确定地分辨"没调用"与"调用了但走了别的分支"。
+本轮靠这一条避免了继续在参数配置上打转。
+
+
+## 沙盒自举语境注入（已移植）
+
+**症状**：`[BOOTPROBE] miss=12/12: 164099 … 164110` —— 沙盒
+`--sandbox` 启动路径完全没有 `Q_A_Start` 那套自举语境项，
+于是任何依赖正式编排的链都起不来。
+
+**修复**：把 `Startup.cpp` 的注入块移植进
+`ServiceEngine.cpp`（`PutSvcItem(164140+…)` 那段之后），
+复用已有的 `PutSvcItem`（项协议与 `PutInspireItem` 相同：
+探 Read → 缺则 Login + Sort → Put）。移植内容：
+
+| 项 | 含义 |
+|---|---|
+| 164099 | 主循环键（`BootstrapInspireMapInformation` 深拷贝） |
+| 164100/164101 | 启发键 A / B |
+| 164102/164103/164104 | ContextConstruct / ConstructTask / ConstructBuild |
+| 164108 | ContextConstructAssign 的 AssignUnset 回落 |
+| 164114/164115/164116 | UInt 常量 0 / 1 / 7 |
+| 164125..164128, 164130 | 收尾A / 注销A / 收尾B / 注销B / WindDown 自检 |
+| 164129 | SkipOrder（7 个基础设施键的流序） |
+| 164117..164120 | APosted / ADone / BPosted / BDone（Bool 假） |
+| 164131/164132 | 分派 / 构建串行信号量（Bool 假） |
+
+**注意**：早先那条 `[BOOTPROBE]` 只扫了 164099–164110，
+实际还需要 164114–164116 与 164125–164132，
+只看探测结果会漏项。
+
+**验证**：`[BOOTSEED] done` 每次启动都打印；`RPLX` 保持 0、
+`[BKC] a=8 built=1` 不变、无 `0xC0000005`。
+
+**踩到的坑（已回退）**：构造 SkipOrder 的 7 个流槽时，想给每个槽先
+`CopyElementFunction` 一份再 `&=` 移动，结果**启动即 `0xC0000005`**。
+`StringToStreamFunction` 每轮已重建 `StreamValue`，额外深拷贝反而
+制造了悬空。**这个循环保持原样的直接 `&=` 才是对的**——
+"看起来安全的显式深拷贝"在流元素上不成立。
