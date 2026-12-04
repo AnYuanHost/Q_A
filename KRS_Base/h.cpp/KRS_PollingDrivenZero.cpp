@@ -2176,9 +2176,64 @@ static unsigned int SLMSlotBorn[8192];
 							//  p2=hit1/rdy0` 每轮重复，R 一路空转到几百，
 							// 构建段一次都没跑起来。
 							//
-							// 正确语义：本轮落了定的前驱 → 后继留给下一轮；
-							// 下一轮开始时写回已完成，后继即可读到新值。
-							if (PdZRoundHit(GetUIntElement(RAE))) { RBlocked = true; break; }
+							// 正确语义：前驱**尚未落定**就必须拦。
+							//
+							// 判据三层，任一成立即等：
+							//   1) `PdZRoundHit`  —— 前驱本轮刚落定，值还没写回；
+							//   2) 前驱状态不是 Processed/Success/Tractable/Zero
+							//      —— 还在 Pending/Untractable/TraUntractable/Wait；
+							//   3) 前驱从未把输出写回过（`!PdZRoundKeyReady`）
+							//      —— 它虽被晋升成 Tractable，但本轮还没跑，
+							//      共享槽里仍是初值。
+							//
+							// 第 3 条是这次的关键：`[PRED] a=6 p=5 st=0x2 base=2`
+							// 显示 a=5（Construct）被判成"已落定"而放行 a=6，
+							// 可 a=5 本轮一次都没跑，BCR 还是空的 ——
+							// `[RTD] bcr-in sz=0` 就是它造成的。
+							{
+								unsigned int PreAddr2 = GetUIntElement(RAE);
+								if (PdZRoundHit(PreAddr2)) { RBlocked = true; break; }
+								Element PreNode;
+								Element PPD;
+								NewOrderedPairFunction(EmptyElement, PPD);
+								GetEleOrder(PPD, 0) |= RAE;
+								GetEleOrder(PPD, 1) |= *PDZQFMMap;
+								bool PreRead = false;
+								try { ReadQuestionFlowMapFunction(PPD, PreNode); PreRead = true; }
+								catch (...) { PreRead = false; }
+								ZeroElementFunction(EmptyElement, GetEleOrder(PPD, 0));
+								ZeroElementFunction(EmptyElement, GetEleOrder(PPD, 1));
+								ReleaseElementFunction(EmptyElement, PPD);
+								if (PreRead && !NullElementSetTest(PreNode, NullElementSet)) {
+									unsigned int PreSt = 0;
+									bool PreOk = SafeReadQuestionNodeState(PreNode, PreSt);
+									ZeroElementFunction(EmptyElement, PreNode);
+									unsigned int Base = PreSt & 0x7u;
+									{
+										static unsigned int s_PreLog = 0;
+										if (s_PreLog < 24) {
+											s_PreLog++;
+											fprintf(stderr, "[PRED] a=%u p=%u read=1 ok=%d st=0x%X base=%u rdy=%d%c",
+												GetUIntElement(CycleAddress), PreAddr2,
+												(int)PreOk, PreSt, Base,
+												(int)PdZRoundKeyReady(PreAddr2), 10);
+											fflush(stderr);
+										}
+									}
+									bool StillWaiting = PreOk && Base != QN_Zero &&
+										Base != QN_Processed && Base != QN_Success &&
+										Base != QN_Tractable;
+									// 前驱已被晋升成可执行但本轮还没跑：等它。
+									bool NotRunYet = !PdZRoundKeyReady(PreAddr2);
+									if (StillWaiting || NotRunYet) {
+										RBlocked = true;
+										break;
+									}
+								}
+								else {
+									ZeroElementFunction(EmptyElement, PreNode);
+								}
+							}
 						}
 						if (RBlocked) {
 							gPDZRoundHeld.fetch_add(1);

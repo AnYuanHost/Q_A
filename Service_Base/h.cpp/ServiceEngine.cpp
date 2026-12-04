@@ -615,15 +615,20 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		if (NullElementSetTest(CatchOrder, NullElementSet)) {
 			NewOrderedPairFunction(EmptyElement, CatchOrder);
 		}
-		// 两条链都要扫：帖子（Pending|Inspire = 0x103）落在挂起链，
-		// 而图2 里声明 Untractable 的可替换占位落在**不可执行链**上，
-		// 状态是 0x104（Untractable|Inspire）。只扫挂起链时，第二层及更
-		// 深的占位永远不被捕获——实测 ParadigmSyllogismRun / CalcIntInit
-		// 就停在这里（节点 0x104，捕获扫不到，链只能靠外部逐条 register
-		// 或重建撞运气推进，表现为"要等很多轮才动一下"）。
-		for (unsigned int ChainSel = 0; ChainSel < 2; ChainSel++) {
+		// 三条链都要扫：帖子（Pending|Inspire = 0x103）落在挂起链，
+		// 图2 里声明 Untractable 的可替换占位落在**不可执行链**上
+		// （0x104 = Untractable|Inspire），而被 BackPush 晋升过的占位
+		// 会变成 **Tractable|Inspire（0x102）落到可执行链**上。
+		//
+		// 只扫前两条链时，晋升过的占位永远不被捕获：实测
+		// `[BL] trhead a=8 st=0x102 mi=ParadigmArithStep` 就是这种形态，
+		// 捕获器只看到 `[CATCH] anyhit=0 rsz=4`，整条构建链停在这里。
+		// 第三条链的扫描条件是"必须带 Inspire 位"，普通业务 Tractable
+		// 节点由下面的 `IsInspire` 判定挡掉，不会误捕。
+		for (unsigned int ChainSel = 0; ChainSel < 3; ChainSel++) {
 			if (ChainSel == 0) FirstPendingQuestionFlowMapFunction(QFMap, Addr);
-			else FirstUntractableQuestionFlowMapFunction(QFMap, Addr);
+			else if (ChainSel == 1) FirstUntractableQuestionFlowMapFunction(QFMap, Addr);
+			else FirstTractableQuestionFlowMapFunction(QFMap, Addr);
 			unsigned int ChainWalk = 0;
 		while (GetUIntElement(Addr) != UINT_MAX) {
 			if (ChainWalk++ > 8192) break;

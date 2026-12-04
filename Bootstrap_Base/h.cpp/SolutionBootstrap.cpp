@@ -7179,6 +7179,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		if (CompactDomain || OldCompactDomain) {
 			Element& Pk = CompactSource;
 			unsigned int PkSz = GetEleOrderSize(Pk);
+			{
+				Element& P0 = GetEleOrder(Pk, 0);
+				fprintf(stderr, "[BKC4] pk0 sz=%u ks=%p ord=%d pksz=%u n=%u%c",
+					(unsigned)P0.Size, (void*)P0.KeySpace,
+					(int)ElementOrderSetTest(P0, ElementOrderSet), PkSz,
+					ElementOrderSetTest(P0, ElementOrderSet) ? (unsigned)GetEleOrderSize(P0) : 0u, 10);
+				fflush(stderr);
+			}
 			// 尾部一格是 Engine（若最后一项是序且带 QuestionMap），
 			// 否则视为没有 Engine 承载位——按空值处理。
 			bool HasEng = false;
@@ -7466,9 +7474,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 两趟：先构建其余键控解法，最后构建下一轮循环（键对 0）——
 		// 下一轮循环一经登记即可能并发运行并重写 BCR。
 		unsigned int BCRCount = GetEleOrderSize(CatchResult);
-		SvcDiagF("[BK] enter domsz=%u flags=%u pairs=%u bcr=%u crks=%p crsz=%u\n",
+		fprintf(stderr, "[BK] enter domsz=%u flags=%u pairs=%u bcr=%u crks=%p crsz=%u%c",
 			DomainSize, FlagCount, PairNumber, BCRCount,
-			(void*)CatchResult.KeySpace, CatchResult.Size);
+			(void*)CatchResult.KeySpace, (unsigned)CatchResult.Size, 10);
+		fflush(stderr);
 		SvcDiagF("[BK] dmn ks=%p sz=%u\n", (void*)Domain.KeySpace, Domain.Size);
 		fflush(stderr);
 		fflush(stderr);
@@ -7592,7 +7601,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 				
 				// 解法槽参数经叶子 {语境,键} 已被 PD 解析为 SLM 元素本体。
-				Element& SLM = GetEleOrder(Domain,  2 + midK * 2);
+				Element& SLM = GetEleOrder(WorkDomain,  2 + midK * 2);
 				{
 					// 取槽本身就可能越界：Domain 的形状（键对个数）与
 					// PairNumber 一旦不一致，2+midK*2 会落到位序之外，
@@ -8008,12 +8017,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						BsDiagStageSet(5);
 						GetUIntElement(Range)++;
 						if (midK == 1 && FlagCount >= 3 &&
-							!NullElementSetTest(GetEleOrder(Domain,  DomainSize - FlagCount + 2), NullElementSet)) {
-							GetBoolElement(GetEleOrder(Domain,  DomainSize - FlagCount + 2)) = true;
+							!NullElementSetTest(GetEleOrder(WorkDomain,  DomainSize - FlagCount + 2), NullElementSet)) {
+							GetBoolElement(GetEleOrder(WorkDomain,  DomainSize - FlagCount + 2)) = true;
 						}
 						if (midK == 2 && FlagCount >= 4 &&
-							!NullElementSetTest(GetEleOrder(Domain,  DomainSize - FlagCount + 3), NullElementSet)) {
-							GetBoolElement(GetEleOrder(Domain,  DomainSize - FlagCount + 3)) = true;
+							!NullElementSetTest(GetEleOrder(WorkDomain,  DomainSize - FlagCount + 3), NullElementSet)) {
+							GetBoolElement(GetEleOrder(WorkDomain,  DomainSize - FlagCount + 3)) = true;
 						}
 						// 占位消费兜底：构建成功即"图1 占位已被消费"，它必须从
 						// 图里消失。约定由 SolutionReplace 的 RemoveNode 负责，
@@ -8060,7 +8069,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					}
 					MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP, " keys=");
 					for (unsigned int mk = 0; mk < PairNumber && MP < sizeof(MB) - 48; mk++) {
-						Element& KE = GetEleOrder(Domain,  1 + mk * 2);
+						Element& KE = GetEleOrder(WorkDomain,  1 + mk * 2);
 						unsigned int KL = KE.Size;
 						MP += (unsigned int)sprintf_s(MB + MP, sizeof(MB) - MP, "[%u/%u:", mk, KL);
 						if (KE.KeySpace != nullptr) {
