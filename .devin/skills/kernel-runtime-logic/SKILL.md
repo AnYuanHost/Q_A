@@ -7886,3 +7886,50 @@ GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, PD_QuestionNode), Dom
 `QuestionNodeConstructMapDomainPollingDrivenFunction`
 （真正遍历 DomainTree/RangeTree 递归建叶的地方），
 而不是继续在外层加形状守卫。
+
+---
+
+## 本轮最终定位（`live=2` 之后的收敛点）
+
+沿用 `pdms=99 live=2` 这一条读数，把范围从"派单全部"缩到
+`QuestionNodeConstructMapPollingDrivenFunction`（pre-construct）。
+该函数第一句是二级解引用：
+
+```cpp
+GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, PD_QuestionNode), DomainTree);
+```
+
+它调用的 `QuestionNodeConstructMapDomainPollingDrivenFunction` 里还有三级链：
+
+```cpp
+GetEleOrder(DomainElement, EESGetMap)
+  |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), PD_Map), PD_EES_Map), PD_EES_Get);
+```
+
+**两处都试过加形状守卫，读数都是"守卫一次未命中、`built=1` 归零"**，
+说明我怀疑的位置不是崩溃点（守卫没触发就等于该路径没走到形状不合法）。
+
+**这不是白试**：它排除了 `Domain[1]`／`Range[PD_QuestionNode]` 这两条链，
+剩下的入口只剩 `RecursionQuestionNodeConstructMapDomainPollingDrivenFunction`
+（真正递归遍历 DomainTree/RangeTree 建叶的那一层）——
+下次直接从这里读起，不要再在外层加守卫。
+
+**必须记住的判据（本轮踩了两次）**：
+- 判断"能不能安全取子槽"只用 `GetEleOrderSize(x) > 索引`；
+- **不要**写 `x.Size >= (索引+1)*sizeof(Element)` —— 那是缓冲容量，
+  对正常节点也常不成立，会让守卫把所有节点误判成形状错误、
+  整个构建停掉（`built=1` 归零的唯一原因）。
+
+## 本轮全部提交
+
+| 提交 | 内容 | 效果 |
+|---|---|---|
+| `86476235` | `ap-fallback` 读不到节点不登记 | `[RMRK]` 首次拿到真实地址 |
+| `a72b4ddf` | Replace else 分支用合法空上游顶替 | `sub=3` AV 消失、`SEH` 归零 |
+| `26d29714` | `__try` 内读 stage 到 volatile | 安全拿到 `pdms` |
+| `6d70fe6b` | 调用前置哨兵 99 | 区分"进函数前/后崩" |
+| `db64e941` | 导出 `gPDMainStage` 供过滤器读 | 过滤器可读纯数据 |
+| `ffc135d2` | 打 `live=` | **`live=2` = pre-construct** |
+
+稳定基线：`[BKC] a=8 built=1` 存在、`[RMRK] n=1: 16` 存在、
+`[PDMX] seh code=0xC0000005 pdms=99 live=2` 每轮 14 次。
