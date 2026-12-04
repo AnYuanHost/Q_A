@@ -7,3 +7,4 @@ DictBuilt String DictBuilt Unlimited Common
 BKDom String BKDom Unlimited Common
 Produced String Produced Unlimited Common
 LoopKey String DbgInspireLoop Unlimited Common
+Rearmed Bool 0 Unlimited Login
