@@ -2756,6 +2756,26 @@ static unsigned int SLMSlotBorn[8192];
 					// 上限在竞争期内必耗尽，节点僵死成永久 Wait、链断。
 					// 改为时间窗内重试（90s 覆盖最长持项），512 次保险丝
 					// 防止确定性失败空转；超时仍驻 Wait 由收尾/看门狗回收。
+					// 占位语义的节点（原态是 Pending/TraUntractable）失败是**确定性**的：
+					// 它的 MI 是方案名，PD 永远构造不出那个算子，重试多少次都一样。
+					// 这类节点必须立刻回到等待语义（由捕获链认领），
+					// 绝不能消耗重试额度后在 Wait 里僵死——否则
+					// `BootstrapInspireRearm` / `MathUIntAdd` 会永久停在 `st=0x5`。
+					if (DispatchOrigBase == QN_Pending ||
+						DispatchOrigBase == QN_TraUntractable ||
+						DispatchOrigBase == QN_Untractable) {
+						unsigned int Hold = QN_TraUntractable;
+						if (DispatchOrigBase == QN_Pending) Hold = QN_Pending;
+						else if (DispatchOrigBase == QN_Untractable) Hold = QN_Untractable;
+						try { Hold |= GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & ~0x7u; }
+						catch (...) {}
+						GetUIntElement(UIntElement) = Hold;
+						PDMarkNodeSafe(UIntElement, PDElement);
+						ZeroElementFunction(EmptyElement, PDElement);
+						ZeroElementFunction(EmptyElement, TractableNode);
+						GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+						continue;
+					}
 					{
 						PDRetryEnt& REnt = PDRetryMap[PDRetryKey(PDZQFMMap->KeySpace, RetryAddr)];
 						unsigned long long RNow = PDZNowMs();
