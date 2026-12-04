@@ -8659,6 +8659,63 @@ for (每个子槽) if (是序 && 有内容) {
 **注意 `[C2NW]` 打的是 stdout**，日志要去 `_dbgcase/daemon.out` 里看，
 不在 `daemon_err.log`。
 
+### 写后立即读回：写回是**对的**，问题在别处
+
+再加一个 `[C2WR]`（`PutQuestionFlowMapFunction` 内、memcpy 之后立即读回）：
+
+```
+[C2NW] it=2 add=2 dtsz=368 dtn=23      ← 写回前
+[C2WR] addr=2 slotsz=144 sub=23 srcsub=23   ← 写回后立刻读回
+```
+
+`sub=23 srcsub=23` —— 写回后**立即**读回就是 23 项，与源一致。
+所以 `PutQuestionFlowMapFunction` 的 memcpy **没有问题**，写回是成功的。
+
+### 一个重要的形状事实：节点只有 9 个 Element，装不下子序
+
+`[C2WR]` 里的 `slotsz=144` 是关键：144 / 16 = **9 个 Element**，
+而 `QuestionNode_Struct` 里 `DomainTree = 3`，它只是**一个 Element 描述符**。
+21 个参数的实际序是 368 字节，**不可能**装在 144 字节的节点里——
+节点持有的是指向子序缓冲的指针。
+
+这解释了为什么"写回后立即读回是 23 项"仍可能是假象：
+那一刻源缓冲还活着，指针有效；源一旦被清，
+只有真正**持有**（深拷贝）的子序才能存活。
+
+### 试过两次都无效的修法（别再重复）
+
+两次都试了"memcpy 之后把序形态的子字段 `DeepCopyElementFunction` 重建"：
+
+- 第一次：不加指纹，`[DOMX] n=2` 不变；
+- 第二次：加 `[C2WD] addr=2 f=3 before=23 after=23` 指纹，
+  深拷贝**执行了、项数也对**，但运行时依旧是 2 项。
+
+两次都回退。结论：**问题不在 `PutQuestionFlowMapFunction` 的子序持有方式**。
+
+### 下一个真问题：`[DOMX]` 根本不是图节点
+
+`[DOMX] n=2 dsz=32` 是 `BootstrapBuildKeyedSolutionFunction` 的**入参 Domain**
+（`SolutionBootstrap.cpp:7316`），不是图上的节点。
+`dsz=32` = 2 个 Element，来自调用方组装的 Domain。
+
+对照同一段日志：
+
+```
+[PDT0] node=6 mi=BootstrapBuildKeyedSolution … [0 sz=32 ord=1 n=2]   ← a=6 是调试壳的（2 参数）
+[BKA] enter domsz=2 … [BK] enter domsz=51 … bcr=8                    ← 这也是 a=6
+```
+
+而整链那个节点是 a=2，它 `[PDLS] tree node=2` 也只有 2 项。
+
+**两张 QFM 地址空间重叠**（`end=6` 与 `end=8`/`end=10` 里都有 a=2），
+`[C2WR] addr=2`（部署期，end=6）与 `[PDLS] node=2`（运行时，另一张图）
+**很可能不是同一个节点**。这个混淆在本项目已出现多次。
+
+**下一步必须先解决"地址孤证"问题**：任何按地址的读数都要带上
+**QFM 基址**（`ks=` 指针）才能确认是同一张图。建议给 `[PDLS]`/`[DOMX]`
+/`[C2WR]` 都加上 QFM KeySpace 指纹，再做任何跨阶段比对——
+在此之前所有"同一地址不同项数"的推论都不可靠。
+
 ### 下一步该查什么（换了方向）
 
 不是参数绑定，而是**部署链路为什么把调试壳的图2 也带进来**：
