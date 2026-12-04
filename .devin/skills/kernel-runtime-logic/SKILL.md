@@ -8471,3 +8471,55 @@ RPLX=0 / PDMX 0xC0000005=0             ← 无回归
 `.` 参数树会在它之后整体中断（`cst=14` 正好是取参数值的
 `EESGetMap.MapActive`）。验证手法：把 164098 单独读出来看 Size/ordset，
 再和 `Startup.cpp` 的注入形态对比。
+
+
+## 增量构建产出的 `Service_Base.exe` 可能启动即 AV
+
+**症状**：改完代码 `MSBuild Service_Base.vcxproj`（增量）成功、产物也更新了，
+但沙盒启动在 `[BOOTSEED] done` 之后立刻 `0xC0000005`，
+连续两次重跑都一样（不是偶发）。`git checkout` 回退源码后重新增量构建
+**仍然是坏的**——这一步最容易把人带进"是不是我上一个提交有问题"的误判。
+
+**根因**：`Service_Base.exe` 是**静态链接**（`Application` + 20 个
+`ProjectReference`）。增量构建只重编改动过的 .lib，其余沿用旧 .obj；
+当依赖的头文件布局变化（本轮是 `.pi` 参数与 SLM 结构）时，
+链接出来的 exe 内部结构不一致，启动期就踩空。
+
+**修复/手法**：出现"改了无关代码却启动即崩"时，**先做一次全量 Rebuild**再判断：
+
+```powershell
+MSBuild.exe Q_A.sln -t:Rebuild -p:Configuration=Release -p:Platform=x64 -m
+```
+
+Rebuild 后同一份源码立刻恢复正常（本轮实测：44.8s → 81.9s 正常跑完，
+`bcr=8`/`built=1` 都复现）。
+
+**排查纪律**：
+1. 启动期 AV 且发生在 `[BOOTSEED] done` 之类"业务开始之前" → 先怀疑构建，
+   不要先怀疑逻辑；
+2. 修复后必须**连续跑两次**确认稳定，单次成功不足以判定；
+3. 判断"是我的改动还是构建问题"最快的办法：`git checkout` 掉改动 →
+   Rebuild → 若仍崩就是构建/环境的锅。
+
+## 整链第一跳已打通（当前落点）
+
+正式编排（`BootstrapInspireLoop`）在沙盒里已经能完成**第一跳**，
+可复现读数（`--rounds 6`，`rounds` 小于 6 会来不及跑到）：
+
+```
+[CAND] r5 load ParadigmArithStep / r6 load MathUIntAdd
+[CAND] logged=7
+[BCR] pending=7 mi=ParadigmArithStep?
+[CT] enter dom=2
+[BK] enter domsz=51 … bcr=8 crsz=128      ← 捕获到了
+[BKC5] item=0 a=7 claimed=1
+[BKC] a=7 built=1                          ← 第一跳构建成功
+RPLX=0 / PDMX 0xC0000005=0
+```
+
+第二跳仍未发生（`MathUIntAdd` 停在 `0x105`、`mi=BootstrapInspireBuild` 计数 0），
+卡点是整链 `BootstrapBuildKeyedSolution` 的 **21 参数只实例化出 2 项**，
+`cst=14` 在取第 3 个参数时抛。试过"给 SLM 项先深拷贝再移动"
+（照 `Startup.cpp` 的 `CopyElementFunction` + `PutInspireItem`），
+结果沙盒启动即 AV、已回退——所以问题不在那一步的拷贝方式，
+要往 `.pi` 的 `SuperIndex` 项取值路径查。
