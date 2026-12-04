@@ -7669,3 +7669,46 @@ SEH=0
 本轮末尾已观察到 `[RMRK] n=1: 16`（真实地址），说明后续轮次的 `NodeAddress`
 能正确带上地址；第一轮的 `0` 是否影响后续链，需要结合该轮是否真的需要
 消费占位来判断（第一轮常常是"建通用解"而非"替换某个占位"）。
+
+---
+
+## `ARemove` 恒为 0 的真因：Replace 本身在图替换段崩溃了
+
+前几轮一直在"移除表没填值"这个方向上找。本轮把它细分到函数级后推翻了：
+
+给 `SolutionReplaceKRSPollingDrivenFunction` 加内部阶段号
+（1=登录/登出语境、2=置 Replacing、3=图替换中、4=完成），
+并在 `ProcessSlotSafe` 的 `__except` 里一并打印，得到：
+
+```
+[RPLX] seh-stage=4 sub=3 code=0xC0000005
+```
+
+`sub=3` 表示崩溃发生在 `SolutionReplaceKRSQuestionFlowMapFunction`
+**内部**。而 `[RMRK]`（消费登记）在这句之后，所以它一次都没执行过。
+`ARemove=0` 不是"表没填"，而是"走到那里的代码根本没跑"。
+
+**精确定位到崩溃语句**：`[RPLS] ap i=0 rn=0 an=1` 说明
+`RemoveNumber=0`、`AAddNumber=1`，于是走 `else` 分支，第一句就是
+
+```cpp
+GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)) + ...
+```
+
+`APNode[midI]` 来自 `ap-fallback`（`[RPLS] ap-fallback fanp=1 ap=1`），
+而 fallback 把 `ARemove[]` 里登记的地址当作"上游"接进 `APNode` ——
+当 `RemoveNumber=0` 时这个数组是空的/未初始化的，`APNode[0]` 就是个野元素。
+
+**试过的修法（已回退）**：在该分支入口加形状校验并 `continue`。
+结果比基线更差（`[MF] bad-free /*FOREIGN*/`，更早崩在 5468 行）——
+因为 `continue` 跳过了本应完成的后续状态转移。已回退，基线 `built=1` 复现。
+
+**下一步该动的确切位置**：`ap-fallback` 分支本身
+（`if (APNumber == 0 && ARemoveNumber > 0)` 之后那段）。
+它在 `ARemoveNumber == 0` 时不该往 `AP[]` 里塞任何东西，
+而不是让下游用形状校验去兜。修那里才能让 `sub=3` 不再崩，
+`[RMRK]` 才会真正执行，`cons` 表才可能被填上。
+
+**通用判据**：看到"某个下游日志从不打印"，先确认**上游是否崩了**，
+而不是假设"条件没满足"。`[RPLX] seh-stage` 这类分段指纹
+（在 SEH 处理器里打印一个 volatile 阶段号）是分辨这两者的唯一手段。
