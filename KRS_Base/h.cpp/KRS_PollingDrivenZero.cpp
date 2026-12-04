@@ -1928,7 +1928,11 @@ static unsigned int SLMSlotBorn[8192];
 			PollingDrivenMainFunction(EmptyElement, PDElement);
 			return 1;
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER) {
+		__except ((fprintf(stderr, "[PDMX] seh code=0x%08X addr=%p%c",
+			(unsigned int)GetExceptionCode(),
+			GetExceptionInformation() ?
+				GetExceptionInformation()->ExceptionRecord->ExceptionAddress : nullptr,
+			10), fflush(stderr)), EXCEPTION_EXECUTE_HANDLER) {
 			return 0;
 		}
 	}
@@ -1979,6 +1983,10 @@ static unsigned int SLMSlotBorn[8192];
 
 
 		Element* PDZQFMMap = &GetEleOrder(Range, KRSPDZ_QuestionMap);
+		// 当前派单节点的 MI 缓存（**清零前**记录）：节点被
+		// `ZeroElementFunction(TractableNode)` 之后再也读不到 MI，
+		// 而后面所有诊断/豁免都靠它判断"这是不是捕获器"。
+		char PDZCurMI[24] = { 0 };
 		// 派单期一次算好 arena 上界，门控里不再重复解引用 PDZQFMMap。
 		unsigned int CachedQEnd = UINT_MAX;
 		{
@@ -2096,6 +2104,18 @@ static unsigned int SLMSlotBorn[8192];
 
 			unsigned int ANState = 0;
 			bool ANStateOk = SafeReadQuestionNodeState(TractableNode, ANState);
+			memset(PDZCurMI, 0, sizeof(PDZCurMI));
+			if (TractableNode.KeySpace != nullptr &&
+				TractableNode.Size >= (MapInformation + 1) * sizeof(Element)) {
+				try {
+					Element& M0 = GetEleOrder(TractableNode, MapInformation);
+					if (M0.KeySpace != nullptr && M0.Size > 0) {
+						unsigned int ML0 = M0.Size - 1 < 23 ? M0.Size - 1 : 23;
+						memcpy(PDZCurMI, M0.KeySpace, ML0);
+					}
+				}
+				catch (...) {}
+			}
 			// 链头节点若"存在但状态读不出来"，外观与"节点不存在"完全一样，
 			// 而两者要修的位置完全不同。这一行是唯一的区分点。
 			{
@@ -2164,9 +2184,31 @@ static unsigned int SLMSlotBorn[8192];
 						GetUIntElement(CycleAddress), (int)ANStateOk, ANState,
 						(int)((ANState & QN_Inspire) != 0), 10);
 					fflush(stderr);
+					{
+						char CB[24] = { 0 };
+						try {
+							Element& C0 = GetEleOrder(TractableNode, MapInformation);
+							if (C0.KeySpace != nullptr && C0.Size > 8) {
+								unsigned int CL = C0.Size - 1 < 23 ? C0.Size - 1 : 23;
+								memcpy(CB, C0.KeySpace, CL);
+							}
+						}
+						catch (...) {}
+						fprintf(stderr, "[DISP1M] a=%u mi=%s%c",
+							GetUIntElement(CycleAddress), CB, 10);
+						fflush(stderr);
+					}
 				}
 			}
 			if (ANStateOk && ANState == QN_Tractable) {
+				{
+					static unsigned int s_E0 = 0;
+					if (s_E0 < 24) {
+						s_E0++;
+						fprintf(stderr, "[ENTER] a=%u%c", GetUIntElement(CycleAddress), 10);
+						fflush(stderr);
+					}
+				}
 				// ★ 带 Inspire 位的节点**不是业务工作节点**：它是"等人来替换"
 				// 的占位，该由捕获链认领，不该被派单执行。旧口径只比基础态，
 				// 于是 0x102(Tractable|Inspire) 的占位被 AllotPD 当成普通节点
@@ -2226,15 +2268,13 @@ static unsigned int SLMSlotBorn[8192];
 					// 捕获器 `DbgCatchKeyedPending` 这类无前驱的源头节点会被
 					// 当成"描述符可疑"跳过，`[CATCH]` 一次都不打印，
 					// 整条 BCR 链死锁。
-					{
-						Element& AR0 = GetEleOrder(TractableNode, AntecedentQuestionOrder);
-						if (ElementOrderSetTest(AR0, ElementOrderSet) &&
-							(AR0.KeySpace == nullptr || AR0.Size < sizeof(Element))) {
-							ZeroElementFunction(EmptyElement, TractableNode);
-							GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
-							continue;
-						}
-					}
+					// ★ 这里**不再**用"形状可疑"来跳过节点。
+					// 空前驱序（0/1 项，`Size` 只有 16/32 字节）是**合法**的
+					// "本节点没有图内前驱"，而捕获器正是这种源头节点：
+					// 旧写法把它判成"描述符可疑"并 `continue`，
+					// `[ENTER] a=0` 之后直接跳到下一个节点，`[ANTE]` 永不打印，
+					// 整条 BCR 链死锁（实证 `[ENTER] a=0` → 直接 `[ANST] a=8`）。
+					// 越界风险已由下面遍历处的 `min(项数, Size/16)` 上界控制。
 					// 门控入口必须用**项数**判断"是否真有前驱"：
 					// `ElementOrderSetTest` 对空序（0 项 / 1 项）同样成立，
 					// 于是捕获器这类无前驱的源头节点被判成"有前驱要等"，
@@ -2423,14 +2463,9 @@ static unsigned int SLMSlotBorn[8192];
 							{	// 拦截指纹：前驱门控是否真的生效同样需要读数。
 								// 只打前 8 条，避免热路径刷屏。
 								static unsigned int s_GateLog = 0;
-								bool IsC3 = false;
-								try {
-									Element& G0 = GetEleOrder(TractableNode, MapInformation);
-									if (G0.KeySpace != nullptr && G0.Size > 8 &&
-										memcmp(G0.KeySpace, "DbgCatch", 8) == 0) IsC3 = true;
-								}
-								catch (...) {}
-								if (s_GateLog < 8 || IsC3) {
+								bool IsC3 = (memcmp(PDZCurMI, "DbgCatch", 8) == 0);
+								(void)IsC3;
+								if (s_GateLog < 40) {
 									s_GateLog++;
 									char GMI[40] = { 0 };
 									try {
@@ -2441,8 +2476,8 @@ static unsigned int SLMSlotBorn[8192];
 										}
 									}
 									catch (...) {}
-									fprintf(stderr, "[GATE] hold a=%u mi=%s doneN=%u:",
-										GetUIntElement(CycleAddress), GMI,
+									fprintf(stderr, "[GATE] hold a=%u mi=%s c=%d doneN=%u:",
+										GetUIntElement(CycleAddress), GMI, (int)IsC3,
 										gPDZRoundDoneN.load());
 									// 逐前驱明细：光有"被拦"读数不足以判断
 									// 到底在等谁——前驱可能是输入叶（永远不会
@@ -2482,10 +2517,20 @@ static unsigned int SLMSlotBorn[8192];
 					}
 					catch (...) {}
 					static unsigned int s_D2 = 0;
-					if (s_D2 < 30 || IsC4) {
-						s_D2++;
-						fprintf(stderr, "[DISP2] a=%u reached-dispatch catch=%d%c",
-							GetUIntElement(CycleAddress), (int)IsC4, 10);
+					bool IsC5 = (memcmp(PDZCurMI, "DbgCatch", 8) == 0);
+					{
+						static unsigned int s_Z = 0;
+						if (s_Z < 24) {
+							s_Z++;
+							fprintf(stderr, "[DISP3] a=%u curmi=%s%c",
+								GetUIntElement(CycleAddress), PDZCurMI, 10);
+							fflush(stderr);
+						}
+					}
+					if (s_D2 < 24 || IsC5) {
+						if (s_D2 < 24) s_D2++;
+						fprintf(stderr, "[DISP2] a=%u reached-dispatch c=%d%c",
+							GetUIntElement(CycleAddress), (int)IsC5, 10);
 						fflush(stderr);
 					}
 				}
@@ -2576,6 +2621,16 @@ static unsigned int SLMSlotBorn[8192];
 				PDZLastActiveStage = 17;
 				try {
 					PDMOk = PDMainGuarded(PDElement);
+					{
+						static unsigned int s_Pd = 0;
+						bool IsC6 = (memcmp(PDZCurMI, "DbgCatch", 8) == 0);
+						if (s_Pd < 24 || IsC6) {
+							if (s_Pd < 24) s_Pd++;
+							fprintf(stderr, "[PDMR] a=%u ok=%d mi=%s%c",
+								PDZLastActiveNode, PDMOk, PDZCurMI, 10);
+							fflush(stderr);
+						}
+					}
 				}
 				catch (...) { PDMOk = 0; }
 				PDZLastActiveStage = 18;
