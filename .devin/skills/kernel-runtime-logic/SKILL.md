@@ -7076,3 +7076,68 @@ Produced
 ```
 
 只剩"压缩域 vs 展开域"这一处接口不匹配。
+
+---
+
+## 路线 A 落地：让消费者接受压缩域
+
+### 做法
+
+在 `BootstrapBuildKeyedSolution` 的**参数解析之后、取槽之前**，
+把压缩域就地展开成一个本地展开域，再让后续全部取槽走它：
+
+```cpp
+Element& WorkDomain = CompactDomain ? ExpandedDomain : Domain;
+unsigned int DomainSize = GetEleOrderSize(WorkDomain);
+// 之后所有 GetEleOrder(Domain, X) → GetEleOrder(WorkDomain, X)
+```
+
+展开规则：
+
+```
+[0]      ← 压缩域[0]（BCR，深拷贝）
+[1..2n]  ← 压缩域[1]（BKDom）的 2n 个子项，按原顺序搬
+[1+2n]   ← 压缩域[2]（Engine，视图）
+[2+2n]   ← 空（ACM，压缩域不携带）
+```
+
+### 判据必须特异，不能只看长度
+
+`DomainSize == 3` 单独**不够**：展开域的 n=1 形态也是 3 项
+`{BCR, 键, SLM}`。区分它们只看一个事实——
+
+> **展开域的 `[2]` 是 SLM，压缩域的 `[2]` 是引擎。**
+
+而"是不是引擎"的唯一可靠判据是"有没有 QuestionMap 子序"。
+这与之前那次 `KRSPollingDrivenZeroTest` 判别失效是同一类教训：
+**同形状的不同语义槽，必须靠独有的子结构区分。**
+
+### 缺槽要显式降级，不要硬取
+
+压缩域没有 ACM。原代码无条件
+`GetEleOrder(AddressCreater, ACM_QuestionFlowMap)`，
+对空元素就是野偏移（实证 `[AMD] av=0xC0000005`，
+`[BKW] acmks=nullptr acmsz=0 acmn=0` 紧挨在它前面）。
+
+修法：分配器不可用时**跳过重绑**并抛出，让下游 `AskAddress`
+走"无分配器"分支——而不是把它当引擎乱写。
+
+### 验证读数（本次）
+
+```
+[BKE] expand compact n=8 -> domsz=19          ← 展开成功
+[BKA] s6 engsz=10 qfmsz=3                     ← Engine 正确（此前恒为 0）
+[BK] enter domsz=19 flags=0 pairs=8 bcr=0     ← 8 组键对就位
+[RTD] routes n=16 valid=16 badshape=0
+[RTD] out3 bcr=128 bkdom=256(n=16) eng=160
+```
+
+`qfmsz=0`、`rebind newok=0`、`[AMD] AV` 三个症状同时消失。
+
+### 仍然存在的两处（不是本路线的问题）
+
+1. `[BKA] enter domsz=0` —— 有一次构建收到空 Domain，
+   是"没有 Key 的调用路径"，需调用方保证至少传一个键。
+2. `[PDG] node=7 ... BKDom got sz=6` —— 消费者仍可能先于
+   `ServiceRouteDomain` 被派发（按地址顺序派单），读到上一代旧值。
+   这属于编排层，需要给共享输出槽加"已产出"门控。
