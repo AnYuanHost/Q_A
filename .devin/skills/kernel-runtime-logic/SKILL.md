@@ -6814,3 +6814,92 @@ ElementOrderSetTest(E, ElementOrderSet)      // 是对应类型
    `Engine SuperIndex 2 Unlimited Common` 与 `BKDom String ... Unlimited`
    同名槽复用）；
 4. 若只有 `Domain[2]` 错，问题在 `Unlimited` 参数的超索引重写。
+
+---
+
+## 构建段闭合成：三个"每步都成功、什么都产不出"的缺陷
+
+捕获链修好后，构建仍然产不出节点。这一轮的三个根因有一个共同外观：
+**每一步都成功、占位被消费掉、却没有子图出现**。
+这类问题的定位不能靠读某个函数的返回值，只能靠"把域的形状普查一遍 +
+把边界索引的尺寸打出来"。
+
+### 一、形状普查探针（比任何逐个猜测都快）
+
+在构建入口一次性打印 `Domain` 的**全部槽**：
+
+```
+[DOMX] n=3: [0 sz=4 b0=42] [1 sz=256 b0=08] [2 sz=160 b0=30]
+```
+
+三个槽的尺寸各不相同，直接就能判断"哪个槽是 BCR / BKDom / Engine"，
+而不必猜"是不是绑定错位了"。**这一步直接否掉了上一轮的假设**
+（我当时以为是 `{FE01,02}` 这个键取错了 EES 项）。
+
+### 二、判别器必须"足够特异性"
+
+`Engine` 的定位原来是 `Domain[Size-2-FlagCount]`，在
+`{BCR, BKDom, Engine}` 形态下取到的是 **BKDom**。
+而我第一版修法用 `KRSPollingDrivenZeroTest` 判别，结果：
+
+```
+[DOMG] domsz=3 flags=0 A(1)=1 B(2)=1
+```
+
+**两个槽都通过**——因为那个 Test 的实现就是
+`ElementOrderSetTest(Ele) → return true`，任何序都算引擎。
+正确判据是"这一槽里有没有 QuestionMap 这个子序"：
+
+```cpp
+LooksLikeEngine(i) = 槽是序 && 有 KeySpace &&
+                     size > KRSPDZ_QuestionMap &&
+                     子槽[KRSPDZ_QuestionMap] 是合法序 && size >= 3
+```
+
+**通用教训**：`XxxTest` 若是"只要形状对就返回真"，它就不能用来
+**区分**两个同形状的不同语义槽。要区分，必须找一个**结构上独有**的子槽。
+
+### 三、`ConstructAP` 被当成了"可选改写"，其实是"必须有"
+
+```cpp
+if (ConstructAP) {
+    SolutionLanguageExplainManagerConstructAPNodeOrderFunction(...);
+}
+```
+
+海报路径（根级挂载、无父节点可摘）传 `ConstructAP=false`，
+于是 `SL_APNode` **从来没被构造过**。而它是 `SolutionReplace`
+找到"新增了哪些节点"的唯一入口：
+
+```
+[RPLS] bounds ... san=0 spn=0 ... add=1     ← AddNode 有 1 项
+[RPLS] s=4 ap=0 pa=0 aadd=0 padd=0          ← 但收集到 0
+```
+
+修法：**无条件**构造边界序，`ConstructAP` 只决定它是否可被就地改写。
+修完立刻变成 `san=1 spn=1` / `aadd=1`。
+
+**判据**：`add`（AddNode 内容数）与 `aadd`（收集到的数）不一致时，
+问题一定在**边界索引**，不在工厂。
+
+### 四、读数字段的单位陷阱（又一次）
+
+`GetEleOrderSize(Engine)` 返回的是**元素个数**（`Size/16`），
+`Engine.Size` 是**字节数**。`engsz=16` 与 `engsz=160` 是同一份数据，
+`qfmsz=0` 与 `qfm=10` 才是真正的区别。两者混着读会得出"尺寸不一致"的假结论。
+
+### 五、当前状态与下一步
+
+```
+[RPLS] bounds fan=0 fpn=0 san=1 spn=1 apb=1 rmv=57005 add=1
+[RPLS] s=4 ap=0 pa=0 aadd=1 padd=0
+[RPLA] i=0 idx=0 addr=8          ← 新节点地址
+[INJ]  addr=8 st=3 ... mi=ParadigmArithStep
+```
+
+新节点地址 **8 与占位节点地址相同**，且 `rmv=57005`（RemoveNode 为空）——
+海报路径传的是 `EmptyNodeAddress`，于是"只加不减"，新节点顶在占位的位置上。
+
+下一步：把投递得到的真实占位地址作为 `RemoveNode` 传给
+`BootstrapBuildInspireSolution`（`BootstrapPostInspireQuestion` 已经知道它，
+就是 `Range` 里的新地址），让替换变成"摘除占位 + 新增子图"。
