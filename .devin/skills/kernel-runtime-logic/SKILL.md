@@ -7275,3 +7275,35 @@ Destruct 等）常驻 `0x7`，永不落定成 Processed/Success。把它们当�
   整链死锁——这是本轮代价最大的一次回归。
 - 遍历前驱槽时上界要取 `min(项数, Size/sizeof(Element))`：
   残留描述符会虚报项数，多走一步就解引用已释放页（`[GV] av=0x28`）。
+
+---
+
+## 诊断日志的限流会伪造"分支没执行"
+
+本轮最贵的两个误判都源自这一点：
+
+1. `[ALOE]`/`[GATE]`/`[ALOI]` 用 `static unsigned int s_X < N` 限流。
+   前 N 条被早期节点占满后，**目标节点永远不打印**，
+   看起来与"它没走到这一行"完全一样。判断"某节点是否到达某分支"时，
+   限流必须按 MI 前缀豁免（例如 `IsCatch` 命中时无视计数），
+   否则会把"没打印"读成"没执行"。
+
+2. 在已经 `ZeroElementFunction(TractableNode)` 之后再去
+   `GetEleOrder(TractableNode, MapInformation)` 取 MI，
+   得到的是 `KeySpace=nullptr`，于是豁免判据恒假。
+   **MI 必须在节点清零之前取好并缓存**（`[DISP1M]` 就是为此加的）。
+
+**判读顺序**（每步都要有节点清零前的读数）：
+```
+[ANST]  a=? ok=? st=0x? nks=? nsz=? nn=?   ← 槽读得出、状态可读
+[DISP1] a=? ok=? st=0x? insp=?             ← 进入 Tractable 分支
+[DISP1M] a=? mi=?                          ← 节点身份（清零前）
+[PP0]/[PP1] a=? p=?                        ← 前驱地址解析
+[GATE] hold / [DISP2] reached-dispatch     ← 是否被拦 / 是否真派单
+[PDLS] tree node=? / [PDT0]                ← PD 是否真的构造了参数树
+```
+本轮终态：`[DISP1M] a=4 mi=DbgCatchKeyedPending` 成立，
+`[PP0] a=4` 不存在（无有效前驱），`[GATE] hold a=4` 不存在（未被拦），
+但 `[PDLS] tree node=4` 也一条都没有 ——
+**派单已到达，PD 构造立即失败**（`PDMOk=0`，节点回退）。
+下一处要查的是 `PDMainGuarded` 在捕获器节点上的构造失败原因。
