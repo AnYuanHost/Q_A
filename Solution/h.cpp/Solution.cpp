@@ -895,6 +895,21 @@ fprintf(stderr, "[RMV] n=%zu end=%u\n",
           }
         }
 
+        // 被消费掉的占位地址从此不会再有自己的输出写回，轮次门控里的
+        // 「前驱已写回」永久为假，所有以它为图内前驱的下游被拦住。
+        // `Solution_RemoveNode` 存的是 Solution 自己的节点序号，**不是**
+        // QFM 地址（实测 `[RMRK] rmn=1: 16`，而真正的占位是 a=8）——
+        // 必须用解析后的 `ARemove[]`。
+        {
+            extern void PdZRoundMarkKeyReady(unsigned int Addr);
+            fprintf(stderr, "[RMRK] n=%u:", ARemoveNumber);
+            for (midI = 0; midI < ARemoveNumber; midI++) {
+                fprintf(stderr, " %u", ARemove[midI]);
+                try { PdZRoundMarkKeyReady(ARemove[midI]); } catch (...) {}
+            }
+            fprintf(stderr, "%c", 10);
+            fflush(stderr);
+        }
         for (midI = 0; midI < ARemoveNumber; midI++) {
             ZeroElementFunction(EmptyElement, ARemoveNode[midI]);
         }
@@ -1131,19 +1146,7 @@ fprintf(stderr, "[RMV] n=%zu end=%u\n",
             // 为假。若不在替换成功处补一次「已就绪」，所有以它为图内
             // 前驱的下游都会被前驱门控永久拦住——实测 `MathUIntAdd`
             // 建出来后停在链头，`[PRED] a=0 p=8 st=0x2 rdy=0` 每轮重复。
-            extern void PdZRoundMarkKeyReady(unsigned int Addr);
-            try {
-                Element& RM = GetEleOrder(Domain, Solution_RemoveNode);
-                if (!NullElementSetTest(RM, NullElementSet) &&
-                    ElementOrderSetTest(RM, ElementOrderSet)) {
-                    for (unsigned int MI = 0; MI < GetEleOrderSize(RM); MI++) {
-                        Element& AE = GetEleOrder(RM, MI);
-                        if (AE.KeySpace != nullptr && AE.Size >= sizeof(unsigned int))
-                            PdZRoundMarkKeyReady(GetUIntElement(AE));
-                    }
-                }
-            }
-            catch (...) {}
+
         }
 
         return true;

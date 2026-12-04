@@ -2192,6 +2192,22 @@ static unsigned int SLMSlotBorn[8192];
 							// `[RTD] bcr-in sz=0` 就是它造成的。
 							{
 								unsigned int PreAddr2 = GetUIntElement(RAE);
+								// 前驱地址必须落在**当前 QFM 的 arena 内**：
+								// 两套 QFM（原图 / 替换后的图）地址空间重叠，
+								// 拿 a=8 去当前 QFM 解析会读到另一个图的节点，
+								// 于是"前驱"变成了一个毫不相关的 Tractable 节点。
+								// 实测 `[BL] trhead a=0` 所在 QFM 的 `end=9`，
+								// 而 a=8 属于 `end=10` 的那张图。
+								{
+									unsigned int QEnd2 = UINT_MAX;
+									try {
+										Element& PP2 = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
+										if (PP2.KeySpace != nullptr)
+											QEnd2 = GetUIntElement(GetEleOrder(PP2, QuestionFlowMap_Struct::QFM_End));
+									}
+									catch (...) {}
+									if (QEnd2 != UINT_MAX && PreAddr2 >= QEnd2) continue;
+								}
 								if (PdZRoundHit(PreAddr2)) { RBlocked = true; break; }
 								Element PreNode;
 								Element PPD;
@@ -2268,7 +2284,14 @@ static unsigned int SLMSlotBorn[8192];
 									// （见替换成功处），所以走到这里的
 									// "占位地址 + rdy=0" 只可能是本轮刚落定，
 									// 拦它是对的。
-									bool NotRunYet = !InfraPre && !PdZRoundKeyReady(PreAddr2);
+									// 占位（带 Inspire 位）不是数据生产者：它被替换后
+									// 原地址再不会有输出写回，`rdy` 恒为 0。拿它当
+									// "前驱还没跑"会让替换产物被永久拦住——实测
+									// `[PRED] a=0 p=8 st=0x2 rdy=0` 每轮重复，
+									// `MathUIntAdd` 从没进入派单段。
+									bool InspirePre = (PreSt & QN_Inspire) != 0;
+									bool NotRunYet = !InfraPre && !InspirePre &&
+										!PdZRoundKeyReady(PreAddr2);
 									if (StillWaiting || NotRunYet) {
 										RBlocked = true;
 										break;
