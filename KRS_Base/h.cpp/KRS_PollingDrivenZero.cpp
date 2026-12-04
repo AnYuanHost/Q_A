@@ -2139,10 +2139,6 @@ static unsigned int SLMSlotBorn[8192];
 			bool ANStateOk = SafeReadQuestionNodeState(TractableNode, ANState);
 			// 派单前的原始基础态（改写为 Wait 之前抓下来，供失败回退用）。
 			unsigned int DispatchOrigBase = ANStateOk ? (ANState & 0x7u) : 0xFFu;
-			// 派单地址存成**普通值**：派单收尾后 `TractableNode`/`CycleAddress`
-			// 句柄都可能失效，但把地址这个数值留下来是安全的，
-			// 事后要动节点就用它重新 GetEleOrder 定位。
-			const unsigned int DispatchAddr = GetUIntElement(CycleAddress);
 			memset(PDZCurMI, 0, sizeof(PDZCurMI));
 			if (TractableNode.KeySpace != nullptr &&
 				TractableNode.Size >= (MapInformation + 1) * sizeof(Element)) {
@@ -2746,38 +2742,6 @@ static unsigned int SLMSlotBorn[8192];
 					{
 						extern bool PdZRoundAddDone(unsigned int Addr);
 						PdZRoundAddDone(GetUIntElement(CycleAddress));
-					}
-					// 捕获器：本轮捕获到东西就重新武装，下一轮再扫一次。
-					// 只用数值地址重新定位节点，不碰已失效的句柄。
-					if (memcmp(PDZCurMI, "DbgCatch", 8) == 0) {
-						static unsigned int s_RAn = 0;
-						if (s_RAn < 12) {
-							try {
-								Element& CPx = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
-								unsigned int PSx = CPx.KeySpace != nullptr ?
-									GetUIntElement(GetEleOrder(CPx, QuestionFlowMap_Struct::QFM_PageSize)) : 0u;
-								Element& ORx = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Order);
-								if (PSx != 0 && ORx.KeySpace != nullptr &&
-									DispatchAddr / PSx < GetEleOrderSize(ORx)) {
-									Element& PGx = GetEleOrder(ORx, DispatchAddr / PSx);
-									if (PGx.KeySpace != nullptr &&
-										DispatchAddr % PSx < GetEleOrderSize(PGx)) {
-										Element& Nx = GetEleOrder(PGx, DispatchAddr % PSx);
-										if (!NullElementSetTest(Nx, NullElementSet) &&
-											Nx.Size >= (MapActiveState + 1) * sizeof(Element)) {
-											unsigned int Sx = GetUIntElement(GetEleOrder(Nx, MapActiveState));
-											GetUIntElement(GetEleOrder(Nx, MapActiveState)) =
-												(Sx & ~0x7u) | QN_Tractable;
-											s_RAn++;
-											fprintf(stderr, "[REARM] a=%u from=0x%X n=%u%c",
-												DispatchAddr, Sx, s_RAn, 10);
-											fflush(stderr);
-										}
-									}
-								}
-							}
-							catch (...) {}
-						}
 					}
 				}
 				else {
