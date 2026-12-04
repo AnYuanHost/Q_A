@@ -7011,6 +7011,62 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			return true;
 		}
 	
+		// ===== 压缩域展开 =====
+		// ServiceRouteDomain 交付的是压缩域
+		//   { BCR, BKDom, Engine }
+		// 其中 BKDom = 序{ 键,SLM × n }，而本算子的 Domain 是展开形态
+		//   { BCR, 键1,SLM1, ..., Engine, ACM }
+		// 两者形状不同却**谁都不报错**——每个槽单独看都是合法 Element，
+		// 而算子按签名取槽就会拿到别的东西（Engine 位置是 BKDom、
+		// ACM 位置是 Engine）；qfmsz=0 / rebind newok=0 / aadd=0 /
+		// addnode-none 全都源自这里。
+		//
+		// 判据要足够特异：`DomainSize == 3` 单独不够，因为展开域的 n=1
+		// 形态也是 3 项 {BCR, 键, SLM}。[1] 必须是序，且 [2] 必须是**引擎**
+		// （含 QuestionMap 子序）——展开域的 [2] 是 SLM，没有 QuestionMap。
+		bool CompactDomain = false;
+		if (GetEleOrderSize(Domain) == 3 &&
+			Domain.KeySpace != nullptr &&
+			GetEleOrder(Domain, 1).KeySpace != nullptr &&
+			ElementOrderSetTest(GetEleOrder(Domain, 1), ElementOrderSet) &&
+			GetEleOrder(Domain, 2).KeySpace != nullptr &&
+			ElementOrderSetTest(GetEleOrder(Domain, 2), ElementOrderSet) &&
+			GetEleOrderSize(GetEleOrder(Domain, 2)) > KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap &&
+			GetEleOrder(GetEleOrder(Domain, 2), KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap).KeySpace != nullptr) {
+			CompactDomain = true;
+		}
+		// ===== 把压缩域展开成算子期望的形态 =====
+		// 展开后：{ BCR, 键1,SLM1, ..., Engine, ACM }
+		// ACM 在压缩域里没有承载位（ServiceRouteDomain 只交付 3 项），
+		// 取空元素顶住——下游 AskAddress 遇空分配器会走"无分配器"分支，
+		// 而不是把 Engine 当分配器乱写。
+		Element ExpandedDomain;
+		if (CompactDomain) {
+			Element& BKDom = GetEleOrder(Domain, 1);
+			unsigned int PairN = GetEleOrderSize(BKDom) / 2;
+			Element EU, EO;
+			NewUIntElementFunction(EmptyElement, EU);
+			GetUIntElement(EU) = 1 + PairN * 2 + 2;
+			UIntNewElementOrderFunction(EU, EO);
+			ReleaseElementFunction(EmptyElement, EU);
+			// [0] BCR
+			try { DeepCopyElement(GetEleOrder(Domain, 0), GetEleOrder(EO, 0)); }
+			catch (...) { GetEleOrder(EO, 0) |= GetEleOrder(Domain, 0); }
+			// [1..2n] 键对（BKDom 是扁平的两两一对，直接搬）
+			for (unsigned int PI = 0; PI < PairN * 2; PI++) {
+				Element& Src = GetEleOrder(BKDom, PI);
+				if (Src.KeySpace == nullptr) continue;
+				try { DeepCopyElement(Src, GetEleOrder(EO, 1 + PI)); }
+				catch (...) { GetEleOrder(EO, 1 + PI) |= Src; }
+			}
+			// [Size-2] Engine：视图即可（异构树）
+			GetEleOrder(EO, 1 + PairN * 2) |= GetEleOrder(Domain, 2);
+			// [Size-1] ACM：压缩域不携带，留空
+			ExpandedDomain &= EO;
+			fprintf(stderr, "[BKE] expand compact n=%u -> domsz=%u%c",
+				PairN, (unsigned)GetEleOrderSize(ExpandedDomain), 10);
+			fflush(stderr);
+		}
 		// 单序包装域：脚本以单一序元素传整体域（RouteDomain 组装的
 		// {BCR, 键,SLM ×N, Engine, ACM}）时解包一层。常规多参域
 		// 恒 >=5 元素且 [0]=BCR 非裸序，不会误判。
@@ -7087,24 +7143,26 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			fputc(10, stderr);
 			fflush(stderr);
 		}
-		unsigned int DomainSize = GetEleOrderSize(Domain);
+		// 展开域存在时，后续全部取槽都走它
+		Element& WorkDomain = CompactDomain ? ExpandedDomain : Domain;
+		unsigned int DomainSize = GetEleOrderSize(WorkDomain);
 
 		// Tail Bool elements are the posted-flags (APosted/BPosted/...);
 		// the pair count is no longer fixed (context-construct pair
 		// inserted between build and cleanup), so count flags by type.
 		unsigned int FlagCount = 0;
 		while (FlagCount + 3 <= DomainSize &&
-			BoolSetTest(GetEleOrder(Domain,  DomainSize - 1 - FlagCount), BoolSet)) {
+			BoolSetTest(GetEleOrder(WorkDomain,  DomainSize - 1 - FlagCount), BoolSet)) {
 			FlagCount++;
 		}
 		SvcDiagF("[BKA] s5 flags=%u\n", FlagCount); fflush(stderr);
 		unsigned int PairNumber = (DomainSize - 2 - FlagCount - 1) / 2;
 		bool CleanupStarted = FlagCount >= 1 &&
-			!NullElementSetTest(GetEleOrder(Domain,  DomainSize - FlagCount), NullElementSet) &&
-			GetBoolElement(GetEleOrder(Domain,  DomainSize - FlagCount));
+			!NullElementSetTest(GetEleOrder(WorkDomain,  DomainSize - FlagCount), NullElementSet) &&
+			GetBoolElement(GetEleOrder(WorkDomain,  DomainSize - FlagCount));
 		bool CleanupFinal = FlagCount >= 2 &&
-			!NullElementSetTest(GetEleOrder(Domain,  DomainSize - FlagCount + 1), NullElementSet) &&
-			GetBoolElement(GetEleOrder(Domain,  DomainSize - FlagCount + 1));
+			!NullElementSetTest(GetEleOrder(WorkDomain,  DomainSize - FlagCount + 1), NullElementSet) &&
+			GetBoolElement(GetEleOrder(WorkDomain,  DomainSize - FlagCount + 1));
 		// Engine 槽必须**先验形状再取子项**：域少一项（或键对与
 		// DomainSize 不同步）时 `DomainSize-2-FlagCount` 会落到键/BCR 上，
 		// 对那个元素取 KRSPDZ_QuestionMap 就是野偏移，直接 AV——而且崩在
@@ -7132,7 +7190,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 只有引擎有 KRSPDZ_QuestionMap，BKDom/SLM 没有。
 		auto LooksLikeEngine = [&](unsigned int Idx) -> bool {
 			if (Idx >= DomainSize) return false;
-			Element& C = GetEleOrder(Domain, Idx);
+			Element& C = GetEleOrder(WorkDomain, Idx);
 			if (!ElementOrderSetTest(C, ElementOrderSet) || C.KeySpace == nullptr ||
 				GetEleOrderSize(C) <= KRSPDZ_QuestionMap) return false;
 			Element& Q = GetEleOrder(C, KRSPDZ_QuestionMap);
@@ -7148,7 +7206,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			fflush(stderr);
 			if (!A && B) EngIdx = DomainSize - 1;   // B 形态：Engine 在最后一槽
 		}
-		Element& Engine = GetEleOrder(Domain,  EngIdx);
+		Element& Engine = GetEleOrder(WorkDomain,  EngIdx);
 		if (Engine.KeySpace == nullptr ||
 			GetEleOrderSize(Engine) <= KRSPDZ_SolutionManager ||
 			!KRSPollingDrivenZeroTest(Engine, KRSPollingDrivenZero)) {
@@ -7165,8 +7223,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		Element& SolutionManager = GetEleOrder(Engine,  KRSPDZ_SolutionManager);
 		Element& EES = GetEleOrder(Engine,  KRSPDZ_EES);
 		Element& AddressCreater = (EngIdx == DomainSize - 1)
-			? EmptyElement : GetEleOrder(Domain,  DomainSize - 1 - FlagCount);
-		Element& CatchResult = GetEleOrder(Domain,  0);
+			? EmptyElement : GetEleOrder(WorkDomain,  DomainSize - 1 - FlagCount);
+		Element& CatchResult = GetEleOrder(WorkDomain,  0);
 		// The address allocator is bound once, at inspire.start, to the QFM that
 		// existed then. On a re-armed engine that stored QFM can be a different
 		// object from the live one, so ExpandQuestionFlowMap bumps the wrong map:
@@ -7185,6 +7243,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 		try {
 			using namespace AddressCreaterManager_Struct;
+			// 压缩域不携带 ACM（只有 BCR/BKDom/Engine 三项），
+			// 此处 AddressCreater 是 EmptyElement。对空元素取
+			// ACM_QuestionFlowMap 就是野偏移（实测 [AMD] AV）。
+			// 无分配器时跳过重绑：下游 AskAddress 会走“无分配器”分支。
+			if (AddressCreater.KeySpace == nullptr ||
+				!ElementOrderSetTest(AddressCreater, ElementOrderSet) ||
+				GetEleOrderSize(AddressCreater) <= ACM_QuestionFlowMap) {
+				throw 0;
+			}
 			Element& ACMQ = GetEleOrder(AddressCreater,  ACM_QuestionFlowMap);
 			// 形状不对时必须重绑：地址分配器若仍指向旧的 QFM 对象，扩展会把
 			// 页加到另一个地图上，再用那些地址去 NewQuestionNode 就是 AV
@@ -7295,16 +7362,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				SvcDiagF("[BK] it=%u cmp k=%u pre mi=%u/%p dk=%u/%p\n", midI, midK,
 					GetEleOrderSize(GetEleOrder(Node,  MapInformation)),
 					(void*)GetEleOrder(Node,  MapInformation).KeySpace,
-					GetEleOrderSize(GetEleOrder(Domain,  1 + midK * 2)),
-					(void*)GetEleOrder(Domain,  1 + midK * 2).KeySpace); fflush(stderr);
+					GetEleOrderSize(GetEleOrder(WorkDomain,  1 + midK * 2)),
+					(void*)GetEleOrder(WorkDomain,  1 + midK * 2).KeySpace); fflush(stderr);
 				fprintf(stderr, "[BKT] it=%u k=%u pre nk=%d dk=%d%c", midI, midK,
 					GetEleOrder(Node,  MapInformation).KeySpace != nullptr,
-					GetEleOrder(Domain,  1 + midK * 2).KeySpace != nullptr, 10);
+					GetEleOrder(WorkDomain,  1 + midK * 2).KeySpace != nullptr, 10);
 				fflush(stderr);
 				CopyElementFunction( GetEleOrder(Node,  MapInformation), GetEleOrder(ParaPair,  0));
 				fprintf(stderr, "[BKT] it=%u k=%u copied%c", midI, midK, 10); fflush(stderr);
 				SvcDiagF("[BK] it=%u cmp k=%u copied\n", midI, midK); fflush(stderr);
-				GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  1 + midK * 2);
+				GetEleOrder(ParaPair,  1) |= GetEleOrder(WorkDomain,  1 + midK * 2);
 				SvcDiagF("[BK] it=%u cmp k=%u eq\n", midI, midK); fflush(stderr);
 				ElementEqualFunction(ParaPair, BoolElement);
 				SvcDiagF("[BK] it=%u cmp k=%u eqdone\n", midI, midK); fflush(stderr);
@@ -7320,7 +7387,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					{
 						std::string NK, DK;
 						try { NK = BsKeyText(GetEleOrder(Node,  MapInformation)); } catch (...) {}
-						try { DK = BsKeyText(GetEleOrder(Domain,  1 + midK * 2)); } catch (...) {}
+						try { DK = BsKeyText(GetEleOrder(WorkDomain,  1 + midK * 2)); } catch (...) {}
 						fprintf(stderr, "[BKD] nomatch it=%u k=%u node=%s domain=%s%c",
 							midI, midK, NK.c_str(), DK.c_str(), 10);
 						fflush(stderr);
