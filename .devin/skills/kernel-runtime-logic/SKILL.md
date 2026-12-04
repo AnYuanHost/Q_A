@@ -7933,3 +7933,38 @@ GetEleOrder(DomainElement, EESGetMap)
 
 稳定基线：`[BKC] a=8 built=1` 存在、`[RMRK] n=1: 16` 存在、
 `[PDMX] seh code=0xC0000005 pdms=99 live=2` 每轮 14 次。
+
+**尝试：在递归构建器的叶分支给 `EESGetMap` 加空 Map 守卫**
+
+`RecursionQuestionNodeConstructMapDomainPollingDrivenFunction` 的叶分支里
+`GetMapElement(GetEleOrder(Domain, EESGetMap)).MapActive(...)` 是
+最可疑的野指针点（空 Map 上 `MapActive` 必崩），
+于是加"空则 `return true` 跳过"。
+
+结果：沙盒在 **1349 行**就崩（基线能跑到 5 万行以上），完全起不来。已回退。
+
+**为什么**：`EESGetMap` 在 `Recursion` 里是从上层
+`Domain[EESGetMap]` 用 `|=` **引用**下来的视图。它可能是"空但合法"的占位
+（`NullElementSetTest` 为真却应该继续走 Get 路径拿到语境项）。
+直接 `return true` 等于把每一次 Get 都跳掉，整个参数绑定链瘫痪，
+启动阶段就崩。
+
+**结论**：这里的"空"是**协议的一部分**（未登录项就是空的，由 Map 自己兜底），
+不能用"空就跳过"来防崩。若确实要防，只能在 `MapActive` 返回后再判断，
+而不是在调用前用空判据短路。
+
+## 本轮到此的完整交接（重要）
+
+已确认**准确**的读数：`[PDMX] seh code=0xC0000005 pdms=99 live=2`
+—— 崩溃在 `PollingDrivenMainFunction` 的 `pre-construct` 阶段，
+即 `QuestionNodeConstructMapPollingDrivenFunction` 及其递归构建器内部。
+
+已**排除**的位置（都是"守卫不触发 + `built=1` 归零"或"启动即崩"）：
+1. `Range[PD_QuestionNode]` 的二级解引用
+2. `Domain[1]` 的 `PD_Map/PD_EES_Map` 三级链
+3. 叶分支的 `EESGetMap` 空 Map
+
+**下次唯一该用的手法**：不要再在外围假设位置加守卫。
+在递归构建器内部按语句粒度插入 `PDZDiagStageSet(N)` 式的阶段标记
+（纯整数赋值，无副作用），让 `[PDMX]` 打出具体是第几条语句。
+这是把 `live=2` 再细分的唯一可靠办法，成本很低。
