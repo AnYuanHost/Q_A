@@ -6685,3 +6685,79 @@ Engine 改成视图后它被提前触发。为避免用一个没验证的改动�
    `BSDM_Parameter` 子槽数与 `BSDM_Order` 页数的形状闸。
 2. 再启用 Engine 视图传递，验证 `qfmsz>0`、`san>0`、`aadd>0`。
 3. 最后看子图节点是否落地（`[BKC] nodes key=... a=..(ante=..,st=0x2)`）。
+
+---
+
+## 投递路径的 AV：一处失败会让整个沙盒"看起来死了"
+
+### 症状
+
+`布防+登记+投递 ok=False`，之后每轮 step 只用 0.2–0.3 秒、`finished=None`，
+日志尾部只有 `[STPF] exit crumb=2(step-mtx)`。**这组读数看起来像"引擎没起来"，
+实际是投递那一次 AV 之后，`gSandboxStepMtx` 再没被正常释放过。**
+
+### 定位手法
+
+1. `ok=False` 时先看 `svc_engine_crash.log` 里的 `[SEH]` 栈（不是 `daemon_err.log`）。
+   本轮栈顶依次是：
+
+```
+Q_A::SelectBootstrapSolutionDictionariesManagerFunction+0x8F
+Q_A::BootstrapPostInspireQuestionFunction+0x2060
+Q_A::ServiceSandboxTaskPostFunction+0xF94
+```
+
+2. 改完之后重跑，**栈会移到下一处**：
+
+```
+Q_A::BootstrapBranchCandidateSelectFunction+0x250
+```
+
+   这说明"一次只修一处、看栈往前挪"是可行且必要的节奏——
+   投递路径上有一串"假设形状正确"的地方，逐个都会 AV。
+
+### 根因（两处）
+
+- `SelectBootstrapSolutionDictionariesManager`：只验了 `Domain[1]` 非空，
+  就去读 `BSDM_Parameter` / `BSDM_Order` 的子槽。借用的 BSDM 视图若已释放，
+  这里就是野偏移。
+- `BootstrapBranchCandidateSelect`：`BootstrapEmptyParentDictionariesTest`
+  只验**三个顶层子槽存在**，不验**子槽里有多少项**。于是
+  `GetEleOrder(BEPD_Parameter, BEPD_End)` 在短序上越界，
+  `I / (PageSize*OrderSize)` 在空页表上也能整除出页号再解引用。
+
+### 通用判据：形状测试 ≠ 槽位够用
+
+`XxxTest(Ele, XxxSet)` 返回 true 只代表"这是那个类型"，**不代表
+你要读的那个下标存在**。凡是下钻两层以上，必须同时验：
+
+```cpp
+ElementOrderSetTest(E, ElementOrderSet)      // 是对应类型
+&& E.KeySpace != nullptr                     // 有缓冲
+&& GetEleOrderSize(E) > 目标下标              // 这一槽真的存在
+&& GetEleOrder(E, 目标下标).KeySpace != nullptr
+```
+
+`{}` 这种两元素空序会通过第一条和第二条，然后在第三条上翻车。
+
+### 顺带修掉的同类
+
+泵自己的诊断（`[PRE]` 前缀的 prefetch 采集、`[FIN]` 末尾的 finchk）
+也在无形状校验地遍历 QuestionMap，同样的 AV 会以
+`[STEPAV] crumb=40(prefetch)` / `crumb=63(finchk-done)` 出现。
+**诊断代码崩掉和被测代码崩掉外观一样**，所以诊断路径同样要加闸。
+
+### 本轮状态
+
+`ok=True`、10–11s/轮、`anyhit=1`、`[BCS] in bcr sz=128 n=8`、
+`[BKC] bcr n=8 valid=1`、`align_check WARN 0`。
+
+### 仍未闭合
+
+`[BKA] s6 qfmsz=0`：构建节点拿到的 Engine 里 QuestionMap 是空的，而
+`[RTDE] in qfm=3 | out qfm=10` 证明 `ServiceRouteDomain` **传出去的 Engine 完全正常**。
+两者之间只隔一次脚本层传参，因此嫌疑落在
+"`Engine` 作为函数输出槽被复用/被 `ZeroElementFunction` 清过"上——
+下一步应在 `BootstrapBuildKeyedSolution` 入口打印
+`Domain.KeySpace` 与 `Domain[2].KeySpace` 的地址，和 `[RTDE] out` 的地址对比，
+判断是同一个对象被清空，还是根本不是同一份。
