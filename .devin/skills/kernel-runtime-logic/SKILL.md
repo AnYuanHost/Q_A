@@ -7635,3 +7635,37 @@ SEH=0
 不能在构建成功处"预判"。而 `ARemove` 为空（`[RMRK] n=1: 0`，
 值恒为 0 而非真实地址）正是本轮没能解决的那一环——
 它需要修 `Solution_RemoveNode` 的填充逻辑，而不是在消费侧打补丁。
+
+---
+
+## `ARemove` 拿到 `0` 的真因：`NodeAddress` 本身在第一轮就是 0
+
+上一轮定位到 `[RMRK] n=1: 0`（移除表有 1 项但值是 0）是最上游缺口。本轮往上一跳，
+找到了它的源头——`[BBI] remnode` 这条指纹打的就是传进
+`BootstrapBuildInspireSolution` 的 `NodeAddress`：
+
+```
+[BBI] remnode pk=1 sz=4 first=0  add=1 ...   ← 第一轮：NodeAddress = 0
+[BBI] remnode pk=1 sz=4 first=8  add=1 ...   ← 第二轮：NodeAddress = 8
+[RMRK] n=1: 0                                 ← 对应第一轮（0）
+[RMRK] n=1: 16                                ← 终于拿到真实地址
+```
+
+**含义**：`Solution_RemoveNode` 的填充链路本身是通的
+（`UIntNewElementOrderFunction(1)` + `CopyElementFunction(NodeAddress, slot0)`），
+`ARemove` 拿到 `0` 是因为**传进去的 `NodeAddress` 就是 `0`**，
+而不是填充逻辑丢了值。
+
+`first=` 是 `NodeAddress.Size >= 4 ? GetUIntElement(NodeAddress) : 0xDEAD`，
+所以 `first=0` 与 `first=0xDEAD` 含义完全不同：
+- `first=0` = 叶存在但**值是 0**（占位地址为 0，或上游给了空 UInt）
+- `first=0xDEAD`（57005）= 叶根本不存在
+
+**排查顺序**（下次直接从这一步开始，不要从消费侧倒推）：
+1. `[BBI] remnode ... first=N` —— N 是不是真实占位地址？
+2. 若不是，查 `GetEleOrder(BCRItem, BCR_NodeAddress)` 那一项的来源；
+3. 只有 1 确认无误后，才轮到看 `[RMRK]` 的值。
+
+本轮末尾已观察到 `[RMRK] n=1: 16`（真实地址），说明后续轮次的 `NodeAddress`
+能正确带上地址；第一轮的 `0` 是否影响后续链，需要结合该轮是否真的需要
+消费占位来判断（第一轮常常是"建通用解"而非"替换某个占位"）。
