@@ -8164,11 +8164,55 @@ Catch → Construct → RouteDomain → Build 四个节点，**没有
 诊断这条的指纹：`[RARM] ch=… a=… st=… mi=…`（`BootstrapInspireRearm` 内）
 在一次运行里**一次都不打印**，就说明整趟根本没进 Rearm。
 
-**切换成本（实测核对过，别低估）**：整链依赖
+**切换成本（已量化，不是猜测）**：整链依赖
 `Startup.cpp` 在**内核启动**时注入的一整套自举语境项
-（`164099` 主循环键、`164103` ConstructKey、`164129` SkipOrder、
+（`164099` 主循环键、`164100/164101` 启发键A/B、`164102` ContextConstruct、
+`164103` ConstructKey、`164104` BuildKey、`164129` SkipOrder、
 `164117..164120` 收尾标志、`164131/164132` 串行信号量 …）。
-沙盒 `--sandbox` 启动路径**不做这套注入**（日志里 `164099`/`HeuristicA`
-计数为 0），所以"改用 `BootstrapInspireLoop`"不是改一两个字符串，
-而是把 `Q_A_Start` 的自举初始化搬进沙盒启动路径。
-切换前必须先确认这一点，否则会得到一个"链根本不启动"的空跑。
+
+`ServiceEngine.cpp` 里 `PutSvcItem(164140+…)` 之后现在有一条只读探测，
+一次打印缺口：
+
+```
+[BOOTPROBE] miss=12/12: 164099 164100 … 164110
+```
+
+**12 项全缺**。所以"改用 `BootstrapInspireLoop`"不是改一两个字符串，
+而是把 `Q_A_Start` 的自举初始化（`PutInspireItem` lambda + SkipNames 表 +
+4 个标志 + 2 个信号量，约 200 行）搬进沙盒启动路径。
+**动手前先跑这条探测**，缺项清单就是这次移植的输入。
+
+### 已验证走不通：把 `BootstrapInspireRearm` 塞进调试壳
+
+先试过在 `DbgInspireLoop.lan` 图2 末尾接 `BootstrapInspireRearm`：
+
+```
+[RARM] 一次都不打印
+[ENTER] a=4 … [GATE] hold a=4 mi=BootstrapInspireRearm c=0 doneN=3: p2=hit0/rdy0
+```
+
+`p2=hit0` —— 前驱地址属于**上一代 QFM**，当前图里根本不存在，永远不落定。
+
+再按"循环方案占位必须与收尾并行"的规则改成并行写法：
+
+```
+[ BootstrapBuildKeyedSolution … ][ BootstrapInspireRearm … ]
+```
+
+结果更差：`[GATE] hold a=3 … p2=hit0/rdy0` 连**原有串行链都起不来**，
+整趟部署一开始就卡死（三个前置节点全部 hit0）。
+
+**原因（设计层面，不是 bug）**：`BootstrapInspireRearm` 的职责是
+"用 `BootstrapPostInspireQuestionFunction` 把主循环键重新投递"，
+它必须作为**构建完成之后的一次性键控子方案**运行
+（正式编排里它排在 `BootstrapInspireBuild.lan` 尾部、
+`LoginKRSSolutionManager` 下游）。把它放进**常驻循环图**里，
+它就成了一个等前驱落定的普通节点，而构建动作本身会消费掉那些前驱。
+
+**结论**：调试壳（`DbgInspireLoop`）结构上**没有、也不该有** Rearm。
+需要两跳以上收敛时，只能走正式整链 + 先补自举语境注入，
+不存在"给调试壳加个 Rearm"的捷径。
+
+**判据**：凡是想给 `DbgInspireLoop` 加再入节点，先看
+`[RARM]` 是否打印、以及 `[GATE] hold … =hit0` 里的前驱是不是上一代地址。
+是的话别继续调脚本，直接转整链方案。
