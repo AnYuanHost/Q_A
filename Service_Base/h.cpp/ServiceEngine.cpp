@@ -699,6 +699,32 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					bool Settled = (Base == QN_Processed) || (Base == QN_Success) ||
 						(Base == QN_Zero);
 					IsInspire = (K & QN_Inspire) != 0 && !Settled;
+					// 纯 Pending 的**方案名占位**也要捕获。
+					// 图2 首节点被工厂保留为 Pending（不加 Inspire 位），
+					// 它是"等人来替换成子方案"的占位，但 `IsInspire`
+					// 判据只认 0x100 位，于是它被 AllotPD 当普通工作节点
+					// 派单、PD 构造必然失败（域里没有那个算子），
+					// 每轮 `[PDMX] seh code=0xE06D7363` / `0xC0000005`，
+					// 节点停在 `st=0x5` 且 MI 仍是方案名
+					// （实测 `[BL] trhead a=0 st=0x5 mi=MathUIntAdd`）。
+					// 判据：基础态是 Pending 且 MI 能在路由表里解析出方案。
+					// `Pending` 与 `Wait` 两态都要认：占位被 AllotPD 派单一次
+					// 就会变成 `Wait`（本意是等 PD 构造），构造失败后停在
+					// `0x5`，此后再也回不到 Pending。若只认 Pending，
+					// 它就永远既不被捕获、也构造不出来
+					// （实测 `[BL] trhead a=0 st=0x5 mi=MathUIntAdd`
+					//  在整场运行里重复几十次，MI 始终是方案名）。
+					if (!IsInspire && !Settled &&
+						((K & 0x7) == QN_Pending || (K & 0x7) == QN_Wait)) {
+						try {
+							std::string MIs = CalcStreamStr(GetEleOrder(Node, MapInformation));
+							while (!MIs.empty() && (MIs.back() == 0 || MIs.back() == 10))
+								MIs.pop_back();
+							extern bool SvcAutoRouteKeyKnown(const std::string&);
+							if (!MIs.empty() && SvcAutoRouteKeyKnown(MIs)) IsInspire = true;
+						}
+						catch (...) {}
+					}
 				}
 				catch (...) { IsInspire = false; }
 				if (!IsInspire) {
@@ -12915,6 +12941,29 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 		return CandidateAddress != UINT_MAX;
 	}
 	catch (...) { return false; }
+}
+
+// 该名字是否已在 DbgRoutes 里登记过（捕获阶段用它判断
+// "这个 Pending 节点是不是一个可被替换的方案占位"）。
+bool SvcAutoRouteKeyKnown(const std::string& Nm)
+{
+	try {
+		if (gDbgRoutesEl == nullptr ||
+			!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
+		unsigned int RN = GetEleOrderSize(*gDbgRoutesEl);
+		for (unsigned int R = 1; R < RN; R++) {
+			Element& RE = GetEleOrder(*gDbgRoutesEl, R);
+			if (!ElementOrderSetTest(RE, ElementOrderSet) ||
+				GetEleOrderSize(RE) < 2) continue;
+			Element& NE = GetEleOrder(RE, 0);
+			if (NE.KeySpace == nullptr || NE.Size == 0) continue;
+			std::string N((const char*)NE.KeySpace, NE.Size);
+			while (!N.empty() && (N.back() == 0 || N.back() == 10)) N.pop_back();
+			if (N == Nm) return true;
+		}
+	}
+	catch (...) {}
+	return false;
 }
 
 __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
