@@ -7397,3 +7397,33 @@ Destruct 等）常驻 `0x7`，永不落定成 Processed/Success。把它们当�
 **可靠的方向**：占位的消费真相应从"被替换节点自身的状态迁移"
 （`0x103 → 已处理`）或 `[PQR]` 那一步的实际入参取，
 而不是从 `Solution_RemoveNode` 反推。
+
+---
+
+## 单次链跑完后，后建的占位没人再捕获
+
+`DbgInspireLoop` 的图2 是**单次链**：
+`DbgCatchKeyedPending(Tractable) → Construct(TraUntractable) →
+ServiceRouteDomain → BootstrapBuildKeyedSolution`，跑完即止，没有回环。
+
+于是有一个必然的时序缺口：
+1. 捕获器在 R=1 左右执行一次，此时 mailbox 里只有入口方案的占位；
+2. 构建在**之后**才把子方案节点（如 `MathUIntAdd`）建出来；
+3. 但捕获器已经 Success，**不会再跑**，
+   新节点永远等不到"被捕获 → 被替换"。
+
+读数特征：
+```
+[CATCH] anyhit=1                 ← 只出现 1~2 次，都在早期
+[BL] trhead a=0 st=0x5 mi=MathUIntAdd   ← 新节点，MI 仍是方案名
+[PDMX] seh code=0xE06D7363      ← 它被当普通节点派单、构造失败
+```
+
+**判读要点**：`[CATCH]` 的次数是固定的少量，而目标节点的时间戳在它之后，
+就说明"捕获器已经跑完"，而不是"捕获判据不对"。
+这两者的修法完全不同（前者要给链加回环或让捕获器重置；
+后者才是改 `IsInspire` 判据）。
+
+另外 `0x5`（Wait）也会落在 Tractable 链上（`OrderAddQuestionFlowMap`
+的 `case QN_Processed: default:`），所以"三条链都扫"并不等于"能扫到它"——
+还要确认它当时确实在链上（`[HEADSX] trF` 是否等于它的地址）。
