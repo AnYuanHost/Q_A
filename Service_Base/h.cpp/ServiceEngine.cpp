@@ -13000,6 +13000,65 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 		fprintf(stderr, "[AUTO] route+ key=%s slot=%u", Nm.c_str(),
 			gDbgRoutesCount - 1);
 		fputc(10, stderr); fflush(stderr);
+		// ★ 递归登记本方案**图2 引用的子方案名**。
+		// 一个方案图2 里的启发占位（如 ParadigmArithStep 图2 的
+		// `MathUIntAdd ( OperandA OperandB ) OperandResult Pending`）
+		// 本身也是一个方案名。捕获扫描是拿节点 MI 去路由表匹配，
+		// 若只在表里登记入口 stem，子方案占位永远 nomatch，
+		// 链只能推进到"子方案占位"就停住：
+		//   `[RT] valid=16` 里没有 MathUIntAdd
+		//   `[BL] trhead a=0 st=0x5 mi=MathUIntAdd misz=12`（仍是方案名）
+		{
+			static thread_local unsigned int s_RegDepth = 0;
+			if (s_RegDepth < 3) {
+				s_RegDepth++;
+				try {
+					using namespace SolutionLanguageExplainManager_Struct;
+					using namespace SolutionLanguageNodeOrder_Struct;
+					using namespace QuestionNode_Struct;
+					Element& SMap = GetEleOrder(SLM, SL_SecoundMap);
+					unsigned int SEnd = 0;
+					try {
+						SEnd = GetUIntElement(GetEleOrder(GetEleOrder(SMap, SLNO_Parameter), SLNO_End));
+					}
+					catch (...) { SEnd = 0; }
+					Element Idx, PP, SN;
+					NewUIntElementFunction(EmptyElement, Idx);
+					NewOrderedPairFunction(EmptyElement, PP);
+					for (unsigned int SI = 0; SI < SEnd && SI < 64; SI++) {
+						GetUIntElement(Idx) = SI;
+						ZeroElementFunction(EmptyElement, GetEleOrder(PP, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PP, 1));
+						GetEleOrder(PP, 0) |= Idx;
+						GetEleOrder(PP, 1) |= SMap;
+						bool ROk = false;
+						try { ReadSolutionLanguageNodeOrderFunction(PP, SN); ROk = true; }
+						catch (...) { ROk = false; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(PP, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PP, 1));
+						if (!ROk || NullElementSetTest(SN, NullElementSet)) {
+							ZeroElementFunction(EmptyElement, SN);
+							continue;
+						}
+						std::string Sub;
+						try { Sub = CalcStreamStr(GetEleOrder(SN, MapInformation)); }
+						catch (...) {}
+						ZeroElementFunction(EmptyElement, SN);
+						while (!Sub.empty() && (Sub.back() == 0 || Sub.back() == 10))
+							Sub.pop_back();
+						if (!Sub.empty() && Sub != Nm) {
+							extern bool SvcAutoRegisterRouteKey(Element&, const std::string&);
+							try { SvcAutoRegisterRouteKey(Env, Sub); } catch (...) {}
+						}
+					}
+					ReleaseElementFunction(EmptyElement, Idx);
+					ReleaseElementFunction(EmptyElement, PP);
+				}
+				catch (...) {}
+				s_RegDepth--;
+			}
+		}
+
 		return true;
 	}
 	catch (...) { return false; }
