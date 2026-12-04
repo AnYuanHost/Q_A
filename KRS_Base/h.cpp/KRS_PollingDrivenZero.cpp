@@ -1986,12 +1986,7 @@ static unsigned int SLMSlotBorn[8192];
 		// 当前派单节点的 MI 缓存（**清零前**记录）：节点被
 		// `ZeroElementFunction(TractableNode)` 之后再也读不到 MI，
 		// 而后面所有诊断/豁免都靠它判断"这是不是捕获器"。
-		char PDZCurMI[48] = { 0 };
-		// 捕获器节点的地址（首次派单到它就记下来）。
-		// 唤醒时直接用它，不再遍历页表——遍历要为每一项做完整形状校验，
-		// 任何一项是残留描述符就会 AV（实测改完立刻
-		// `[SEH] code=0xC0000005` + `[MF] bad-free /*FOREIGN*/`）。
-		static unsigned int s_CatcherAddr = UINT_MAX;
+		char PDZCurMI[24] = { 0 };
 		// 派单期一次算好 arena 上界，门控里不再重复解引用 PDZQFMMap。
 		unsigned int CachedQEnd = UINT_MAX;
 		// 本图**实际分配过的地址**位图：前驱表里的地址可能指向另一张图
@@ -2148,7 +2143,7 @@ static unsigned int SLMSlotBorn[8192];
 				try {
 					Element& M0 = GetEleOrder(TractableNode, MapInformation);
 					if (M0.KeySpace != nullptr && M0.Size > 0) {
-						unsigned int ML0 = M0.Size - 1 < 47 ? M0.Size - 1 : 47;
+						unsigned int ML0 = M0.Size - 1 < 23 ? M0.Size - 1 : 23;
 						memcpy(PDZCurMI, M0.KeySpace, ML0);
 					}
 				}
@@ -2629,8 +2624,13 @@ static unsigned int SLMSlotBorn[8192];
 				// 本次派单体内（算子/构造），而不是派单前的链遍历。
 				{
 					static unsigned int s_AloE = 0;
-					bool IsCatch = (memcmp(PDZCurMI, "DbgCatch", 8) == 0);
-					if (IsCatch) s_CatcherAddr = GetUIntElement(CycleAddress);
+					bool IsCatch = false;
+					try {
+						Element& EM0 = GetEleOrder(TractableNode, MapInformation);
+						if (EM0.KeySpace != nullptr && EM0.Size > 8 &&
+							memcmp(EM0.KeySpace, "DbgCatch", 8) == 0) IsCatch = true;
+					}
+					catch (...) {}
 					if (s_AloE < 24 || IsCatch) {
 						s_AloE++;
 						char EMI[40] = { 0 };
@@ -2740,78 +2740,6 @@ static unsigned int SLMSlotBorn[8192];
 					{
 						extern bool PdZRoundAddDone(unsigned int Addr);
 						PdZRoundAddDone(GetUIntElement(CycleAddress));
-					}
-					// ★ 构建成功后唤醒捕获器，让它再扫一遍。
-					//
-					// `DbgInspireLoop` 是单次链：捕获 → 构造 → 路由 → 构建，
-					// 没有回环。捕获器在本链**开头**就 Success 了，而它构建出来的
-					// 子方案占位（如 `MathUIntAdd`）是在**结尾**才出现的，
-					// 于是没有任何人再捕获它们，它们停在 `st=0x5` 且 MI 仍是
-					// 方案名（实测 `[BL] trhead a=0 st=0x5 mi=MathUIntAdd`）。
-					//
-					// 唤醒条件限定为"本节点是构建器且成功了"，因此这是个
-					// **有界**的回环：一次构建最多再触发一次捕获，
-					// 没有新节点时构建不会再发生，捕获器也就不会再被唤醒
-					//（对比：在脚本里放自指占位会无限繁殖，实测 20 轮即超时）。
-					// `PDZCurMI` 只有 24 字节容量（实际存 23 字符），
-					// 而 `BootstrapBuildKeyedSolution` 有 27 字符——
-					// 按全名 memcmp 永远不等。只比稳定的前缀。
-					{
-						static unsigned int s_W0 = 0;
-						if (s_W0 < 20) {
-							s_W0++;
-							fprintf(stderr, "[WAKE0] mi=%s cat=%u ok=%d%c",
-								PDZCurMI, s_CatcherAddr, PDMOk, 10);
-							fflush(stderr);
-						}
-					}
-					if (memcmp(PDZCurMI, "BootstrapBuildKeyedSolution", 27) == 0 &&
-						s_CatcherAddr != UINT_MAX) {
-						// 只动**已记录的那个**捕获器地址，不遍历页表。
-						try {
-							// 不再依赖 `PDZValidAddr`：构建期间图可能被换过，
-							// 位图是按**派单开始时**那张图算的，会把合法的
-							// 捕获器地址判为不存在（实测 `[WAKE0] cat=4`
-							// 条件全满足却没有 `[WAKE]`）。只靠形状校验。
-							if (s_CatcherAddr < CachedQEnd) {
-								unsigned int PS9 = 0;
-								Element& CP9 = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
-								if (CP9.KeySpace != nullptr)
-									PS9 = GetUIntElement(GetEleOrder(CP9, QuestionFlowMap_Struct::QFM_PageSize));
-								Element& ORD9 = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Order);
-								if (PS9 != 0 && ORD9.KeySpace != nullptr &&
-									s_CatcherAddr / PS9 < GetEleOrderSize(ORD9)) {
-									Element& PG9 = GetEleOrder(ORD9, s_CatcherAddr / PS9);
-									if (PG9.KeySpace != nullptr &&
-										s_CatcherAddr % PS9 < GetEleOrderSize(PG9)) {
-										Element& N9 = GetEleOrder(PG9, s_CatcherAddr % PS9);
-										if (!NullElementSetTest(N9, NullElementSet) &&
-											N9.Size >= (MapActiveState + 1) * sizeof(Element) &&
-											GetEleOrderSize(N9) > MapActiveState) {
-											unsigned int S9 = GetUIntElement(GetEleOrder(N9, MapActiveState));
-											unsigned int B9 = S9 & 0x7u;
-											{
-												static unsigned int s_W1 = 0;
-												if (s_W1 < 16) {
-													s_W1++;
-													fprintf(stderr, "[WAKE1] a=%u st=0x%X b=%u%c",
-														s_CatcherAddr, S9, B9, 10);
-													fflush(stderr);
-												}
-											}
-											if (B9 == QN_Success || B9 == QN_Processed) {
-												GetUIntElement(GetEleOrder(N9, MapActiveState)) =
-													(S9 & ~0x7u) | QN_Tractable;
-												fprintf(stderr, "[WAKE] catcher a=%u from=0x%X%c",
-													s_CatcherAddr, S9, 10);
-												fflush(stderr);
-											}
-										}
-									}
-								}
-							}
-						}
-						catch (...) {}
 					}
 				}
 				else {
