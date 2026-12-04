@@ -2116,6 +2116,7 @@ static unsigned int SLMSlotBorn[8192];
 				// 并行节点（前驱都不在本轮完成集合里）照常同轮完成。
 				{
 					extern bool PdZRoundHit(unsigned int Addr);
+					extern bool PdZRoundKeyReady(unsigned int PreAddr);
 					extern std::atomic<unsigned int> gPDZRoundDoneN;
 					extern std::atomic<unsigned int> gPDZRoundHeld;
 					// 前驱门控无条件生效：旧口径只在
@@ -2132,7 +2133,9 @@ static unsigned int SLMSlotBorn[8192];
 							Element& RAE = GetEleOrder(RAnte, RA);
 							if (NullElementSetTest(RAE, NullElementSet)) continue;
 							if (RAE.KeySpace == nullptr || RAE.Size < sizeof(unsigned int)) continue;
-							if (PdZRoundHit(GetUIntElement(RAE))) { RBlocked = true; break; }
+							// 只有「前驱已在 EES 里落过值、且本轮改写过、但净值仍为空」才算未就绪。
+							// 单纯 PdZRoundKeyReady 为真意味着产出已就绪 —— 那种情况应当**放行**。
+							if (PdZRoundHit(GetUIntElement(RAE)) && !PdZRoundKeyReady(GetUIntElement(RAE))) { RBlocked = true; break; }
 						}
 						if (RBlocked) {
 							gPDZRoundHeld.fetch_add(1);

@@ -1665,9 +1665,13 @@ namespace Q_A {
 			// 重建必须**释放旧缓冲**再接管：只做 `&=` 会让旧缓冲泄漏，
 			// 且页里残留的那个 4 字节元素与新建的行共用描述符来源，
 			// 是之前"页尺寸从 1024 退化成 4"的直接原因。
-			if (Row.KeySpace != nullptr) {
-				delete[] Row.KeySpace;
-			}
+			// ★ 不能直接 delete[]：哪怕 Row 是页内子元素，
+			// 它的 KeySpace 也可能是「父页一块整体分配 + 按偏移切分」
+			// 的内部指针，对它 delete[] 就是非法释放
+			// （实测 [MF] bad-free kind=FOREIGN，紧跟在
+			//  [BEPDlg-g] after ordn=3 之后，直接把 post 打成 ok=False）。
+			// 空描述符就够了：旧缓冲的所有权属上层，
+			// 这里只是不再引用它。
 			Row.Size = 0;
 			Row.KeySpace = nullptr;
 			Row |= Shape;

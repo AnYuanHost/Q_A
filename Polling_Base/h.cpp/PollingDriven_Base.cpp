@@ -878,6 +878,13 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 					if (PDProbeOn()) { fprintf(stderr, "[RET] put-throw%c", 10); fflush(stderr); }
 					throw;
 				}
+				// ★ 写回完成即「输出就绪」：前驱门控按这个标志判定下游能不能跑。
+				// 不标记的话，下游会把「节点已落定」当成「值已在 EES」，
+				// 读到上一代的空值而不自知（实测 a=2 读 BCR 恒为 0）。
+				{
+					extern void PdZRoundMarkKeyReady(unsigned int Addr);
+					try { PdZRoundMarkKeyReady(Held.Node); } catch (...) {}
+				}
 			}
 		}
 

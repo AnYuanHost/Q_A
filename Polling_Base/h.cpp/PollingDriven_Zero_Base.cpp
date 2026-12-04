@@ -28,6 +28,9 @@ namespace Q_A {
 	constexpr unsigned int PDZ_ROUND_CAP = 128;
 	std::atomic<unsigned int> gPDZRoundDoneN{ 0 };
 	unsigned int gPDZRoundDoneAddr[PDZ_ROUND_CAP] = { 0 };
+	// 逐条目「输出已写回 EES」标志：落定时先置 0，
+	// 退役 put-back 完成后由 PdZRoundMarkKeyReady 置 1。
+	volatile unsigned int gPDZRoundKeyReady[PDZ_ROUND_CAP] = { 0 };
 	std::atomic<unsigned int> gPDZRoundHeld{ 0 };
 	std::atomic<unsigned int> gPDZRoundDoneNow{ 0 };
 
@@ -36,9 +39,38 @@ namespace Q_A {
 		unsigned int Idx = gPDZRoundDoneN.load();
 		if (Idx >= PDZ_ROUND_CAP) return false;
 		gPDZRoundDoneAddr[Idx] = Addr;
+		// 新条目默认「输出未就绪」：要等这个节点真正退役、
+		// 把 Range put-back 到 EES 之后，下游才能读到新值。
+		gPDZRoundKeyReady[Idx] = 0;
 		gPDZRoundDoneN.store(Idx + 1);
 		gPDZRoundDoneNow.fetch_add(1);
 		return true;
+	}
+
+	// ★ 「剛刚落定」不等于「产出已就绪」：节点被认领并落定时，
+	// 它的输出叶还可能被它自己持有（签出中），要等它退役时才 put-back
+	// 到 EES。因此门控必须用「那个输出键在 EES 里已非空」作为判据，
+	// 而不是「前驱地址出现在本轮完成集合里」。
+	// 实测：a=2（生产者）在 a=0（捕获器）已落定后仍读到空 BCR，
+	// 因为 BCR 的 128 字节要到 a=0 退役时才写回。
+	bool PdZRoundKeyReady(unsigned int PreAddr)
+	{
+		// 先看该前驱是否在本轮落定集合里；不在则不属于本轮门控范围。
+		unsigned int Idx = UINT_MAX;
+		unsigned int N = gPDZRoundDoneN.load();
+		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZRoundDoneAddr[I] == PreAddr) { Idx = I; break; }
+		}
+		if (Idx == UINT_MAX) return false;
+		return gPDZRoundKeyReady[Idx] != 0;
+	}
+
+	void PdZRoundMarkKeyReady(unsigned int Addr)
+	{
+		unsigned int N = gPDZRoundDoneN.load();
+		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZRoundDoneAddr[I] == Addr) { gPDZRoundKeyReady[I] = 1; return; }
+		}
 	}
 
 	bool PdZRoundHit(unsigned int Addr)
