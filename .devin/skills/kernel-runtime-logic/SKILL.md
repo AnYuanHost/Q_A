@@ -6952,3 +6952,63 @@ if (ConstructAP) {
   "只加不减"，新节点与占位同址。
 - `SolutionReplace` 的 `[RPLA] i= idx= addr=` 是判断"新节点地址是否有效"的
   唯一直接读数；`addr` 与 `[INJ] addr=` 相同即代表发生同址覆盖。
+
+---
+
+## 探针自身的两个陷阱：全局配额 与 行尾符
+
+### 一、全局配额造就的"盲区"
+
+`[PDLS]` 原来是 `static unsigned int s_Pdm = 0; if (s_Pdm < 24)`。
+24 次**全局**配额会被先跑的节点吃光，于是：
+
+```
+[PDLS] tree node=6 mi=ServiceRouteDomain i=0..3      ← 只有 4 条
+[PDG]  node=6 mi=ServiceRouteDomain k1=424B446F6D00  ← 却有第 5 条
+```
+
+我据此判断"这个节点只有 4 个输入"，实际上第 5 个叶子根本没被打印。
+**这是本任务第五次被自己的探针误导**，前四次分别是 `strings` 判非 ASCII、
+`fprintf` 求值顺序、哨兵默认值、掩码吞标志位。
+
+修法：配额必须**按节点（或按调用点）**分配：
+
+```cpp
+static std::map<unsigned int, unsigned int> s_ByNode;
+unsigned int& s = s_ByNode[当前节点地址];
+if (s < N) { s++; ... }
+```
+
+**判据**：凡是"某个东西明明存在但日志里没有"，先算一下配额是否已被前序调用吃光。
+
+### 二、被行尾符污染的提交
+
+用 Python 的文本模式 `open(..., 'w')` 写回 C++ 源文件时，
+原文件的 CRLF 会被统一改写成 LF，`git diff` 于是显示
+
+```
+1 file changed, 1463 insertions(+), 1459 deletions(-)
+```
+
+**这会把一次 6 行的改动伪装成一次全文重写**，既没法 review，也可能在
+CRLF 敏感的构建里引入意外。
+
+正确做法：读写都用二进制，并显式保留 CRLF：
+
+```python
+b = open(p, 'rb').read()
+b = b.replace(old_bs_with_crlf, new_bs_with_crlf, 1)
+open(p, 'wb').write(b)
+```
+
+提交前先看 `git diff --numstat`：如果增删数接近文件总行数，就是行尾符问题，
+用 `git checkout --` 还原后重做，**不要**提交它。
+
+### 三、`[PDLS]` 与 `[PDG]` 不是同一处
+
+- `[PDLS]` 在**输入**域（`QuestionTreeNode`）的逐项循环里打，条数 = 输入叶子数。
+- `[PDG]` 在**单叶子解析**分支里打，每次"成功解析一个叶子"一条，
+  包括收尾阶段对**输出**槽的解析。
+
+所以两者条数不等是正常的，**不能拿条数差当作"输入缺失"的证据**。
+要判断输入是否完整，只看 `[PDLS]` 的 `i` 是否从 0 连续到现在。
