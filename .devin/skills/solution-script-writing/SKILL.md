@@ -3297,3 +3297,72 @@ post     ContextMaintainSelfTest -> code=1     （[CTXMISS] 零触发）
 常量是**常量知识库**的职责（`Constant_Base` 的 `ConstantLoginUInt` 一类
 映射）。脚本语言层只负责把参数行登记进字典；某参数要不要在建链时被物化成
 常量，由常量知识库按自己的规则决定，语言层不做强制。
+
+---
+
+## 参数表与元素内格式是两个层次（2026-12 修订，用户明确口径）
+
+**症状**：`.lan` 里 `BootstrapBuildKeyedSolution` 只写了一个实参 `BKDom`，
+算子 Domain 却有 3～5 个槽。所有按签名取槽的位置整体错位一格——
+Engine 位置拿到 BKDom、ACM 位置拿到 Engine。`qfmsz=0`、`rebind newok=0`、
+`aadd=0`、`addnode-none` 全部源自这一处，**且没有任何一方报错**，
+因为每个槽单独看都是合法 Element。
+
+### 两层必须分开看
+
+| 层次 | 由谁负责 | 约束 |
+|---|---|---|
+| **`.lan` 实参表** | 解决方案工厂按参数树解析 | 必须与算子 Domain 的槽位**严格一对一**，多一个少一个都是错位 |
+| **单个元素内部格式** | 该元素的生产方与消费方 | 只要两端约定一致即可，平铺 / 压缩 / 嵌套都合法 |
+
+**曾经犯过的错**：把 `BKDom`（压缩序）和 Skill 里"平铺键对"的写法当成
+"冲突"——那是把两个层次混为一谈。`BKDom` 作为**一个**实参完全合法，
+它内部怎么装 16 个元素是它自己的事。
+
+### 正确写法
+
+```
+ServiceRouteDomain
+( BCR DbgRoutes Engine ACM )     ← 4 个实参，逐槽对应
+BKDom
+TraUntractable
+
+BootstrapBuildKeyedSolution
+( BCR BKDom Engine )             ← 3 个实参，对应 {BCR, BKDom, Engine}
+Produced
+TraUntractable
+```
+
+### 审阅方法（每次改完必做）
+
+把算子签名和 `.lan` 那一行的实参**逐个数**：
+
+```python
+sig = {
+ 'DbgCatchKeyedPending':        ['Engine','DbgRoutes'],
+ 'BootstrapConstructSolution':  ['BCR','Engine','ACM'],
+ 'ServiceRouteDomain':          ['BCR','DbgRoutes','Engine','ACM'],
+ 'BootstrapBuildKeyedSolution': ['BCR', 'BKDom|键对', 'Engine', 'ACM'],
+}
+```
+
+实参个数 ≠ 签名长度 → 必然错位，且不报错。
+
+### 验证读数
+
+```
+[DOMX] n=3: [0 sz=128 b0=30] [1 sz=48 b0=04] [2 sz=160 b0=30]
+               BCR 有内容          BKDom          Engine
+[DOMG] domsz=5 flags=0 A(3)=1 B(4)=0     ← Engine 槽定位正确
+[BK] enter domsz=5 pairs=1 bcr=8 crsz=128
+```
+
+`pairs=1` 说明 BKDom 内部的键对被正确解析——这证明"元素内格式两端一致"这条
+是成立的，与实参表对齐与否是两个独立问题。
+
+### 一条读数陷阱
+
+`[BKA] i=0 key="0" kl=128 slmsz=48 mapn=1024`：这条打印是**旧路径的逐对遍历**，
+按"键+SLM 成对"预测去读压缩域，于是把 BCR 当键、把 BKDom 当 SLM，
+`mapn=1024` 是子序被误读成 SLM 后的垃圾值。**它不是结构，是打印项**。
+判结构只认 `[DOMX]` 与 `[BK] enter`。
