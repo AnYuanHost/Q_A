@@ -6304,7 +6304,25 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		}
 
 		// 匹配路径：构造 A/P 边界序（替换时摘除父节点并重连外部链接）。
-		if (ConstructAP) {
+		// ★ SL_APNode 必须**无条件**构造，ConstructAP 只决定它是否可被就地改写。
+		// 边界序是 SolutionReplace 找到"新增节点是哪些"的唯一入口：
+		// `[RPLS] san=0` → `aadd=0` → 构建了一个节点却永远没人接收。
+		// 海报路径（根级挂载、无父节点可摘）传的是 ConstructAP=false，
+		// 旧代码因此整段跳过，产出的 Solution 里 APNode 恒为空——
+		// 表现为"工厂建出 1 个节点、AddNode 有内容，但 Replace 收集到 0"。
+		fprintf(stderr, "[BBS] cap=%d%c", (int)ConstructAP, 10); fflush(stderr);
+		{
+			Element& APView = GetEleOrder(SLMView, 
+				SolutionLanguageExplainManager_Struct::SL_APNode);
+			if (!NullElementSetTest(APView, NullElementSet)) {
+				Element APOwned;
+				DeepCopyElement(APView, APOwned);
+				APView &= APOwned;
+			}
+			fprintf(stderr, "[BBS] t5-constructap%c", 10); fflush(stderr);
+			SolutionLanguageExplainManagerConstructAPNodeOrderFunction(EmptyElement, SLMView);
+		}
+		if (false) {
 			// AP orders are the only SLM slots ConstructAP rewrites;
 			// deep-copy that subtree alone so caller views of the
 			// stored SLM keep their original boundary tables.
@@ -7049,6 +7067,25 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// {BCR, 键, SLM, 引擎, ACM}，收尾解法自驱动认领注销键时用）。
 		// APosted 为真时跳过 pair1/2（分派/构建）；BPosted 为真时连
 		// pair0（循环）也跳过——循环不再繁殖迭代。
+		// ===== 形状普查（一次性看清全部槽）=====
+		// 只打 Domain 全部槽的 Size/KeySpace/首字节：判断"参数绑定是否错位"
+		// 不需要任何猜测——错位的表现是某个槽的尺寸恰好等于**别的**参数的
+		// 尺寸，且位置整体偏移。
+		{
+			unsigned int DN = GetEleOrderSize(Domain);
+			fprintf(stderr, "[DOMX] n=%u dks=%p dsz=%u:", DN, (void*)Domain.KeySpace,
+				(unsigned)Domain.Size);
+			for (unsigned int DI = 0; DI < DN && DI < 8; DI++) {
+				Element& D = GetEleOrder(Domain, DI);
+				unsigned int B0 = 0;
+				if (D.KeySpace != nullptr && D.Size > 0)
+					B0 = (unsigned char)D.KeySpace[0];
+				fprintf(stderr, " [%u sz=%u ks=%p b0=%02X]", DI, (unsigned)D.Size,
+					(void*)D.KeySpace, B0);
+			}
+			fputc(10, stderr);
+			fflush(stderr);
+		}
 		unsigned int DomainSize = GetEleOrderSize(Domain);
 
 		// Tail Bool elements are the posted-flags (APosted/BPosted/...);
@@ -7077,7 +7114,40 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			fflush(stderr);
 			return true;
 		}
-		Element& Engine = GetEleOrder(Domain,  DomainSize - 2 - FlagCount);
+		// ★ 域结构在这里是**两种**：
+		//   A) {BCR, 键,SLM ×N, Engine, ACM}      —— 完整构建域（N>=1）
+		//   B) {BCR, BKDom, Engine}               —— 只有"压缩后的 BKDom"，无 ACM
+		// 旧代码无条件按 A 取 `DomainSize-2-FlagCount` 当 Engine、
+		// `DomainSize-1-FlagCount` 当 ACM，于是 B 形态下 Engine 取到 BKDom、
+		// ACM 取到 Engine —— 两者都是合法序，形状测试全过，只是**语义全错**：
+		// `GetEleOrder(BKDom, KRSPDZ_QuestionMap)` 拿到的是路由表的第 0 项，
+		// 表现为 qfmsz=0、地址分配器 rebind newok=0、一个节点都建不出来。
+		// 判据：Engine 是 KRSPDZ，BKDom 不是——用它区分 A/B 而不是靠长度猜。
+		// 判据不能用 KRSPollingDrivenZeroTest：它只判"是不是序"
+		// （`ElementOrderSetTest(Ele) → return true`），BKDom/SLM 这些
+		// 合法序**全部**会通过 —— 实测 A(1)=1 B(2)=1，判别永远不生效，
+		// Engine 于是恒取到 Domain[DomainSize-2]，B 形态下就是 BKDom。
+		// 真正的判据是"这一槽里有 QuestionMap 这个子序"：
+		// 只有引擎有 KRSPDZ_QuestionMap，BKDom/SLM 没有。
+		auto LooksLikeEngine = [&](unsigned int Idx) -> bool {
+			if (Idx >= DomainSize) return false;
+			Element& C = GetEleOrder(Domain, Idx);
+			if (!ElementOrderSetTest(C, ElementOrderSet) || C.KeySpace == nullptr ||
+				GetEleOrderSize(C) <= KRSPDZ_QuestionMap) return false;
+			Element& Q = GetEleOrder(C, KRSPDZ_QuestionMap);
+			return ElementOrderSetTest(Q, ElementOrderSet) && Q.KeySpace != nullptr &&
+				GetEleOrderSize(Q) >= 3;
+		};
+		unsigned int EngIdx = DomainSize - 2 - FlagCount;
+		{
+			bool A = LooksLikeEngine(EngIdx);
+			bool B = LooksLikeEngine(DomainSize - 1);
+			fprintf(stderr, "[DOMG] domsz=%u flags=%u A(%u)=%d B(%u)=%d%c",
+				DomainSize, FlagCount, EngIdx, (int)A, DomainSize - 1, (int)B, 10);
+			fflush(stderr);
+			if (!A && B) EngIdx = DomainSize - 1;   // B 形态：Engine 在最后一槽
+		}
+		Element& Engine = GetEleOrder(Domain,  EngIdx);
 		if (Engine.KeySpace == nullptr ||
 			GetEleOrderSize(Engine) <= KRSPDZ_SolutionManager ||
 			!KRSPollingDrivenZeroTest(Engine, KRSPollingDrivenZero)) {
@@ -7087,10 +7157,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			fflush(stderr);
 			return true;
 		}
+		// B 形态没有 ACM 槽：用 EmptyElement（合法的空元素）顶住，
+		// 下游 AskAddress 会在 `AddressCreater.KeySpace == nullptr` 处
+		// 走"无分配器"分支，而不是拿 Engine 当分配器乱写。
 		Element& QuestionFlowMap = GetEleOrder(Engine,  KRSPDZ_QuestionMap);
 		Element& SolutionManager = GetEleOrder(Engine,  KRSPDZ_SolutionManager);
 		Element& EES = GetEleOrder(Engine,  KRSPDZ_EES);
-		Element& AddressCreater = GetEleOrder(Domain,  DomainSize - 1 - FlagCount);
+		Element& AddressCreater = (EngIdx == DomainSize - 1)
+			? EmptyElement : GetEleOrder(Domain,  DomainSize - 1 - FlagCount);
 		Element& CatchResult = GetEleOrder(Domain,  0);
 		// The address allocator is bound once, at inspire.start, to the QFM that
 		// existed then. On a re-armed engine that stored QFM can be a different

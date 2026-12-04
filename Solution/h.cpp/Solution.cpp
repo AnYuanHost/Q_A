@@ -411,6 +411,8 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapANode); midI++) {
             	}
             }
             AAdd[AAddNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution_AddNode), Index));
+            fprintf(stderr, "[RPLA] i=%u idx=%u addr=%u%c", midI, Index,
+                AAdd[AAddNumber], 10); fflush(stderr);
 
             GetUIntElement(UIntElement) = AAdd[AAddNumber];
 
