@@ -3013,6 +3013,48 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				}
 				ReleaseElementFunction(EmptyElement, FlagBool);
 			}
+			// 7 个流水线解法 SLM（分派/构造/收尾A/注销A/收尾B/注销B +
+			// ContextConstructAssign）与主循环 SLM。正式编排靠它们做
+			// "构建完成后自己抛下一段"的键控替换：
+			//   BootstrapInspireLoop 图2 里 BootstrapBuildKeyedSolution
+			//   按 ConstructKey/DispatchSLMSI… 这些语境项查 SLM 部署。
+			// 缺了它们，链只能跑第一跳（本函数早期版本正是如此）。
+			// 档案 SI 与 `Startup.cpp` 一一对应；读不到就跳过该项，
+			// 不让单项失败打死整个沙盒启动。
+			static const struct { const char* Name; unsigned int SI; unsigned int Item; } PipePlans[] = {
+				{ "ContextConstructAssign",  589864, 164105 },
+				{ "BootstrapInspireDispatch", 131114, 164106 },
+				{ "BootstrapInspireBuild",    131115, 164107 },
+				{ "BootstrapInspireCleanupA", 131116, 164121 },
+				{ "BootstrapInspireLogoutA",  131117, 164122 },
+				{ "BootstrapInspireCleanupB", 131118, 164123 },
+				{ "BootstrapInspireLogoutB",  131119, 164124 },
+				{ "BootstrapInspireLoop",     131112, 164098 },
+				{ "BootstrapInspireInitialize", 131113, 164113 },
+			};
+			for (unsigned int midK = 0;
+				midK < sizeof(PipePlans) / sizeof(PipePlans[0]); midK++) {
+				bool Loaded = false;
+				Element PipeSLM;
+				NewSolutionLanguageExplainManagerFunction(EmptyElement, PipeSLM);
+				unsigned int Seg = PipePlans[midK].SI & 0xFFFF0000u;
+				const char* LibFolder = (Seg == 0x90000u)
+					? "..\\..\\KRS\\Context_KRS\\" : "..\\..\\KRS\\Bootstrap_KRS\\";
+				try {
+					Loaded = SolutionArchiveReadFromFolder(
+						LibFolder, Seg, PipePlans[midK].SI, PipeSLM);
+				}
+				catch (...) { Loaded = false; }
+				if (Loaded) {
+					PutSvcItem(PipePlans[midK].Item, PipeSLM, true);
+				}
+				else {
+					fprintf(stderr, "[BOOTSEED] slm-miss name=%s si=%u%c",
+						PipePlans[midK].Name, PipePlans[midK].SI, 10);
+					fflush(stderr);
+					ZeroElementFunction(EmptyElement, PipeSLM);
+				}
+			}
 			fprintf(stderr, "[BOOTSEED] done%c", 10);
 			fflush(stderr);
 		}
