@@ -17,7 +17,7 @@
 	TraUntractable
 
 	BootstrapBuildKeyedSolution
-	BKDom
+	( BCR BKDom Engine )
 	Produced
 	TraUntractable
 }
