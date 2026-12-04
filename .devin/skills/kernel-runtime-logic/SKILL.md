@@ -7307,3 +7307,42 @@ Destruct 等）常驻 `0x7`，永不落定成 Processed/Success。把它们当�
 但 `[PDLS] tree node=4` 也一条都没有 ——
 **派单已到达，PD 构造立即失败**（`PDMOk=0`，节点回退）。
 下一处要查的是 `PDMainGuarded` 在捕获器节点上的构造失败原因。
+
+---
+
+## "一步一层"必须显式传播：被挡下的前驱，其消费者也要挡
+
+只按"前驱状态是否已落定"判断是不够的。`TraUntractable`（0x7）在
+`Replace` 落地时会被归一成 `Tractable`（0x2），于是：
+
+```
+[GATE] hold a=1 mi=BootstrapConstructSolution p0=hit1   ← a=1 本轮被挡，没跑
+[PP1]  a=2 p=1 hit=0                                    ← a=2 读 a=1 状态=0x2
+                                                          → 判"已落定"→ 放行
+```
+
+结果 a=2 在同一轮抢先跑，读到空 BCR（`[RTD] out1 bcr=4`），
+整条构建链在零值上跑完。
+
+**正确做法**：维护"本轮被门控挡下的地址集合"，消费者若发现自己的前驱
+在其中，就一起延后。这样每次 step 严格推进一层，
+`doneN` 与 `hit` 的语义才对得上。
+
+## 被 Replace 消费掉的地址会污染后续节点的前驱表
+
+占位被替换后，它的**原地址不再代表任何节点**，但该地址会残留在
+之后构建出来的节点的前驱序里（新节点是从父方案的图克隆的，
+前驱表按原图写死）。
+
+门控拿它去 QFM 里解析，会抛 C++ 异常（`0xE06D7363`），
+`PDMainGuarded` 接住返回 0，节点每轮派单失败：
+```
+[PP1] a=0 p=8 hit=0
+[PDMX] seh code=0xE06D7363     ← 重复上千次
+[BL] trhead a=0 st=0x2 mi=MathUIntAdd   ← 永远停在 Tractable
+```
+**修复**：`SolutionReplace` 时把 `ARemove[]` 里的每个地址登记到
+"已消费"表，门控遇到直接跳过。
+注意 `Solution_RemoveNode` 存的是**节点序号**而非 QFM 地址，
+必须用解析后的 `ARemove[]`（实测直接读前者得到 `[RMRK] rmn=1: 16`，
+而真正的占位是 a=8）。
