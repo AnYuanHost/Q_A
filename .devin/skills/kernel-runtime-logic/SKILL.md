@@ -7376,3 +7376,24 @@ Destruct 等）常驻 `0x7`，永不落定成 Processed/Success。把它们当�
 **判读顺序**：`[VARSEED0] spok/spn/argsn` → `[VARSEED] dom/rng` →
 `[BL] trhead a=? st=0x? mi=<目标算子>`（算子是否真的被派单执行）。
 三者齐全才能说"注入成功"或定位到"输出槽缺失"。
+
+---
+
+## `Solution_RemoveNode` 里存的可能是 0，而不是占位地址
+
+`[RMRK] n=1: 0` 的含义是：移除表**有 1 项**，但那项的值是 `0`。
+它不是"占位在地址 0"，而是这条记录里根本没有可用地址——
+`Solution_RemoveNode` 在上游被填成了新节点地址或未初始化值。
+
+推论：**不能靠 RemoveNode 来登记"已消费的占位地址"**。
+本轮的 `p8`（`ParadigmArithStep` 占位）就是这样一直没被登记，
+于是它残留在 `MathUIntAdd` 的前驱表里，每次派单 AV。
+
+另外 `ANodeBound == 0 && RemoveN > 0` 这种情况也要能走通
+（`SL_FirstMapANode` 边界没写但移除表非空），此时下标要直取
+`Index = midI`，不能去读那个空的边界序——否则 `Index` 是残留值，
+`ARemove[0]` 直接越界（实测改完立刻 `[SEH] code=0xC0000005`）。
+
+**可靠的方向**：占位的消费真相应从"被替换节点自身的状态迁移"
+（`0x103 → 已处理`）或 `[PQR]` 那一步的实际入参取，
+而不是从 `Solution_RemoveNode` 反推。

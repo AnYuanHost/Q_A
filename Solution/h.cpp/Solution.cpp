@@ -253,8 +253,23 @@ namespace Q_A {
 				(int)HasAPBoundary, RN, AN, (unsigned int)Domain.Size, 10);
 			fflush(stderr);
 		}
-for (midI = 0; midI < BoundarySize(SL_FirstMapANode); midI++) {
-            {
+// 边界为 0 但 `Solution_RemoveNode` 非空：说明 ANode 边界没写，
+	// 而移除表里确实有要消费的占位。此时按 RemoveNode 的项数遍历——
+	// 否则 `ARemoveNumber` 恒为 0，被替换的占位地址永远不会被登记为
+	// "已消费"，它会残留在子图节点的前驱表里，
+	// 派单时去解析已释放的槽直接 AV
+	// （实测 `[PP1] a=0 p=8` → `[PDMX] seh code=0xC0000005`，
+	//  `MathUIntAdd` 每轮派单失败）。
+	unsigned int ANodeBound = BoundarySize(SL_FirstMapANode);
+	unsigned int RemoveN = NullElementSetTest(GetEleOrder(Domain, Solution_RemoveNode), NullElementSet)
+		? 0u : GetEleOrderSize(GetEleOrder(Domain, Solution_RemoveNode));
+	bool DirectIndex = (ANodeBound == 0 && RemoveN > 0);
+	if (DirectIndex) ANodeBound = RemoveN;
+for (midI = 0; midI < ANodeBound; midI++) {
+            if (DirectIndex) {
+            	Index = midI;
+            }
+            else {
             	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
             		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapANode), midI);
             	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
