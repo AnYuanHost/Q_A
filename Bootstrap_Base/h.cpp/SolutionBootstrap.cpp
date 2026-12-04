@@ -7031,13 +7031,39 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 展开形态的 `[0]` 是 BCR（短序），但 Domain 自身 >= 5 项，
 		// 不会误判。
 		bool CompactDomain = false;
+		{
+			// 形状普查：紧凑判定失配时，唯一能判读的就是 `[0]` 的真实
+			// 描述符。`ElementOrderSetTest` 对"3 项裸描述符"也成立，
+			// 所以必须同时看项数与 `[0][0]` 是否仍是序。
+			unsigned int DSz = GetEleOrderSize(Domain);
+			if (DSz >= 1 && DSz <= 3 && Domain.KeySpace != nullptr) {
+				Element& D0 = GetEleOrder(Domain, 0);
+				fprintf(stderr, "[BKC2] domsz=%u d0 sz=%u ord=%d ks=%p n=%u",
+					DSz, (unsigned)D0.Size, (int)ElementOrderSetTest(D0, ElementOrderSet),
+					(void*)D0.KeySpace,
+					ElementOrderSetTest(D0, ElementOrderSet) ? (unsigned)GetEleOrderSize(D0) : 0u);
+				if (ElementOrderSetTest(D0, ElementOrderSet) && D0.KeySpace != nullptr &&
+					GetEleOrderSize(D0) >= 1) {
+					Element& D00 = GetEleOrder(D0, 0);
+					fprintf(stderr, " d00 sz=%u ord=%d", (unsigned)D00.Size,
+						(int)ElementOrderSetTest(D00, ElementOrderSet));
+				}
+				fprintf(stderr, "%c", 10);
+				fflush(stderr);
+			}
+		}
 		if (GetEleOrderSize(Domain) == 1 &&
 			Domain.KeySpace != nullptr &&
 			ElementOrderSetTest(GetEleOrder(Domain, 0), ElementOrderSet) &&
 			GetEleOrder(Domain, 0).KeySpace != nullptr) {
-			// 内层至少要装下 {BCR, 键, SLM, Engine} 四格；
-			// 只有 BCR（1 项）说明是别的东西，不解。
-			if (GetEleOrderSize(GetEleOrder(Domain, 0)) >= 2) CompactDomain = true;
+			// 内层至少要装下 {BCR, 键, SLM, Engine}：奇数项且 >= 3，
+			// 且 `[0]` 必须是序（BCR 自己也是一个序）。`sz=6`（3 项
+			// 裸 Element 描述符）这类残留恰好也"是序"，必须靠这两条排除。
+			unsigned int InSz = GetEleOrderSize(GetEleOrder(Domain, 0));
+			if (InSz >= 3 && (InSz % 2) == 1 &&
+				ElementOrderSetTest(GetEleOrder(GetEleOrder(Domain, 0), 0), ElementOrderSet)) {
+				CompactDomain = true;
+			}
 		}
 		// 旧式三槽 `{BCR, BKDom, Engine}`：`ServiceRouteDomain` 的输出
 		// 曾经是三元序，脚本也写三个实参。保留这条通路，避免旧方案
@@ -7072,8 +7098,46 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetEleOrder(OldCompact, 1 + BkN) |= GetEleOrder(Domain, 2);
 			OldCompactDomain = true;
 		}
-		Element& CompactSource = CompactDomain ? GetEleOrder(Domain, 0) :
+		// 两参域 `{ BKDom, Engine }`：脚本必须写至少两个实参
+			// （单实参 `( BKDom )` 会被 `.lan` 的列表解析吞掉，实测该节点
+			// 连输入叶都不生成——`[PDT0] node=3 [0] n=0`）。`Engine` 只是
+			// 为了让列表非单元素，算子按下面的 2 参分支把 `[0]` 当压缩域。
+			if (!CompactDomain && !OldCompactDomain &&
+				GetEleOrderSize(Domain) == 2 &&
+				Domain.KeySpace != nullptr &&
+				ElementOrderSetTest(GetEleOrder(Domain, 0), ElementOrderSet) &&
+				GetEleOrder(Domain, 0).KeySpace != nullptr) {
+				unsigned int InSz2 = GetEleOrderSize(GetEleOrder(Domain, 0));
+				if (InSz2 >= 3 && (InSz2 % 2) == 1 &&
+					ElementOrderSetTest(GetEleOrder(GetEleOrder(Domain, 0), 0), ElementOrderSet)) {
+					CompactDomain = true;
+				}
+			}
+			Element& CompactSource = CompactDomain ? GetEleOrder(Domain, 0) :
 			(OldCompactDomain ? OldCompact : Domain);
+		// ★ 交付形状校验 + 上抛重试。
+		//
+		// `BKDom` 是 `Common` 共享槽，按槽键匹配而不建立图内前驱边——
+		// 于是派单顺序不保证「生产者已写回」。实测第一轮
+		// `[PDG] node=3 k1=BKDom got sz=6`（上一轮自己写回的残留），
+		// 而生产者的 `[RTD] out1 n=544` 在此之后才打印，构建段拿到的是
+		// 一份形状非法的旧值并且"成功"返回——比崩溃更难查。
+		//
+		// 合法形状恒为 `1 + 2N + 1`（奇数）：`[0]`=BCR、中间成对键值、
+		// 末尾 Engine。读到偶数项或只有 BCR 一格时不是本算子能消费的
+		// 形态，上抛由 AllotPD 回退为 Tractable，下一轮再试
+		// （与「语境项被签出时空 Get」同一处理口径）。
+		if ((CompactDomain || OldCompactDomain)) {
+			unsigned int PkSz0 = GetEleOrderSize(CompactSource);
+			bool ShapeOk = PkSz0 >= 3 && (PkSz0 % 2) == 1;
+			if (!ShapeOk) {
+				fprintf(stderr, "[BKS] bad-shape pksz=%u (expect odd>=3) -> retry%c",
+					PkSz0, 10);
+				fflush(stderr);
+				Element RetryExc;
+				throw RetryExc;
+			}
+		}
 		// ===== 把压缩域展开成算子期望的形态 =====
 		// 展开后：{ BCR, 键1,SLM1, ..., Engine, ACM }
 		// ACM 在压缩域里没有承载位（ServiceRouteDomain 只交付 BCR/
