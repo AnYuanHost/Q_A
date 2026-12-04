@@ -3474,3 +3474,32 @@ sig = {
 
 结论：自定义调试链要做有界重扫，要么补齐这套语境/预建 Range，
 要么走别的路径；直接粘一个 `BootstrapInspireRearm` 节点是不够的。
+
+---
+
+## 在 `.lan` 里把链路展开两遍，并不能得到"两轮捕获"
+
+想法很直接：捕获→构造→路由→构建，再写一遍（`BCR2/DictBuilt2/BKDom2/Produced2`），
+末节点串到下一个捕获器即可"结构上"重扫一次。
+
+实测不成立，原因在**串联语义**：
+
+```text
+DbgCatchKeyedPending ( Tractable )        ← 第一个捕获器，能跑
+BootstrapConstructSolution ( TraUntractable )
+...
+BootstrapBuildKeyedSolution ( TraUntractable )
+DbgCatchKeyedPending ( TraUntractable )   ← 第二个捕获器，永远等不到
+```
+
+- 只有**链首**（无图内前驱）的 `Tractable` 节点会被派单；
+- 后续所有 `TraUntractable` 节点都在等图内前驱落定，
+  而 `TraUntractable` 一旦派单失败会回到等待语义、不再自动推进
+  （见 `kernel-runtime-logic` 里"确定性失败不计重试额度"那条）；
+- 结果是第二个捕获器 `[CATCH]` 一次都不打印（实测 `anyhit` 仍为 1），
+  链路在第一个 `Produced` 处静止，和展开一遍没有区别。
+
+**要点**：`.lan` 里"串行写在同一个 `{}` 块里"表达的是**图内前驱依赖**，
+不是"顺序执行两次"。想重复执行必须让后一段重新成为"无前驱的链首"
+（例如并行块 `[ ]` 各自开头），而这在本链里会与"必须等上一步产出"直接矛盾。
+所以这个方向本身自相矛盾，不是配置写错了。
