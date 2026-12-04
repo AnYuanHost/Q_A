@@ -7794,3 +7794,38 @@ SEH 归零
 `PostQuestionOrder`。跳过它会让节点的后置序保持旧值，
 下游拿到的位次全错——实测那样比基线更早崩成 `[MF] bad-free /*FOREIGN*/`。
 **"跳过危险语句"与"维持状态机完整性"在这里是冲突的，必须选后者。**
+
+**尝试：在 `[PDMX]` 里一并打印 `PollingDrivenMainStageGet()`**
+
+`PollingDriven_Base.cpp` 本来就有派单内部分段（1=enter 2=pre-construct
+3=construct-done 4=pre-active 5=active-done 6=return），
+本想在 `__except` 里带上它把 `stg=17` 再缩一级。
+
+结果：`built=1` 归零、日志在 5784 行就截断（基线能跑到 5 万行以上）。
+已回退。
+
+**可能原因**：`__except` 的过滤表达式里调用跨模块导出的函数
+（`PollingDrivenMainStageGet` 在 Polling_Base，`PDMainGuarded` 在 KRS_Base），
+在异常展开过程中链接/填充这类调用本身不安全；且 `extern` 声明不能写在
+`__except(...)` 括号内（实测 C2062/C2706）。
+
+**替代做法**（未及验证）：在 `PDMainGuarded` 的 `__try` 块内部、
+`PollingDrivenMainFunction` 调用**前后**各读一次 stage 存到文件级
+volatile，`__except` 里只打印那个 volatile——过滤表达式保持纯数据访问。
+这是安全的形态，下次应直接这么做。
+
+---
+
+## 本轮（第 N 轮）净收益汇总
+
+| 提交 | 内容 |
+|---|---|
+| `86476235` | `ap-fallback` 读不到节点就不登记进 `AP[]` → `[RMRK]` 首次拿到真实地址 |
+| `a72b4ddf` | Replace else 分支用**合法空上游顶替**而非 `continue` → `sub=3` AV 消失，`SEH` 全量归零 |
+
+当前稳定读数：`[BKC] a=8 built=1` 存在、`[RMRK] n=1: 16` 存在、
+`[PDMX] seh code=0xC0000005 stg=17` 仍在（每轮 14 次左右，来自
+`MathUIntAdd` 占位的派单，尚未修）。
+
+**下一步唯一入口**：`stg=17` 说明崩在 `PollingDrivenMainFunction` 内部。
+按上面"替代做法"先安全地把 `pdms` 打出来，再决定是修构造期还是执行期。
