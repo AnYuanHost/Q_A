@@ -8376,3 +8376,98 @@ MI = `DbgInspireLoop` 的挂起节点，但**没有任何方案的图1 消费这
 - `[PQR]` 有打印但 `[BKC] built` 只有 1 次 → 投递成功但无人消费，缺入口方案
 - `[HEADSX] trF` 很小且不再变化 → 链已空转，不是门控问题
 - 这两条同时成立时，不要再调 `.lan` 参数，改架构。
+
+
+## 换入正式整链（`BootstrapInspireLoop`）：已打通到捕获与构建
+
+方案一（在调试壳上挂 `BootstrapPostInspireQuestion`）证伪后，改成**直接部署
+正式编排链**，这条路走通了前两跳的关键一段。
+
+### 三处必须同时具备，缺一不可
+
+1. **自举标量语境项**（164099/164100-164104/164108/164114-164116/
+   164125-164132…）——见"沙盒自举语境注入"节。
+2. **流水线解法 SLM 项**（164098 主循环、164105-164107、164113、
+   164121-164124）。它们装的是**解法本体**，从 `Bootstrap_KRS` /
+   `Context_KRS` 档案读（SI 表照抄 `Startup.cpp`：
+   `ContextConstructAssign=589864`(Context_KRS)、其余 `131112..131119`）。
+   缺它们时整链只能跑一跳——构建完成后查不到下一段的 SLM。
+3. **BSDM 候选字典里的范式条目**（见下）。
+
+### 部署目标切换
+
+`ServiceSandboxInspireStartFunction` 里把
+`MaterializeSandboxSLM(0, "DbgInspireLoop", …)` 换成
+`"BootstrapInspireLoop"`，失败时回落调试壳（保证沙盒不会因为档案缺失起不来）。
+
+### 真正的隐藏门槛：捕获器不扫路由表
+
+`BootstrapCatchInspire`（整链的捕获器）与调试壳的 `DbgCatchKeyedPending`
+**取候选的来源完全不同**：
+
+- `DbgCatchKeyedPending`：扫 `DbgRoutes` 路由表；
+- `BootstrapCatchInspire`：扫 **BSDM 候选字典**（`Domain[1]`），
+  按 `{父问题键, {参数名, 期望值}}` 的键域匹配。
+
+而沙盒的 BSDM 候选页只有 5 条计算器分支（`RealCalc` → `RealCalcToInt*`）。
+范式方案一条都没有，于是：
+
+```
+[BCR] pending=7 mi=ParadigmArithStep?     # 调试壳那一侧能看见
+[CT] enter dom=2
+[RETS] node=1 mi=BootstrapCatchInspire rsz=0 ord=1 k1=42435200   # BCR 写回是 0
+[BK] enter … bcr=0 crsz=4                 # 构建拿到空 BCR
+```
+
+**修法**：在 `ServiceEngine.cpp` 的 `BranchCandidateRow Rows[]` 里加范式条目。
+
+```
+{ "ParadigmArithStep", "ParadigmArithStep", "ParadigmArithStep",
+  "ParadigmArithStep", "MathUIntAdd" },
+{ "MathUIntAdd", "MathUIntAdd", "MathUIntAdd",
+  "MathUIntAdd", "UIntAdd" },
+```
+
+**判据列不能留空**：空字符串经 `StringToStreamFunction` 得到 Size=0 的流，
+登进 BEPD 页后启动即在 `[BEPDlg-w] solinfo ok` 之后 AV。
+范式这两条没有分支判据，用"参数名=值=父问题键"的自反判据占位——
+恒真且是合法非空流。
+
+### 验证读数（同一次运行）
+
+```
+[CAND] r5 load ParadigmArithStep      ← 新增行被加载
+[CAND] r6 load MathUIntAdd
+[CAND] logged=7                        ← 由 5 变 7
+[BK] enter domsz=51 … bcr=8 crsz=128   ← 由 bcr=0/crsz=4 变有内容
+[BKC5] item=0 a=7 claimed=1
+[BKC] a=7 built=1                      ← 第一跳构建成功
+RPLX=0 / PDMX 0xC0000005=0             ← 无回归
+```
+
+### 尚未打通的一环（下次从这里接）
+
+第二跳没发生：`MathUIntAdd` 停在 `st=0x105`，`[CT] enter` 只有 1 次，
+`mi=BootstrapInspireBuild` 计数为 0。
+
+关键读数：整链的 `BootstrapBuildKeyedSolution` 节点虽然部署了
+（`[DISP] a=2/a=6 mi=BootstrapBuildKeyedSolution`），但**参数树只建出 2 项**：
+
+```
+[PDLS] tree node=6 mi=BootstrapBuildKeyedSolution i=0 …
+[PDLS] tree node=6 mi=BootstrapBuildKeyedSolution i=1 …
+[PDMX] seh code=0xE06D7363 pdms=99 live=2 cst=14     ← 取第 3 个参数时抛
+```
+
+而 `BootstrapInspireLoop.lan` 里该节点写了 **21 个**参数
+（`BCR LoopKey LoopSLM ConstructKey DispatchSLMSI …`），`.pi` 也逐条声明了
+（`SuperIndex 164098/164099/164103/164106…`）。前两个（BCR、LoopKey）
+取到了，从第三个起取不到。
+
+**下一步要查的**：为什么 21 参数只实例化出 2 项。
+优先看 `LoopSLM`(164098) 这个项——它是我用
+`PutSvcItem(164098, PipeSLM, true)` 以**移动**方式注入的解法本体，
+若语境项形状与 `.pi` 声明的 `SuperIndex` 取值期望不符，
+`.` 参数树会在它之后整体中断（`cst=14` 正好是取参数值的
+`EESGetMap.MapActive`）。验证手法：把 164098 单独读出来看 Size/ordset，
+再和 `Startup.cpp` 的注入形态对比。
