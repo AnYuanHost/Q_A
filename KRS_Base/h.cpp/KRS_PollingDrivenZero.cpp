@@ -1922,14 +1922,23 @@ static unsigned int SLMSlotBorn[8192];
 	// 也属于"调用方即将按 DrainN 配平"的范畴；这里再 DrainSelf 一次会额外
 	// 解掉不属于本相位的层，使调用方重锁与 _Count 脱钩（实证 [WD] qfm=<tid>/-1）。
 	// 残留深度由调用方统一的「重锁 + 精确配平」收口。
+	// `__except` 的过滤表达式里**只能做纯数据访问**：
+	// 跨模块调用（PollingDrivenMainStageGet 在 Polling_Base）会让整趟
+	// 运行提前截断、`built=1` 归零。所以 stage 在 `__try` 体内读进
+	// 文件级 volatile，过滤器只打印那个值。
+	static volatile unsigned int g_PDMainStageSeen = 0;
+
+	unsigned int PollingDrivenMainStageGet();
 	__declspec(noinline) static int PDMainGuarded(Element& PDElement)
 	{
 		__try {
+			g_PDMainStageSeen = PollingDrivenMainStageGet();
 			PollingDrivenMainFunction(EmptyElement, PDElement);
 			return 1;
 		}
-		__except ((fprintf(stderr, "[PDMX] seh code=0x%08X addr=%p%c",
+		__except ((fprintf(stderr, "[PDMX] seh code=0x%08X pdms=%u addr=%p%c",
 			(unsigned int)GetExceptionCode(),
+			(unsigned int)g_PDMainStageSeen,
 			GetExceptionInformation() ?
 				GetExceptionInformation()->ExceptionRecord->ExceptionAddress : nullptr,
 			10), fflush(stderr)), EXCEPTION_EXECUTE_HANDLER) {
