@@ -6610,3 +6610,78 @@ is_placeholder = (st & 0x100) != 0 && !settled
 把扫描判据从"等号"放宽成"带标志位"后第一次拿到了 `anyhit=1`，
 但单轮从 15 秒涨到 **156 秒**——大量占位被同时捕获、同时构建。
 **判据宽化必须同时给"每轮捕获/构建上限"**，否则一次 step 里会排队构建几十条子链。
+
+---
+
+## 构建段闭不上的原因：Engine 在算子间被深拷贝了
+
+捕获链修好之后 `[BCS] in bcr sz=128 n=8`、`[BKC] bcr n=8 valid=1` 都正常，
+但工厂一个节点都没产出来。这条链要按**从后往前**读，才会一次定位到：
+
+```
+[BBI] remnode pk=0 sz=0 first=57005 add=1     ← 工厂确实建了 1 个节点
+[RPLS] bounds ... san=0 spn=0 ... add=1        ← 解法里 AddNode 有 1 项
+[RPLS] s=4 ap=0 pa=0 aadd=0 padd=0             ← 但收集到的新增节点是 0
+```
+
+### 判据：`aadd` 与 `add` 不一致 = 边界索引收集失败
+
+`SolutionReplace` 不直接遍历 `Solution_AddNode`，而是先读
+`Solution_Information.SL_APNode.SL_SecoundMapANode` 这一层**边界索引**，
+再按索引去 AddNode 里取值。`san=0` 说明边界索引是空的，于是 AddNode 有内容
+也一条都收不到。
+
+边界索引由 `SolutionFactory` 在 `AskAddress` 之后构造。往上一层继续追：
+
+```
+[BBS] askaddr → [C2ND] end=1 page=16 addn=0    ← 图2 只有 1 个节点，没有子图
+```
+
+`end=1` 是**正确**的：`ParadigmArithStep` 的图1/图2 各只有 1 个节点
+（`替换 MathUIntAdd`），所以 `addn=0` 不代表出错。真正的异常在更前面：
+
+```
+[ACM] rebind old=... new=... oldok=1 newok=0
+```
+
+`newok=0` 意味着**引擎里的 QuestionMap 本身不是合法序**。再往上一层：
+
+```
+[BKA] s6 engsz=16 qfmsz=0 slmsz=7 eesz=7 crsz=0
+```
+
+`qfmsz=0`：传进构建节点的 Engine，它的 `[KRSPDZ_QuestionMap]` 槽是空的。
+
+### 根因：`ServiceRouteDomain` 对 Engine 用了 `DeepCopyElementFunction`
+
+```cpp
+DeepCopyElementFunction(GetEleOrder(Domain, 2), EngC);   // Engine 是异构树
+```
+
+`DeepCopyElementFunction` 会按**元素序**解释源缓冲。Engine 的每个子槽
+（QuestionMap / SolutionManager / EES / ACM）形状都不同，逐槽深拷之后
+得到的是"描述符还在、内容已空"的空壳——`qfmsz=0` 就是它的直接读数。
+地址分配器随后拿这份空 QFM 去 `ExpandQuestionFlowMap`，申请不到地址，
+边界索引为空，AddNode 收不到，最终 `addnode-none`。
+
+**通用判据**：**异构树（各子槽类型不同）只能以视图（`|=`）传递，不能深拷贝。**
+只有形状已知的扁平序才适合深拷贝。这条和之前踩过的
+"`DeepCopyElement` 在路由 SLM 上 AV"是同一个规矩的两次实例。
+
+### 本轮的状态
+
+已把 `ServiceRouteDomain` 里那段深拷贝改成视图传递，但**改完 `post` 直接失败**
+（`ok=False`，`[SEH] 0xC0000005 @ SelectBootstrapSolutionDictionariesManager ←
+BootstrapPostInspireQuestion`）——投递路径本来就有一处未修的 AV，
+Engine 改成视图后它被提前触发。为避免用一个没验证的改动覆盖已验证的进度，
+本轮**已回退**，基线保持：`ok=True`、11–12s/轮、`anyhit=1`、`bcr sz=128 n=8 valid=1`。
+
+### 下一步的确定顺序
+
+1. 先修 `BootstrapPostInspireQuestion` 里 `SelectBootstrapSolutionDictionariesManager`
+   的 AV（它让整个 `post` 返回失败，也是改 Engine 传递方式的前置条件）。
+   该函数已有 `ProbeEmpty >= ProbeEnd` 与"页表空序"两道形状闸，
+   剩下的入口是 `Domain[1]` 非 BSDM 形状——应在进入二分前加
+   `BSDM_Parameter` 子槽数与 `BSDM_Order` 页数的形状闸。
+2. 再启用 Engine 视图传递，验证 `qfmsz>0`、`san>0`、`aadd>0`。
+3. 最后看子图节点是否落地（`[BKC] nodes key=... a=..(ante=..,st=0x2)`）。
