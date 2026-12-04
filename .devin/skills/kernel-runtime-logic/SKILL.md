@@ -6511,3 +6511,102 @@ else GetUIntElement(Slot) =
 - 大段抛异常的诊断（在热路径里 `fprintf` + 额外 `ReadQuestionFlowMap`）
   会让 `sandbox.dbg.case` 从 `ok=True` 变成 `ok=False`，测出来的东西
   不可信。加探针后**先确认 ok 仍为 True 且投递成功**，否则先回退探针。
+
+---
+
+## 捕获链闭合（`anyhit=0` → `anyhit=1`）：标志位被三处写入抹掉
+
+上一节记了 `SetQuestionNodeState` 整体覆盖状态字。修完之后 `anyhit` 仍然是 0，
+因为**还有三个地方各自独立地抹掉 Inspire 位**，而每一处的表现都不同。
+
+### 一、BackPush 的 pending-promote（真正的元凶）
+
+```cpp
+if (Ready) {
+    GetUIntElement(GetEleOrder(PN2, MapActiveState)) = QN_Tractable;   // 整体覆盖
+```
+
+**定位手法**：把"写入时的状态"和"第一次上链时的状态"并排看：
+
+```
+[ADDQ] a=8 st=0x103 ok=1        ← 入链时确实是 Pending|Inspire
+[ALOTH] a=8 null=0 raw=0x2      ← 第一次出现在 Tractable 链上就已经是纯 Tractable
+```
+
+两者之间只有极短的窗口，而 `[PB] pend-promote a=8 ok=1` 正好落在中间。
+**看到 `raw=0x2` 却怀疑不到任何一处，是因为这条日志不在 `SetQuestionNodeState`
+的调用点上——它是同文件另一处的裸赋值。** 判据：状态漂移要按
+"哪些代码**直接写** `MapActiveState`"去搜，而不是只搜 setter。
+
+修法：`(旧值 & ~0x7u) | QN_Tractable`。
+
+### 二、AllotPD 派发了占位
+
+占位一旦被修成 `0x102`（Tractable|Inspire），`AllotPD` 会把它当普通业务节点
+派单、改成 `Wait`、再写 `Success`——捕获器又找不到它了。
+
+**判据**：状态字里带 Inspire 位的节点**不是工作节点**，它等的是替换而不是执行。
+`AllotPD` 的候选过滤必须显式排除它（`[ALOI] skip-inspire`）。
+
+### 三、捕获侧的等号比较 + 陈旧项清理
+
+两处都在按固定状态码判"是不是占位"：
+
+- 扫描判据 `(st & 0x107) == 0x103 || == 0x104`
+- 陈旧项校验 `Keep` 同样只认这两个码
+
+占位在等待期间合法地停在 `0x102`/`0x105`，等号比较把它们全判成"不是占位"，
+其中 `Keep` 那条更狠：它会把**刚命中**的表整份当作陈旧清掉，于是下游永远看到空 BCR。
+
+**统一判据**（写进代码注释，别再散着判断）：
+
+```cpp
+base   = st & 0x7
+settled = (base == 1 /*Processed*/) || (base == 6 /*Success*/) || (base == 0 /*Zero*/)
+is_placeholder = (st & 0x100) != 0 && !settled
+```
+
+### 四、探针读数必须打"未加工"状态
+
+`[INJ]` 打的是 `state & 0x7`、`[CATCH] skip` 曾经也打过掩码值。
+**掩码会吃掉 Inspire 位，于是"没抛出去"和"抛了但被归一化"从读数上完全同形**，
+本任务为此多绕了好几轮。凡是判断占位状态的指纹，一律打原始状态字。
+
+### 五、闭环验证口径
+
+```
+[CATCH] anyhit=1                                  ← 捕获器认领到占位
+[BCR] pack hits=1 out=8                           ← 进了固定容量槽
+[BCS] in bcr sz=128 n=8                           ← 送达构建节点
+[BKC] bcr n=8 valid=1                             ← 构建侧解析到一个有效项
+[BKA] i=0 key="BCR" slmsz=256 mapn=4              ← SLM 完整
+[BBS] pre-factory → [BBI] sec-ok → [BBS] rel-factory
+```
+
+修前是 `sz=4 n=0 / valid=0 / addnode-none`。
+
+### 六、时序不是损坏：`outsz=4` 与 `outsz=128` 并存
+
+开了 `QA_DIAG_EES=1` 后同时看到：
+
+```
+[EES] read ssi=73 k=BCR outsz=4      ← 捕获器写入之前
+[EES] put  ssi=73 k=BCR vsz=128      ← 捕获器写回
+[EES] read ssi=73 k=BCR outsz=128    ← 写回之后立刻读，长度正确
+```
+
+**同一条 Put/Read 都正确，`4` 只是"更早的那一次"**。判据：
+同一键的多次读写长度不一致时，先按**行号**排序看时序，不要立刻怀疑 EES 读写不一致。
+
+### 七、性能：别让"僵局"空转到轮数上限
+
+`[ASQ] same=112 seq 不动` + `[FIN] done R=511` + 单步 16 秒，
+全部耗在"零派单、零在飞、业务链非空"的空转上。旧早退只认"在飞 PD"，
+这种僵局会一路转满 512 轮。加一条 `[PID] idle-break`（8 轮无进展即让位）后
+仍然保持在 13–15 秒，且不再掩盖真正的等待。
+
+### 八、放宽判据要配限流，否则代价爆炸
+
+把扫描判据从"等号"放宽成"带标志位"后第一次拿到了 `anyhit=1`，
+但单轮从 15 秒涨到 **156 秒**——大量占位被同时捕获、同时构建。
+**判据宽化必须同时给"每轮捕获/构建上限"**，否则一次 step 里会排队构建几十条子链。
