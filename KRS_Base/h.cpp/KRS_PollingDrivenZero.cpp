@@ -2204,9 +2204,34 @@ static unsigned int SLMSlotBorn[8192];
 								ZeroElementFunction(EmptyElement, GetEleOrder(PPD, 0));
 								ZeroElementFunction(EmptyElement, GetEleOrder(PPD, 1));
 								ReleaseElementFunction(EmptyElement, PPD);
+								// 前驱已被替换/移除（读不到节点）：它不会再有
+								// 输出写回，`rdy` 永远为假。此时按下述规则：
+								// 本步不拦，交给后继自行从共享槽取值。
+								// 实测 `MathUIntAdd` 建出后前驱 a=8 已被替换掉，
+								// `[GATE] hold a=0 mi=MathUIntAdd p8=hit0/rdy0`
+								// 每轮重复，子节点一次都不跑。
+								if (!PreRead || NullElementSetTest(PreNode, NullElementSet)) {
+									ZeroElementFunction(EmptyElement, PreNode);
+									continue;
+								}
 								if (PreRead && !NullElementSetTest(PreNode, NullElementSet)) {
 									unsigned int PreSt = 0;
 									bool PreOk = SafeReadQuestionNodeState(PreNode, PreSt);
+									// 机件前驱（`KRSPollingDrivenZero*`）不是数据
+									// 生产者：收尾/回收节点常驻 0x7，永不落定成
+									// Processed/Success。把它当"还在等"会让后继
+									// 永久拦截——实测
+									// `[PROM] blk a=0 ante=9 ast=0x7 ami=KRSPollingDrivenZeroRecycle`
+									// 每轮重复，`MathUIntAdd` 停在链头一次都不跑。
+									bool InfraPre = false;
+									try {
+										Element& IMM = GetEleOrder(PreNode, MapInformation);
+										if (IMM.KeySpace != nullptr && IMM.Size > 19 &&
+											memcmp(IMM.KeySpace, "KRSPollingDrivenZero", 19) == 0) {
+											InfraPre = true;
+										}
+									}
+									catch (...) {}
 									ZeroElementFunction(EmptyElement, PreNode);
 									unsigned int Base = PreSt & 0x7u;
 									{
@@ -2220,11 +2245,30 @@ static unsigned int SLMSlotBorn[8192];
 											fflush(stderr);
 										}
 									}
-									bool StillWaiting = PreOk && Base != QN_Zero &&
+									// 判定只用**状态**，不再用 `rdy`（"输出已写回"）。
+									//
+									// `rdy` 是给"被替换掉的占位"准备的：占位原地址
+									// 永远不会再写回，`rdy` 恒为 0。而替换产出的新
+									// 节点可能被分配到任何地址（实测 `MathUIntAdd`
+									// 拿到 a=0，前驱仍是 a=8 的原地址），于是
+									// `[PRED] a=0 p=8 st=0x2 rdy=0` 每轮重复、
+									// 子节点一次都不跑。
+									//
+									// 状态语义足够：`Zero`（已摘除）、`Processed`
+									// /`Success`（已结算）之外都还没落定，包括
+									// `Tractable`——它只是"可执行"，还没执行。
+									// 这样自然形成"每步一层"的推进。
+									bool StillWaiting = !InfraPre && PreOk && Base != QN_Zero &&
 										Base != QN_Processed && Base != QN_Success &&
 										Base != QN_Tractable;
-									// 前驱已被晋升成可执行但本轮还没跑：等它。
-									bool NotRunYet = !PdZRoundKeyReady(PreAddr2);
+									// 前驱还没跑过（从未写回）也要等：它虽被
+									// 晋升成 Tractable，共享槽里仍是初值。
+									// **例外**：前驱是已被替换掉的占位——
+									// `SolutionReplace` 会为它登记 `MarkKeyReady`
+									// （见替换成功处），所以走到这里的
+									// "占位地址 + rdy=0" 只可能是本轮刚落定，
+									// 拦它是对的。
+									bool NotRunYet = !InfraPre && !PdZRoundKeyReady(PreAddr2);
 									if (StillWaiting || NotRunYet) {
 										RBlocked = true;
 										break;

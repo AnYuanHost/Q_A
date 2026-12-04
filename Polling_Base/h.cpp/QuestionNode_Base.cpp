@@ -3075,6 +3075,25 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				if (AntState == QN_Zero) {
 					continue;
 				}
+				// 机件节点（`KRSPollingDrivenZero*`）不是数据生产者：它永不
+				// 落定成 Processed/Success（收尾节点常驻 0x7），把它当图内
+				// 前驱会让后继永久等一个不会发生的事件。实测
+				// `[PROM] blk a=0 ante=9 ast=0x7 mi= ami=KRSPollingDrivenZeroRecycle`
+				// 每轮重复，`MathUIntAdd` 停在链头一次都不跑。
+				{
+					bool InfraAnte = false;
+					try {
+						Element& AMM = GetEleOrder(AntNode, MapInformation);
+						if (AMM.KeySpace != nullptr && AMM.Size > 19 &&
+							memcmp(AMM.KeySpace, "KRSPollingDrivenZero", 19) == 0) {
+							InfraAnte = true;
+						}
+					}
+					catch (...) {}
+					if (InfraAnte) {
+						continue;
+					}
+				}
 				// QN_Tractable 也算"前驱已满足"：前驱被晋升/重连成 Tractable 后
 				// 正要被 AllotPD 执行；这里只认 Processed/Success 会让后继一直
 				// 等前驱变 Success，而前驱自身往往正因后继未推进才迟迟不结算

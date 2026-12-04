@@ -7122,7 +7122,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				// 旧判据写"奇数 >= 3"，于是 `n=34`（N=16）被判掉，
 				// 紧凑域永不展开、`PairNumber` 按两参域算而
 				// 无符号下溢成 `2147483647`。
-				if (InSz2 >= 4 && (InSz2 % 2) == 0) {
+				// 布局 `1(BCR) + 2N(键对) + 1(Engine) + 1(ACM) = 2N + 3`，
+				// 恒为**奇数且 >= 5**。旧口径（`2N+2` 偶数）对应还没携带
+				// ACM 的那一版交付。
+				if (InSz2 >= 5 && (InSz2 % 2) == 1) {
 					// 形状判据只看"是不是一份复合 BKDom"，不再拿
 					// `[0]` 与 `[1]` 的类型去猜：
 					//   `[0]` 是 BCR（生产侧写的是 4 字节 UInt，
@@ -7161,9 +7164,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// AllotPD 回退重试（与「语境项被签出时空 Get」同一处理口径）。
 		if ((CompactDomain || OldCompactDomain)) {
 			unsigned int PkSz0 = GetEleOrderSize(CompactSource);
-			bool ShapeOk = PkSz0 >= 4 && (PkSz0 % 2) == 0;
+			bool ShapeOk = PkSz0 >= 5 && (PkSz0 % 2) == 1;
 			if (!ShapeOk) {
-				fprintf(stderr, "[BKS] bad-shape pksz=%u (expect even>=4) -> retry%c",
+				fprintf(stderr, "[BKS] bad-shape pksz=%u (expect odd>=5) -> retry%c",
 					PkSz0, 10);
 				fflush(stderr);
 				Element RetryExc;
@@ -7189,16 +7192,26 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			}
 			// 尾部一格是 Engine（若最后一项是序且带 QuestionMap），
 			// 否则视为没有 Engine 承载位——按空值处理。
+			// 布局 `[0]=BCR, [1..2N]=键对, [2N+1]=Engine, [2N+2]=ACM`。
+			// 从**末尾往前**认 Engine：它必须带 QuestionMap 子序。
+			auto LooksLikeEng = [&](unsigned int Idx) -> bool {
+				if (Idx >= PkSz) return false;
+				try {
+					Element& C = GetEleOrder(Pk, Idx);
+					return C.KeySpace != nullptr &&
+						ElementOrderSetTest(C, ElementOrderSet) &&
+						GetEleOrderSize(C) > KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap &&
+						GetEleOrder(C, KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap).KeySpace != nullptr;
+				}
+				catch (...) { return false; }
+			};
+			unsigned int EngAt = 0;
 			bool HasEng = false;
-			try {
-				Element& Last = GetEleOrder(Pk, PkSz - 1);
-				HasEng = Last.KeySpace != nullptr &&
-					ElementOrderSetTest(Last, ElementOrderSet) &&
-					GetEleOrderSize(Last) > KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap &&
-					GetEleOrder(Last, KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap).KeySpace != nullptr;
-			}
-			catch (...) { HasEng = false; }
-			unsigned int PairN = HasEng ? (PkSz - 2) / 2 : (PkSz - 1) / 2;
+			bool HasAcm = false;
+			// 先试 `[PkSz-2]`（带 ACM），再试 `[PkSz-1]`（不带 ACM）。
+			if (PkSz >= 2 && LooksLikeEng(PkSz - 2)) { EngAt = PkSz - 2; HasEng = true; HasAcm = true; }
+			else if (LooksLikeEng(PkSz - 1)) { EngAt = PkSz - 1; HasEng = true; HasAcm = false; }
+			unsigned int PairN = HasEng ? (EngAt - 1) / 2 : (PkSz - 1) / 2;
 			Element EU, EO;
 			NewUIntElementFunction(EmptyElement, EU);
 			GetUIntElement(EU) = 1 + PairN * 2 + 2;
@@ -7215,8 +7228,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				catch (...) { GetEleOrder(EO, 1 + PI) |= Src; }
 			}
 			// [1+2n] Engine：视图即可（异构树）
-			if (HasEng) GetEleOrder(EO, 1 + PairN * 2) |= GetEleOrder(Pk, PkSz - 1);
-			// [Size-1] ACM：压缩域不携带，留空
+			if (HasEng) GetEleOrder(EO, 1 + PairN * 2) |= GetEleOrder(Pk, EngAt);
+			// [Size-1] ACM：压缩域携带时一并搬过去；不带时留空
+			// （构建器的"无分配器"分支会接手，但那条路在 `askaddr`
+			// 之后会 AV，所以生产侧现在总是带 ACM）。
+			if (HasAcm) {
+				try { DeepCopyElement(GetEleOrder(Pk, EngAt + 1), GetEleOrder(EO, 1 + PairN * 2 + 1)); }
+				catch (...) { GetEleOrder(EO, 1 + PairN * 2 + 1) |= GetEleOrder(Pk, EngAt + 1); }
+			}
 			ExpandedDomain &= EO;
 			// 读数分层：PairN 是容量，realN 是真正搬过去的组数。
 			unsigned int RealN = 0;
@@ -7680,7 +7699,8 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						ZeroElementFunction(EmptyElement, GetEleOrder(SettleDomain,  2));
 						ReleaseElementFunction(EmptyElement, SettleDomain);
 					}
-					SvcDiagF("[BK] item=%u claimed=%d\n", midI, (int)Claimed);
+					fprintf(stderr, "[BKC5] item=%u a=%u claimed=%d%c", midI,
+						GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)), (int)Claimed, 10);
 					fflush(stderr);
 					if (!Claimed) {
 						// already-claimed stale item: skip it, do NOT break --
@@ -7741,7 +7761,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							(unsigned)GetEleOrder(Range, 0).Size,
 							(unsigned)SLMCopy.Size, 10);
 						fflush(stderr);
-						if (!EngOk || !QfmOk || !SmOk || !AcmOk) {
+						// ACM 不参与形状闸：压缩域（`ServiceRouteDomain` 交付的
+						// BKDom）本来就不携带地址分配器，构建器对空分配器
+						// 有专门分支（`AddressCreater.KeySpace == nullptr` 时跳过
+						// 重绑、下游 AskAddress 走"无分配器"路径）。把它当必需项
+						// 会让每一份压缩域都被 `[BKG] skip-shape a=8` 挡掉：
+						// 匹配成功、认领成功、构建一次都不发生。
+						if (!EngOk || !QfmOk || !SmOk) {
 							BootstrapInspireSemReleaseEl(
 								GetEleOrder(Node,  MapInformation));
 							fprintf(stderr, "[BKG] skip-shape a=%u%c",
@@ -11135,8 +11161,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 全部认领失败（[BK] item=0 claimed=0 逐轮重复、链停在那一层）。
 		{
 			unsigned int StNow = GetUIntElement(GetEleOrder(Node,  MapActiveState));
+			// Tractable|Inspire（0x102）同样可认领：占位被 BackPush 晋升后
+			// 落在可执行链上，捕获扫描（期三链全扫）已经能看见它，认领
+			// 若仍只认 0x103/0x104 就会 `[BKC5] item=0 a=8 claimed=0`
+			// 每轮重复——匹配明明成功，构建一次都不发生。
 			bool Claimable = ((StNow & 0x7) == QN_Pending) ||
-				((StNow & 0x107) == 0x104);
+				((StNow & 0x107) == 0x104) ||
+				((StNow & 0x107) == 0x102);
 			if (!Claimable) {
 				GetEleOrder(ParaOrder,  0) |= NodeAddrEle;
 				GetEleOrder(ParaOrder,  1) &= Node;

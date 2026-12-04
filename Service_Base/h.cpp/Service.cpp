@@ -3460,7 +3460,12 @@ Element ChArr, NArr, EArr, CntArr;
 		//     [1+2N]         = Engine
 		// 消费端 `BootstrapBuildKeyedSolution` 按同一约定拆开
 		// （`[BKE] expand` 分支）。
-		MakeUInt(1 + Valid * 2 + 1, U);
+		// `+ 2`：尾部两格分别是 Engine 与 ACM。压缩域必须在元素内部
+		// 携带地址分配器——`BootstrapBuildKeyedSolution` 在
+		// `BsBuildInspireGuarded` 的 `askaddr` 段之后就会用分配器扩图，
+		// 空分配器直接 AV（实测 `[BBI] guarded-fail code=0xC0000005`
+		// 紧跟在 `[BBS] askaddr` 之后，构建一次都完不成）。
+		MakeUInt(1 + Valid * 2 + 2, U);
 		UIntNewElementOrderFunction(U, Range);
 		ReleaseElementFunction(EmptyElement, U);
 		{
@@ -3602,6 +3607,20 @@ Element ChArr, NArr, EArr, CntArr;
 		// 该槽之后，别名槽的 KeySpace 就成了已释放的缓冲——下游
 		// BootstrapBuildKeyedSolution 经 Domain 读 Engine->QuestionMap
 		// 时直接踩 AV，而且崩在构建器里，读数全指向"构建器坏了"。
+		// ACM：与 Engine 一样深拷贝（脚本层共享语境项，上游释放后
+		// 别名会悬空）。压缩域尾格因此变成 `[1+2N+1]`。
+		{
+			Element& AcmSlot = GetEleOrder(Range, 2 + Valid * 2);
+			bool OwnedA = false;
+			try {
+				Element AcmC;
+				DeepCopyElementFunction(GetEleOrder(Domain, 3), AcmC);
+				AcmSlot &= AcmC;
+				OwnedA = true;
+			}
+			catch (...) { OwnedA = false; }
+			if (!OwnedA) AcmSlot |= GetEleOrder(Domain, 3);
+		}
 		{
 			Element& EngSlot = GetEleOrder(Range, 1 + Valid * 2);
 			bool Owned = false;
