@@ -1930,6 +1930,7 @@ static unsigned int SLMSlotBorn[8192];
 
 	unsigned int PollingDrivenMainStageGet();
 	extern volatile unsigned int gPDMainStage;
+	extern volatile unsigned int gPDConstructStep;
 	__declspec(noinline) static int PDMainGuarded(Element& PDElement)
 	{
 		__try {
@@ -1941,10 +1942,11 @@ static unsigned int SLMSlotBorn[8192];
 			PollingDrivenMainFunction(EmptyElement, PDElement);
 			return 1;
 		}
-		__except ((fprintf(stderr, "[PDMX] seh code=0x%08X pdms=%u live=%u addr=%p%c",
+		__except ((fprintf(stderr, "[PDMX] seh code=0x%08X pdms=%u live=%u cst=%u addr=%p%c",
 			(unsigned int)GetExceptionCode(),
 			(unsigned int)g_PDMainStageSeen,
 			(unsigned int)gPDMainStage,
+			(unsigned int)gPDConstructStep,
 			GetExceptionInformation() ?
 				GetExceptionInformation()->ExceptionRecord->ExceptionAddress : nullptr,
 			10), fflush(stderr)), EXCEPTION_EXECUTE_HANDLER) {

@@ -19,6 +19,11 @@
 	// 并把空 Range 写回项（BCR 类共享槽一旦写空即永久砖化）。
 	// 登记值带 {节点地址,MI名}——析构期可还原真实持有节点归因。
 	namespace Q_A {
+
+	// 构造期语句号：把 `live=2`（pre-construct）再细分到具体语句。
+	// 只写整数、无副作用 —— 供 KRS_Base 的 `__except` 过滤器直接读。
+	volatile unsigned int gPDConstructStep = 0;
+
 		extern unsigned int PDZDiagLastAllotNode();
 		extern const char* PDZDiagLastAllotMI();
 	}
@@ -370,11 +375,14 @@ namespace Q_A {
 		unsigned int OrderSize;
 
 		Element DomainElement;
-		
+
+		gPDConstructStep = 1;
 		GetUIntElement(GetEleOrder(Domain, DomainUInt)) = 6;
 
+		gPDConstructStep = 2;
 		UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), DomainElement);
 
+		gPDConstructStep = 3;
 		GetEleOrder(DomainElement, EES) |= GetEleOrder(Domain, EES);
 		GetEleOrder(DomainElement, DomainUInt) |= GetEleOrder(Domain, DomainUInt);
 		GetEleOrder(DomainElement, EESParameter) |= GetEleOrder(Domain, EESParameter);
@@ -390,15 +398,19 @@ namespace Q_A {
 		//
 		// 正确判据就是叶子对偶的定义：`Size == 0 && KeySpace != nullptr`。
 		// 普通序则 `Size % sizeof(Element) == 0 && 子项数 > 0`。
+			gPDConstructStep = 4;
 			Element& TreeNode = GetEleOrder(Domain, QuestionTreeNode);
 			bool IsOrder = (TreeNode.KeySpace != nullptr &&
 				TreeNode.Size != 0 &&
 				TreeNode.Size % sizeof(Element) == 0 &&
 				GetEleOrderSize(TreeNode) > 0);
 			if (IsOrder) {
+			gPDConstructStep = 5;
 			OrderSize = GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode));
 			GetUIntElement(GetEleOrder(Domain, DomainUInt)) = OrderSize;
+			gPDConstructStep = 51;
 			UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), Range);
+			gPDConstructStep = 52;
 			for (midI = 0; midI < OrderSize; midI++){
 				if (PDProbeOn()) {
 					Element& It = GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
@@ -416,18 +428,40 @@ namespace Q_A {
 					unsigned int& s_Pdm = s_PdmByNode[PDZDiagLastAllotNode()];
 					if (s_Pdm < 8) {
 						s_Pdm++;
+						gPDConstructStep = 53;
 						Element& _It = GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
+						// ★ 这两次取子槽必须验形状：`_It` 可能是**叶子对偶**
+						// （`Size == 0`，内容在 `KeySpace` 指向的两个槽里），
+						// 此时 `GetEleOrder(_It, 0)` 走的是野指针。
+						// 实测 `[PDMX] seh code=0xC0000005 pdms=99 live=2 cst=53`
+						// —— cst=53 就是这个诊断块内部，**崩溃是诊断自己造成的**，
+						// 不是业务路径。这解释了为什么之前在外围加的所有守卫
+						// 都不命中（它们根本没被执行到）。
+						unsigned int _l0 = 0, _l1 = 0;
+						if (_It.KeySpace != nullptr && GetEleOrderSize(_It) > 1) {
+							_l0 = GetEleOrder(_It, 0).Size;
+							_l1 = GetEleOrder(_It, 1).Size;
+						}
 						fprintf(stderr, "[PDLS] tree node=%u mi=%s i=%u it(%uB) l0(%uB) l1(%uB)%c",
 							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(), midI,
-							_It.Size, GetEleOrder(_It, 0).Size, GetEleOrder(_It, 1).Size, 10);
+							_It.Size, _l0, _l1, 10);
 						fflush(stderr);
 					}
+					gPDConstructStep = 54;
 				}
+				// 逐语句标记：`cst=5` 只说明崩在循环体内，无法区分
+				// "取子项" 与 "取输出槽（递归实参求值）"。
+				gPDConstructStep = 6;
+				Element& ChildOut = GetEleOrder(Range, midI);
+				gPDConstructStep = 7;
 				GetEleOrder(DomainElement, QuestionTreeNode) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
-				RecursionQuestionNodeConstructMapDomainPollingDrivenFunction(DomainElement, GetEleOrder(Range, midI));
+				gPDConstructStep = 8;
+				RecursionQuestionNodeConstructMapDomainPollingDrivenFunction(DomainElement, ChildOut);
+				gPDConstructStep = 9;
 			}
 		}
 		else {
+			gPDConstructStep = 10;
 			// Empty leaf (unbound output slot): nothing to resolve, skip the
 			// EES occupy/get pair entirely. Reading order slots on a null
 			// KeySpace dereferences a null pointer.
@@ -453,12 +487,16 @@ namespace Q_A {
 				!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1), NullElementSet)) {
 
 
+				gPDConstructStep = 11;
 				GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0);
 				GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1);
 
+				gPDConstructStep = 12;
 				GetEleOrder(GetEleOrder(Domain, EESParameter), 2) |= GetEleOrder(Domain, EES);
 				if (PDProbeOn()) { printf("[PDD] leaf get\n"); fflush(stdout); }
+				gPDConstructStep = 13;
 				try {
+					gPDConstructStep = 14;
 					GetMapElement(GetEleOrder(Domain, EESGetMap)).MapActive(
 						GetEleOrder(Domain, EESParameter),
 						Range
