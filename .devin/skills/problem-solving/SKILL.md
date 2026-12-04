@@ -4806,3 +4806,33 @@ SLPD_Order=0  SLPD_End=1  SLPD_PageSize=0  SLPD_OrderSize=7
 
 **验证**：每修一环都要能贴出该环的新指纹，且**下一环立刻暴露**——
 "修完就通过"是可疑的，"修完暴露出下一个更下游的断点"才是正常的。
+
+---
+
+## 沙盒单案例跑通的最后一环：路由表必须包含子方案名
+
+`[RT] valid=16:` 这条路由表印刷是判断"捕获器能不能匹配到某个方案"的
+唯一依据。本轮跑到最后卡在：
+
+```
+[RT] valid=16: DbgLoop CalcCompute ... CalcResultForm [s1/k1] ParadigmArithStep ParadigmArithStep
+                  ↑ 有 16 条，但其中一条键是空的，且 MathUIntAdd 根本不在列表里
+[STALL] node=0 mi=MathUIntAdd. misz=12 native=0 inflight=0 live=1
+[BL] trhead a=0 st=0x5 mi=MathUIntAdd
+```
+
+含义很精确：`MathUIntAdd` 这个节点**已经被建出来并被派单**（`0x5` = Wait），
+但它的 MI 还是方案名（`misz=12`），说明它仍是 `Pending` 占位——
+因为捕获扫描是**拿 MI 去路由表里匹配**，而路由表里没有 `MathUIntAdd`
+（只有入口方案 `ParadigmArithStep`），所以它永远匹配不上、永远不会被替换成
+真正的算子 `UIntAdd`。
+
+**结论**：`sandbox.dbg.case` 的注册路径只登记了**入口 stem**。
+一个方案图2 里引用的**子方案名**（本轮的 `MathUIntAdd`）也必须在
+`DbgRoutes` 里有条目，否则链只能推进到"子方案占位"这一步。
+
+排查顺序（每一环都能独立证伪）：
+1. `[RT] valid=N:` 里有没有目标名 → 没有就是路由注册缺失；
+2. `[CATCH] anyhit` → 0 说明扫描没命中（键不匹配）；
+3. `[BL] trhead a=? st=0x? mi=?` 与 `misz` → `0x5` + `mi=方案名`
+   就是"已派单但仍是占位"。
