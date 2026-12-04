@@ -3448,3 +3448,29 @@ sig = {
 `"BKDom"`（6 字节、非序）。捕获/构建读到时若还没被生产者覆写，
 形状判据必须能识别"6 字节非序"并上抛重试（`[BKS] domain-too-small`），
 **绝不能**让它落进 `PairNumber` 的减法里下溢。
+
+---
+
+## 把 `BootstrapInspireRearm` 接进自定义循环时要注意输出叶
+
+`BootstrapInspireRearm(Engine, LoopKey, SkipOrder?) → Bool` 是"有界重扫"的
+既有原语（见 `kernel-runtime-logic` 同名条目）。但在**非自举**的调试链
+（`DbgInspireLoop`）里直接加它，实测两种情况都失败：
+
+| `Rearmed` 声明 | 现象 |
+|---|---|
+| `String ... Common` | `[PDLS] unbound ... l1(0B)` → `0xE06D7363`（Bool 位置拿到 String 崩） |
+| `Bool 0 ... Login` | 同上，`unbound` 依旧，`[RARM]`（扫描指纹）一次都不打印 |
+
+`unbound` 的准确含义（`PollingDriven_Base.cpp` 的 `[PDLS] unbound` 分支）：
+**节点的 `QuestionTreeNode` 是空的**，即工厂没有为它建参数叶。
+`l0(2B)` 语境段有值、`l1(0B)` 绑定信息为空——绑定名没落到叶子上。
+
+`BootstrapInspireLoop` / `BootstrapInspireBuild` 里同名节点能工作，是因为
+它们跑在**自举专用引擎**上，`LoopKey` 是 `SuperIndex 164099`（LoopPost 键）
+这类 EES 项，且 Range 由自举流水线的其他节点预建。
+`DbgInspireLoop` 走的是沙盒主引擎，两者的语境体系不同，
+**不能只照搬 `.lan` 节点名就期望等价**。
+
+结论：自定义调试链要做有界重扫，要么补齐这套语境/预建 Range，
+要么走别的路径；直接粘一个 `BootstrapInspireRearm` 节点是不够的。
