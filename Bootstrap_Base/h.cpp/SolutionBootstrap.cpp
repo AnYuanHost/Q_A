@@ -700,6 +700,23 @@ namespace Q_A {
 		//  inspire.start 线程里毫发无伤）。
 		std::lock_guard<std::recursive_mutex> KWLock(KRSWriteMutex);
 
+		// Domain[1] 必须是**合法的 BSDM 形状**才能进二分：BSDM 是异构树，
+		// 被当视图借用时若源已释放/被改写，`GetEleOrder(Domain,1)` 拿到的是
+		// 空描述符，下一行读 BSDM_Parameter 就是野偏移
+		// （实证 [SEH] 0xC0000005 @ SelectBootstrapSolutionDictionariesManager
+		//  ← BootstrapPostInspireQuestion，整个 post 因此返回失败）。
+		// 三道形状闸：Domain 本身、BSDM 三子槽、Parameter 的 End/EmptyNumber。
+		if (GetEleOrderSize(Domain) < 2 ||
+			Domain.KeySpace == nullptr ||
+			GetEleOrder(Domain, 1).KeySpace == nullptr ||
+			GetEleOrderSize(GetEleOrder(Domain, 1)) <= BSDM_Parameter ||
+			GetEleOrder(GetEleOrder(Domain, 1),  BSDM_Parameter).KeySpace == nullptr ||
+			GetEleOrderSize(GetEleOrder(GetEleOrder(Domain, 1),  BSDM_Parameter)) <= BSDM_EmptyNumber ||
+			GetEleOrder(GetEleOrder(Domain, 1),  BSDM_Order).KeySpace == nullptr) {
+			GetUIntElement(Range) = UINT_MAX;
+			return true;
+		}
+
 		// 空表判定必须防下溢：EmptyNumber 在未建页时可能大于 End，
 		// 无符号相减会得到巨大值 → 下面把 End 当非零继续走页表索引，
 		// 而页表本身是空序 → GetEleOrder(空页,  偏移) 直接 AV
@@ -2323,6 +2340,21 @@ namespace Q_A {
 			return !X.empty() && X == Y;
 		};
 
+		// 形状测试只验了 BEPD 顶层三子槽存在，没验**子槽的数量**：
+		// `BEPD_Parameter` 少一项时读 `BEPD_End` 就是越界；`BEPD_Order`
+		// 页表为空时 `I / (EPg*OrderSize)` 也能整除出页号再解引用。
+		// 这两处都会 AV，而调用方是投递路径（整个 post 返回失败）。
+		if (GetEleOrderSize(GetEleOrder(BEPD,  BEPD_Parameter)) <= BEPD_End ||
+			GetEleOrderSize(GetEleOrder(BEPD,  BEPD_Parameter)) <= BEPD_PageSize ||
+			GetEleOrder(GetEleOrder(BEPD,  BEPD_Parameter),  BEPD_End).KeySpace == nullptr ||
+			GetEleOrder(GetEleOrder(BEPD,  BEPD_Parameter),  BEPD_PageSize).KeySpace == nullptr ||
+			GetEleOrder(BEPD,  BEPD_Order).KeySpace == nullptr ||
+			GetEleOrderSize(GetEleOrder(BEPD,  BEPD_Order)) == 0) {
+			ReleaseElementFunction(EmptyElement, BoolE);
+			ReleaseElementFunction(EmptyElement, Pair);
+			return true;
+		}
+
 		unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
 			BEPD,  BEPD_Parameter),  BEPD_PageSize));
 		unsigned int EEnd = GetUIntElement(GetEleOrder(GetEleOrder(
@@ -2339,8 +2371,18 @@ namespace Q_A {
 			catch (...) { IgnoreAllow = false; }
 		}
 
+		unsigned int PageN = GetEleOrderSize(GetEleOrder(BEPD,  BEPD_Order));
+		unsigned int Stride = EPg * BEPD_OrderSize;
 		for (unsigned int I = 0; I < EEnd; I++) {
-			Element& Page = GetEleOrder(GetEleOrder(BEPD,  BEPD_Order),  I / (EPg * BEPD_OrderSize));
+			// 页号与行内偏移都要先验：`BEPD_End` 与实际页容量不一致时
+			// （压实/截断后的旧字典）这里会直接越界解引用，
+			// 而调用方是投递路径——一次 AV 就让整个 post 返回 ok=False。
+			if (Stride == 0 || I / Stride >= PageN) break;
+			Element& Page = GetEleOrder(GetEleOrder(BEPD,  BEPD_Order),  I / Stride);
+			if (Page.KeySpace == nullptr ||
+				(I % Stride) * BEPD_OrderSize + BEPD_KeyInformation >= GetEleOrderSize(Page)) {
+				continue;
+			}
 			Element& Flag = GetEleOrder(Page, 
 				(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
 			if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) continue;

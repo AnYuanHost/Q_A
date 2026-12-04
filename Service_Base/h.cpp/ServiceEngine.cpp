@@ -8678,6 +8678,19 @@ static void SandboxPurgeServiceLoop(Element& Eng)
 		catch (...) {}
 		try {
 			Element& BQ = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+			// Engine 被换成空壳时，QFM/Order 都是空描述符：裸取子槽即 AV
+			// （[STEPAV] crumb=63(finchk-done)）。判空后按"读到零"处理。
+			if (NullElementSetTest(BQ, NullElementSet) || BQ.KeySpace == nullptr ||
+				GetEleOrderSize(BQ) <= QFM_Order ||
+				GetEleOrder(BQ, QFM_Order).KeySpace == nullptr ||
+				GetEleOrderSize(BQ) <= QFM_Parameter ||
+				GetEleOrder(BQ, QFM_Parameter).KeySpace == nullptr ||
+				GetEleOrderSize(BQ) <= QFM_FEAddress ||
+				GetEleOrder(BQ, QFM_FEAddress).KeySpace == nullptr ||
+				GetEleOrderSize(GetEleOrder(BQ, QFM_FEAddress)) <= QFM_TractableF ||
+				GetEleOrderSize(GetEleOrder(BQ, QFM_Parameter)) <= QFM_PageSize) {
+				throw 0;
+			}
 			Element& BFE = GetEleOrder(BQ, QFM_FEAddress);
 			BProc = GetUIntElement(GetEleOrder(BFE, QFM_ProcessedF));
 			BPend = GetUIntElement(GetEleOrder(BFE, QFM_PendingF));
@@ -9237,6 +9250,17 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		unsigned int N = 0;
 		try {
 			Element& QF = GetEleOrder(Eng, KRSPDZ_QuestionMap);
+			// 形状闸：Engine 若被别的算子换成了空壳/异构视图，
+			// `GetEleOrder(Eng, QuestionMap)` 取到的描述符就读不动，
+			// 后面 First*QuestionFlowMap 会在泵的 prefetch 相位里 AV
+			// （[STEPAV] crumb=40(prefetch)）。这里判空即返回 0。
+			if (NullElementSetTest(QF, NullElementSet) ||
+				QF.KeySpace == nullptr ||
+				GetEleOrderSize(QF) <= QFM_FEAddress ||
+				GetEleOrder(QF, QFM_FEAddress).KeySpace == nullptr ||
+				GetEleOrderSize(GetEleOrder(QF, QFM_FEAddress)) <= QFM_PendingF) {
+				return 0;
+			}
 			Element Addr, Next, Pair, Node;
 			NewUIntElementFunction(EmptyElement, Addr);
 			NewUIntElementFunction(EmptyElement, Next);
