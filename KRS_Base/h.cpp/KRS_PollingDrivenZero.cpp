@@ -2156,6 +2156,16 @@ static unsigned int SLMSlotBorn[8192];
 					fflush(stderr);
 				}
 			}
+			{
+				static unsigned int s_D1 = 0;
+				if (s_D1 < 30) {
+					s_D1++;
+					fprintf(stderr, "[DISP1] a=%u ok=%d st=0x%X insp=%d%c",
+						GetUIntElement(CycleAddress), (int)ANStateOk, ANState,
+						(int)((ANState & QN_Inspire) != 0), 10);
+					fflush(stderr);
+				}
+			}
 			if (ANStateOk && ANState == QN_Tractable) {
 				// ★ 带 Inspire 位的节点**不是业务工作节点**：它是"等人来替换"
 				// 的占位，该由捕获链认领，不该被派单执行。旧口径只比基础态，
@@ -2225,8 +2235,24 @@ static unsigned int SLMSlotBorn[8192];
 							continue;
 						}
 					}
-					if (ElementOrderSetTest(GetEleOrder(TractableNode, AntecedentQuestionOrder),
-							ElementOrderSet)) {
+					// 门控入口必须用**项数**判断"是否真有前驱"：
+					// `ElementOrderSetTest` 对空序（0 项 / 1 项）同样成立，
+					// 于是捕获器这类无前驱的源头节点被判成"有前驱要等"，
+					// 永远不派单（实测 `[DISP] a=0 mi=DbgCatchKeyedPending
+					// ante=1`，此后 `[CATCHE]` 一次都不打印）。
+					bool HasRealAnte = false;
+					{
+						Element& AQ0 = GetEleOrder(TractableNode, AntecedentQuestionOrder);
+						if (TractableNode.KeySpace != nullptr &&
+							ElementOrderSetTest(AQ0, ElementOrderSet) &&
+							AQ0.KeySpace != nullptr) {
+							unsigned int A0N = GetEleOrderSize(AQ0);
+							unsigned int A0C = (unsigned int)(AQ0.Size / sizeof(Element));
+							if (A0C < A0N) A0N = A0C;
+							HasRealAnte = A0N >= 2;
+						}
+					}
+					if (HasRealAnte) {
 						Element& RAnte = GetEleOrder(TractableNode, AntecedentQuestionOrder);
 						// 无条件前驱明细：`[GATE] hold` 只在"被拦"时打印，
 						// 于是"没人拦它"和"它根本没有图内前驱"看起来一样。
@@ -2365,7 +2391,12 @@ static unsigned int SLMSlotBorn[8192];
 								// `[PP1] a=3 p=2 hit=0` 之后立刻
 								// `[GV] av=addr=0x28`，崩的就是这一行。
 								if (CachedQEnd != UINT_MAX && PreAddr2 >= CachedQEnd) continue;
-								if (PdZRoundHit(PreAddr2)) { RBlocked = true; break; }
+								// 自我引用不算前驱：残留/装配错误的前驱序里可能
+							// 存着自己的地址，那会让节点永远等自己落定。
+							// 实测捕获器 `[DISP] a=4 mi=DbgCatchKeyedPending`
+							// 之后没有 `[DISP2]`，而同轮 a=1/3/5/7 都到了。
+							if (PreAddr2 == GetUIntElement(CycleAddress)) continue;
+							if (PdZRoundHit(PreAddr2)) { RBlocked = true; break; }
 								{
 									static unsigned int s_Pp2 = 0;
 									if (s_Pp2 < 30) {
@@ -2392,7 +2423,14 @@ static unsigned int SLMSlotBorn[8192];
 							{	// 拦截指纹：前驱门控是否真的生效同样需要读数。
 								// 只打前 8 条，避免热路径刷屏。
 								static unsigned int s_GateLog = 0;
-								if (s_GateLog < 8) {
+								bool IsC3 = false;
+								try {
+									Element& G0 = GetEleOrder(TractableNode, MapInformation);
+									if (G0.KeySpace != nullptr && G0.Size > 8 &&
+										memcmp(G0.KeySpace, "DbgCatch", 8) == 0) IsC3 = true;
+								}
+								catch (...) {}
+								if (s_GateLog < 8 || IsC3) {
 									s_GateLog++;
 									char GMI[40] = { 0 };
 									try {
@@ -2429,11 +2467,27 @@ static unsigned int SLMSlotBorn[8192];
 					}
 				}
 				if (AllotStackRem < 262144ull) {
-					SvcDiagF("[STK] skip-dispatch rem=%llu a=%u\n", AllotStackRem,
-						GetUIntElement(CycleAddress));
+					fprintf(stderr, "[STK] skip-dispatch rem=%llu a=%u%c", AllotStackRem,
+						GetUIntElement(CycleAddress), 10);
 					fflush(stderr);
 					ZeroElementFunction(EmptyElement, TractableNode);
 					break;
+				}
+				{
+					bool IsC4 = false;
+					try {
+						Element& D0m = GetEleOrder(TractableNode, MapInformation);
+						if (D0m.KeySpace != nullptr && D0m.Size > 8 &&
+							memcmp(D0m.KeySpace, "DbgCatch", 8) == 0) IsC4 = true;
+					}
+					catch (...) {}
+					static unsigned int s_D2 = 0;
+					if (s_D2 < 30 || IsC4) {
+						s_D2++;
+						fprintf(stderr, "[DISP2] a=%u reached-dispatch catch=%d%c",
+							GetUIntElement(CycleAddress), (int)IsC4, 10);
+						fflush(stderr);
+					}
 				}
 				PDZLastActiveStage = 10;
 				PDZLastActiveNode = GetUIntElement(CycleAddress);
