@@ -7712,3 +7712,30 @@ GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)) + ...
 **通用判据**：看到"某个下游日志从不打印"，先确认**上游是否崩了**，
 而不是假设"条件没满足"。`[RPLX] seh-stage` 这类分段指纹
 （在 SEH 处理器里打印一个 volatile 阶段号）是分辨这两者的唯一手段。
+
+---
+
+## 修复 `ap-fallback` 后的稳定读数（本轮落点）
+
+把 `ap-fallback` 改成"读不到节点就不登记进 `AP[]`"之后（提交 `86476235`）：
+
+```
+[RPLS] ap-fallback fanp=0 ap=0
+[RMRK] n=1: 16          ← 移除表第一次带上**真实地址**，不再是 0
+[BKC] a=8 built=1       ← 构建仍然成功
+SEH 归零
+```
+
+这验证了两件事：
+1. `ARemove=0` 的根因确实是 `ap-fallback` 把不可读地址塞进 `AP[]`，
+   导致 `sub=3` 崩溃、后续登记整段不执行；
+2. 修在这个位置不会伤到构建（对比"在消费侧打补丁"会让 `built=1` 消失）。
+
+**剩余唯一断点**：`UIntAdd` 算子节点的前驱仍指向 `p8`（已被替换的占位地址），
+派单时 `[PDMX] seh code=0xC0000005`。门控里已有 `PdZIsConsumed` 跳过逻辑，
+但 `p8` 尚未进入该集合——因为它由**另一条** Replace 路径消费，
+那条路径的 `ARemove` 仍是空的（`fanp=0 ap=0` 那两次）。
+
+下一步：让 `fanp=0` 的那次 Replace 也能拿到被消费的地址
+（`Solution_RemoveNode` 的 `Index` 来源 `SL_FirstMapANode` 边界为空，
+需要在那里回落到 `midI` 直取）。
