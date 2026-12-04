@@ -2923,37 +2923,97 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			PutSvcItem(164140 + midK, StreamValue, true);
 		}
 
-		// 自举语境项探测：正式编排 `BootstrapInspireLoop` 依赖
-		// `Q_A_Start` 在**内核启动**时注入的一整组项（164099 主循环键、
-		// 164103 ConstructKey、164129 SkipOrder、164117..164120 收尾标志、
-		// 164131/164132 串行信号量 …）。沙盒 `--sandbox` 路径这段初始化
-		// 是空白的，所以"改用正式整链"之前必须先量清楚缺哪些。
-		// 只读探测，不写任何项——探测本身不能改变部署语义。
+		// 2.6) 自举语境项移植：正式编排 `BootstrapInspireLoop` /
+		//      `BootstrapInspireBuild` 依赖 `Q_A_Start` 在**内核启动**
+		//      时注入的一整组项（主循环键、ConstructKey、SkipOrder、
+		//      收尾标志、解法串行信号量）。沙盒 `--sandbox` 路径原本
+		//      一块空白，于是调试壳只能跑一轮、两跳以上的链不收敛。
+		//      这里把那段初始化搬过来，语义与 `Startup.cpp` 的
+		//      `PutInspireItem` 一致（探 Read → 缺则 Login + Sort → Put）。
+		//
+		//      为什么用 `PutSvcItem`：它与 `PutInspireItem` 的项协议相同，
+		//      且 `Move=true` 走 `&=` 移交拥有值、`false` 走 `|=` 视图注册，
+		//      与自举侧用法一一对应。值里凡是要被后续持有的一律先
+		//      `CopyElementFunction` 深拷贝——语境项会活过本函数。
 		{
-			unsigned int Miss = 0;
-			char MissList[192] = { 0 };
-			for (unsigned int midK = 0; midK < 12; midK++) {
-				Element SlotSI, Probe;
-				GetUIntElement(UIntElement) = 164099 + midK;
-				UIntToSuperIndexFunction(UIntElement, SlotSI);
-				bool Exists = false;
-				GetEleOrder(EESPara, 1) |= SlotSI;
-				try {
-					ReadElementEnvironmentSearcherFunction(EESPara, Probe);
-					Exists = !NullElementSetTest(Probe, NullElementSet);
-					ZeroElementFunction(EmptyElement, Probe);
-				}
-				catch (...) {}
-				ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 1));
-				ReleaseElementFunction(EmptyElement, SlotSI);
-				if (!Exists) {
-					Miss++;
-					size_t L = strlen(MissList);
-					if (L + 8 < sizeof(MissList))
-						sprintf_s(MissList + L, sizeof(MissList) - L, " %u", 164099 + midK);
-				}
+			// 主循环键：SI 项须持独立缓冲（语境项活过全局元素析构）。
+			{
+				Element LoopKeyCopy;
+				CopyElementFunction(BootstrapInspireMapInformation, LoopKeyCopy);
+				PutSvcItem(164099, LoopKeyCopy, true);
+				ReleaseElementFunction(EmptyElement, LoopKeyCopy);
 			}
-			fprintf(stderr, "[BOOTPROBE] miss=%u/%u:%s%c", Miss, 12u, MissList, 10);
+			// 流水线任务键与启发键。
+			static const struct { unsigned int Item; const char* Key; } BootKeys[] = {
+				{ 164100, "HeuristicA" },
+				{ 164101, "HeuristicB" },
+				{ 164102, "BootstrapContextConstruct" },
+				{ 164103, "BootstrapConstructTask" },
+				{ 164104, "BootstrapConstructBuild" },
+				{ 164125, "BootstrapInspireCleanupA" },
+				{ 164126, "BootstrapInspireLogoutA" },
+				{ 164127, "BootstrapInspireCleanupB" },
+				{ 164128, "BootstrapInspireLogoutB" },
+				{ 164130, "BootstrapInspireWindDown" },
+			};
+			for (unsigned int midK = 0;
+				midK < sizeof(BootKeys) / sizeof(BootKeys[0]); midK++) {
+				GetStringElement(StringElement) = BootKeys[midK].Key;
+				StringToStreamFunction(StringElement, StreamValue);
+				PutSvcItem(BootKeys[midK].Item, StreamValue, true);
+			}
+			// ContextConstructAssign 的 AssignUnset 回落项。
+			{
+				Element DefSI;
+				GetUIntElement(UIntElement) = BootstrapInspireContext::ContextSI;
+				UIntToSuperIndexFunction(UIntElement, DefSI);
+				PutSvcItem(164108, DefSI, true);
+				ReleaseElementFunction(EmptyElement, DefSI);
+			}
+			// UInt 常量槽（Zero / RemoveNode 下标 / SolutionManager 槽）。
+			{
+				Element ConstUInt, ConstCopy;
+				NewUIntElementFunction(EmptyElement, ConstUInt);
+				static const unsigned int ConstVals[3] = { 0u, 1u, 7u };
+				for (unsigned int midK = 0; midK < 3; midK++) {
+					GetUIntElement(ConstUInt) = ConstVals[midK];
+					CopyElementFunction(ConstUInt, ConstCopy);
+					PutSvcItem(164114 + midK, ConstCopy, true);
+				}
+				ReleaseElementFunction(EmptyElement, ConstUInt);
+			}
+			// 跳过键序：分派选单 + Build 再入共用，覆盖全部基础设施键。
+			{
+				Element SkipOrder;
+				GetUIntElement(UIntElement) = 7;
+				UIntNewElementOrderFunction(UIntElement, SkipOrder);
+				static const char* SkipNames[7] = {
+					"BootstrapConstructTask", "BootstrapConstructBuild",
+					"BootstrapContextConstruct",
+					"BootstrapInspireCleanupA", "BootstrapInspireLogoutA",
+					"BootstrapInspireCleanupB", "BootstrapInspireLogoutB" };
+				for (unsigned int midK = 0; midK < 7; midK++) {
+					GetStringElement(StringElement) = SkipNames[midK];
+					StringToStreamFunction(StringElement, StreamValue);
+					GetEleOrder(SkipOrder, midK) &= StreamValue;
+				}
+				PutSvcItem(164129, SkipOrder, true);
+				ReleaseElementFunction(EmptyElement, SkipOrder);
+			}
+			// 收尾状态标志 + 解法串行信号量（Bool，初值假）。
+			{
+				Element FlagBool;
+				NewBoolElementFunction(EmptyElement, FlagBool);
+				for (unsigned int midK = 0; midK < 6; midK++) {
+					Element FlagCopy;
+					CopyElementFunction(FlagBool, FlagCopy);
+					// 164117..164120 为 APosted/ADone/BPosted/BDone，
+					// 164131/164132 为分派/构建串行信号量。
+					PutSvcItem(midK < 4 ? 164117 + midK : 164127 + midK, FlagCopy, true);
+				}
+				ReleaseElementFunction(EmptyElement, FlagBool);
+			}
+			fprintf(stderr, "[BOOTSEED] done%c", 10);
 			fflush(stderr);
 		}
 
