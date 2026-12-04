@@ -479,6 +479,32 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
         if (APNumber == 0 && ARemoveNumber > 0) {
             unsigned int FanP = BoundarySize(SL_FirstMapPNode);
             for (unsigned int ai = 0; ai < FanP && ai < ARemoveNumber; ai++) {
+                GetUIntElement(UIntElement) = ARemove[ai];
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                GetEleOrder(ParaPair, 0) |= UIntElement;
+                GetEleOrder(ParaPair, 1) |= Range;
+                Element ProbeNode;
+                bool ReadOk = false;
+                try { ReadQuestionFlowMapFunction(ParaPair, ProbeNode); ReadOk = true; }
+                catch (...) { ReadOk = false; }
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                // 读不到节点（该地址已被消费/移除）就**不要**登记进 AP：
+                // 旧写法无条件 `APNumber++`，于是 `APNode[k]` 留成空元素，
+                // 下游 `GetEleOrder(APNode[k], PostQuestionOrder)` 直接踩野指针
+                //（实测 `[RPLX] seh-stage=4 sub=3 code=0xC0000005`）。
+                // 而 sub=3 崩掉会连带 `[RMRK]`（消费登记）永远执行不到。
+                if (!ReadOk || NullElementSetTest(ProbeNode, NullElementSet) ||
+                    ProbeNode.KeySpace == nullptr ||
+                    GetEleOrderSize(ProbeNode) <= PostQuestionOrder) {
+                    fprintf(stderr, "[RPLS] ap-skip ai=%u a=%u bad=1%c", ai,
+                        ARemove[ai], 10);
+                    fflush(stderr);
+                    ZeroElementFunction(EmptyElement, ProbeNode);
+                    continue;
+                }
+                ZeroElementFunction(EmptyElement, ProbeNode);
                 AP[APNumber] = ARemove[ai];
                 GetUIntElement(UIntElement) = AP[APNumber];
                 GetEleOrder(ParaPair, 0) |= UIntElement;
