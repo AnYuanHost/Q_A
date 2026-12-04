@@ -9717,7 +9717,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		bool HasHeuristic = false;
 
-		FirstPendingQuestionFlowMapFunction(QFMap, NodeAddress);
+		// 两条链都要扫：`Wait(0x5)` 的占位会落在 **Tractable** 链
+		// （`OrderAddQuestionFlowMap` 的 `default:` 分支），
+		// 只扫 Pending 链时 `MathUIntAdd` 这类节点完全看不见，
+		// `Rearm` 于是判定"无启发性工作"、不再入，主循环就此停住。
+		for (unsigned int ChainSel9 = 0; ChainSel9 < 2 && !HasHeuristic; ChainSel9++) {
+		if (ChainSel9 == 0) FirstPendingQuestionFlowMapFunction(QFMap, NodeAddress);
+		else FirstTractableQuestionFlowMapFunction(QFMap, NodeAddress);
 		while (GetUIntElement(NodeAddress) != UINT_MAX) {
 			GetEleOrder(ParaPair,  0) |= NodeAddress;
 			GetEleOrder(ParaPair,  1) |= QFMap;
@@ -9813,6 +9819,27 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				}
 			}
 
+			if (!NullElementSetTest(PendingNode, NullElementSet) &&
+				PendingNode.Size >= (QuestionNode_Struct::MapActiveState + 1) * sizeof(Element)) {
+				static unsigned int s_R9 = 0;
+				if (s_R9 < 30) {
+					s_R9++;
+					char T9[32] = { 0 };
+					try {
+						Element& M9 = GetEleOrder(PendingNode, MapInformation);
+						if (M9.KeySpace != nullptr && M9.Size > 0) {
+							unsigned int L9 = M9.Size - 1 < 31 ? M9.Size - 1 : 31;
+							memcpy(T9, M9.KeySpace, L9);
+						}
+					}
+					catch (...) {}
+					unsigned int S9 = 0;
+					try { S9 = GetUIntElement(GetEleOrder(PendingNode, MapActiveState)); } catch (...) {}
+					fprintf(stderr, "[RARM] ch=%u a=%u st=0x%X self=%d mi=%s%c",
+						ChainSel9, GetUIntElement(NodeAddress), S9, (int)IsSelf, T9, 10);
+					fflush(stderr);
+				}
+			}
 			ZeroElementFunction(EmptyElement, PendingNode);
 
 			if (!IsSelf) {
@@ -9823,6 +9850,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
 		}
 
+		}
 		ReleaseElementFunction(EmptyElement, NextAddress);
 		ReleaseElementFunction(EmptyElement, NodeAddress);
 		ReleaseElementFunction(EmptyElement, BoolElement);
