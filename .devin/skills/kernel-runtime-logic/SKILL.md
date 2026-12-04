@@ -7249,3 +7249,29 @@ Destruct 等）常驻 `0x7`，永不落定成 Processed/Success。把它们当�
 链头管理（`AddQuestionFlowMap` / `LinkX` / `RemoveQuestionFlowMap`）
 没能把新晋升节点接到头。这类"节点存在、状态也对、就是不在链上"
 只能靠 `[HEADSX]` + `[BL] trhead` 两者对照才能看出来。
+
+---
+
+## 多方 QFM 不一致：同一时刻可能有三份 end 相同的图
+
+`[ALLOTQ] ks=<A> end=9 ps=16 head=4` 与
+`[HEADSX] ks=<B> trF=4 trE=7 end=9` 同时出现、`end` 相同而 `ks` 不同，
+说明系统里并存多份"业务图"对象：派单读 A，`[BL]` 链诊断读 B，
+捕获登记写 C。表现为**节点明明在链头（`[BL] trhead a=0 st=0x2`）
+却零派单（`[ALLOTQ] head=4`）**，而两边日志各自自洽。
+
+判读方法：给每处 QFM 消费点打 `ks=%p end=%u`，把
+`ALLOTQ`（派单）、`HEADSX`（链头）、`[QN] bend/rend`（步进）三处并排看。
+**同一个逻辑图在不同消费点出现不同 `ks` = 有多份实例在跑**，
+任何"链头/状态都正常却不派单"的问题都要先排除这一项。
+
+**同时要清理的旧假设**：
+
+- `PdZRoundKeyReady`（"输出已写回"）不能用于跨轮门控：写回在
+  `[FIN] done` 之后，而该表每次泵迭代开头清零 → 每轮都读 0。
+  只用状态判据（`Processed/Success/Tractable/Zero` 之外都算未落定）。
+- 形状预检必须**放在"是否真有前驱序"判断之内**。放在外面会让
+  无前驱的源头节点（捕获器）每轮被跳过，`[CATCH]` 一次都不打印，
+  整链死锁——这是本轮代价最大的一次回归。
+- 遍历前驱槽时上界要取 `min(项数, Size/sizeof(Element))`：
+  残留描述符会虚报项数，多走一步就解引用已释放页（`[GV] av=0x28`）。
