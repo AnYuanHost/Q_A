@@ -659,7 +659,17 @@ for (midI = 0; midI < APNumber; midI++) {
                 }
             }
             else if (RemoveNumber > AAddNumber) {
-                GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)) - (RemoveNumber - AAddNumber) * 2;
+                // 槽数守卫：旧序元素数可能比"要减掉的元素数"还少（后置序被
+                // 别处压缩过）。无符号相减会下溢成 ~4G，`UIntNewElementOrderFunction`
+                // 随即按天文数字分配 -> 抛异常/内存爆掉。
+                unsigned int OldEleN3 = GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder));
+                unsigned int DropEleN = (RemoveNumber - AAddNumber) * 2;
+                if (OldEleN3 < DropEleN) {
+                    GetUIntElement(UIntElement) = 0;
+                }
+                else {
+                    GetUIntElement(UIntElement) = OldEleN3 - DropEleN;
+                }
                 UIntNewElementOrderFunction(UIntElement, NewOrder);
 
                 for (midJ = 0; midJ < AAddNumber; midJ++) {
@@ -692,7 +702,9 @@ for (midI = 0; midI < APNumber; midI++) {
                 }
 
                 for (midJ = 0; midJ < GetEleOrderSize(NewOrder); midJ++) {
-                    GetEleOrder(NewOrder, midJ) &= GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ);
+                    NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+                    GetUIntElement(GetEleOrder(NewOrder, midJ)) =
+                        GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ));
                 }
 
                 ReleaseElementFunction(EmptyElement, GetEleOrder(APNode[midI], PostQuestionOrder));
@@ -744,17 +756,29 @@ for (midI = 0; midI < APNumber; midI++) {
                 for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)); midJ++) {
                     GetEleOrder(NewOrder, midJ) &= GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ);
                 }
-                // ★ 必须是 midJ = 0，不能是裸 `for (midJ; ...)`：
-                // 上面的循环结束后 midJ == 旧长度，这里若沿用它会拿"旧长度"
-                // 当**下标**去初始化新序的前旧长度个槽——直接越界写，
-                // 抛 AV 被 ProcessSlotSafe 的 SEH 吞掉（[RPLX] seh-stage=4
-                // code=0xC0000005 addr=SolutionReplaceKRSQuestionFlowMapFunction+0x126D）。
-                // 表象是"构建成功但节点永远不执行、链在第 2 步就断"，
-                // 极难归因：没有这条路径的日志，只能看到子图节点停在 0x7。
-                for (midJ = 0; midJ < GetEleOrderSize(NewOrder) / 2; midJ++) {
-                    NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+                // ★ 新槽必须先建成 UInt 元素，但**范围只能是新增那一段**
+                //   `[旧元素数, 2×槽数)`，不能从 0 起。
+                //
+                // `UIntNewElementOrderFunction` 建 NewOrder 时只把每个元素
+                // `ZeroElementFunction`（KeySpace=nullptr），并不是合法 UInt；
+                // 下面 `GetUIntElement(GetEleOrder(NewOrder, midJ*2)) = ...`
+                // 要往元素自己的 KeySpace 里写，没建成 UInt 就是野指针写
+                //（实测 `[GV] av=addr=0 write=1` 落在
+                //  SolutionReplaceKRSQuestionFlowMapFunction+0x2641 的
+                //  `mov dword ptr [rcx],eax`，rcx 正是 null）。
+                //
+                // 旧写法是 `for (midJ = 0; midJ < GetEleOrderSize(NewOrder)/2; midJ++)`：
+                // 上界用的是**槽数**却当元素下标（只覆盖一半新槽），起点却是 0，
+                // 于是把上一句刚 `&=` 拷贝进来的**旧后置序前段整体清零**——
+                // 数据丢失与新槽未建成两件错事同时发生，而它恰好只在
+                // `RemoveNumber < AAddNumber` 时暴露（实测 ParadigmArithStep
+                // 子图节点建出来了但结果槽永不写回）。
+                {
+                    unsigned int OldEleN = GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder));
+                    for (midJ = OldEleN; midJ < GetEleOrderSize(NewOrder); midJ++) {
+                        NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+                    }
                 }
-
                 for (midJ = GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)) / 2, midK = RemoveNumber; midJ < GetEleOrderSize(NewOrder) / 2;midJ++, midK++) {
                     GetUIntElement(GetEleOrder(NewOrder, midJ * 2)) = AAdd[midK];
                     GetUIntElement(GetEleOrder(NewOrder, midJ * 2 + 1)) = midI;
@@ -864,12 +888,15 @@ for (midI = 0; midI < PANumber; midI++) {
                 for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(PANode[midI], AntecedentQuestionOrder)); midJ++) {
                     GetEleOrder(NewOrder, midJ) &= GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ);
                 }
-                // ★ 同 AP 段：循环变量必须重新从 0 起（裸 `for (midJ; ...)`
-                // 拿旧长度当下标，越界写 -> AV -> 被 SEH 吞 -> 子图永不执行）。
-                for (midJ = 0; midJ < GetEleOrderSize(NewOrder) / 2; midJ++) {
-                    NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+                // ★ 同 AP 段：只把**新增那一段**元素建成 UInt，范围
+                // `[旧元素数, 2×槽数)`，不能从 0 起（从 0 起会把上一句刚拷贝
+                // 进来的旧前驱序前段清零）。P 侧是 AP 侧的镜像，缺陷与后果相同。
+                {
+                    unsigned int OldEleN2 = GetEleOrderSize(GetEleOrder(PANode[midI], AntecedentQuestionOrder));
+                    for (midJ = OldEleN2; midJ < GetEleOrderSize(NewOrder); midJ++) {
+                        NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+                    }
                 }
-
                 for (midJ = GetEleOrderSize(GetEleOrder(PANode[midI], AntecedentQuestionOrder)) / 2, midK = RemoveNumber; midJ < GetEleOrderSize(NewOrder) / 2; midJ++, midK++) {
                     GetUIntElement(GetEleOrder(NewOrder, midJ * 2)) = PAdd[midK];
                     GetUIntElement(GetEleOrder(NewOrder, midJ * 2 + 1)) = midI;
