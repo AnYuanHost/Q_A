@@ -8003,3 +8003,38 @@ GetEleOrder(DomainElement, EESGetMap)
 **通用记账**：`NewOrder` 在 663/733/816/853 四处被复用（同一函数内），
 任何"先算尺寸再逐槽写"的代码块都必须自己保证目标元素是干净重建的。
 这类"复用局部元素 + 条件式重建"是本文件最容易埋 AV 的模式。
+
+**假设被推翻：`UIntNewElementOrderFunction` 对已填充元素是**重建**的**
+
+阅读 `E_S_M/h.cpp/ESM_Base.cpp:391` 的实体后确认：
+
+```cpp
+Range.Size = sizeof(Element) * GetUIntElement(Domain);
+Range.KeySpace = new char[Range.Size];          // ← 每次都是全新分配
+for (...) ZeroElementFunction(EmptyElement, GetEleOrder(Range, midI));
+```
+
+它**不是**"检查已填充就跳过"，而是无条件 `new char[]` + 逐槽清零。
+所以"复用局部 `NewOrder` 导致旧尺寸残留"这个假设不成立，
+上一轮那条"清空后必须重新搬回旧内容"的推论也随之作废。
+
+**同一个位置的两次失败读数（都不可作为结论）**：
+1. 加 `ZeroElementFunction(NewOrder)` → `[RPLX]` 归零但 `built=1` 归零；
+2. 加 `[RPLT] s1/s2/s3/s4` 语句打点 → 沙盒**启动即终止**（连 built 都没有）。
+
+第 2 条尤其要注意：**在 `Solution.cpp` 的这个热路径里加 `fprintf` 会直接
+让内核起不来**（同一位置此前也出现过"加诊断→启动崩"）。
+这个函数每轮被调用极多次，且发生在部署早期，
+带 `stdio` 锁的调用足以打乱它的时序/缓冲假设。
+
+**因此这个位置只能靠"已有指纹的旁证"推断，不能靠加打印。**
+可用的既有指纹只有 `[RPLS] bounds` / `[RPLS] ap-fallback` / `[RPLS] ap i=`
+/ `[RPLX] seh-stage`。其中 `[RPLX] seh-stage=4` 已经确定在
+`SolutionReplaceKRSPollingDrivenFunction` 内，`[RPLS] ap i=0 rn=0 an=1`
+确定进了 else 分支且入口守卫未触发 —— 剩余空间就是那两段 `for (midJ…)`
+与 `UIntNewElementOrderFunction` 之间，共约 6 条语句。
+
+下次要区分这 6 条，唯一安全的办法是**把 `RPLStage` 式的小整数
+写进一个文件级 volatile**（不是 `fprintf`），再在
+`ProcessSlotSafe` 的 `__except` 里连同 `seh-stage` 一起打印。
+这在本文件里已被证明安全（`RPLStage` 本身就是这样用的）。
