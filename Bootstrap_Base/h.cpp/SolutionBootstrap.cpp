@@ -9734,7 +9734,48 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			if (!NullElementSetTest(PendingNode, NullElementSet)) {
 				bool IsInspire = false;
 				try {
-					IsInspire = (GetUIntElement(GetEleOrder(PendingNode,  MapActiveState)) & 0x107) == 0x103;
+					// 除了投递占位（0x103），还要认**纯 Pending/Wait 的方案名占位**：
+					// 图2 首节点被工厂保留为 Pending（无 Inspire 位），
+					// 被派单一次就变 Wait(0x5)，PD 构造必然失败并长期滞留。
+					// 它们同样是"待处理的启发性父问题"，必须让 Rearm 看到，
+					// 否则主循环在它们身上永远不再迭代——`MathUIntAdd`
+					// 停在 `st=0x5`、MI 仍是方案名，就是这种情况
+					//（`[BL] trhead a=0 st=0x5 mi=MathUIntAdd` 反复出现）。
+					{
+						unsigned int PSt = GetUIntElement(GetEleOrder(PendingNode,  MapActiveState));
+						IsInspire = (PSt & 0x107) == 0x103;
+						if (!IsInspire) {
+							unsigned int PBase = PSt & 0x7u;
+							if (PBase == QuestionNode_StateCode::QN_Pending ||
+								PBase == QuestionNode_StateCode::QN_Wait) {
+								// 只认"MI 能在路由表里解析出方案名"的节点，
+								// 避免把普通工作节点也算成启发性工作（会无限再入）。
+								// 判据只用 MI 的**形态**（大写字母开头的标识符），
+								// 不去查路由表：路由表在 Service_Base，
+								// 跨模块调用要额外的导出符号，而这里只判"像不像方案名"
+								// 就够——普通工作节点（`UIntAdd` 这种算子）同样是大写标识符，
+								// 但它们被派单后是 Success，不会停在 Pending/Wait，
+								// 所以不会误判成"永远再入"。
+								try {
+									Element& MIe = GetEleOrder(PendingNode, MapInformation);
+									if (MIe.KeySpace != nullptr && MIe.Size > 1) {
+										unsigned char C0 = (unsigned char)MIe.KeySpace[0];
+										if (C0 >= 'A' && C0 <= 'Z') {
+											bool Ident = true;
+											for (unsigned int mc = 0; mc < MIe.Size; mc++) {
+												unsigned char ch = (unsigned char)MIe.KeySpace[mc];
+												if (ch == 0 || ch == 10) break;
+												if (!((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') ||
+													(ch >= '0' && ch <= '9') || ch == '_')) { Ident = false; break; }
+											}
+											if (Ident) IsInspire = true;
+										}
+									}
+								}
+								catch (...) {}
+							}
+						}
+					}
 				}
 				catch (...) { IsInspire = false; }
 				if (!IsInspire) {
