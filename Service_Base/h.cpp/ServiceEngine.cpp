@@ -9576,6 +9576,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	extern std::atomic<unsigned int> gPDZRoundDoneN;
 	extern std::atomic<unsigned int> gPDZRoundHeld;
 	extern std::atomic<unsigned int> gPDZRoundDoneNow;
+	extern volatile unsigned int gPDZRoundWrittenN;
 
 	// 一步之内任何访问违例都必须**显式落地**成 step 的状态码，而不是
 	// 从交换目录里消失。此前 AV 发生在泵里，step 没有任何回包，外部
@@ -9612,6 +9613,9 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		gPDZRoundDoneNow.store(0);
 		gPDZRoundHeld.store(0);
 		gPDZRoundDoneN.store(0);
+		// 旁路表同轮清零：它记录的是"本轮内已写回的地址"，
+		// 跨轮残留会让上一轮的写回给这一轮的门控放行。
+		gPDZRoundWrittenN = 0;
 		bool StepRoundAdvanced = false;
 		unsigned int RoundsDone = 0;
 		QuestionFlowMapRescueOrphan();
@@ -9718,6 +9722,13 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				gPDZRoundDoneN.store(0);
 				gPDZRoundHeld.store(0);
 				gPDZRoundDoneNow.store(0);
+				// 注意：**不要**在这里清 `gPDZRoundWrittenN`。
+				// 写回（退役 put-back）与派单（AllotPD）在泵里交替进行，
+				// 每次进 AllotPD 清一次等于把本层刚写回的地址全抹掉，
+				// 门控随后只能读到 rdy=0 —— 实测
+				// `[GATE] hold a=3 mi=BootstrapBuildKeyedSolution p2=hit1/rdy0`
+				// 每轮重复、构建段一次都没跑起来。旁路表只在 step 入口
+				// 和"层推进"时清零（与 gPDZRoundDoneN 同生命周期）。
 				// 本步开始时的"已落定"基线 + 本步是否推进过一轮。
 				std::set<unsigned int> DoneSeen;
 				SandboxCollectNewDone(Eng, DoneSeen);
@@ -9738,6 +9749,13 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 						}
 					}
 					if (R == 0 && SvcDiagOn()) SandboxFinChkGuarded(Eng, Domain, gSandboxStepCount);
+					// 每次泵迭代 = 一层：落定集合必须随之清零。
+					// 不清的话，第一次被拦下的后继在**后续每一次**迭代里
+					// 都因"前驱仍在集合里"继续被拦——泵空转到 512 上限，
+					// 表现为 `R=1..几百` 一路空转、构建段一次都跑不起来。
+					gPDZRoundDoneN.store(0);
+					gPDZRoundHeld.store(0);
+					gPDZRoundWrittenN = 0;
 					fprintf(stderr, "[FIN] done R=%u%c", R, 10); fflush(stderr);
 					gSvcPumpCrumb = 63;
 					if (!StallLogged) {
@@ -9952,6 +9970,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 							(void)RoundsDone;
 							gPDZRoundDoneN.store(0);
 							gPDZRoundHeld.store(0);
+							gPDZRoundWrittenN = 0;
 							RoundsDone++;
 							if (SvcDiagOn()) {
 								fprintf(stderr, "[RD] round done+%u round=%u%c",

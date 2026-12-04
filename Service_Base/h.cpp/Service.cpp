@@ -3441,17 +3441,26 @@ Element ChArr, NArr, EArr, CntArr;
 			fflush(stderr);
 		}
 		Element U;
-		// 输出形状必须与**下游算子的 Domain 结构**逐项对齐，而不是与
-		// .lan 里写的实参个数对齐：脚本写 `ServiceRouteDomain
-		// ( BCR DbgRoutes Engine ACM ) -> BKDom`，但算子的输出是被整个
-		// 交给下一节点 BootstrapBuildKeyedSolution 当 Domain 用的，而
-		// 那个 Domain 的结构是 {BCR, BKDom, Engine}（BKDom 是**一个**
-		// 压缩后的序，不是 N 个键对并到顶层）。旧口径 `1+Valid*2+2`
-		// 把全部键对平铺进顶层，于是 BCR 之后的位置上是第一个键、
-		// Engine 落到 Valid 之后的深处——下游读 `Domain[1]` 当 BKDom
-		// 拿到的是裸键或裸 SLM（实证 slmsz=8/12 mapn=0），
-		// 整条捕获-构建链停在占位处且不报任何错。
-		MakeUInt(3, U);
+		// ★ 交付形状：**一个**元素。
+		//
+		// `.lan` 每个节点只能声明**一个**输出名（`ServiceRouteDomain
+		// ( BCR DbgRoutes Engine ACM ) BKDom`），解决方案工厂据此在
+		// 节点 Range 里建**一个**输出叶。旧口径在这里建三元序
+		// `{BCR, BKDom, Engine}`，算子输出 3 槽而输出叶只有 1 个：
+		// 派单收尾按 1 个叶写回，写进 EES 的是那 3 槽序的**描述符本身**
+		// （48B = 3×sizeof(Element)），而不是 BKDom 的内容——
+		// 实证 `[PDT] [1] sz=512`（算子输出正确）对
+		// `[RETS] rsz=48 k1=BKDom`（写回 48B）。
+		//
+		// 正确的分层是用户指出的那一层：**元素内部布局**由生产方与
+		// 消费方自行约定，与 `.lan` 的实参表无关。因此把三样东西
+		// 打包进**一个**序里：
+		//     [0]            = BCR        （捕获结果，便于直接回写）
+		//     [1 .. 1+2N-1]  = {键, SLM} × N
+		//     [1+2N]         = Engine
+		// 消费端 `BootstrapBuildKeyedSolution` 按同一约定拆开
+		// （`[BKE] expand` 分支）。
+		MakeUInt(1 + Valid * 2 + 1, U);
 		UIntNewElementOrderFunction(U, Range);
 		ReleaseElementFunction(EmptyElement, U);
 		{
@@ -3549,16 +3558,8 @@ Element ChArr, NArr, EArr, CntArr;
 			RB[RP++] = 10; RB[RP] = 0;
 			fputs(RB, stderr); fflush(stderr);
 		}
-		// BKDom = 序{ {键,SLM} × Valid }，整体放进 Range[1] 这一个子槽。
-		Element BKU, BKDom;
-		// 容量必须是 **2 × Valid**：每组占 {键, SLM} 两个元素。
-		// 旧写法只建了 Valid 个，而循环往 [W] 和 [W+1] 各写一次——
-		// 第二个写是越界，踩到紧邻元素的内容上，
-		// 消费侧于是把 BCR 当成了第一组的键。
-		MakeUInt(Valid * 2, BKU);
-		UIntNewElementOrderFunction(BKU, BKDom);
-		ReleaseElementFunction(EmptyElement, BKU);
-		unsigned int W = 0;
+		// 键对从 [1] 起写（[0] 是 BCR），每组 {键, SLM}。
+		unsigned int W = 1;
 		for (unsigned int midI = 0; midI < N; midI++) {
 			Element& E = GetEleOrder(Routes, midI);
 			if (!ElementOrderSetTest(E, ElementOrderSet) ||
@@ -3569,22 +3570,22 @@ Element ChArr, NArr, EArr, CntArr;
 				GetEleOrder(E, 0).KeySpace == nullptr ||
 				NullElementSetTest(GetEleOrder(E, 1), NullElementSet) ||
 				GetEleOrder(E, 1).KeySpace == nullptr) continue;
-			// Deep-copy into BKDom: '|=' only aliases the DbgRoutes checkout
+			// Deep-copy into Range: '|=' only aliases the DbgRoutes checkout
 			// buffers - they are freed when the leaf checkout is relieved, so
-			// BKDom would hold dangling name/SLM pointers and the build node
-			// AVs on ElementEqual (BootstrapBuildKeyedSolution +compare).
-			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 0), GetEleOrder(BKDom, W)))
-				GetEleOrder(BKDom, W) |= GetEleOrder(E, 0);
-			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 1), GetEleOrder(BKDom, W + 1)))
-				GetEleOrder(BKDom, W + 1) |= GetEleOrder(E, 1);
+			// the build node would hold dangling name/SLM pointers and AV
+			// on ElementEqual (BootstrapBuildKeyedSolution +compare).
+			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 0), GetEleOrder(Range, W)))
+				GetEleOrder(Range, W) |= GetEleOrder(E, 0);
+			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 1), GetEleOrder(Range, W + 1)))
+				GetEleOrder(Range, W + 1) |= GetEleOrder(E, 1);
 			W += 2;
 		}
 		// 空 BKDom 在框架里物理上等于 null 元素（KeySpace=null）：此时
 		// 下游 BK 会把 BCR 当 BKDom 位置读，形状必须始终是一个合法序。
 		{
-			fprintf(stderr, "[BKW2] n=%u valid=%u:", (unsigned)GetEleOrderSize(BKDom), Valid);
-			for (unsigned int bi = 0; bi < GetEleOrderSize(BKDom) && bi < 6; bi++) {
-				Element& BE = GetEleOrder(BKDom, bi);
+			fprintf(stderr, "[BKW2] n=%u valid=%u:", (unsigned)GetEleOrderSize(Range), Valid);
+			for (unsigned int bi = 0; bi < GetEleOrderSize(Range) && bi < 6; bi++) {
+				Element& BE = GetEleOrder(Range, bi);
 				fprintf(stderr, " [%u sz=%u ", bi, (unsigned)BE.Size);
 				if (BE.KeySpace != nullptr) {
 					for (unsigned int kc = 0; kc < BE.Size && kc < 20; kc++) {
@@ -3596,33 +3597,33 @@ Element ChArr, NArr, EArr, CntArr;
 			}
 			fputc(10, stderr); fflush(stderr);
 		}
-		GetEleOrder(Range, 1) &= BKDom;
 		// Engine 必须**深拷贝**：`|=` 只是把描述符别名过去，而 Domain[2]
 		// 是脚本层的共享语境项。上游节点（Construct/Prefetch）释放或重建
 		// 该槽之后，别名槽的 KeySpace 就成了已释放的缓冲——下游
 		// BootstrapBuildKeyedSolution 经 Domain 读 Engine->QuestionMap
 		// 时直接踩 AV，而且崩在构建器里，读数全指向"构建器坏了"。
 		{
+			Element& EngSlot = GetEleOrder(Range, 1 + Valid * 2);
 			bool Owned = false;
 			try {
 				Element EngC;
 				DeepCopyElementFunction(GetEleOrder(Domain, 2), EngC);
-				GetEleOrder(Range, 2) &= EngC;
+				EngSlot &= EngC;
 				Owned = true;
 			}
 			catch (...) { Owned = false; }
-			if (!Owned) GetEleOrder(Range, 2) |= GetEleOrder(Domain, 2);
+			if (!Owned) EngSlot |= GetEleOrder(Domain, 2);
 		}
 		{
-			// 交付形状常开指纹：脚本端按 4 参绑定，任何一项错位都会让
-			// 下游（Construct/BuildKeyed）拿到别的槽而不报错 —— 这是
-			// 本算子最贵的一类故障，必须能一眼看出。
-			fprintf(stderr, "[RTD] out3 bcr=%u bkdom=%u(n=%u) eng=%u%c",
+			// 交付形状常开指纹：输出是**一个**元素，内部
+			// `{BCR, {键,SLM}×N, Engine}`。任何一项错位都会让下游
+			// 拿到别的槽而不报错 —— 这是本算子最贵的一类故障。
+			fprintf(stderr, "[RTD] out1 bcr=%u n=%u(nk=%u) eng=%u%c",
 				(unsigned)GetEleOrder(Range, 0).Size,
-				(unsigned)GetEleOrder(Range, 1).Size,
-				ElementOrderSetTest(GetEleOrder(Range, 1), ElementOrderSet) ?
-					(unsigned)GetEleOrderSize(GetEleOrder(Range, 1)) : 0u,
-				(unsigned)GetEleOrder(Range, 2).Size, 10);
+				(unsigned)Range.Size,
+				ElementOrderSetTest(Range, ElementOrderSet) ?
+					(unsigned)GetEleOrderSize(Range) : 0u,
+				(unsigned)GetEleOrder(Range, 1 + Valid * 2).Size, 10);
 			fflush(stderr);
 		}
 		return true;

@@ -31,6 +31,15 @@ namespace Q_A {
 	// 逐条目「输出已写回 EES」标志：落定时先置 0，
 	// 退役 put-back 完成后由 PdZRoundMarkKeyReady 置 1。
 	volatile unsigned int gPDZRoundKeyReady[PDZ_ROUND_CAP] = { 0 };
+	// 「已写回」地址旁路表：退役写回（PdZRoundMarkKeyReady）**可能早于**
+	// 落定登记（PdZRoundAddDone）——两者是两次独立派发
+	// （PollingDrivenComplate 与 PollingDrivenMain），先后取决于链的
+	// 拓扑。只写 gPDZRoundKeyReady 的话，先到的标记会因为表里还没有
+	// 这个地址而被丢弃，于是门控永远读到 rdy=0，下游被无限拦截：
+	// 实证 `[GATE] hold a=3 mi=BootstrapBuildKeyedSolution p2=hit1/rdy0`
+	// 每轮重复，构建段一次都没跑起来。
+	unsigned int gPDZRoundWrittenAddr[PDZ_ROUND_CAP] = { 0 };
+	volatile unsigned int gPDZRoundWrittenN = 0;
 	std::atomic<unsigned int> gPDZRoundHeld{ 0 };
 	std::atomic<unsigned int> gPDZRoundDoneNow{ 0 };
 
@@ -55,7 +64,12 @@ namespace Q_A {
 	// 因为 BCR 的 128 字节要到 a=0 退役时才写回。
 	bool PdZRoundKeyReady(unsigned int PreAddr)
 	{
-		// 先看该前驱是否在本轮落定集合里；不在则不属于本轮门控范围。
+		// 旁路表优先：写回确实发生过就是就绪，与登记先后无关。
+		unsigned int WN = gPDZRoundWrittenN;
+		for (unsigned int I = 0; I < WN && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZRoundWrittenAddr[I] == PreAddr) return true;
+		}
+		// 再看该前驱是否在本轮落定集合里；不在则不属于本轮门控范围。
 		unsigned int Idx = UINT_MAX;
 		unsigned int N = gPDZRoundDoneN.load();
 		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
@@ -69,7 +83,17 @@ namespace Q_A {
 	{
 		unsigned int N = gPDZRoundDoneN.load();
 		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
-			if (gPDZRoundDoneAddr[I] == Addr) { gPDZRoundKeyReady[I] = 1; return; }
+			if (gPDZRoundDoneAddr[I] == Addr) { gPDZRoundKeyReady[I] = 1; }
+		}
+		// 无论登记是否已存在，都记进旁路表——先写回后登记的顺序下
+		// 只有这一份能保住"已就绪"这件事。
+		unsigned int WN = gPDZRoundWrittenN;
+		for (unsigned int I = 0; I < WN && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZRoundWrittenAddr[I] == Addr) return;
+		}
+		if (WN < PDZ_ROUND_CAP) {
+			gPDZRoundWrittenAddr[WN] = Addr;
+			gPDZRoundWrittenN = WN + 1;
 		}
 	}
 

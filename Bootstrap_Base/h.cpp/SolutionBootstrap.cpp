@@ -7015,71 +7015,118 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			return true;
 		}
 	
-		// ===== 压缩域展开 =====
-		// ServiceRouteDomain 交付的是压缩域
-		//   { BCR, BKDom, Engine }
-		// 其中 BKDom = 序{ 键,SLM × n }，而本算子的 Domain 是展开形态
+		// ===== 压缩域展开（单元素交付形态）=====
+		// `ServiceRouteDomain` 只声明**一个**输出名，因此它交付的是
+		// **一个**元素，内部布局为：
+		//     [0]            = BCR
+		//     [1 .. 1+2N-1]  = {键, SLM} × N
+		//     [1+2N]         = Engine
+		// 而本算子的 Domain 是展开形态
 		//   { BCR, 键1,SLM1, ..., Engine, ACM }
-		// 两者形状不同却**谁都不报错**——每个槽单独看都是合法 Element，
-		// 而算子按签名取槽就会拿到别的东西（Engine 位置是 BKDom、
-		// ACM 位置是 Engine）；qfmsz=0 / rebind newok=0 / aadd=0 /
-		// addnode-none 全都源自这里。
+		// 两者都"合法"，按签名取槽就会拿到别的东西——每个槽单独看都
+		// 是合法 Element，谁都不报错（qfmsz=0 / aadd=0 / addnode-none
+		// 全都源自这里）。
 		//
-		// 判据要足够特异：`DomainSize == 3` 单独不够，因为展开域的 n=1
-		// 形态也是 3 项 {BCR, 键, SLM}。[1] 必须是序，且 [2] 必须是**引擎**
-		// （含 QuestionMap 子序）——展开域的 [2] 是 SLM，没有 QuestionMap。
+		// 判据：Domain 只有 1 项且它是序且 `[0]` 也是序（BCR）——
+		// 展开形态的 `[0]` 是 BCR（短序），但 Domain 自身 >= 5 项，
+		// 不会误判。
 		bool CompactDomain = false;
-		if (GetEleOrderSize(Domain) == 3 &&
+		if (GetEleOrderSize(Domain) == 1 &&
 			Domain.KeySpace != nullptr &&
-			GetEleOrder(Domain, 1).KeySpace != nullptr &&
+			ElementOrderSetTest(GetEleOrder(Domain, 0), ElementOrderSet) &&
+			GetEleOrder(Domain, 0).KeySpace != nullptr) {
+			// 内层至少要装下 {BCR, 键, SLM, Engine} 四格；
+			// 只有 BCR（1 项）说明是别的东西，不解。
+			if (GetEleOrderSize(GetEleOrder(Domain, 0)) >= 2) CompactDomain = true;
+		}
+		// 旧式三槽 `{BCR, BKDom, Engine}`：`ServiceRouteDomain` 的输出
+		// 曾经是三元序，脚本也写三个实参。保留这条通路，避免旧方案
+		// 在算子更新后整链失效；判据要求 `[1]` 是序（BKDom）、
+		// `[2]` 是带 QuestionMap 的引擎，与展开域的 n=1 形态区分。
+		Element OldCompact;
+		bool OldCompactDomain = false;
+		if (!CompactDomain && GetEleOrderSize(Domain) == 3 &&
+			Domain.KeySpace != nullptr &&
 			ElementOrderSetTest(GetEleOrder(Domain, 1), ElementOrderSet) &&
+			GetEleOrder(Domain, 1).KeySpace != nullptr &&
 			GetEleOrder(Domain, 2).KeySpace != nullptr &&
 			ElementOrderSetTest(GetEleOrder(Domain, 2), ElementOrderSet) &&
 			GetEleOrderSize(GetEleOrder(Domain, 2)) > KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap &&
 			GetEleOrder(GetEleOrder(Domain, 2), KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap).KeySpace != nullptr) {
-			CompactDomain = true;
+			// 归一成单元素形态：{BCR, 键对…, Engine}
+			Element& Bk = GetEleOrder(Domain, 1);
+			unsigned int BkN = GetEleOrderSize(Bk);
+			Element OU;
+			NewUIntElementFunction(EmptyElement, OU);
+			GetUIntElement(OU) = 1 + BkN + 1;
+			UIntNewElementOrderFunction(OU, OldCompact);
+			ReleaseElementFunction(EmptyElement, OU);
+			try { DeepCopyElement(GetEleOrder(Domain, 0), GetEleOrder(OldCompact, 0)); }
+			catch (...) { GetEleOrder(OldCompact, 0) |= GetEleOrder(Domain, 0); }
+			for (unsigned int BI = 0; BI < BkN; BI++) {
+				Element& Src = GetEleOrder(Bk, BI);
+				if (Src.KeySpace == nullptr) continue;
+				try { DeepCopyElement(Src, GetEleOrder(OldCompact, 1 + BI)); }
+				catch (...) { GetEleOrder(OldCompact, 1 + BI) |= Src; }
+			}
+			GetEleOrder(OldCompact, 1 + BkN) |= GetEleOrder(Domain, 2);
+			OldCompactDomain = true;
 		}
+		Element& CompactSource = CompactDomain ? GetEleOrder(Domain, 0) :
+			(OldCompactDomain ? OldCompact : Domain);
 		// ===== 把压缩域展开成算子期望的形态 =====
 		// 展开后：{ BCR, 键1,SLM1, ..., Engine, ACM }
-		// ACM 在压缩域里没有承载位（ServiceRouteDomain 只交付 3 项），
-		// 取空元素顶住——下游 AskAddress 遇空分配器会走"无分配器"分支，
-		// 而不是把 Engine 当分配器乱写。
+		// ACM 在压缩域里没有承载位（ServiceRouteDomain 只交付 BCR/
+		// 键对/Engine），取空元素顶住——下游 AskAddress 遇空分配器会走
+		// "无分配器"分支，而不是把 Engine 当分配器乱写。
 		Element ExpandedDomain;
-		if (CompactDomain) {
-			Element& BKDom = GetEleOrder(Domain, 1);
-			unsigned int PairN = GetEleOrderSize(BKDom) / 2;
+		if (CompactDomain || OldCompactDomain) {
+			Element& Pk = CompactSource;
+			unsigned int PkSz = GetEleOrderSize(Pk);
+			// 尾部一格是 Engine（若最后一项是序且带 QuestionMap），
+			// 否则视为没有 Engine 承载位——按空值处理。
+			bool HasEng = false;
+			try {
+				Element& Last = GetEleOrder(Pk, PkSz - 1);
+				HasEng = Last.KeySpace != nullptr &&
+					ElementOrderSetTest(Last, ElementOrderSet) &&
+					GetEleOrderSize(Last) > KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap &&
+					GetEleOrder(Last, KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap).KeySpace != nullptr;
+			}
+			catch (...) { HasEng = false; }
+			unsigned int PairN = HasEng ? (PkSz - 2) / 2 : (PkSz - 1) / 2;
 			Element EU, EO;
 			NewUIntElementFunction(EmptyElement, EU);
 			GetUIntElement(EU) = 1 + PairN * 2 + 2;
 			UIntNewElementOrderFunction(EU, EO);
 			ReleaseElementFunction(EmptyElement, EU);
 			// [0] BCR
-			try { DeepCopyElement(GetEleOrder(Domain, 0), GetEleOrder(EO, 0)); }
-			catch (...) { GetEleOrder(EO, 0) |= GetEleOrder(Domain, 0); }
-			// [1..2n] 键对（BKDom 是扁平的两两一对，直接搬）
+			try { DeepCopyElement(GetEleOrder(Pk, 0), GetEleOrder(EO, 0)); }
+			catch (...) { GetEleOrder(EO, 0) |= GetEleOrder(Pk, 0); }
+			// [1..2n] 键对
 			for (unsigned int PI = 0; PI < PairN * 2; PI++) {
-				Element& Src = GetEleOrder(BKDom, PI);
+				Element& Src = GetEleOrder(Pk, 1 + PI);
 				if (Src.KeySpace == nullptr) continue;
 				try { DeepCopyElement(Src, GetEleOrder(EO, 1 + PI)); }
 				catch (...) { GetEleOrder(EO, 1 + PI) |= Src; }
 			}
-			// [Size-2] Engine：视图即可（异构树）
-			GetEleOrder(EO, 1 + PairN * 2) |= GetEleOrder(Domain, 2);
+			// [1+2n] Engine：视图即可（异构树）
+			if (HasEng) GetEleOrder(EO, 1 + PairN * 2) |= GetEleOrder(Pk, PkSz - 1);
 			// [Size-1] ACM：压缩域不携带，留空
 			ExpandedDomain &= EO;
 			// 读数分层：PairN 是容量，realN 是真正搬过去的组数。
-			// 两者不等说明 BKDom 里有空槽，不能拿容量当计数。
 			unsigned int RealN = 0;
 			for (unsigned int PI = 0; PI < PairN * 2; PI += 2) {
 				if (GetEleOrder(ExpandedDomain, 1 + PI).KeySpace != nullptr) RealN++;
 			}
-			fprintf(stderr, "[BKE] expand compact n=%u real=%u -> domsz=%u%c",
-				PairN, RealN, (unsigned)GetEleOrderSize(ExpandedDomain), 10);
+			fprintf(stderr, "[BKE] expand compact pksz=%u n=%u real=%u eng=%d -> domsz=%u%c",
+				PkSz, PairN, RealN, (int)HasEng,
+				(unsigned)GetEleOrderSize(ExpandedDomain), 10);
 			fflush(stderr);
 		}
-		// 单序包装域：脚本以单一序元素传整体域（RouteDomain 组装的
-		// {BCR, 键,SLM ×N, Engine, ACM}）时解包一层。常规多参域
-		// 恒 >=5 元素且 [0]=BCR 非裸序，不会误判。
+		// 单序包装域：脚本以单一序元素传整体域
+		// （RouteDomain 组装的 {BCR, 键,SLM ×N, Engine, ACM}）时解包一层。
+		// 常规多参域恒 >=5 元素且 [0]=BCR 非裸序，不会误判。
 		//
 		// 必须限深：解包是"若 Domain 只有 1 个元素且它是序、且它 >=5 项，
 		// 就再往下解一层"。当 Domain[0] 恰好又是长度 1 的序、其 [0] 仍满足
@@ -7093,8 +7140,10 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// depth 保护，递归进去形参就指向一份临时对象，返回时已释放——
 		// 表现为在构建器内部踩 AV（[AMD] am[1] sz=9，即本轮 Range 的
 		// UInt 描述符），读数全指向"构建器坏了"。
+		// 压缩域已在上面展开，这里只处理"裸序包装"。
 		Element& Unwrap0 = GetEleOrder(Domain,  0);
-		if (GetEleOrderSize(Domain) == 1 &&
+		if (!CompactDomain && !OldCompactDomain &&
+			GetEleOrderSize(Domain) == 1 &&
 			ElementOrderSetTest(Unwrap0, ElementOrderSet) &&
 			Unwrap0.KeySpace != nullptr &&
 			GetEleOrderSize(Unwrap0) >= 5 &&
@@ -7104,6 +7153,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			s_UnwrapDepth--;
 			return R;
 		}
+		// 压缩域展开结果由下面的 WorkDomain 接管（后续按展开形态取槽）。
 		fprintf(stderr, "[BKA] s1 domsz=%u%c", GetEleOrderSize(Domain), 10); fflush(stderr);
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		fprintf(stderr, "[BKA] s2%c", 10); fflush(stderr);
@@ -7154,7 +7204,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			fflush(stderr);
 		}
 		// 展开域存在时，后续全部取槽都走它
-		Element& WorkDomain = CompactDomain ? ExpandedDomain : Domain;
+		Element& WorkDomain = (CompactDomain || OldCompactDomain) ? ExpandedDomain : Domain;
 		unsigned int DomainSize = GetEleOrderSize(WorkDomain);
 
 		// Tail Bool elements are the posted-flags (APosted/BPosted/...);

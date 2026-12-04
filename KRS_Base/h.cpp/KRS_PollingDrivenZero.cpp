@@ -2133,9 +2133,20 @@ static unsigned int SLMSlotBorn[8192];
 							Element& RAE = GetEleOrder(RAnte, RA);
 							if (NullElementSetTest(RAE, NullElementSet)) continue;
 							if (RAE.KeySpace == nullptr || RAE.Size < sizeof(unsigned int)) continue;
-							// 只有「前驱已在 EES 里落过值、且本轮改写过、但净值仍为空」才算未就绪。
-							// 单纯 PdZRoundKeyReady 为真意味着产出已就绪 —— 那种情况应当**放行**。
-							if (PdZRoundHit(GetUIntElement(RAE)) && !PdZRoundKeyReady(GetUIntElement(RAE))) { RBlocked = true; break; }
+							// 只有「前驱已在本轮落定」才算未就绪。
+							//
+							// **不能**再用 `PdZRoundKeyReady`（"输出已写回
+							// EES"）当判据：实测所有节点的写回都发生在
+							// `[FIN] done` 之后的收尾段，而本门控在派单段
+							// （`FIN` 之前）执行——那个标志在派单段恒为假，
+							// 于是任何有前驱的节点被永久拦住：
+							// `[GATE] hold a=3 mi=BootstrapBuildKeyedSolution
+							//  p2=hit1/rdy0` 每轮重复，R 一路空转到几百，
+							// 构建段一次都没跑起来。
+							//
+							// 正确语义：本轮落了定的前驱 → 后继留给下一轮；
+							// 下一轮开始时写回已完成，后继即可读到新值。
+							if (PdZRoundHit(GetUIntElement(RAE))) { RBlocked = true; break; }
 						}
 						if (RBlocked) {
 							gPDZRoundHeld.fetch_add(1);
@@ -2153,9 +2164,22 @@ static unsigned int SLMSlotBorn[8192];
 										}
 									}
 									catch (...) {}
-									fprintf(stderr, "[GATE] hold a=%u mi=%s doneN=%u%c",
+									fprintf(stderr, "[GATE] hold a=%u mi=%s doneN=%u:",
 										GetUIntElement(CycleAddress), GMI,
-										gPDZRoundDoneN.load(), 10);
+										gPDZRoundDoneN.load());
+									// 逐前驱明细：光有"被拦"读数不足以判断
+									// 到底在等谁——前驱可能是输入叶（永远不会
+									// 被标记就绪），也可能是真正的生产者。
+									for (unsigned int RD = 0; RD + 1 < GetEleOrderSize(RAnte) && RD < 12; RD += 2) {
+										Element& RDE = GetEleOrder(RAnte, RD);
+										if (NullElementSetTest(RDE, NullElementSet)) continue;
+										if (RDE.KeySpace == nullptr || RDE.Size < sizeof(unsigned int)) continue;
+										unsigned int PDA = GetUIntElement(RDE);
+										fprintf(stderr, " p%u=hit%d/rdy%d",
+											PDA, (int)PdZRoundHit(PDA),
+											(int)PdZRoundKeyReady(PDA));
+									}
+									fprintf(stderr, "%c", 10);
 									fflush(stderr);
 								}
 							}

@@ -834,6 +834,18 @@ namespace Q_A {
 					std::lock_guard<std::mutex> _plk(PDFpMtx);
 					static FILE* WF = []() { FILE* T = nullptr; fopen_s(&T, "svc_engine_crash.log", "a"); return T; }();
 					if (WF) {
+						// 同时落到 stderr：崩溃日志每叶一行 fopen/fclose，
+						// 与 [RTD]/[PDT] 的时间顺序需要同一路输出来对齐。
+						fprintf(stderr, "[RETS] node=%u mi=%s rsz=%u ord=%d k1=",
+							Held.Node, Held.MI, (unsigned)Range.Size,
+							(int)ElementOrderSetTest(Range, ElementOrderSet));
+						if (_lk1.KeySpace != nullptr) {
+							for (unsigned int bi = 0; bi < _lk1.Size && bi < 12; bi++) {
+								fprintf(stderr, "%02X", (unsigned char)_lk1.KeySpace[bi]);
+							}
+						}
+						fputc(10, stderr);
+						fflush(stderr);
 						fprintf(WF, "[RET] put-back node=%u mi=%s rnull=%d rsz=%u k1=",
 							Held.Node, Held.MI,
 							(int)NullElementSetTest(Range, NullElementSet),
@@ -883,7 +895,15 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 				// 读到上一代的空值而不自知（实测 a=2 读 BCR 恒为 0）。
 				{
 					extern void PdZRoundMarkKeyReady(unsigned int Addr);
+					extern bool PdZRoundKeyReady(unsigned int PreAddr);
 					try { PdZRoundMarkKeyReady(Held.Node); } catch (...) {}
+					// 标记后立即读回：标记明明调了而门控仍读到 rdy=0，
+					// 说明两者看的不是同一张表（不同翻译单元各有一份
+					// static），这正是本轮必须区分的一件事。
+					bool Back = false;
+					try { Back = PdZRoundKeyReady(Held.Node); } catch (...) {}
+					fprintf(stderr, "[MKRDY] a=%u back=%d%c", Held.Node, (int)Back, 10);
+					fflush(stderr);
 				}
 			}
 		}
@@ -937,6 +957,25 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 			QuestionNodeConstructMapPollingDrivenFunction(EmptyElement, Range);
 			PollingDrivenMainStageSet(3);
 			if (PDProbeOn()) { printf("[PDM] construct-ok\n"); fflush(stdout); }
+			// 构造落地形状：`PD_MapElement` 三槽（操作数域 / 算子输出 / Map）。
+			{
+				Element& ME0 = GetEleOrder(Range, PD_MapElement);
+				fprintf(stderr, "[PDT0] node=%u mi=%s mesz=%u nm=%u:",
+					PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
+					(unsigned)ME0.Size,
+					ElementOrderSetTest(ME0, ElementOrderSet) ?
+						(unsigned)GetEleOrderSize(ME0) : 0u);
+				for (unsigned int mi = 0; mi < 3; mi++) {
+					Element& TE = GetEleOrder(ME0, mi);
+					fprintf(stderr, " [%u sz=%u ord=%d n=%u]", mi,
+						(unsigned)TE.Size,
+						(int)ElementOrderSetTest(TE, ElementOrderSet),
+						ElementOrderSetTest(TE, ElementOrderSet) ?
+							(unsigned)GetEleOrderSize(TE) : 0u);
+				}
+				fprintf(stderr, " rgsz=%u%c", (unsigned)Range.Size, 10);
+				fflush(stderr);
+			}
 		}
 		catch (std::exception& Ex) {
 			if (PDProbeOn()) { printf("[PDM] construct-throw: %s\n", Ex.what()); fflush(stdout); }
@@ -986,6 +1025,29 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 				GetEleOrder(Range, PD_Thread)
 			);
 			PollingDrivenMainStageSet(5);
+			// 交付瞬间指纹：`PD_MapElement` 是三个槽的 ActiveMap
+			// （`[0]`=操作数域、`[1]`=算子输出、`[2]`=算子 Map）。
+			// 必须同时打印三槽，否则「算子的 Range 到底是不是这一格」
+			// 这件事根本无从判断——之前的打印只取一格，读数是
+			// `thsz=1 n=0` 而写回却有 128B，两者无法对齐。
+			{
+				Element& ME = GetEleOrder(Range, PD_MapElement);
+				fprintf(stderr, "[PDT] node=%u mi=%s mesz=%u nm=%u:",
+					PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
+					(unsigned)ME.Size,
+					ElementOrderSetTest(ME, ElementOrderSet) ?
+						(unsigned)GetEleOrderSize(ME) : 0u);
+				for (unsigned int mi = 0; mi < 3; mi++) {
+					Element& TE = GetEleOrder(ME, mi);
+					fprintf(stderr, " [%u sz=%u ord=%d n=%u]", mi,
+						(unsigned)TE.Size,
+						(int)ElementOrderSetTest(TE, ElementOrderSet),
+						ElementOrderSetTest(TE, ElementOrderSet) ?
+							(unsigned)GetEleOrderSize(TE) : 0u);
+				}
+				fprintf(stderr, " rgsz=%u%c", (unsigned)Range.Size, 10);
+				fflush(stderr);
+			}
 		}
 		catch (...) {
 			throw;
