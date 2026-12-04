@@ -6903,3 +6903,52 @@ if (ConstructAP) {
 下一步：把投递得到的真实占位地址作为 `RemoveNode` 传给
 `BootstrapBuildInspireSolution`（`BootstrapPostInspireQuestion` 已经知道它，
 就是 `Range` 里的新地址），让替换变成"摘除占位 + 新增子图"。
+
+---
+
+## 输出槽"人人都取到不同值"：先比时序，再查拷贝
+
+构建段修到 `san=1 spn=1`、`aadd=1` 之后，仍有一步取不到正确参数。读数：
+
+```
+[PDG] node=3 BootstrapBuildKeyedSolution  k1=424B446F6D00(BKDom)  got sz=6  ord=0
+[PDG] node=7 BootstrapBuildKeyedSolution  k1=424B446F6D00(BKDom)  got sz=48 ord=1
+[RTD] out3 bcr=4 bkdom=256(n=16) eng=160
+```
+
+**同一个参数名、同一个超索引，三个节点取到 6 / 48 / 256 三种尺寸。**
+
+### 判据：先看行号顺序
+
+`node=3` 的读取在 6404 行，而算子的 `[RTD] out3` 在 6430 行——
+**读发生在写之前**。一旦按行号排序，这条立刻定性为**时序**，
+不需要再怀疑深拷贝、别名、绑定这三条路（本轮前两次都是在这三条上白跑）。
+
+### 输出槽写入的时机
+
+`ServiceRouteDomain` 的 `Range` 是脚本输出槽，而它的消费者在**同一轮更早**
+就被 AllotPD 派生并读走了槽里的旧值。表现是"算子明明算出 256，
+下游却拿着 6 去构建"，而且每个节点拿到的值都不一样。
+
+### 通用手法：给"同一个参数"建立多点对照
+
+同一个参数名在多个节点上取值时，打 **`{指针, 字节数, 元素数}` 三元组**：
+
+```
+[PDG] name=Foo k1=<hex> got sz=<bytes> ord=<isOrder>
+```
+
+- 三者都不同 → 时序（本轮）
+- 地址相同、内容被清 → 别名被 Zero
+- 元素数相同、字节数不同 → 单位误读（`Size` vs `GetEleOrderSize`）
+
+**不要只打尺寸**：`sz=6` 与 `sz=48` 看起来像两个不同的对象，
+但只有加上 `ks=<指针>` 才能判断"是同一块内存被换，还是根本不同对象"。
+
+### 本轮其他确认项
+
+- 海报路径（`InspireTaskPost`：图1 空、图2 单 `BootstrapInspireTask` 节点）
+  的 `RemoveNode` 应取自 `Range` 的真实落点；此前传空数组，替换退化成
+  "只加不减"，新节点与占位同址。
+- `SolutionReplace` 的 `[RPLA] i= idx= addr=` 是判断"新节点地址是否有效"的
+  唯一直接读数；`addr` 与 `[INJ] addr=` 相同即代表发生同址覆盖。
