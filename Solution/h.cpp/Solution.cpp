@@ -902,10 +902,12 @@ fprintf(stderr, "[RMV] n=%zu end=%u\n",
         // 必须用解析后的 `ARemove[]`。
         {
             extern void PdZRoundMarkKeyReady(unsigned int Addr);
+            extern void PdZMarkConsumed(unsigned int Addr);
             fprintf(stderr, "[RMRK] n=%u:", ARemoveNumber);
             for (midI = 0; midI < ARemoveNumber; midI++) {
                 fprintf(stderr, " %u", ARemove[midI]);
                 try { PdZRoundMarkKeyReady(ARemove[midI]); } catch (...) {}
+                try { PdZMarkConsumed(ARemove[midI]); } catch (...) {}
             }
             fprintf(stderr, "%c", 10);
             fflush(stderr);

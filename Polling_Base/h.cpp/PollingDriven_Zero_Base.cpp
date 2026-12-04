@@ -97,6 +97,70 @@ namespace Q_A {
 		}
 	}
 
+	// 已被替换/消费掉的占位地址：它们不再代表任何节点，
+	// 但会残留在后建节点的前驱表里。门控必须直接跳过，
+	// 否则会去 QFM 里解析一个不存在的槽并抛 C++ 异常
+	// （实测 `[PP1] a=0 p=8 hit=0` → `[PDMX] seh code=0xE06D7363`，
+	// `MathUIntAdd` 因此每轮派单失败）。
+	unsigned int gPDZConsumedAddr[PDZ_ROUND_CAP] = { 0 };
+	volatile unsigned int gPDZConsumedN = 0;
+
+	void PdZMarkConsumed(unsigned int Addr)
+	{
+		unsigned int N = gPDZConsumedN;
+		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZConsumedAddr[I] == Addr) return;
+		}
+		if (N < PDZ_ROUND_CAP) {
+			gPDZConsumedAddr[N] = Addr;
+			gPDZConsumedN = N + 1;
+		}
+	}
+
+	bool PdZIsConsumed(unsigned int Addr)
+	{
+		unsigned int N = gPDZConsumedN;
+		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZConsumedAddr[I] == Addr) return true;
+		}
+		return false;
+	}
+
+	// 本轮被"前驱门控"挡下的节点地址：它们本轮**一次都没跑**，
+	// 所以它们的消费者必须一起延后。否则会出现
+	//   a=1 被拦（延后）→ a=2 读 a=1 状态仍是 0x2（Tractable）
+	//   → 判定"前驱已落定"→ a=2 抢先跑，读到空 BCR
+	// （实证 `[GATE] hold a=1 p0=hit1` 与
+	//  `[PP1] a=2 p=1 hit=0` 同轮出现）。
+	unsigned int gPDZRoundHeldAddr[PDZ_ROUND_CAP] = { 0 };
+	volatile unsigned int gPDZRoundHeldN = 0;
+
+	void PdZRoundMarkHeld(unsigned int Addr)
+	{
+		unsigned int N = gPDZRoundHeldN;
+		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZRoundHeldAddr[I] == Addr) return;
+		}
+		if (N < PDZ_ROUND_CAP) {
+			gPDZRoundHeldAddr[N] = Addr;
+			gPDZRoundHeldN = N + 1;
+		}
+	}
+
+	bool PdZRoundWasHeld(unsigned int Addr)
+	{
+		unsigned int N = gPDZRoundHeldN;
+		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZRoundHeldAddr[I] == Addr) return true;
+		}
+		return false;
+	}
+
+	void PdZRoundClearHeld()
+	{
+		gPDZRoundHeldN = 0;
+	}
+
 	bool PdZRoundHit(unsigned int Addr)
 	{
 		unsigned int N = gPDZRoundDoneN.load();

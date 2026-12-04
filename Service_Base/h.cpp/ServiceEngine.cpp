@@ -9622,6 +9622,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		gPDZRoundDoneNow.store(0);
 		gPDZRoundHeld.store(0);
 		gPDZRoundDoneN.store(0);
+		{ extern void PdZRoundClearHeld(); PdZRoundClearHeld(); }
 		// 旁路表同轮清零：它记录的是"本轮内已写回的地址"，
 		// 跨轮残留会让上一轮的写回给这一轮的门控放行。
 		gPDZRoundWrittenN = 0;
@@ -9729,6 +9730,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				unsigned long long LastProgressTick = 0;
 				// 轮次计数在 step 入口已清零；这里只保证进入泵时也是 0。
 				gPDZRoundDoneN.store(0);
+		{ extern void PdZRoundClearHeld(); PdZRoundClearHeld(); }
 				gPDZRoundHeld.store(0);
 				gPDZRoundDoneNow.store(0);
 				// 注意：**不要**在这里清 `gPDZRoundWrittenN`。
@@ -9763,6 +9765,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					// 都因"前驱仍在集合里"继续被拦——泵空转到 512 上限，
 					// 表现为 `R=1..几百` 一路空转、构建段一次都跑不起来。
 					gPDZRoundDoneN.store(0);
+		{ extern void PdZRoundClearHeld(); PdZRoundClearHeld(); }
 					gPDZRoundHeld.store(0);
 					gPDZRoundWrittenN = 0;
 					fprintf(stderr, "[FIN] done R=%u%c", R, 10); fflush(stderr);
@@ -9978,6 +9981,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 							StepRoundAdvanced = true;
 							(void)RoundsDone;
 							gPDZRoundDoneN.store(0);
+		{ extern void PdZRoundClearHeld(); PdZRoundClearHeld(); }
 							gPDZRoundHeld.store(0);
 							gPDZRoundWrittenN = 0;
 							RoundsDone++;

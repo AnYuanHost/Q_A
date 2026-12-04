@@ -2436,6 +2436,18 @@ static unsigned int SLMSlotBorn[8192];
 							// 实测捕获器 `[DISP] a=4 mi=DbgCatchKeyedPending`
 							// 之后没有 `[DISP2]`，而同轮 a=1/3/5/7 都到了。
 							if (PreAddr2 == GetUIntElement(CycleAddress)) continue;
+							// 前驱本轮被门控挡下（一次都没跑）：消费者必须一起
+							// 延后，否则它读到的还是前驱的旧状态 0x2 而当"已落定"。
+							// 已被替换/消费的占位地址不再是节点：跳过，
+							// 不要拿它去 QFM 里解析（会抛 C++ 异常）。
+							{
+								extern bool PdZIsConsumed(unsigned int Addr);
+								if (PdZIsConsumed(PreAddr2)) continue;
+							}
+							{
+								extern bool PdZRoundWasHeld(unsigned int Addr);
+								if (PdZRoundWasHeld(PreAddr2)) { RBlocked = true; break; }
+							}
 							if (PdZRoundHit(PreAddr2)) { RBlocked = true; break; }
 								{
 									static unsigned int s_Pp2 = 0;
@@ -2459,6 +2471,10 @@ static unsigned int SLMSlotBorn[8192];
 							}
 						}
 						if (RBlocked) {
+							{
+								extern void PdZRoundMarkHeld(unsigned int Addr);
+								PdZRoundMarkHeld(GetUIntElement(CycleAddress));
+							}
 							gPDZRoundHeld.fetch_add(1);
 							{	// 拦截指纹：前驱门控是否真的生效同样需要读数。
 								// 只打前 8 条，避免热路径刷屏。
