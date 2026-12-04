@@ -8827,3 +8827,69 @@ cst=14 计数 = 0                    （修前每轮都抛）
    不扫路由表——见前面章节）。
 5. 每一项都要有"注入成功"的指纹（如 `[BOOTSEED] loopkey sz=20`），
    否则空项会一路潜伏到最后才以"莫名其妙的 C++ 异常"形式爆出来。
+
+
+## 整链还缺"引导段"：`BootstrapInspireInitialize` 从未执行
+
+21 参数打通后，整链第一次真正跑起来（`[PDMR] a=2 ok=1`），
+但匹配环节报：
+
+```
+[BKP] n=8: [0 BootstrapInspireMap] [1 BootstrapConstructTask]
+           [2 BootstrapConstructBuild] [3 BootstrapContextConstruct]
+           [4..7 CleanupA/LogoutA/CleanupB/LogoutB]
+[BKD] nomatch it=0 k=1 node=ParadigmArithStep domain=BootstrapConstructTask
+[BKC] bcr n=8 valid=2
+```
+
+`BCR` 里是**业务节点**（`ParadigmArithStep`），Domain 的键对全是
+**基础设施键**——两边根本不在一个语义层，所以匹配不上是必然的。
+
+### 为什么会这样：loop 的参数键对不是用来解业务问题的
+
+`BootstrapBuildKeyedSolution` 的 Domain 是
+`{BCR, LoopKey,LoopSLM, ConstructKey,ConstructSLM, BuildKey,BuildSLMSI …}`。
+`BCR` 里的业务节点只有配上**对应的 SLM** 才能构建，而这里能配上的
+只有基础设施几张 SLM（dispatch/construct/build/cleanup…）。
+
+它的职责是"**推出下一段流水线**"，不是"直接解业务问题"。业务构建要由
+被推出的 `BootstrapInspireBuild` 子方案去做。
+
+而 `BootstrapInspireBuild` 的推出依赖 `ConstructKey`(164103) 被投递。
+投递 `ConstructKey` 的正是 **`BootstrapInspireInitialize`**：
+
+```
+# BootstrapInspireInitialize.lan 图2（图1 为空 = 源头方案）
+BootstrapConstructInspireSLMSolution ( LoopSLM Engine ACM ) → InitProduced
+BootstrapPostInspireQuestion ( Engine HeuristicKeyA ) → PostAddressA
+BootstrapPostInspireQuestion ( Engine HeuristicKeyB ) → PostAddressB
+BootstrapPostInspireQuestion ( Engine ConstructKey )  → PostConstruct   ← 关键
+BootstrapDriveInspireEngine  ( Engine )               → DriveResult
+```
+
+**沙盒路径直接 `MaterializeSandboxSLM("BootstrapInspireLoop")` 部署 loop，
+从未跑 `BootstrapInspireInitialize`**：
+
+```
+grep -c "BootstrapInspireInitialize" daemon_err.log   →  0
+grep -c "mi=BootstrapInspireBuild"    daemon_err.log   →  0
+```
+
+### 所以剩余工作的次序
+
+1. 让沙盒在部署 loop 之后，把 `BootstrapInspireInitialize` 跑一遍
+   （它的 SLM 已由 `[BOOTSEED]` 注入到 164113）；
+2. 它会投 `ConstructKey` → 按 `PosterTable`
+   （`164103 → ConstructPost`, `Bootstrap_KRS` 0x20104）物化海报方案
+   → 建出 `BootstrapConstructTask` 占位；
+3. 该占位被捕获后由 `BootstrapInspireBuild` 消费，用 `ConstructKey`/
+   `BuildKey` 那几个 SLM 把业务节点真正构建出来。
+
+**查这一段的指纹**：`PosterTable`（`SolutionBootstrap.cpp` 约 9035 行）
+是"键 → 专属海报方案"的注册表；投递键时按它找 SLM。
+`164103 → ConstructPost`、`164104 → BuildPost`（在 `Context_KRS` 0x90029）。
+
+**注意**：`ConstructPost.lan` 图1 为空、图2 是
+`BootstrapInspireTask / EmptyElement / EmptyElement / Pending`——
+它是"按名解析某个父问题键"的入口（海报方案），
+不是业务方案，别把它当业务链去改。
