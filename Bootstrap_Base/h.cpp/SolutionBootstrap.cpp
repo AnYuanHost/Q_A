@@ -7056,12 +7056,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			Domain.KeySpace != nullptr &&
 			ElementOrderSetTest(GetEleOrder(Domain, 0), ElementOrderSet) &&
 			GetEleOrder(Domain, 0).KeySpace != nullptr) {
-			// 内层至少要装下 {BCR, 键, SLM, Engine}：奇数项且 >= 3，
-			// 且 `[0]` 必须是序（BCR 自己也是一个序）。`sz=6`（3 项
-			// 裸 Element 描述符）这类残留恰好也"是序"，必须靠这两条排除。
+			// 不要求 `[0]` 仍是序：BCR 在算子内部被深拷贝/回写后会变成
+			// 裸描述符（实测 `d00 sz=4 ord=0`），按"必须是序"判会漏掉
+			// 每一份真实交付。项数奇数且 >= 3 已足以把"3 项裸描述符"
+			// 这类残留排除在外（它同样奇数），因此再加一条：`[0]` 的
+			// 尺寸必须与 `[1]`（第一个键）不同且不为 0。
 			unsigned int InSz = GetEleOrderSize(GetEleOrder(Domain, 0));
-			if (InSz >= 3 && (InSz % 2) == 1 &&
-				ElementOrderSetTest(GetEleOrder(GetEleOrder(Domain, 0), 0), ElementOrderSet)) {
+			bool HeadOk = false;
+			if (InSz >= 3) {
+				Element& D0i = GetEleOrder(GetEleOrder(Domain, 0), 0);
+				Element& D1i = GetEleOrder(GetEleOrder(Domain, 0), 1);
+				HeadOk = D0i.KeySpace != nullptr && D0i.Size != 0 &&
+					D1i.KeySpace != nullptr &&
+					(D0i.Size != D1i.Size || ElementOrderSetTest(D0i, ElementOrderSet));
+			}
+			if (InSz >= 3 && (InSz % 2) == 1 && HeadOk) {
 				CompactDomain = true;
 			}
 		}
@@ -7108,13 +7117,37 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				ElementOrderSetTest(GetEleOrder(Domain, 0), ElementOrderSet) &&
 				GetEleOrder(Domain, 0).KeySpace != nullptr) {
 				unsigned int InSz2 = GetEleOrderSize(GetEleOrder(Domain, 0));
-				if (InSz2 >= 3 && (InSz2 % 2) == 1 &&
-					ElementOrderSetTest(GetEleOrder(GetEleOrder(Domain, 0), 0), ElementOrderSet)) {
-					CompactDomain = true;
+				// ★ 项数必须为**偶数**：复合布局是
+				//   `1(BCR) + 2N(键对) + 1(Engine) = 2N + 2`。
+				// 旧判据写"奇数 >= 3"，于是 `n=34`（N=16）被判掉，
+				// 紧凑域永不展开、`PairNumber` 按两参域算而
+				// 无符号下溢成 `2147483647`。
+				if (InSz2 >= 4 && (InSz2 % 2) == 0) {
+					// 形状判据只看"是不是一份复合 BKDom"，不再拿
+					// `[0]` 与 `[1]` 的类型去猜：
+					//   `[0]` 是 BCR（生产侧写的是 4 字节 UInt，
+					//   不是序——`[RTD] out1 bcr=4`），
+					//   `[1]` 起是键/SLM 对，末格是 Engine。
+					// 旧判据要求 `[0]` 是序、或与 `[1]` 尺寸不同，
+					// 于是 `d00 sz=4 / d01 sz=4`（BCR 与首个键同为
+					// 4 字节描述）时判不出来，紧凑域不展开，
+					// `PairNumber` 按两参域算 → `(2-3)/2` 无符号下溢
+					// → `n=2147483647`。形状正确性由展开后的
+					// `PairN/RealN` 与后面的域校验兜底。
+					Element& D0j = GetEleOrder(GetEleOrder(Domain, 0), 0);
+					Element& D1j = GetEleOrder(GetEleOrder(Domain, 0), 1);
+					if (D0j.KeySpace != nullptr && D0j.Size != 0 &&
+						D1j.KeySpace != nullptr && D1j.Size != 0) {
+						CompactDomain = true;
+					}
 				}
 			}
 			Element& CompactSource = CompactDomain ? GetEleOrder(Domain, 0) :
 			(OldCompactDomain ? OldCompact : Domain);
+		fprintf(stderr, "[BKC3] compact=%d old=%d domsz=%u%c",
+			(int)CompactDomain, (int)OldCompactDomain,
+			(unsigned)GetEleOrderSize(Domain), 10);
+		fflush(stderr);
 		// ★ 交付形状校验 + 上抛重试。
 		//
 		// `BKDom` 是 `Common` 共享槽，按槽键匹配而不建立图内前驱边——
@@ -7123,15 +7156,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 而生产者的 `[RTD] out1 n=544` 在此之后才打印，构建段拿到的是
 		// 一份形状非法的旧值并且"成功"返回——比崩溃更难查。
 		//
-		// 合法形状恒为 `1 + 2N + 1`（奇数）：`[0]`=BCR、中间成对键值、
-		// 末尾 Engine。读到偶数项或只有 BCR 一格时不是本算子能消费的
-		// 形态，上抛由 AllotPD 回退为 Tractable，下一轮再试
-		// （与「语境项被签出时空 Get」同一处理口径）。
+		// 合法形状恒为 `1(BCR) + 2N(键对) + 1(Engine) = 2N + 2`（偶数、
+		// 且 >= 4）。读到奇数项说明不是本算子能消费的形态，上抛由
+		// AllotPD 回退重试（与「语境项被签出时空 Get」同一处理口径）。
 		if ((CompactDomain || OldCompactDomain)) {
 			unsigned int PkSz0 = GetEleOrderSize(CompactSource);
-			bool ShapeOk = PkSz0 >= 3 && (PkSz0 % 2) == 1;
+			bool ShapeOk = PkSz0 >= 4 && (PkSz0 % 2) == 0;
 			if (!ShapeOk) {
-				fprintf(stderr, "[BKS] bad-shape pksz=%u (expect odd>=3) -> retry%c",
+				fprintf(stderr, "[BKS] bad-shape pksz=%u (expect even>=4) -> retry%c",
 					PkSz0, 10);
 				fflush(stderr);
 				Element RetryExc;
@@ -7280,6 +7312,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			FlagCount++;
 		}
 		SvcDiagF("[BKA] s5 flags=%u\n", FlagCount); fflush(stderr);
+		// 域形状守卫：`DomainSize` 必须至少容纳
+		// `{ BCR, 1对键值, Engine, ACM }` 五格，否则下面的
+		// `DomainSize - 2 - FlagCount - 1` 会发生无符号下溢
+		// （实测 `DomainSize=2` → `PairNumber=2147483647`，
+		// 后续按 21 亿组取键 → 越界读，组数完全失真）。
+		// 这里把"压缩域没命中 + 域太小"当成可重试状态上抛，
+		// 由 AllotPD 回退为 Tractable 留到下一轮——那时
+		// 生产者（ServiceRouteDomain）已把 `BKDom` 写回 EES。
+		if (DomainSize < 2 + FlagCount + 1 + 2) {
+			fprintf(stderr, "[BKS] domain-too-small domsz=%u flags=%u compact=%d old=%d -> retry%c",
+				DomainSize, FlagCount, (int)CompactDomain, (int)OldCompactDomain, 10);
+			fflush(stderr);
+			Element RetryExc;
+			throw RetryExc;
+		}
 		unsigned int PairNumber = (DomainSize - 2 - FlagCount - 1) / 2;
 		// 入口检查：按展开域的取法列出每组键
 		{

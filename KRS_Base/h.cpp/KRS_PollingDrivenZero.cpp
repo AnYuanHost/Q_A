@@ -2128,12 +2128,44 @@ static unsigned int SLMSlotBorn[8192];
 					if (ElementOrderSetTest(GetEleOrder(TractableNode, AntecedentQuestionOrder),
 							ElementOrderSet)) {
 						Element& RAnte = GetEleOrder(TractableNode, AntecedentQuestionOrder);
+						// 无条件前驱明细：`[GATE] hold` 只在"被拦"时打印，
+						// 于是"没人拦它"和"它根本没有图内前驱"看起来一样。
+						// 这里对每个进入门控的节点打一次前驱表（限 10 条）。
+						static unsigned int s_AnteLog = 0;
+						if (s_AnteLog < 24) {
+							s_AnteLog++;
+							char AMI[40] = { 0 };
+							try {
+								Element& AM2 = GetEleOrder(TractableNode, MapInformation);
+								if (AM2.KeySpace != nullptr && AM2.Size > 0) {
+									unsigned int AL2 = AM2.Size - 1 < 39 ? AM2.Size - 1 : 39;
+									memcpy(AMI, AM2.KeySpace, AL2);
+								}
+							}
+							catch (...) {}
+							fprintf(stderr, "[ANTE] a=%u mi=%s n=%u",
+								GetUIntElement(CycleAddress), AMI,
+								(unsigned)GetEleOrderSize(RAnte));
+							for (unsigned int AA = 0; AA + 1 < GetEleOrderSize(RAnte) && AA < 20; AA += 2) {
+								Element& AAE = GetEleOrder(RAnte, AA);
+								if (NullElementSetTest(AAE, NullElementSet)) continue;
+								if (AAE.KeySpace == nullptr || AAE.Size < sizeof(unsigned int)) continue;
+								fprintf(stderr, " p%u", GetUIntElement(AAE));
+							}
+							fprintf(stderr, "%c", 10);
+							fflush(stderr);
+						}
 						bool RBlocked = false;
 						for (unsigned int RA = 0; RA + 1 < GetEleOrderSize(RAnte); RA += 2) {
 							Element& RAE = GetEleOrder(RAnte, RA);
 							if (NullElementSetTest(RAE, NullElementSet)) continue;
 							if (RAE.KeySpace == nullptr || RAE.Size < sizeof(unsigned int)) continue;
-							// 只有「前驱已在本轮落定」才算未就绪。
+							// 无效前驱哨兵不参与门控。
+							// 图工厂在"有前驱槽但对不上任何生产者"时会把
+							// 槽填成 `UINT_MAX`（`[ANTE] a=3 n=2 p4294967295`
+							// 实证：`BKDom` 是 `Common` 共享槽，图上没有生产者
+							// 边）。拿它当"永不落定的前驱"会让节点被永久拦截。
+							if (GetUIntElement(RAE) == UINT_MAX) continue;
 							//
 							// **不能**再用 `PdZRoundKeyReady`（"输出已写回
 							// EES"）当判据：实测所有节点的写回都发生在
