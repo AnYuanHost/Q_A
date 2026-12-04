@@ -8523,3 +8523,88 @@ RPLX=0 / PDMX 0xC0000005=0
 （照 `Startup.cpp` 的 `CopyElementFunction` + `PutInspireItem`），
 结果沙盒启动即 AV、已回退——所以问题不在那一步的拷贝方式，
 要往 `.pi` 的 `SuperIndex` 项取值路径查。
+
+
+## 第二跳卡点的精确定位（已排除全部参数侧原因）
+
+上一节把卡点归到"21 参数只实例化出 2 项"。本轮把**参数侧**的可能全部排除了，
+所以下次不要再去查 `.lan` 写法或 `.pi` 声明。
+
+### 已排除的三项（都实测过）
+
+**① `.lan` 参数名与 `.pi` 声明完全对齐**
+
+用脚本逐词比对 `BootstrapInspireLoop.lan` 里
+`BootstrapBuildKeyedSolution ( … )` 的 23 个参数与 `.pi` 的声明键：
+
+```
+参数数 23 / 缺声明 []
+```
+
+一个都不缺。文件本身也正常（ASCII + CRLF，参数行长 29 字节，无截断）。
+
+**② 34 个语境项全部正确分配**
+
+```
+[MAT] name=BootstrapInspireLoop lan-ok=1 pi-ok=1 loaded=1
+[MAT] name=BootstrapInspireLoop maps first=1 second=3
+[CTXALLOC] param=… × 34
+```
+
+`LoopKey LoopSLM ConstructKey DispatchSLMSI BuildKey BuildSLMSI
+ContextConstructKey ContextConstructSLM CleanupAKey/ASLM LogoutAKey/ASLM
+CleanupBKey/BSLM LogoutBKey/BSLM APosted BPosted DispatchBusy BuildBusy` …
+34 个全在。**语境没问题**。
+
+**③ 部署的确实是最新 `.lan`**
+
+`MaterializeSandboxSLM` 是"先 probe `.lan`、能编译就编译"，不是读旧档案；
+`lan-ok=1 loaded=1` 说明用的就是刚改的那份。
+
+### 真正的现场：两张 QFM 同时在跑
+
+```
+[HEADSX] ks=00000234D7A59A70 trF=1 trE=1 unF=2 unE=0 end=6
+[HEADSX] ks=00000234D8D1E460 trF=0 trE=6 unF=…        ← 另一张图
+[HEADSX] ks=00000234D7A59A70 trF=2 trE=1 unF=6 unE=0 end=10
+```
+
+`end=6` 与 `end=10` 是**两个不同 QFM**。而派单序列是混的：
+
+```
+[DISP] a=0 mi=BootstrapInspireWindDown        ← 整链
+[DISP] a=3 mi=DbgCatchKeyedPending            ← 调试壳
+[DISP] a=4 mi=BootstrapConstructSolution      ← 调试壳
+[DISP] a=5 mi=ServiceRouteDomain              ← 调试壳
+[DISP] a=1 mi=BootstrapCatchInspire           ← 整链
+[DISP] a=2 mi=BootstrapBuildKeyedSolution     ← 2 参数（调试壳签名）
+[DISP] a=6 mi=BootstrapBuildKeyedSolution     ← 也是 2 参数
+```
+
+`a=6` 的 `[PDLS] tree` 只有 `i=0 / i=1` 两项、`[PDG]` 只取到
+`k1=424B446F6D00`(BKDom) 与 `k1=02`(Engine)——**这是调试壳的 2 参数签名**。
+整链那个 21 参数节点根本没出现在图上。
+
+**所以"21 参数只建出 2 项"是个误读**：图上跑的两个 `BootstrapBuildKeyedSolution`
+都是调试壳的，21 参数版压根没被实例化。
+
+### 下一步该查什么（换了方向）
+
+不是参数绑定，而是**部署链路为什么把调试壳的图2 也带进来**：
+
+1. `[IST] s6 post-deploy` 只打印 1 次、无 `loop-fallback`，说明部署入口只走了一次；
+   但图里两套节点并存 → 调试壳的节点来自**别处**（路由表 slot 0 的
+   `DbgInspireLoop` SLM，或 `SandboxPurgeServiceLoop` 没清干净）。
+   先查 `SandboxResetQuestionMap` 之后、部署之前，
+   `end=6` 那张图是谁建的。
+2. 整链图2 只有 3 个节点（WindDown / CatchInspire / BuildKeyed-21参）。
+   确认 BuildKeyed 那个节点为什么没进图——大概率是
+   `BootstrapBuildKeyedSolution` 的 21 参数在**工厂构造阶段就失败**，
+   节点被丢弃，于是图上只剩调试壳那份。
+3. 判据：`[PDLS] tree node=N mi=BootstrapBuildKeyedSolution` 的项数
+   **≥ 20** 才算整链那份；只有 2 项就是调试壳的，别混为一谈。
+
+**这条误读的教训**：同一个 MI 名在图上有多个实例时，
+不带实例标识（地址/QFM 基址）的聚合计数会把两套链混在一起，
+很容易得出"参数只绑定了一半"这种错误结论。看 `[PDLS] tree` 必须
+**逐 node= 看**，不能按 MI 名聚合。
