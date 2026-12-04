@@ -2096,6 +2096,21 @@ static unsigned int SLMSlotBorn[8192];
 
 			unsigned int ANState = 0;
 			bool ANStateOk = SafeReadQuestionNodeState(TractableNode, ANState);
+			// 链头节点若"存在但状态读不出来"，外观与"节点不存在"完全一样，
+			// 而两者要修的位置完全不同。这一行是唯一的区分点。
+			{
+				static unsigned int s_StLog = 0;
+				if (s_StLog < 20) {
+					s_StLog++;
+					fprintf(stderr, "[ANST] a=%u ok=%d st=0x%X nks=%d nsz=%u nn=%u%c",
+						GetUIntElement(CycleAddress), (int)ANStateOk, ANState,
+						(int)(TractableNode.KeySpace != nullptr),
+						(unsigned)TractableNode.Size,
+						ElementOrderSetTest(TractableNode, ElementOrderSet) ?
+							(unsigned)GetEleOrderSize(TractableNode) : 0u, 10);
+					fflush(stderr);
+				}
+			}
 			// [ALOV] chain-walk fingerprint: nodes actually visited this allot pass.
 			// A Tractable business node that "exists but never dispatches" can only
 			// be told apart (not-in-chain / broken link / unreadable state) by this.
@@ -2114,6 +2129,33 @@ static unsigned int SLMSlotBorn[8192];
 					GetUIntElement(CycleNextAddress), VMI);
 				fflush(stderr);
 			}
+			{
+				static unsigned int s_Pre = 0;
+				if (ANStateOk && ANState == QN_Tractable && s_Pre < 40) {
+					s_Pre++;
+					char PMZ[40] = { 0 };
+					try {
+						Element& PMM = GetEleOrder(TractableNode, MapInformation);
+						if (PMM.KeySpace != nullptr && PMM.Size > 0) {
+							unsigned int PLL = PMM.Size - 1 < 39 ? PMM.Size - 1 : 39;
+							memcpy(PMZ, PMM.KeySpace, PLL);
+						}
+					}
+					catch (...) {}
+					bool HasAnte = false;
+					if (TractableNode.KeySpace != nullptr &&
+						TractableNode.Size >= (AntecedentQuestionOrder + 1) * sizeof(Element)) {
+						try {
+							HasAnte = ElementOrderSetTest(
+								GetEleOrder(TractableNode, AntecedentQuestionOrder), ElementOrderSet);
+						}
+						catch (...) { HasAnte = false; }
+					}
+					fprintf(stderr, "[DISP] a=%u st=0x%X ante=%d mi=%s%c",
+						GetUIntElement(CycleAddress), ANState, (int)HasAnte, PMZ, 10);
+					fflush(stderr);
+				}
+			}
 			if (ANStateOk && ANState == QN_Tractable) {
 				// ★ 带 Inspire 位的节点**不是业务工作节点**：它是"等人来替换"
 				// 的占位，该由捕获链认领，不该被派单执行。旧口径只比基础态，
@@ -2124,7 +2166,14 @@ static unsigned int SLMSlotBorn[8192];
 				// 跳过派单即可：它留在 Tractable 链上等捕获/替换。
 				if (ANState & QN_Inspire) {
 					static unsigned int s_SkipInsp = 0;
-					if (s_SkipInsp < 8) {
+					bool IsC2 = false;
+					try {
+						Element& I0 = GetEleOrder(TractableNode, MapInformation);
+						if (I0.KeySpace != nullptr && I0.Size > 8 &&
+							memcmp(I0.KeySpace, "DbgCatch", 8) == 0) IsC2 = true;
+					}
+					catch (...) {}
+					if (s_SkipInsp < 8 || IsC2) {
 						s_SkipInsp++;
 						char IMI[48] = { 0 };
 						try {
@@ -2227,7 +2276,14 @@ static unsigned int SLMSlotBorn[8192];
 						unsigned int RAnteN = GetEleOrderSize(RAnte);
 						unsigned int RAnteCap = (unsigned int)(RAnte.Size / sizeof(Element));
 						if (RAnteCap < RAnteN && RAnteCap >= 2) RAnteN = RAnteCap;
-						for (unsigned int RA = 0; RA + 1 < RAnteN; RA += 2) {
+						// 空序（`n=0` 或 `n=1`）不是真前驱：`ElementOrderSetTest`
+						// 对空序也成立，于是捕获器这类**无前驱的源头节点**会
+						// 进入门控并被判为"有前驱要等"，永远不派单
+						// （实测 `[DISP] a=0 mi=DbgCatchKeyedPending ante=1`
+						// 之后没有任何派单，`[CATCHE]` 一次都不打印）。
+						// 用循环条件 `RAnteN >= 2` 表达，而不是 `continue`
+						// ——后者在这是外层 while 的 continue，会跳过派单本身。
+						for (unsigned int RA = 0; RAnteN >= 2 && RA + 1 < RAnteN; RA += 2) {
 							Element& RAE = GetEleOrder(RAnte, RA);
 							if (NullElementSetTest(RAE, NullElementSet)) continue;
 							if (RAE.KeySpace == nullptr || RAE.Size < sizeof(unsigned int)) continue;
@@ -2385,7 +2441,14 @@ static unsigned int SLMSlotBorn[8192];
 				// 本次派单体内（算子/构造），而不是派单前的链遍历。
 				{
 					static unsigned int s_AloE = 0;
-					if (s_AloE < 24) {
+					bool IsCatch = false;
+					try {
+						Element& EM0 = GetEleOrder(TractableNode, MapInformation);
+						if (EM0.KeySpace != nullptr && EM0.Size > 8 &&
+							memcmp(EM0.KeySpace, "DbgCatch", 8) == 0) IsCatch = true;
+					}
+					catch (...) {}
+					if (s_AloE < 24 || IsCatch) {
 						s_AloE++;
 						char EMI[40] = { 0 };
 						try {
