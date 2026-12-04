@@ -699,6 +699,36 @@ for (midI = 0; midI < APNumber; midI++) {
                 GetEleOrder(APNode[midI], PostQuestionOrder) &= NewOrder;
             }
             else {
+                // `APNode[midI]` 可能不可用：`ap-fallback` 登记的是
+                // `ARemove[ai]`，而当 RemoveNumber=0 / 该地址已被替换时，
+                // 这里解引用就是 `[RPLX] seh-stage=4 sub=3 code=0xC0000005`——
+                // 它把整趟 Replace 打断，于是后面的 `[RMRK]`（消费登记）
+                // 永远执行不到，`ARemove` 看起来恒为 0。
+                //
+                // 不能 `continue`：那会跳过本分支必须完成的状态转移
+                //（实测那样比基线更早崩成 `[MF] bad-free /*FOREIGN*/`）。
+                // 正确做法是**用一个合法的空上游顶替**，让后续代码照常跑完。
+                if (NullElementSetTest(APNode[midI], NullElementSet) ||
+                    APNode[midI].KeySpace == nullptr ||
+                    GetEleOrderSize(APNode[midI]) <= PostQuestionOrder) {
+                    fprintf(stderr, "[RPLS] ap-else-fix i=%u apsz=%u n=%u%c", midI,
+                        (unsigned)APNode[midI].Size,
+                        (unsigned)GetEleOrderSize(APNode[midI]), 10);
+                    fflush(stderr);
+                    Element FixU, FixNode;
+                    NewUIntElementFunction(EmptyElement, FixU);
+                    GetUIntElement(FixU) = 2;
+                    UIntNewElementOrderFunction(FixU, FixNode);
+                    ReleaseElementFunction(EmptyElement, FixU);
+                    if (GetEleOrderSize(FixNode) > PostQuestionOrder) {
+                        Element EmptyOrd;
+                        NewOrderedPairFunction(EmptyElement, EmptyOrd);
+                        GetEleOrder(FixNode, PostQuestionOrder) &= EmptyOrd;
+                        ReleaseElementFunction(EmptyElement, EmptyOrd);
+                    }
+                    ZeroElementFunction(EmptyElement, APNode[midI]);
+                    APNode[midI] &= FixNode;
+                }
                 GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder)) + (AAddNumber - RemoveNumber) * 2;
                 UIntNewElementOrderFunction(UIntElement, NewOrder);
 
