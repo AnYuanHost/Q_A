@@ -7968,3 +7968,38 @@ GetEleOrder(DomainElement, EESGetMap)
 在递归构建器内部按语句粒度插入 `PDZDiagStageSet(N)` 式的阶段标记
 （纯整数赋值，无副作用），让 `[PDMX]` 打出具体是第几条语句。
 这是把 `live=2` 再细分的唯一可靠办法，成本很低。
+
+---
+
+## `[RMRK]` 缺失的那一次 Replace：`ap-else-fix` 守卫不触发，崩在 else 分支之后
+
+本轮拿到一对决定性的相邻读数：
+
+```
+[BBI] remnode pk=1 sz=4 first=8 add=1 …    ← NodeAddress 是 8，正确
+[RPLS] bounds fan=1 fpn=1 … rmv=1 add=1
+[RPLS] ap-fallback fanp=1 ap=1
+[RPLS] ap i=0 rn=0 an=1: adds: 0
+[RPLX] seh-stage=4 code=0xC0000005          ← 崩了
+（没有 [RMRK]）
+```
+
+**关键**：`[RPLS] ap-else-fix` 一次都没打印 —— 说明我在 else 分支入口加的
+"`APNode[midI]` 不可用就顶替"的守卫**没有触发**，即 `APNode[0]` 形状是合法的。
+所以崩溃在 else 分支**守卫之后**的语句里，而不是解引用 `APNode[midI]` 那一句。
+
+这一段（`rn=0 an=1` 必走 else）依次是：
+1. `UIntNewElementOrderFunction(UIntElement, NewOrder)` —— `NewOrder` 是
+   循环外复用的局部元素（`Element NewOrder;` 只声明一次），
+   对**已填充**的元素该调用不重建、沿用旧尺寸；
+2. 两处 `for (midJ …)` 按新算出的下标写 `NewOrder`，旧尺寸不够就写到缓冲外。
+
+**下次要验证的假设**：在 `UIntNewElementOrderFunction(…, NewOrder)` 之前
+`ZeroElementFunction(EmptyElement, NewOrder)` 强制重建。
+本轮试过这一句：`[RPLX]` 确实归零（崩没了），但 `built=1` 也归零、
+整条构建被中断，所以已回退。说明方向对但**清空后必须把旧内容重新搬进去**，
+不能只清空——`NewOrder` 后半段还要靠 `midJ < 旧长度` 那批旧槽做基准。
+
+**通用记账**：`NewOrder` 在 663/733/816/853 四处被复用（同一函数内），
+任何"先算尺寸再逐槽写"的代码块都必须自己保证目标元素是干净重建的。
+这类"复用局部元素 + 条件式重建"是本文件最容易埋 AV 的模式。
