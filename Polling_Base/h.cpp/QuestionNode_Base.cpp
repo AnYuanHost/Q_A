@@ -2556,33 +2556,6 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			Element& FE = GetEleOrder(QF, QFM_FEAddress);
 			if (FE.KeySpace == nullptr || GetEleOrderSize(FE) <= Back) return false;
 
-			// ★ 已在链上就**不要重连**：下面那句
-			// `Node.NextAddress = UINT_MAX` 会把它后面整段链切断。
-			// 只在"确实不在链上"时才执行拼接。
-			//
-			// 判据：`LastAddress != UINT_MAX` 说明它有前驱拼着；
-			// 或者它是链头。两者都不成立就说明它游离。
-			{
-				unsigned int MyNext = GetUIntElement(GetEleOrder(Node, NextAddress));
-				unsigned int MyLast = GetUIntElement(GetEleOrder(Node, LastAddress));
-				unsigned int CurFront = GetUIntElement(GetEleOrder(FE, Front));
-				unsigned int CurBack = GetUIntElement(GetEleOrder(FE, Back));
-				bool OnChain = (MyLast != UINT_MAX) ||
-					(GetEleOrderSize(Node) > LastAddress &&
-						CurFront == AddrU) ||
-					(MyNext != UINT_MAX) || (CurBack == AddrU);
-				// 尾指针正好指它、而它又没有后继：说明它已经是链尾，
-				// 不需要再拼一次（重拼会把尾指针自指成环）。
-				if (CurBack == AddrU && MyNext == UINT_MAX) OnChain = true;
-				if (OnChain && (CurFront == AddrU || CurBack == AddrU ||
-					MyLast != UINT_MAX || MyNext != UINT_MAX)) {
-					// 只补头指针（原先头是 UINT_MAX 的异常态）。
-					if (CurFront == UINT_MAX) GetUIntElement(GetEleOrder(FE, Front)) = AddrU;
-					if (CurBack == UINT_MAX) GetUIntElement(GetEleOrder(FE, Back)) = AddrU;
-					return true;
-				}
-			}
-
 			GetUIntElement(GetEleOrder(Node, NextAddress)) = UINT_MAX;
 
 			unsigned int Tail = GetUIntElement(GetEleOrder(FE, Back));

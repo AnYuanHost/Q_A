@@ -2125,6 +2125,24 @@ static unsigned int SLMSlotBorn[8192];
 					// 一轮里先派了消费者（读到上一代的空值），
 					// 生产者在同一轮后面才跑，两边都不报错。
 					// 现在只要有前驱且前驱本步已落定，就拦下来留给下一步。
+					// 前驱序的形状预检：`ElementOrderSetTest` 只看"是不是序"，
+					// 不保证子槽可寻址。残留描述符（KeySpace 已释放、Size 却
+					// 仍是旧值）会让下面的 `GetEleOrder(RAnte, AA)` 直接踩空指针
+					// （实测 `[GV] av=addr=0x28` 紧跟 `[ANTE]` 打印之后）。
+					// 只在"确实有前驱序"时才做形状预检。**无前驱的节点
+					// （`n=0`，KeySpace 本就为 nullptr）必须放行**——否则
+					// 捕获器 `DbgCatchKeyedPending` 这类无前驱的源头节点会被
+					// 当成"描述符可疑"跳过，`[CATCH]` 一次都不打印，
+					// 整条 BCR 链死锁。
+					{
+						Element& AR0 = GetEleOrder(TractableNode, AntecedentQuestionOrder);
+						if (ElementOrderSetTest(AR0, ElementOrderSet) &&
+							(AR0.KeySpace == nullptr || AR0.Size < sizeof(Element))) {
+							ZeroElementFunction(EmptyElement, TractableNode);
+							GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+							continue;
+						}
+					}
 					if (ElementOrderSetTest(GetEleOrder(TractableNode, AntecedentQuestionOrder),
 							ElementOrderSet)) {
 						Element& RAnte = GetEleOrder(TractableNode, AntecedentQuestionOrder);
@@ -2143,20 +2161,36 @@ static unsigned int SLMSlotBorn[8192];
 								}
 							}
 							catch (...) {}
-							fprintf(stderr, "[ANTE] a=%u mi=%s n=%u",
-								GetUIntElement(CycleAddress), AMI,
-								(unsigned)GetEleOrderSize(RAnte));
-							for (unsigned int AA = 0; AA + 1 < GetEleOrderSize(RAnte) && AA < 20; AA += 2) {
-								Element& AAE = GetEleOrder(RAnte, AA);
-								if (NullElementSetTest(AAE, NullElementSet)) continue;
-								if (AAE.KeySpace == nullptr || AAE.Size < sizeof(unsigned int)) continue;
-								fprintf(stderr, " p%u", GetUIntElement(AAE));
+							unsigned int AN0 = GetEleOrderSize(RAnte);
+							unsigned int AC0 = (unsigned int)(RAnte.Size / sizeof(Element));
+							if (AC0 < AN0 && AC0 >= 2) AN0 = AC0;
+							fprintf(stderr, "[ANTE] a=%u mi=%s n=%u cap=%u sz=%u",
+								GetUIntElement(CycleAddress), AMI, AN0, AC0,
+								(unsigned)RAnte.Size);
+							// 逐槽读取必须整体护住：前驱序里可能残留指向
+							// 已释放页的描述符（实测紧跟本行之后就是
+							// `[GV] av=addr=0x28`，即 KeySpace=nullptr 加
+							// `sizeof(Element)*2+8` 的偏移）。
+							for (unsigned int AA = 0; AA + 1 < AN0 && AA < 20; AA += 2) {
+								try {
+									Element& AAE = GetEleOrder(RAnte, AA);
+									if (NullElementSetTest(AAE, NullElementSet)) continue;
+									if (AAE.KeySpace == nullptr || AAE.Size < sizeof(unsigned int)) continue;
+									fprintf(stderr, " p%u", GetUIntElement(AAE));
+								}
+								catch (...) {}
 							}
 							fprintf(stderr, "%c", 10);
 							fflush(stderr);
 						}
 						bool RBlocked = false;
-						for (unsigned int RA = 0; RA + 1 < GetEleOrderSize(RAnte); RA += 2) {
+						// 上界同时受 `Size` 与项数约束：残留描述符的项数可能
+						// 大于实际缓冲，只按其一项会越界读页表
+						// （实测 `[GV] av=addr=0x28` 就在下面那次 GetEleOrder）。
+						unsigned int RAnteN = GetEleOrderSize(RAnte);
+						unsigned int RAnteCap = (unsigned int)(RAnte.Size / sizeof(Element));
+						if (RAnteCap < RAnteN && RAnteCap >= 2) RAnteN = RAnteCap;
+						for (unsigned int RA = 0; RA + 1 < RAnteN; RA += 2) {
 							Element& RAE = GetEleOrder(RAnte, RA);
 							if (NullElementSetTest(RAE, NullElementSet)) continue;
 							if (RAE.KeySpace == nullptr || RAE.Size < sizeof(unsigned int)) continue;
@@ -2230,6 +2264,15 @@ static unsigned int SLMSlotBorn[8192];
 									ZeroElementFunction(EmptyElement, PreNode);
 									continue;
 								}
+								// 前驱若不在**本图**里，它在 QFM 的槽位会是空的。
+								// 这是比地址区间更可靠的判据：两张图地址空间重叠，
+								// `8 < QFM_End` 完全可能成立，但那个槽在本图里
+								// 根本没被分配过（实测 a=0 所在图只有 a=0 一个节点，
+								// 前驱表却写着 p8）。
+								// 该判据已由上方的 `PreAddr2 >= QEnd2` 覆盖：
+								// 在这里再走一遍 `QFM_Order` 的页表会在两张图
+								// 交替时踩到结构不一致的槽（实测紧跟本行之后
+								// 就是 `[GV] av=addr=0x28`）。
 								if (PreRead && !NullElementSetTest(PreNode, NullElementSet)) {
 									unsigned int PreSt = 0;
 									bool PreOk = SafeReadQuestionNodeState(PreNode, PreSt);
@@ -2254,10 +2297,19 @@ static unsigned int SLMSlotBorn[8192];
 										static unsigned int s_PreLog = 0;
 										if (s_PreLog < 24) {
 											s_PreLog++;
-											fprintf(stderr, "[PRED] a=%u p=%u read=1 ok=%d st=0x%X base=%u rdy=%d%c",
+											char PMI[40] = { 0 };
+											try {
+												Element& PM = GetEleOrder(PreNode, MapInformation);
+												if (PM.KeySpace != nullptr && PM.Size > 0) {
+													unsigned int PL = PM.Size - 1 < 39 ? PM.Size - 1 : 39;
+													memcpy(PMI, PM.KeySpace, PL);
+												}
+											}
+											catch (...) {}
+											fprintf(stderr, "[PRED] a=%u p=%u read=1 ok=%d st=0x%X base=%u rdy=%d pmi=%s%c",
 												GetUIntElement(CycleAddress), PreAddr2,
 												(int)PreOk, PreSt, Base,
-												(int)PdZRoundKeyReady(PreAddr2), 10);
+												(int)PdZRoundKeyReady(PreAddr2), PMI, 10);
 											fflush(stderr);
 										}
 									}
@@ -2289,10 +2341,14 @@ static unsigned int SLMSlotBorn[8192];
 									// "前驱还没跑"会让替换产物被永久拦住——实测
 									// `[PRED] a=0 p=8 st=0x2 rdy=0` 每轮重复，
 									// `MathUIntAdd` 从没进入派单段。
-									bool InspirePre = (PreSt & QN_Inspire) != 0;
-									bool NotRunYet = !InfraPre && !InspirePre &&
-										!PdZRoundKeyReady(PreAddr2);
-									if (StillWaiting || NotRunYet) {
+									// `rdy`（"输出已写回"）不能参与跨轮判据：
+									// 写回发生在 `[FIN] done` 之后，而 `rdy` 表在
+									// 每次泵迭代开头就被清零，于是**每一轮**都读
+									// 到 0，所有串行后继被永久拦住
+									// （实证：`[RTD] out1` 只出现 1 次，
+									// 之后 3000 轮全空转）。
+									// 状态判据已足够：`Tractable` 之外都还在等。
+									if (StillWaiting) {
 										RBlocked = true;
 										break;
 									}
@@ -2352,6 +2408,26 @@ static unsigned int SLMSlotBorn[8192];
 				}
 				PDZLastActiveStage = 10;
 				PDZLastActiveNode = GetUIntElement(CycleAddress);
+				// 派单入口指纹：`[GV] av` 若紧跟在 `[ALOE]` 之后，说明崩在
+				// 本次派单体内（算子/构造），而不是派单前的链遍历。
+				{
+					static unsigned int s_AloE = 0;
+					if (s_AloE < 24) {
+						s_AloE++;
+						char EMI[40] = { 0 };
+						try {
+							Element& EM = GetEleOrder(TractableNode, MapInformation);
+							if (EM.KeySpace != nullptr && EM.Size > 0) {
+								unsigned int EL = EM.Size - 1 < 39 ? EM.Size - 1 : 39;
+								memcpy(EMI, EM.KeySpace, EL);
+							}
+						}
+						catch (...) {}
+						fprintf(stderr, "[ALOE] a=%u mi=%s st=0x%X%c",
+							PDZLastActiveNode, EMI, ANState, 10);
+						fflush(stderr);
+					}
+				}
 				PDZCaptureActiveMI(GetEleOrder(TractableNode, MapInformation));
 				// 静默栅：收尾阶段阻断业务节点派发——白名单内
 				// 基础设施/收尾图节点仍放行。节点保持 QN_Tractable
