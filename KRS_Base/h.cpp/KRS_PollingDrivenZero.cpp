@@ -1932,7 +1932,11 @@ static unsigned int SLMSlotBorn[8192];
 	__declspec(noinline) static int PDMainGuarded(Element& PDElement)
 	{
 		__try {
-			g_PDMainStageSeen = PollingDrivenMainStageGet();
+			// 先置专用哨兵 99：`__except` 里打出 99 说明"已进入 __try、
+			// 崩在调用约定/参数那一段"；仍打出上一次的旧值（如 6）说明
+			// 连本 `__try` 都没进来，崩溃在 AllotPD 更早的位置。
+			// 这两者修法完全不同，而单看旧值无法区分。
+			g_PDMainStageSeen = 99;
 			PollingDrivenMainFunction(EmptyElement, PDElement);
 			return 1;
 		}
