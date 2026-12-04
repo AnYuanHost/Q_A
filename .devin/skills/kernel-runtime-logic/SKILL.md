@@ -7141,3 +7141,69 @@ unsigned int DomainSize = GetEleOrderSize(WorkDomain);
 2. `[PDG] node=7 ... BKDom got sz=6` —— 消费者仍可能先于
    `ServiceRouteDomain` 被派发（按地址顺序派单），读到上一代旧值。
    这属于编排层，需要给共享输出槽加"已产出"门控。
+
+---
+
+## 前驱门控的第一个豁免：`gPDZRoundDoneN != 0`
+
+### 症状
+
+一轮里消费者先于生产者被派发，读到共享槽的上一代值：
+
+```
+6400  [GATE] ...                     ← 旧口径根本没打这条
+6401  [ALOV] a=2 ServiceRouteDomain  ← 生产者
+6412  [RTD] bcr-in sz=0              ← 消费者（a=1）先跑，读到空
+```
+
+### 根因
+
+```cpp
+if (gPDZRoundDoneN.load() != 0 &&      // ← 只要这一步还没落定任何节点，就整段跳过
+    ElementOrderSetTest(...AntecedentQuestionOrder...)) { ... gating ... }
+```
+
+`gPDZRoundDoneN` 统计"本步已落定的节点数"。它非零之前，
+**本步第一个被派发的节点永远不受前驱约束**——而"第一个"恰恰是
+最容易踩到未产出槽的那个。
+
+### 修复
+
+去掉那个前置条件，只要有前驱就判：
+
+```cpp
+if (ElementOrderSetTest(...AntecedentQuestionOrder...)) {
+    ... if (PdZRoundHit(前驱地址)) { 拦下，留给下一步 }
+}
+```
+
+### 验证
+
+一轮派发从"消费者夹在生产者中间"变成"只派生产者"：
+
+```
+[GATE] hold a=1 mi=BootstrapConstructSolution doneN=2
+[ALOV] a=2 ServiceRouteDomain            ← 生产者照常派
+[GATE] hold a=3 mi=BootstrapBuildKeyedSolution doneN=3
+[GATE] hold a=5 mi=BootstrapConstructSolution doneN=3
+[ALOV] a=6 ServiceRouteDomain
+[GATE] hold a=7 mi=BootstrapBuildKeyedSolution doneN=4
+```
+
+**门控指纹一定要打**：`[GATE] hold a=... doneN=...` 是判断
+"门控到底有没有生效"的唯一直接读数。没有它，"顺序仍然不对"
+分不清是门控没生效、还是生效了但别处又把它放行。
+
+### 仍未闭合（下一环）
+
+门控修好了，但 `a=2` 仍然读到空 BCR：
+
+```
+[BCR] pack hits=1 out=8 ks=...A40DB0    ← 捕获器写出 128 字节，到的是它自己的 Range
+[RTD] bcr-in sz=0                      ← 生产者读的是 EES 项，还没被写回
+```
+
+捕获节点的 `Range` 只在**该节点退役**时才 put-back 到 EES
+（`[RET] put-back ... rsz=128`）。所以下一步要么让产出型节点在
+返回前就把共享槽写回，要么让捕获节点的消费者等待"该项已写回"
+而不是"该节点已落定"。
