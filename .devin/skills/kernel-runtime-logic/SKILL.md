@@ -7829,3 +7829,28 @@ volatile，`__except` 里只打印那个 volatile——过滤表达式保持纯�
 
 **下一步唯一入口**：`stg=17` 说明崩在 `PollingDrivenMainFunction` 内部。
 按上面"替代做法"先安全地把 `pdms` 打出来，再决定是修构造期还是执行期。
+
+**尝试：给 `PollingDrivenMainFunction` 的第一行（取 `Range[PD_QuestionNode].MapInformation`）加形状校验**
+
+依据是 `pdms=6` 是**陈旧值**（上一次调用留下的），推断本次崩溃发生在
+`PollingDrivenMainStageSet(1)` 之前的那个解引用上。
+
+结果：读数**完全不变**（仍是 `pdms=6`），说明那一行不是崩溃点。已回退。
+
+**这条读数的正确解释（重要，避免下次再误判）**：
+`pdms` 是 `PollingDrivenMainFunction` 内部的 volatile，
+它在函数体第一句之后才被 `StageSet(1)` 更新。看到 `pdms=6` 只能推出
+"本次调用没有走到 `StageSet(1)`"，**不能**推出"崩在函数第一行"——
+因为在进入 `PollingDrivenMainFunction` **之前**也可能崩（例如
+`PDMainGuarded` 的 `__try` 入口、参数 `PDElement` 的引用绑定、
+或 `PollingDrivenMainFunction` 的调用约定展开）。
+
+要区分"进函数前崩"与"进函数后第一句崩"，需要再插一个**更靠前**的标记：
+在 `PDMainGuarded` 的 `__try` 里、调用 `PollingDrivenMainFunction`
+之前把 `g_PDMainStageSeen` 置成一个**专用哨兵值（如 99）**。
+这样：
+- 若 `__except` 打出 `pdms=99` → 崩在进入前后那一小段（调用约定/参数）；
+- 若仍是 `6` → 说明连 `PDMainGuarded` 的 `__try` 都没进去，
+  崩溃发生在 `AllotPD` 里更早的位置。
+
+这是下一步唯一还需补的读数，成本极低。
