@@ -7518,3 +7518,17 @@ TraUntractable
 
 接入并修好上面两点后：`[RETS] node=4 mi=BootstrapInspireRearm rsz=15`
 ——`Rearm` 节点真的执行并写回；`rsz=15` 正是循环键 `DbgInspireLoop` 的长度。
+
+**尝试五：捕获器自身成功时就地重新武装（避开构建后的不稳定时点）**
+判据用 `PDZCurMI` 前缀 `DbgCatch`，命中后把节点基础态改回 `Tractable`，
+并用"本轮 Range 有非空项"作为有界条件（零命中即不重武装、链收束），
+另加 12 次硬上限。实测 `[REARMA] curmi=DbgCatchKeyedPending` 能打印
+（说明 MI 判据与位置都对），但紧接着读 `CycleAddress` / `TractableNode`
+就崩——**在 `PDMarkNodeSafe` 之后，这两个句柄都已不再可靠**。
+已回退。
+
+**五条路径的最终结论**：无论是"构建后"还是"捕获器成功后"，
+只要在**派单收尾之后**去改动该节点的状态，都会踩到已失效的句柄。
+唯一稳定的时点是**下一轮派单开始时的快照**，而那时捕获器已经 Success。
+所以"让捕获器多跑一轮"这件事在当前调度模型里没有安全的插入点，
+必须改调度语义本身（例如给捕获器一个"未排空就别结算"的状态位）。
