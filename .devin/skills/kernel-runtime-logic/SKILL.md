@@ -6761,3 +6761,56 @@ ElementOrderSetTest(E, ElementOrderSet)      // 是对应类型
 下一步应在 `BootstrapBuildKeyedSolution` 入口打印
 `Domain.KeySpace` 与 `Domain[2].KeySpace` 的地址，和 `[RTDE] out` 的地址对比，
 判断是同一个对象被清空，还是根本不是同一份。
+
+---
+
+## 构建节点的 Engine 参数被换成了另一个 EES 项（未闭合，证据已收齐）
+
+### 症状
+
+`[BKA] s6 engsz=16 qfmsz=0` —— 构建节点拿到的 Engine 里 QuestionMap 是空的，
+于是地址分配器 rebind 失败（`newok=0`）、边界索引为空、`aadd=0`、`addnode-none`。
+
+### 定位手法：把同一个参数的地址前后对照
+
+在算子的输出侧和下游的入口侧各打一条 **KeySpace 地址 + 尺寸**：
+
+```
+[RTDO] out engks=0000019542274940 engsz=160 qfm=3
+[BKE]  in  engks=0000019543286150 engsz=256 domks=000001954264BF40 qfm=0
+```
+
+**地址不同、尺寸也不同**（160 vs 256），这就直接排除
+"同一个对象被清空"，锁定为"取到了另一个对象"。
+
+### 关键旁证
+
+```
+[PDG] node=1 mi=BootstrapConstructSolution  k0=FE01 k1=02 got sz=160 ord=1   ← 正确
+[PDG] node=3 mi=BootstrapBuildKeyedSolution k0=FE01 k1=424B446F6D00 ...       ← 没有 k1=02 这一项
+```
+
+同一次运行里，`{FE01, 02}`（Engine 叶子）在前一个节点上取值**完全正确**
+（160 字节、合法序），而下一个节点的叶子绑定里**根本没有这一项**。
+两个节点用的是同一个参数名、同一个超索引。
+
+`engsz=256` 恰好等于路由表里 `DbgLoop` 那一项的大小——即"取到了路由表本身"
+而不是 Engine。
+
+### 因此可以排除的方向
+
+- 不是 `ServiceRouteDomain` 传坏了（`[RTDO] qfm=3/10` 证明传出去是好的）
+- 不是 `DeepCopyElementFunction` 把异构树拷空（改成视图传递后现象不变）
+- 不是 EES 读写不一致（同一 `{FF00, 名称}` 的 Put/Read 长度一致）
+
+### 下一步的确定动作
+
+在 `BootstrapBuildKeyedSolution` 入口打印**整个 `Domain` 的全部槽**
+（每槽 `Size` + `KeySpace` + 前 8 字节），确认：
+
+1. `Domain[2]` 到底是什么（是不是那个 256 字节的路由项）；
+2. `Domain[1]`（BKDom）与 `Domain[0]`（BCR）是否也被同样错位；
+3. 若三者都错位一格，问题在**脚本层参数绑定**（`.pi` 的
+   `Engine SuperIndex 2 Unlimited Common` 与 `BKDom String ... Unlimited`
+   同名槽复用）；
+4. 若只有 `Domain[2]` 错，问题在 `Unlimited` 参数的超索引重写。
