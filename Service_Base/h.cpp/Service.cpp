@@ -3551,7 +3551,11 @@ Element ChArr, NArr, EArr, CntArr;
 		}
 		// BKDom = 序{ {键,SLM} × Valid }，整体放进 Range[1] 这一个子槽。
 		Element BKU, BKDom;
-		MakeUInt(Valid, BKU);
+		// 容量必须是 **2 × Valid**：每组占 {键, SLM} 两个元素。
+		// 旧写法只建了 Valid 个，而循环往 [W] 和 [W+1] 各写一次——
+		// 第二个写是越界，踩到紧邻元素的内容上，
+		// 消费侧于是把 BCR 当成了第一组的键。
+		MakeUInt(Valid * 2, BKU);
 		UIntNewElementOrderFunction(BKU, BKDom);
 		ReleaseElementFunction(EmptyElement, BKU);
 		unsigned int W = 0;
@@ -3577,6 +3581,21 @@ Element ChArr, NArr, EArr, CntArr;
 		}
 		// 空 BKDom 在框架里物理上等于 null 元素（KeySpace=null）：此时
 		// 下游 BK 会把 BCR 当 BKDom 位置读，形状必须始终是一个合法序。
+		{
+			fprintf(stderr, "[BKW2] n=%u valid=%u:", (unsigned)GetEleOrderSize(BKDom), Valid);
+			for (unsigned int bi = 0; bi < GetEleOrderSize(BKDom) && bi < 6; bi++) {
+				Element& BE = GetEleOrder(BKDom, bi);
+				fprintf(stderr, " [%u sz=%u ", bi, (unsigned)BE.Size);
+				if (BE.KeySpace != nullptr) {
+					for (unsigned int kc = 0; kc < BE.Size && kc < 20; kc++) {
+						unsigned char ch = (unsigned char)BE.KeySpace[kc];
+						fputc((ch >= 32 && ch < 127) ? (int)ch : (int)'?', stderr);
+					}
+				}
+				fputc(']', stderr);
+			}
+			fputc(10, stderr); fflush(stderr);
+		}
 		GetEleOrder(Range, 1) &= BKDom;
 		// Engine 必须**深拷贝**：`|=` 只是把描述符别名过去，而 Domain[2]
 		// 是脚本层的共享语境项。上游节点（Construct/Prefetch）释放或重建

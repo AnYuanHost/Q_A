@@ -7067,8 +7067,14 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetEleOrder(EO, 1 + PairN * 2) |= GetEleOrder(Domain, 2);
 			// [Size-1] ACM：压缩域不携带，留空
 			ExpandedDomain &= EO;
-			fprintf(stderr, "[BKE] expand compact n=%u -> domsz=%u%c",
-				PairN, (unsigned)GetEleOrderSize(ExpandedDomain), 10);
+			// 读数分层：PairN 是容量，realN 是真正搬过去的组数。
+			// 两者不等说明 BKDom 里有空槽，不能拿容量当计数。
+			unsigned int RealN = 0;
+			for (unsigned int PI = 0; PI < PairN * 2; PI += 2) {
+				if (GetEleOrder(ExpandedDomain, 1 + PI).KeySpace != nullptr) RealN++;
+			}
+			fprintf(stderr, "[BKE] expand compact n=%u real=%u -> domsz=%u%c",
+				PairN, RealN, (unsigned)GetEleOrderSize(ExpandedDomain), 10);
 			fflush(stderr);
 		}
 		// 单序包装域：脚本以单一序元素传整体域（RouteDomain 组装的
@@ -7161,6 +7167,22 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 		SvcDiagF("[BKA] s5 flags=%u\n", FlagCount); fflush(stderr);
 		unsigned int PairNumber = (DomainSize - 2 - FlagCount - 1) / 2;
+		// 入口检查：按展开域的取法列出每组键
+		{
+			fprintf(stderr, "[BKP] n=%u:", PairNumber);
+			for (unsigned int mk = 0; mk < PairNumber && mk < 4; mk++) {
+				Element& KE = GetEleOrder(WorkDomain, 1 + mk * 2);
+				fprintf(stderr, " [%u sz=%u ", mk, (unsigned)KE.Size);
+				if (KE.KeySpace != nullptr) {
+					for (unsigned int kc = 0; kc < KE.Size && kc < 24; kc++) {
+						unsigned char ch = (unsigned char)KE.KeySpace[kc];
+						fputc((ch >= 32 && ch < 127) ? (int)ch : (int)'?', stderr);
+					}
+				}
+				fputc(']', stderr);
+			}
+			fputc(10, stderr); fflush(stderr);
+		}
 		bool CleanupStarted = FlagCount >= 1 &&
 			!NullElementSetTest(GetEleOrder(WorkDomain,  DomainSize - FlagCount), NullElementSet) &&
 			GetBoolElement(GetEleOrder(WorkDomain,  DomainSize - FlagCount));
