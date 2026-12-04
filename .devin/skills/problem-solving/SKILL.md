@@ -4836,3 +4836,48 @@ SLPD_Order=0  SLPD_End=1  SLPD_PageSize=0  SLPD_OrderSize=7
 2. `[CATCH] anyhit` → 0 说明扫描没命中（键不匹配）；
 3. `[BL] trhead a=? st=0x? mi=?` 与 `misz` → `0x5` + `mi=方案名`
    就是"已派单但仍是占位"。
+
+---
+
+## 最贵的教训：诊断代码本身可能就是被查的那个崩溃
+
+本轮花了十几轮追一个 `[PDMX] seh code=0xC0000005`（派单时的访问违例）。
+尝试过在业务路径上加**三处**形状守卫（`Range[PD_QuestionNode]` 的二级解引用、
+`Domain[1]` 的 `PD_Map/PD_EES_Map` 三级链、叶分支的 `EESGetMap` 空 Map），
+每次都是"守卫一次未命中 + `built=1` 归零"——**因为守卫根本不在崩溃路径上**。
+
+最后靠**语句级整数标记**定位到：
+```
+[PDMX] seh code=0xC0000005 pdms=99 live=2 cst=53
+```
+`cst=53` 不在任何业务路径上，它是 `[PDLS] tree` 那条诊断打印。该块里
+
+```cpp
+Element& _It = GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
+fprintf(stderr, "... it(%uB) l0(%uB) l1(%uB)", _It.Size,
+        GetEleOrder(_It, 0).Size, GetEleOrder(_It, 1).Size);   // ← 崩这里
+```
+
+没有形状校验，而 `_It` 可能是**叶子对偶**（`Size == 0`，内容在
+`KeySpace` 指向的两个槽里）。两次 `GetEleOrder(_It, N)` 就是野指针。
+**诊断代码跑在被诊断的业务代码之前**，所以它一崩，后面的守卫永远执行不到。
+
+修复后：`0xC0000005` **完全消失**（1026 次只剩良性的 `0xE06D7363`
+参数未就绪重试），`built=1` 与 `[RMRK] n=1: 4` 都保持。
+
+### 依赖注入式诊断的三条铁律
+
+1. **诊断代码必须和业务代码一样做形状校验。** "我只是打印"不是豁免理由——
+   打印要解引用，解引用就会崩。
+2. **看到"守卫不触发"时，第一反应必须是"崩溃点在别处"**，
+   而不是继续换位置加守卫。守卫不触发 = 那段代码没被执行。
+3. **要区分"业务崩"与"诊断崩"，只有语句级整数标记能做到。**
+   在可疑函数体内按语句插 `gPDStep = N;`（纯整数赋值、无副作用、
+   无函数调用），在 `__except` 里读这个 volatile。
+   本轮正是靠 `cst=53` 一步定位，而此前十几轮全部走偏。
+
+### 附带记牢
+
+`__except` 的过滤表达式里**只能读纯数据**：
+调跨模块函数（哪怕是 `PollingDrivenMainStageGet()`）会让整趟运行提前截断、
+`built=1` 归零。必须先在 `__try` 体内读到文件级 volatile，过滤器只读那个。
