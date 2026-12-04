@@ -2937,6 +2937,28 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		//      `CopyElementFunction` 深拷贝——语境项会活过本函数。
 		{
 			// 主循环键：SI 项须持独立缓冲（语境项活过全局元素析构）。
+			//
+			// `BootstrapInspireMapInformation` 是 `Bootstrap_Base` 的全局元素，
+			// 由 `InitializeBootstrapInspireMapInformationFunction` 填成
+			// 20 字节的 "BootstrapInspireMap"。`Q_A_Start` 会调它，
+			// **沙盒路径从不调**——于是这个全局是空元素，
+			// 直接拷贝注入得到一个 Size=0 的项。
+			//
+			// 后果很隐蔽：整链的 `BootstrapBuildKeyedSolution` 参数树第 1 项
+			// 就是 `LoopKey`(164099)，取值时 `EESGetMap.MapActive` 对空项
+			// 抛 `0xE06D7363`，`cst=14` 中断，节点按 2 参数签名退化执行，
+			// 第二跳永远不成立（`[PDG] node=2` 只打印到 i=0 就断）。
+			{
+				// 走官方初始化函数，避免重复实现其字节格式。
+				Element InitD, InitR;
+				NewUIntElementFunction(EmptyElement, InitR);
+				try { InitializeBootstrapInspireMapInformationFunction(InitD, InitR); }
+				catch (...) {}
+				ReleaseElementFunction(EmptyElement, InitR);
+				fprintf(stderr, "[BOOTSEED] loopkey sz=%u%c",
+					(unsigned)BootstrapInspireMapInformation.Size, 10);
+				fflush(stderr);
+			}
 			{
 				Element LoopKeyCopy;
 				CopyElementFunction(BootstrapInspireMapInformation, LoopKeyCopy);

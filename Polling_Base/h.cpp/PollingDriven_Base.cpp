@@ -442,9 +442,20 @@ namespace Q_A {
 							_l0 = GetEleOrder(_It, 0).Size;
 							_l1 = GetEleOrder(_It, 1).Size;
 						}
-						fprintf(stderr, "[PDLS] tree node=%u mi=%s i=%u it(%uB) l0(%uB) l1(%uB)%c",
+						fprintf(stderr, "[PDLS] tree node=%u mi=%s i=%u it(%uB) l0(%uB) l1(%uB) qf=%p tn=%u%c",
 							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(), midI,
-							_It.Size, _l0, _l1, 10);
+							_It.Size, _l0, _l1,
+							// QFM 基址 + 参数树项数：两张 QFM 的地址空间重叠
+							// （`end=6` 与 `end=8/10` 里都有 a=2），
+							// 只按地址比对会把不同图的节点当成同一个，
+							// 进而得出"同一节点前后项数不同"这种不成立的结论。
+							// 带上 `qf=` 才能确认是不是同一张图。
+							(void*)GetEleOrder(Domain, QuestionTreeNode).KeySpace,
+							ElementOrderSetTest(GetEleOrder(Domain, QuestionTreeNode),
+								ElementOrderSet) ?
+								(unsigned)GetEleOrderSize(
+									GetEleOrder(Domain, QuestionTreeNode)) : 0u,
+							10);
 						fflush(stderr);
 					}
 					gPDConstructStep = 54;
