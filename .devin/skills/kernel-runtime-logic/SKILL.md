@@ -8736,3 +8736,94 @@ for (每个子槽) if (是序 && 有内容) {
 不带实例标识（地址/QFM 基址）的聚合计数会把两套链混在一起，
 很容易得出"参数只绑定了一半"这种错误结论。看 `[PDLS] tree` 必须
 **逐 node= 看**，不能按 MI 名聚合。
+
+
+## 第二轮卡点真正根因：全局元素没初始化，导致参数项是空的
+
+**症状**：整链 `BootstrapBuildKeyedSolution`（21 参数）的派单
+`[PDMX] cst=14` 每轮抛 `0xE06D7363`，节点按 2 参数签名退化执行，
+第二跳永远不成立。
+
+**表面误导有多强**：`[PDLS] tree node=2` 只有 i=0/i=1 两行、
+`[DOMX] n=2 dsz=32`（2 项），看起来完全像"参数只绑了一半"。
+于是前几轮一直在查 `.lan` 写法、`.pi` 声明、地址分配、
+`PutQuestionFlowMapFunction` 的深拷贝——全部不是。
+
+**真正的根因**：
+
+```cpp
+// Bootstrap_Base：全局元素 + 它的初始化函数
+Element BootstrapInspireMapInformation;
+bool InitializeBootstrapInspireMapInformationFunction(...)
+{
+    GetUIntElement(UIntElement) = 20;
+    ResizeElementFunction(UIntElement, BootstrapInspireMapInformation);
+    memcpy_s(BootstrapInspireMapInformation.KeySpace, 20,
+        (char*)"BootstrapInspireMap", 20);
+}
+```
+
+`Q_A_Start` 启动时会调这个初始化函数；**沙盒 `--sandbox` 路径从不调**，
+于是这个全局是**空元素**。移植自举语境注入时直接
+`CopyElementFunction(BootstrapInspireMapInformation, LoopKeyCopy)`，
+拷进去就是个 `Size=0` 的项。
+
+整链参数树第 1 项（BCR 之后）正是 `LoopKey`(164099)。取它时
+`EESGetMap.MapActive` 对空项抛 `0xE06D7363` → `cst=14` 中断 →
+后面的参数全部不解析 → 节点按 2 参数签名退化。
+
+**修法**：注入前先调官方初始化函数（不要自己 memcpy 字节，格式会漂）：
+
+```cpp
+Element InitD, InitR;
+NewUIntElementFunction(EmptyElement, InitR);
+try { InitializeBootstrapInspireMapInformationFunction(InitD, InitR); }
+catch (...) {}
+ReleaseElementFunction(EmptyElement, InitR);
+// 校验：应为 20
+fprintf(stderr, "[BOOTSEED] loopkey sz=%u
+",
+    (unsigned)BootstrapInspireMapInformation.Size);
+```
+
+**验证读数（同一次运行，前后对比）**：
+
+```
+# 修前
+[PDG] node=2 …                     只解析 2 项，随后 cst=14
+[BKA] enter domsz=2                退化签名
+
+# 修后
+[BOOTSEED] loopkey sz=20
+[PDG] node=2 …                    23 项全解析
+[BKA] enter domsz=23              完整 21 参数
+[BKA] i=0 key="0" kl=128           BCR
+[BKA] i=2 key="…" slmsz=23         LoopKey + LoopSLM
+[BKP] n=8                          8 个键对全解析
+[BK] enter domsz=23 flags=4 pairs=8 bcr=8
+[PDMR] a=2 ok=1                    整链真正执行了
+cst=14 计数 = 0                    （修前每轮都抛）
+```
+
+**教训（可直接复用的排查手法）**：
+"某参数之后全部解析不到" 这类形态，**先怀疑该参数项本身是空的**，
+而不是怀疑参数太多/绑定逻辑。
+判据：`[PDG] node=N i=k` 在 k 处**没有输出就跳到 SEH**，
+说明不是"取到空值"，而是取值过程抛异常 → 该语境项形态不合法（空项最常见）。
+查到语境项后，第一件事是看它来源的**全局元素有没有被初始化**——
+从 `Q_A_Start` 移植代码到别的路径时，`Initialize*Function` 这类
+"显式初始化全局"的调用最容易漏，而且漏了不报错，只是得到一个空元素。
+
+## 移植 `Q_A_Start` 到其他路径的通用清单
+
+从 `Startup.cpp` 往沙盒等其它启动路径搬运初始化时，按这个顺序核：
+
+1. **全局元素先初始化**：所有 `Initialize*Function`
+   （本轮漏了 `InitializeBootstrapInspireMapInformationFunction`，
+   直接导致上面那条长链的卡点）。
+2. **标量语境项**（PutInspireItem 那一批）。
+3. **解法本体项**（SLM，从档案读，注意先 `CopyElementFunction` 再移动）。
+4. **候选字典条目**（BSDM 页；捕获器只从这里取候选，
+   不扫路由表——见前面章节）。
+5. 每一项都要有"注入成功"的指纹（如 `[BOOTSEED] loopkey sz=20`），
+   否则空项会一路潜伏到最后才以"莫名其妙的 C++ 异常"形式爆出来。
