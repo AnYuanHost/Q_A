@@ -8290,3 +8290,89 @@ Catch → Construct → RouteDomain → Build 四个节点，**没有
 `StringToStreamFunction` 每轮已重建 `StreamValue`，额外深拷贝反而
 制造了悬空。**这个循环保持原样的直接 `&=` 才是对的**——
 "看起来安全的显式深拷贝"在流元素上不成立。
+
+
+## 方案一证伪：用 `BootstrapPostInspireQuestion` 自投递 loop 键
+
+上一节结论是"Rearm 只能作为构建后的一次性键控子方案"。照此试了更直接的
+替代——不改构建模板，而是**在 `DbgInspireLoop` 图2 尾部直接挂
+`BootstrapPostInspireQuestion`** 投递 loop 自身键。它比 Rearm 好办：
+在 `ServicePost.lan` / `WorkshopPost.lan` 里就是普通可派单节点。
+
+### 走到的确切位置
+
+加上之后它**确实执行了**（`[MKRDY] a=4 back=1` 五个输出槽全写回，
+四个参数 `Engine` / `"DbgInspireLoop"` / 0 / 8 全部取到），
+`[PQR] remove-placeholder addr=N` 也打印了。
+但捕获器仍然只跑初始那两轮，`[BKC] built=1` 始终只有 1 次。
+
+### 三个踩过的坑（都值得记）
+
+**坑 1：`Range` 槽声明成 `String` 会打出垃圾地址**
+
+```
+[PQR] remove-placeholder addr=1919968594     # 0x72726552 = "Reer"
+```
+
+`0x72726552` 正是 `.pi` 里 `Represent String Represent` 那四个字节。
+`BootstrapPostInspireQuestionFunction` 往 `Range` 写的是 **UInt 新地址**
+（对照 `BootstrapPostIfFunction` 开头就是 `GetUIntElement(Range) = UINT_MAX`），
+声明成 `String` 等于把一个字符串的前 4 字节当地址用。
+**输出槽类型必须按函数实际写入的类型声明**，不能按名字想当然。
+
+**坑 2：`UInt 424 Unlimited Login` 会让沙盒启动即 AV**
+
+改成 `Represent UInt 424 Unlimited Login` 后启动直接 `0xC0000005`。
+参照 `MathUIntAdd.pi` 的可用写法，`UInt … Unlimited Login` 的初值用 **0** 才安全。
+这个组合（UInt + Unlimited + Login + 非零初值）在沙盒启动期不稳定。
+
+**坑 3：`DisallowDup=0` 想吃"允许重复"没用**
+
+`BootstrapPostInspireQuestion` 的 `Domain[2]` 语义是
+**非 0 才跳过同键去重**（`AllowDup = Domain[2].Size==4 && 值 != 0`）。
+想投重复占位必须传 **1**，传 0 会走同键去重并返回已有地址。
+
+### 真正的死结（结构性，不是参数问题）
+
+`BootstrapPostInspireQuestion` 投递 `DbgInspireLoop` 键后会建出一个
+MI = `DbgInspireLoop` 的挂起节点，但**没有任何方案的图1 消费这个键**——
+调试壳图1 是 `{}`（空，源头方案形态）。
+
+测过把图1 改成消费自身键（照 `BootstrapInspireLoop.lan` 的自指形态）：
+
+```
+{
+	DbgInspireLoop
+	( Engine )
+	LoopRearmed
+	Pending
+}
+```
+
+结果 `[PQR]` 从 2 次变 3 次（自投递确实多跑了一轮），
+但捕获器还是只有初始 2 次、`built=1` 还是 1 次。
+而且这个改法有副作用风险：图1 非空后它不再是源头方案，
+`inspire.start` 注册与首帧投递的语义都会变。
+
+**轮次末端的决定性读数**：
+
+```
+[HEADSX] trF=2 trE=1 unF=6 unE=0 end=10     # Tractable 链只剩 2 个节点
+```
+
+捕获器节点（初建在 a=0 / a=5）已从链上消失且**没有重建**，链在空转。
+所以问题不是"投递没发生"，而是"投递建出的节点无人消费、因而不会重建整条
+捕获-构建链"。
+
+### 结论
+
+要让调试壳真正闭环，缺的不是一个节点，而是**一个消费 loop 键的入口方案**
+（图1 消费 `DbgInspireLoop` 键、图2 是整条捕获-构建链）。
+那等于把 `BootstrapInspireLoop` + `BootstrapInspireBuild` 在调试侧重写一遍，
+而正式那套现在已经能拿到全部自举语境项（见上节移植）——
+**结论是直接改用 `BootstrapInspireLoop`，不要在调试壳上继续加节点**。
+
+**判据（下次先看这个）**：
+- `[PQR]` 有打印但 `[BKC] built` 只有 1 次 → 投递成功但无人消费，缺入口方案
+- `[HEADSX] trF` 很小且不再变化 → 链已空转，不是门控问题
+- 这两条同时成立时，不要再调 `.lan` 参数，改架构。
