@@ -7854,3 +7854,35 @@ volatile，`__except` 里只打印那个 volatile——过滤表达式保持纯�
   崩溃发生在 `AllotPD` 里更早的位置。
 
 这是下一步唯一还需补的读数，成本极低。
+
+**尝试：给 `QuestionNodeConstructMapPollingDrivenFunction` 加逐级形状校验**
+
+`live=2` 已把崩溃锁定在 `pre-construct`，而该函数第一句就是二级解引用：
+
+```cpp
+GetEleOrder(ParaPair, 0) |= GetEleOrder(GetEleOrder(Range, PD_QuestionNode), DomainTree);
+```
+
+于是加了 `QNodeOk / MapOk` 双精度校验 + 形状不成立时 `return false`。
+结果：`built=1` 归零、`[PDC] skip-shape` 一次都没打印。已回退。
+
+**原因**：`Range` 在这里是 **PD 节点元素本体**（`PDElement`），
+`PD_MapElement` 的三个子槽（Domain/Range/Map）在 `NewPollingDrivenFunction`
+阶段就建好了，`GetEleOrderSize(...)` 通常 > 1 —— 所以 `MapOk` 恒真，
+真正触发 `return false` 的是 `QNodeOk` 里那条
+`QNode.Size >= (RangeTree+1)*sizeof(Element)`。而这个条件对**正常节点**
+也可能不成立（`Size` 是缓冲字节数，不代表槽数），
+于是一次性把所有节点都判成"形状不成立"，构建整个停掉。
+
+**教训（重复踩了两次，必须记住）**：
+本工程里判断"能不能安全取子槽"**只看 `GetEleOrderSize(x) > 索引`**，
+不要去比 `x.Size >= (索引+1)*sizeof(Element)`。
+后者是**缓冲容量**，`Element` 是 16 字节而 `Size` 记录的是实际字节数，
+两者在多数情况下并不满足这个不等式。本轮 `[ALOS]` 那次误伤也是同一原因。
+
+**当前进展到此为止**：`live=2` 这一读数已经准确指出
+"崩在构造参数树"，但该函数本身看起来是正常的两段构造，
+下一个该查的是它调用的
+`QuestionNodeConstructMapDomainPollingDrivenFunction`
+（真正遍历 DomainTree/RangeTree 递归建叶的地方），
+而不是继续在外层加形状守卫。
