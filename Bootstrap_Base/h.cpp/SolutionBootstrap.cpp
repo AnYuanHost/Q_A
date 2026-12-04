@@ -6503,11 +6503,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			}
 
 			// 匹配路径：RemoveNode = {节点地址}（单节点父任务）。
-			fprintf(stderr, "[BBI] remnode pk=%d sz=%u first=%u add=%d%c",
+			fprintf(stderr, "[BBI] remnode pk=%d sz=%u first=%u add=%d nodeaddr=%p nsz=%u%c",
 				NodeAddress.KeySpace != nullptr, (unsigned int)NodeAddress.Size,
 				NodeAddress.Size >= sizeof(unsigned int) ? GetUIntElement(NodeAddress) : 0xDEADu,
 				NullElementSetTest(GetEleOrder(SolutionElement,  Solution_AddNode), NullElementSet)
-					? -1 : (int)GetEleOrderSize(GetEleOrder(SolutionElement,  Solution_AddNode)), 10);
+					? -1 : (int)GetEleOrderSize(GetEleOrder(SolutionElement,  Solution_AddNode)),
+				(void*)NodeAddress.KeySpace, (unsigned)NodeAddress.Size, 10);
 			fflush(stderr);
 			if (!NullElementSetTest(NodeAddress, NullElementSet)) {
 				GetUIntElement(UIntElement) = 1;
@@ -9086,8 +9087,24 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			ReleaseElementFunction(EmptyElement, ACMSI);
 		}
 
-		// 4) 实例化海报方案入内核（RemoveNode 空——根级挂载）。
+		// 4) 实例化海报方案入内核。
+		// ★ RemoveNode 必须是**本次投递落到的那个占位节点地址**，不能是空：
+		// 海报方案是"抛一个问题"的模板，它替换掉的正是它自己刚建出来的
+		// 那个挂起占位。RemoveNode 为空时替换退化成"只加不减"——新节点
+		// 申请到的地址（8）与占位同址，占位既没被摘除、也没被改写成子图，
+		// 下一轮捕获又把它认领一次，链原地打转。
 		Element EmptyNodeAddress, EmptySI, SolView;
+		if (!NullElementSetTest(Range, NullElementSet) &&
+			Range.KeySpace != nullptr && Range.Size >= sizeof(unsigned int)) {
+			Element RAddr;
+			NewUIntElementFunction(EmptyElement, RAddr);
+			GetUIntElement(RAddr) = GetUIntElement(Range);
+			EmptyNodeAddress |= RAddr;
+			fprintf(stderr, "[PQR] remove-placeholder addr=%u%c",
+				GetUIntElement(RAddr), 10);
+			fflush(stderr);
+			ReleaseElementFunction(EmptyElement, RAddr);
+		}
 		fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 		bool Built = false;
 		SvcDiagF("[PQ] acm=%d\n", (int)!NullElementSetTest(ACM, NullElementSet));
