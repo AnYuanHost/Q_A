@@ -2560,16 +2560,6 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			// `Node.NextAddress = UINT_MAX` 会把它从链头挤掉，
 			// 于是 `[ALLOTQ] head=` 变成别的地址，链头节点永远不派单
 			// （实测捕获器 `DbgCatchKeyedPending` 在 a=0，而派单起点是 4）。
-			// 判据只看"它是否已经是**本链**的头"：是头就不该被下面的
-			// `NextAddress = UINT_MAX` 挤掉。`LastAddress` 不可信——
-			// 捕获器这类源头节点的前驱槽里可能有伪前驱（残留描述符），
-			// 于是 `MyLast != UINT_MAX`，但那不表示它不是头。
-			{
-				unsigned int CurFront0 = GetUIntElement(GetEleOrder(FE, Front));
-				if (CurFront0 == AddrU) {
-					return true;
-				}
-			}
 
 			GetUIntElement(GetEleOrder(Node, NextAddress)) = UINT_MAX;
 

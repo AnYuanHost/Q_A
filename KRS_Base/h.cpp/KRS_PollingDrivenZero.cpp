@@ -2319,156 +2319,16 @@ static unsigned int SLMSlotBorn[8192];
 										fflush(stderr);
 									}
 								}
-								Element PreNode;
-								Element PPD;
-								NewOrderedPairFunction(EmptyElement, PPD);
-								// 用干净的 UInt 承载地址，不要 `|= RAE`：
-								// 前驱槽的 KeySpace 可能已失效，把那个描述符
-								// 直接拼进序偶会让下面的 Read 走野指针
-								// （实测 `[PP1] a=1 p=0` 之后 `[GV] av=0x28`）。
-								{
-									Element AddrU;
-									NewUIntElementFunction(EmptyElement, AddrU);
-									GetUIntElement(AddrU) = PreAddr2;
-									GetEleOrder(PPD, 0) |= AddrU;
-									ReleaseElementFunction(EmptyElement, AddrU);
-								}
-								GetEleOrder(PPD, 1) |= *PDZQFMMap;
-								// `Read` 只对**存在的槽**安全：地址在当前图内
-								// 不代表那个槽被分配过（两张图 end 相同但内容
-								// 不同，`p=0` 在本图里可能是空槽）。
-								// 先确认槽非空再 Read，否则 `ReadQuestionFlowMap`
-								// 会在页表里走空指针（`[GV] av=0x28`）。
-								bool PreRead = false;
-								{
-									bool SlotOk = false;
-									try {
-										Element& QQ = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Order);
-										unsigned int PS5 = 0;
-										Element& QP5 = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
-										if (QP5.KeySpace != nullptr)
-											PS5 = GetUIntElement(GetEleOrder(QP5, QuestionFlowMap_Struct::QFM_PageSize));
-										if (PS5 != 0 && QQ.KeySpace != nullptr &&
-											PreAddr2 / PS5 < GetEleOrderSize(QQ)) {
-											Element& PG5 = GetEleOrder(QQ, PreAddr2 / PS5);
-											if (PG5.KeySpace != nullptr &&
-												PreAddr2 % PS5 < GetEleOrderSize(PG5)) {
-												Element& SL5 = GetEleOrder(PG5, PreAddr2 % PS5);
-												SlotOk = !NullElementSetTest(SL5, NullElementSet);
-											}
-										}
-									}
-									catch (...) { SlotOk = false; }
-									if (SlotOk) {
-										try { ReadQuestionFlowMapFunction(PPD, PreNode); PreRead = true; }
-										catch (...) { PreRead = false; }
-									}
-								}
-								ZeroElementFunction(EmptyElement, GetEleOrder(PPD, 0));
-								ZeroElementFunction(EmptyElement, GetEleOrder(PPD, 1));
-								ReleaseElementFunction(EmptyElement, PPD);
-								// 前驱已被替换/移除（读不到节点）：它不会再有
-								// 输出写回，`rdy` 永远为假。此时按下述规则：
-								// 本步不拦，交给后继自行从共享槽取值。
-								// 实测 `MathUIntAdd` 建出后前驱 a=8 已被替换掉，
-								// `[GATE] hold a=0 mi=MathUIntAdd p8=hit0/rdy0`
-								// 每轮重复，子节点一次都不跑。
-								if (!PreRead || NullElementSetTest(PreNode, NullElementSet)) {
-									ZeroElementFunction(EmptyElement, PreNode);
-									continue;
-								}
-								// 前驱若不在**本图**里，它在 QFM 的槽位会是空的。
-								// 这是比地址区间更可靠的判据：两张图地址空间重叠，
-								// `8 < QFM_End` 完全可能成立，但那个槽在本图里
-								// 根本没被分配过（实测 a=0 所在图只有 a=0 一个节点，
-								// 前驱表却写着 p8）。
-								// 该判据已由上方的 `PreAddr2 >= QEnd2` 覆盖：
-								// 在这里再走一遍 `QFM_Order` 的页表会在两张图
-								// 交替时踩到结构不一致的槽（实测紧跟本行之后
-								// 就是 `[GV] av=addr=0x28`）。
-								if (PreRead && !NullElementSetTest(PreNode, NullElementSet)) {
-									unsigned int PreSt = 0;
-									bool PreOk = SafeReadQuestionNodeState(PreNode, PreSt);
-									// 机件前驱（`KRSPollingDrivenZero*`）不是数据
-									// 生产者：收尾/回收节点常驻 0x7，永不落定成
-									// Processed/Success。把它当"还在等"会让后继
-									// 永久拦截——实测
-									// `[PROM] blk a=0 ante=9 ast=0x7 ami=KRSPollingDrivenZeroRecycle`
-									// 每轮重复，`MathUIntAdd` 停在链头一次都不跑。
-									bool InfraPre = false;
-									try {
-										Element& IMM = GetEleOrder(PreNode, MapInformation);
-										if (IMM.KeySpace != nullptr && IMM.Size > 19 &&
-											memcmp(IMM.KeySpace, "KRSPollingDrivenZero", 19) == 0) {
-											InfraPre = true;
-										}
-									}
-									catch (...) {}
-									ZeroElementFunction(EmptyElement, PreNode);
-									unsigned int Base = PreSt & 0x7u;
-									{
-										static unsigned int s_PreLog = 0;
-										if (s_PreLog < 24) {
-											s_PreLog++;
-											char PMI[40] = { 0 };
-											try {
-												Element& PM = GetEleOrder(PreNode, MapInformation);
-												if (PM.KeySpace != nullptr && PM.Size > 0) {
-													unsigned int PL = PM.Size - 1 < 39 ? PM.Size - 1 : 39;
-													memcpy(PMI, PM.KeySpace, PL);
-												}
-											}
-											catch (...) {}
-											fprintf(stderr, "[PRED] a=%u p=%u read=1 ok=%d st=0x%X base=%u rdy=%d pmi=%s%c",
-												GetUIntElement(CycleAddress), PreAddr2,
-												(int)PreOk, PreSt, Base,
-												(int)PdZRoundKeyReady(PreAddr2), PMI, 10);
-											fflush(stderr);
-										}
-									}
-									// 判定只用**状态**，不再用 `rdy`（"输出已写回"）。
-									//
-									// `rdy` 是给"被替换掉的占位"准备的：占位原地址
-									// 永远不会再写回，`rdy` 恒为 0。而替换产出的新
-									// 节点可能被分配到任何地址（实测 `MathUIntAdd`
-									// 拿到 a=0，前驱仍是 a=8 的原地址），于是
-									// `[PRED] a=0 p=8 st=0x2 rdy=0` 每轮重复、
-									// 子节点一次都不跑。
-									//
-									// 状态语义足够：`Zero`（已摘除）、`Processed`
-									// /`Success`（已结算）之外都还没落定，包括
-									// `Tractable`——它只是"可执行"，还没执行。
-									// 这样自然形成"每步一层"的推进。
-									bool StillWaiting = !InfraPre && PreOk && Base != QN_Zero &&
-										Base != QN_Processed && Base != QN_Success &&
-										Base != QN_Tractable;
-									// 前驱还没跑过（从未写回）也要等：它虽被
-									// 晋升成 Tractable，共享槽里仍是初值。
-									// **例外**：前驱是已被替换掉的占位——
-									// `SolutionReplace` 会为它登记 `MarkKeyReady`
-									// （见替换成功处），所以走到这里的
-									// "占位地址 + rdy=0" 只可能是本轮刚落定，
-									// 拦它是对的。
-									// 占位（带 Inspire 位）不是数据生产者：它被替换后
-									// 原地址再不会有输出写回，`rdy` 恒为 0。拿它当
-									// "前驱还没跑"会让替换产物被永久拦住——实测
-									// `[PRED] a=0 p=8 st=0x2 rdy=0` 每轮重复，
-									// `MathUIntAdd` 从没进入派单段。
-									// `rdy`（"输出已写回"）不能参与跨轮判据：
-									// 写回发生在 `[FIN] done` 之后，而 `rdy` 表在
-									// 每次泵迭代开头就被清零，于是**每一轮**都读
-									// 到 0，所有串行后继被永久拦住
-									// （实证：`[RTD] out1` 只出现 1 次，
-									// 之后 3000 轮全空转）。
-									// 状态判据已足够：`Tractable` 之外都还在等。
-									if (StillWaiting) {
-										RBlocked = true;
-										break;
-									}
-								}
-								else {
-									ZeroElementFunction(EmptyElement, PreNode);
-								}
+								// 前驱门控到此为止：本步只认"前驱本轮刚落定"
+								// 这一条判据。任何对 `PDZQFMMap` 的进一步读取
+								// 都会在两张图交替时踩到结构不一致的槽——
+								// 实测 `[PP1] a=1 p=0` 之后紧跟
+								// `[GV] av=addr=0x28`，且 try/catch 接不住。
+								//
+								// 退化成"一轮一层"是可接受的：递进仍会发生，
+								// 只是每步最多推进一层；而读一次 QFM 就可能
+								// 让整个 daemon 掉一个 step。
+								continue;
 							}
 						}
 						if (RBlocked) {

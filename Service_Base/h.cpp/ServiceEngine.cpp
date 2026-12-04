@@ -339,6 +339,10 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 	// MapInformation equals a registered route name.
 	static bool DbgCatchKeyedPendingFunction(Element& Domain, Element& Range)
 	{
+		// 入口无条件指纹：捕获器若连这一行都没打印，说明它根本没被派单，
+		// 问题在派单链而不是扫描逻辑（两者外观完全一样）。
+		fprintf(stderr, "[CATCHE] domsz=%u%c", (unsigned)GetEleOrderSize(Domain), 10);
+		fflush(stderr);
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionNode_Struct;
 		using namespace BootstrapCatchResult_Struct;
