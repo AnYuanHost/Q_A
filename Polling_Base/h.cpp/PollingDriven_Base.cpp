@@ -915,7 +915,11 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 
 	// 派单执行（PDMain）内部阶段：1=enter 2=pre-construct 3=construct-done
 	// 4=pre-active 5=active-done 6=return。无锁可读，供停摆归因。
-	static volatile unsigned int gPDMainStage = 0;
+	// 注意：**不能加 static**。KRS_Base 的 `__except` 过滤器要直接读它。
+	// 过滤器里只能做纯数据访问——调用 `PollingDrivenMainStageGet()`
+	// 这类跨模块函数会让整趟运行提前截断（实测日志停在第 5784 行、
+	// `built=1` 归零）。读一个导出变量则没有这个问题。
+	volatile unsigned int gPDMainStage = 0;
 	void PollingDrivenMainStageSet(unsigned int S) { gPDMainStage = S; }
 	unsigned int PollingDrivenMainStageGet() { return gPDMainStage; }
 
