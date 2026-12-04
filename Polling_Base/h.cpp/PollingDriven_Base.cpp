@@ -1,4 +1,5 @@
-﻿#include "PollingDriven_Base.h"
+﻿#include <map>
+#include "PollingDriven_Base.h"
 #include <excpt.h>
 #ifndef EXCEPTION_EXECUTE_HANDLER
 #define EXCEPTION_EXECUTE_HANDLER 1
@@ -410,8 +411,10 @@ namespace Q_A {
 				// 逐元素域指纹：多元素域走的是"每个元素一个叶子"的分支，
 				// 这里能看到工厂产出被读回后究竟是不是空叶子（0B）。
 				{
-					static unsigned int s_Pdm = 0;
-					if (s_Pdm < 24) {
+					// 逐节点配额：全局配额会被先跑的节点吃光
+					static std::map<unsigned int, unsigned int> s_PdmByNode;
+					unsigned int& s_Pdm = s_PdmByNode[PDZDiagLastAllotNode()];
+					if (s_Pdm < 8) {
 						s_Pdm++;
 						Element& _It = GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
 						fprintf(stderr, "[PDLS] tree node=%u mi=%s i=%u it(%uB) l0(%uB) l1(%uB)%c",
