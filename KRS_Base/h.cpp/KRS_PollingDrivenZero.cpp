@@ -1979,12 +1979,45 @@ static unsigned int SLMSlotBorn[8192];
 
 
 		Element* PDZQFMMap = &GetEleOrder(Range, KRSPDZ_QuestionMap);
+		// 派单期一次算好 arena 上界，门控里不再重复解引用 PDZQFMMap。
+		unsigned int CachedQEnd = UINT_MAX;
+		{
+			try {
+				Element& CP = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
+				if (CP.KeySpace != nullptr && GetEleOrderSize(CP) > QuestionFlowMap_Struct::QFM_End)
+					CachedQEnd = GetUIntElement(GetEleOrder(CP, QuestionFlowMap_Struct::QFM_End));
+			}
+			catch (...) {}
+		}
 
 		Element PDElement;
 		Element TractableNode;
 
 		PDZLastActiveStage = 7;
 		FirstTractableQuestionFlowMapFunction(*PDZQFMMap, CycleAddress);
+		// 派单用的是哪张图：两张图（业务 / 递归）end 不同且地址空间重叠，
+		// "节点在链头却零派单"最常见的原因就是派单选错了图。
+		{
+			static void* s_LastKs = nullptr;
+			void* CurKs = PDZQFMMap->KeySpace;
+			static unsigned int s_AqLog = 0;
+			if (CurKs != s_LastKs || s_AqLog < 40) {
+				s_LastKs = CurKs;
+				s_AqLog++;
+				unsigned int QE = 0, QPS = 0;
+				try {
+					Element& QP = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
+					if (QP.KeySpace != nullptr) {
+						QE = GetUIntElement(GetEleOrder(QP, QuestionFlowMap_Struct::QFM_End));
+						QPS = GetUIntElement(GetEleOrder(QP, QuestionFlowMap_Struct::QFM_PageSize));
+					}
+				}
+				catch (...) {}
+				fprintf(stderr, "[ALLOTQ] ks=%p end=%u ps=%u head=%u%c",
+					CurKs, QE, QPS, GetUIntElement(CycleAddress), 10);
+				fflush(stderr);
+			}
+		}
 		SvcDiagF("[ALOT] eng=%p qfm=%p head=%u\n",
 			(void*)Range.KeySpace, (void*)PDZQFMMap->KeySpace,
 			GetUIntElement(CycleAddress));
@@ -2171,12 +2204,16 @@ static unsigned int SLMSlotBorn[8192];
 							// 已释放页的描述符（实测紧跟本行之后就是
 							// `[GV] av=addr=0x28`，即 KeySpace=nullptr 加
 							// `sizeof(Element)*2+8` 的偏移）。
+							// 只打描述符，不解引用 KeySpace：前驱槽里的 KeySpace
+							// 可能指向已释放的页（`Size` 仍是旧值、`KeySpace`
+							// 非空），`GetUIntElement` 就是 `[GV] av=addr=0x28`
+							// 的来源，而 try/catch 接不住 SEH。
 							for (unsigned int AA = 0; AA + 1 < AN0 && AA < 20; AA += 2) {
 								try {
 									Element& AAE = GetEleOrder(RAnte, AA);
 									if (NullElementSetTest(AAE, NullElementSet)) continue;
-									if (AAE.KeySpace == nullptr || AAE.Size < sizeof(unsigned int)) continue;
-									fprintf(stderr, " p%u", GetUIntElement(AAE));
+									if (AAE.KeySpace == nullptr) continue;
+									fprintf(stderr, " [%u sz=%u]", AA, (unsigned)AAE.Size);
 								}
 								catch (...) {}
 							}
@@ -2194,12 +2231,37 @@ static unsigned int SLMSlotBorn[8192];
 							Element& RAE = GetEleOrder(RAnte, RA);
 							if (NullElementSetTest(RAE, NullElementSet)) continue;
 							if (RAE.KeySpace == nullptr || RAE.Size < sizeof(unsigned int)) continue;
+							// 描述符可能指向已释放的页（`Size` 仍是旧值）：
+							// 解引用就是 `[GV] av=addr=0x28`，而 try/catch 接不住
+							// SEH。前驱只是"是否延后一轮"的提示，读不到就按
+							// 不存在处理——宁可让节点早跑一轮，也不要整链崩。
+							//
+							// 判据收紧到"必须是一个裸 UInt 叶子"：前驱槽的合法
+							// 形态只有 `Size == sizeof(unsigned int)`。实测残留槽
+							// 是 `sz=4` 但 KeySpace 已失效，先拷到本地再读，
+							// `CopyElementFunction` 会踩从而抛错，而不是让
+							// `GetUIntElement` 直接 AV。
+							if (RAE.Size != sizeof(unsigned int)) continue;
+							// 再把值拷出来读：`CopyElementFunction` 会踩到坏
+							// KeySpace 从而抛错，`GetUIntElement(RAE)` 则直接 AV。
+							unsigned int PreAddrProbe = UINT_MAX;
+							{
+								Element UProbe;
+								NewUIntElementFunction(EmptyElement, UProbe);
+								bool Copied = false;
+								try { CopyElementFunction(RAE, UProbe); Copied = true; }
+								catch (...) { Copied = false; }
+								if (Copied && UProbe.KeySpace != nullptr &&
+									UProbe.Size == sizeof(unsigned int)) {
+									PreAddrProbe = GetUIntElement(UProbe);
+								}
+								ReleaseElementFunction(EmptyElement, UProbe);
+							}
 							// 无效前驱哨兵不参与门控。
 							// 图工厂在"有前驱槽但对不上任何生产者"时会把
 							// 槽填成 `UINT_MAX`（`[ANTE] a=3 n=2 p4294967295`
 							// 实证：`BKDom` 是 `Common` 共享槽，图上没有生产者
 							// 边）。拿它当"永不落定的前驱"会让节点被永久拦截。
-							if (GetUIntElement(RAE) == UINT_MAX) continue;
 							//
 							// **不能**再用 `PdZRoundKeyReady`（"输出已写回
 							// EES"）当判据：实测所有节点的写回都发生在
@@ -2225,32 +2287,83 @@ static unsigned int SLMSlotBorn[8192];
 							// 可 a=5 本轮一次都没跑，BCR 还是空的 ——
 							// `[RTD] bcr-in sz=0` 就是它造成的。
 							{
-								unsigned int PreAddr2 = GetUIntElement(RAE);
+								unsigned int PreAddr2 = PreAddrProbe;
+								{
+									static unsigned int s_Pp = 0;
+									if (s_Pp < 30) {
+										s_Pp++;
+										fprintf(stderr, "[PP0] a=%u p=%u%c",
+											GetUIntElement(CycleAddress), PreAddr2, 10);
+										fflush(stderr);
+									}
+								}
 								// 前驱地址必须落在**当前 QFM 的 arena 内**：
 								// 两套 QFM（原图 / 替换后的图）地址空间重叠，
 								// 拿 a=8 去当前 QFM 解析会读到另一个图的节点，
 								// 于是"前驱"变成了一个毫不相关的 Tractable 节点。
 								// 实测 `[BL] trhead a=0` 所在 QFM 的 `end=9`，
 								// 而 a=8 属于 `end=10` 的那张图。
-								{
-									unsigned int QEnd2 = UINT_MAX;
-									try {
-										Element& PP2 = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
-										if (PP2.KeySpace != nullptr)
-											QEnd2 = GetUIntElement(GetEleOrder(PP2, QuestionFlowMap_Struct::QFM_End));
-									}
-									catch (...) {}
-									if (QEnd2 != UINT_MAX && PreAddr2 >= QEnd2) continue;
-								}
+								// arena 上界改成**在派单开始时算好一次**并缓存：
+								// 每次进这里重新 `GetEleOrder(*PDZQFMMap, ...)` 会在
+								// 两张图交替时踩到结构不一致的槽——实测
+								// `[PP1] a=3 p=2 hit=0` 之后立刻
+								// `[GV] av=addr=0x28`，崩的就是这一行。
+								if (CachedQEnd != UINT_MAX && PreAddr2 >= CachedQEnd) continue;
 								if (PdZRoundHit(PreAddr2)) { RBlocked = true; break; }
+								{
+									static unsigned int s_Pp2 = 0;
+									if (s_Pp2 < 30) {
+										s_Pp2++;
+										fprintf(stderr, "[PP1] a=%u p=%u hit=0%c",
+											GetUIntElement(CycleAddress), PreAddr2, 10);
+										fflush(stderr);
+									}
+								}
 								Element PreNode;
 								Element PPD;
 								NewOrderedPairFunction(EmptyElement, PPD);
-								GetEleOrder(PPD, 0) |= RAE;
+								// 用干净的 UInt 承载地址，不要 `|= RAE`：
+								// 前驱槽的 KeySpace 可能已失效，把那个描述符
+								// 直接拼进序偶会让下面的 Read 走野指针
+								// （实测 `[PP1] a=1 p=0` 之后 `[GV] av=0x28`）。
+								{
+									Element AddrU;
+									NewUIntElementFunction(EmptyElement, AddrU);
+									GetUIntElement(AddrU) = PreAddr2;
+									GetEleOrder(PPD, 0) |= AddrU;
+									ReleaseElementFunction(EmptyElement, AddrU);
+								}
 								GetEleOrder(PPD, 1) |= *PDZQFMMap;
+								// `Read` 只对**存在的槽**安全：地址在当前图内
+								// 不代表那个槽被分配过（两张图 end 相同但内容
+								// 不同，`p=0` 在本图里可能是空槽）。
+								// 先确认槽非空再 Read，否则 `ReadQuestionFlowMap`
+								// 会在页表里走空指针（`[GV] av=0x28`）。
 								bool PreRead = false;
-								try { ReadQuestionFlowMapFunction(PPD, PreNode); PreRead = true; }
-								catch (...) { PreRead = false; }
+								{
+									bool SlotOk = false;
+									try {
+										Element& QQ = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Order);
+										unsigned int PS5 = 0;
+										Element& QP5 = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
+										if (QP5.KeySpace != nullptr)
+											PS5 = GetUIntElement(GetEleOrder(QP5, QuestionFlowMap_Struct::QFM_PageSize));
+										if (PS5 != 0 && QQ.KeySpace != nullptr &&
+											PreAddr2 / PS5 < GetEleOrderSize(QQ)) {
+											Element& PG5 = GetEleOrder(QQ, PreAddr2 / PS5);
+											if (PG5.KeySpace != nullptr &&
+												PreAddr2 % PS5 < GetEleOrderSize(PG5)) {
+												Element& SL5 = GetEleOrder(PG5, PreAddr2 % PS5);
+												SlotOk = !NullElementSetTest(SL5, NullElementSet);
+											}
+										}
+									}
+									catch (...) { SlotOk = false; }
+									if (SlotOk) {
+										try { ReadQuestionFlowMapFunction(PPD, PreNode); PreRead = true; }
+										catch (...) { PreRead = false; }
+									}
+								}
 								ZeroElementFunction(EmptyElement, GetEleOrder(PPD, 0));
 								ZeroElementFunction(EmptyElement, GetEleOrder(PPD, 1));
 								ReleaseElementFunction(EmptyElement, PPD);
