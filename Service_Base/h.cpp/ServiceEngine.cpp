@@ -2923,6 +2923,40 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			PutSvcItem(164140 + midK, StreamValue, true);
 		}
 
+		// 自举语境项探测：正式编排 `BootstrapInspireLoop` 依赖
+		// `Q_A_Start` 在**内核启动**时注入的一整组项（164099 主循环键、
+		// 164103 ConstructKey、164129 SkipOrder、164117..164120 收尾标志、
+		// 164131/164132 串行信号量 …）。沙盒 `--sandbox` 路径这段初始化
+		// 是空白的，所以"改用正式整链"之前必须先量清楚缺哪些。
+		// 只读探测，不写任何项——探测本身不能改变部署语义。
+		{
+			unsigned int Miss = 0;
+			char MissList[192] = { 0 };
+			for (unsigned int midK = 0; midK < 12; midK++) {
+				Element SlotSI, Probe;
+				GetUIntElement(UIntElement) = 164099 + midK;
+				UIntToSuperIndexFunction(UIntElement, SlotSI);
+				bool Exists = false;
+				GetEleOrder(EESPara, 1) |= SlotSI;
+				try {
+					ReadElementEnvironmentSearcherFunction(EESPara, Probe);
+					Exists = !NullElementSetTest(Probe, NullElementSet);
+					ZeroElementFunction(EmptyElement, Probe);
+				}
+				catch (...) {}
+				ZeroElementFunction(EmptyElement, GetEleOrder(EESPara, 1));
+				ReleaseElementFunction(EmptyElement, SlotSI);
+				if (!Exists) {
+					Miss++;
+					size_t L = strlen(MissList);
+					if (L + 8 < sizeof(MissList))
+						sprintf_s(MissList + L, sizeof(MissList) - L, " %u", 164099 + midK);
+				}
+			}
+			fprintf(stderr, "[BOOTPROBE] miss=%u/%u:%s%c", Miss, 12u, MissList, 10);
+			fflush(stderr);
+		}
+
 		// String-keyed shared slot items ("SvcNext", "BCR", ...). The .pi marks
 		// them Common: the item must exist in the inspire context before the
 		// first occupy/put, and must NOT be re-logged on re-activation of the
