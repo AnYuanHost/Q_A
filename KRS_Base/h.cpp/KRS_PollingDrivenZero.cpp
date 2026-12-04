@@ -2118,8 +2118,13 @@ static unsigned int SLMSlotBorn[8192];
 					extern bool PdZRoundHit(unsigned int Addr);
 					extern std::atomic<unsigned int> gPDZRoundDoneN;
 					extern std::atomic<unsigned int> gPDZRoundHeld;
-					if (gPDZRoundDoneN.load() != 0 &&
-						ElementOrderSetTest(GetEleOrder(TractableNode, AntecedentQuestionOrder),
+					// 前驱门控无条件生效：旧口径只在
+					// `gPDZRoundDoneN != 0`（本步已有节点落定）时才拦。
+					// 于是本步第**一个**被派发的节点永远不受约束：
+					// 一轮里先派了消费者（读到上一代的空值），
+					// 生产者在同一轮后面才跑，两边都不报错。
+					// 现在只要有前驱且前驱本步已落定，就拦下来留给下一步。
+					if (ElementOrderSetTest(GetEleOrder(TractableNode, AntecedentQuestionOrder),
 							ElementOrderSet)) {
 						Element& RAnte = GetEleOrder(TractableNode, AntecedentQuestionOrder);
 						bool RBlocked = false;
@@ -2131,6 +2136,26 @@ static unsigned int SLMSlotBorn[8192];
 						}
 						if (RBlocked) {
 							gPDZRoundHeld.fetch_add(1);
+							{	// 拦截指纹：前驱门控是否真的生效同样需要读数。
+								// 只打前 8 条，避免热路径刷屏。
+								static unsigned int s_GateLog = 0;
+								if (s_GateLog < 8) {
+									s_GateLog++;
+									char GMI[40] = { 0 };
+									try {
+										Element& GM = GetEleOrder(TractableNode, MapInformation);
+										if (GM.KeySpace != nullptr && GM.Size > 0) {
+											unsigned int GL = GM.Size - 1 < 39 ? GM.Size - 1 : 39;
+											memcpy(GMI, GM.KeySpace, GL);
+										}
+									}
+									catch (...) {}
+									fprintf(stderr, "[GATE] hold a=%u mi=%s doneN=%u%c",
+										GetUIntElement(CycleAddress), GMI,
+										gPDZRoundDoneN.load(), 10);
+									fflush(stderr);
+								}
+							}
 							ZeroElementFunction(EmptyElement, TractableNode);
 							GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
 							continue;
