@@ -7477,3 +7477,44 @@ DbgInspireLoop ( Engine DbgRoutes ) BCR Untractable
 因此正确修法不是"构建后立刻唤醒"，而是让捕获器在**下一轮的稳定快照**里
 仍处于可执行状态。这需要捕获器节点自身带"未消费完就别结算"的语义，
 属于零轮询机的调度模型改造；当前代码结构里没有这个位。
+
+---
+
+## `BootstrapInspireRearm` 才是"有界重扫"的既有原语（本次接入结论）
+
+排查"构建后建的占位没人再捕获"时，正解不是自己造唤醒——
+`BootstrapInspireRearm(Engine, LoopKey, SkipOrder?) → Bool` 本来就在做这件事：
+
+- 扫挂起链，把 **MI 与 `LoopKey` 不同**的启发性挂起节点视为"待处理"；
+- 有则在 `HasHeuristic` 分支里用主循环键投递**一个**再入节点，返回 true；
+- 没有则不投递，引擎排空后自然 `PDZ_End` 终止。
+
+这就是"有界重扫"：一次迭代最多再入一次，没有新工作就停。
+`DbgInspireLoop` 原先没有这一步，所以它只能是单次链。
+
+接入方式（`DbgInspireLoop.lan` 尾部）：
+```text
+BootstrapInspireRearm
+( Engine LoopKey )
+Rearmed
+TraUntractable
+```
+`.pi` 需要 `LoopKey String DbgInspireLoop Unlimited Common`。
+
+**两个配套修复是必须的**，否则接入也不会生效：
+
+1. `Rearm` 的启发式判据原先只认 `0x103`（投递占位）。
+   图2 首节点被工厂保留为**纯 Pending**、派单一次就变 `Wait(0x5)`，
+   这两态都必须算作"待处理的启发性父问题"，否则 `Rearm` 永远看不到它们。
+
+2. 派单失败的回退必须用**派单前**缓存的基础态。派单路径会先把节点
+   改写成 `QN_Wait`，失败分支再读只能得到 `0x5`，于是
+   `TraUntractable` 永远被还原成 `Tractable`，节点丢掉等待语义、
+   又不在等待链上——"既不被捕获、构造也失败"。
+   同时，占位类节点（原态 Pending/Untractable/TraUntractable）的失败是
+   **确定性**的，必须立刻回退、不计入重试额度；否则会耗尽
+   90s/512 次预算后永久停在 `Wait`
+   （`[STALL] node=9 mi=BootstrapInspireRearm`）。
+
+接入并修好上面两点后：`[RETS] node=4 mi=BootstrapInspireRearm rsz=15`
+——`Rearm` 节点真的执行并写回；`rsz=15` 正是循环键 `DbgInspireLoop` 的长度。
