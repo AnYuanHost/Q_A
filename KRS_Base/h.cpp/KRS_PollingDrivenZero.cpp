@@ -2082,6 +2082,34 @@ static unsigned int SLMSlotBorn[8192];
 				fflush(stderr);
 			}
 			if (ANStateOk && ANState == QN_Tractable) {
+				// ★ 带 Inspire 位的节点**不是业务工作节点**：它是"等人来替换"
+				// 的占位，该由捕获链认领，不该被派单执行。旧口径只比基础态，
+				// 于是 0x102(Tractable|Inspire) 的占位被 AllotPD 当成普通节点
+				// 派单、改成 Wait(0x105)、再写 Success —— 捕获器按
+				// "Pending|Inspire" 等号比较再也认不出它，整条替换链静止，
+				// 而表现是"节点执行了、成功了、却什么都不发生"。
+				// 跳过派单即可：它留在 Tractable 链上等捕获/替换。
+				if (ANState & QN_Inspire) {
+					static unsigned int s_SkipInsp = 0;
+					if (s_SkipInsp < 8) {
+						s_SkipInsp++;
+						char IMI[48] = { 0 };
+						try {
+							Element& IM = GetEleOrder(TractableNode, MapInformation);
+							if (IM.KeySpace != nullptr && IM.Size > 0) {
+								unsigned int IL = IM.Size - 1 < 47 ? IM.Size - 1 : 47;
+								memcpy(IMI, IM.KeySpace, IL);
+							}
+						}
+						catch (...) {}
+						fprintf(stderr, "[ALOI] skip-inspire a=%u st=0x%X mi=%s%c",
+							GetUIntElement(CycleAddress), ANState, IMI, 10);
+						fflush(stderr);
+					}
+					ZeroElementFunction(EmptyElement, TractableNode);
+					GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+					continue;
+				}
 				// ── 轮次闸门（一次 step = 一层）──────────────────────────
 				// 本轮已完成的节点若出现在本候选的图内前驱里，说明它是串行
 				// 后继：本轮不派发，留在 Tractable 链等下一次 step。

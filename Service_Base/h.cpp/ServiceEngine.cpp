@@ -532,7 +532,14 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 								S3 = GetUIntElement(GetEleOrder(N3, MapActiveState));
 							}
 							catch (...) { S3 = 0; }
-							if ((S3 & 0x107) == 0x103 || (S3 & 0x107) == 0x104) Keep = true;
+							// 判据同上：按 Inspire 位 + 未结算，而不是
+							// 固定状态码。占位此刻可能停在 0x102/0x105
+							// 等基础态上，等号比较会把**刚命中**的项判成
+							// "陈旧"并清空整份表——下游于是永远看到
+							// 空 BCR，而捕获链明明已经命中了。
+							unsigned int B3 = S3 & 0x7u;
+							bool Set3 = (B3 == 1u) || (B3 == 6u) || (B3 == 0u);
+							if ((S3 & 0x100u) != 0 && !Set3) Keep = true;
 						}
 						ZeroElementFunction(EmptyElement, N3);
 						if (Keep) break;
@@ -672,9 +679,17 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 				try {
 					unsigned int RSt = GetUIntElement(GetEleOrder(Node, MapActiveState));
 					unsigned int K = RSt & 0x107;
-					// 0x103 = 挂起链上的投递占位；0x104 = 不可执行链上的
-					// 图内可替换占位。两者都"等人来替换"，都能被捕获。
-					IsInspire = (K == 0x103) || (ChainSel == 1 && K == 0x104);
+					// 判据按「带 Inspire 位」而不是固定几个状态码：占位会在
+					// 晋升/派单/结算各相里换基础态（0x102 Tractable|Inspire、
+					// 0x105 Wait|Inspire …），等号比较会漏掉它们，
+					// 表现为"节点执行了、成功了，替换链却什么都不发生"。
+					// Inspire 本身就表示"等人来替换"；只有已结算
+					// (Processed/Success/Zero) 的才不该再捕获——那些走下面
+					// 的 reap 分支。
+					unsigned int Base = RSt & 0x7;
+					bool Settled = (Base == QN_Processed) || (Base == QN_Success) ||
+						(Base == QN_Zero);
+					IsInspire = (K & QN_Inspire) != 0 && !Settled;
 				}
 				catch (...) { IsInspire = false; }
 				if (!IsInspire) {

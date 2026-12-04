@@ -373,6 +373,27 @@ namespace Q_A {
 		{
 			unsigned int Want = GetUIntElement(Domain);
 			Element& Slot = GetEleOrder(Range, MapActiveState);
+			// 标志位漂移指纹：谁把 Inspire 位抹掉了，必须能直接指认。
+			// 只在"原来有 Inspire、新值没有"时打，每个调用点 4 次。
+			if (Slot.KeySpace != nullptr && Slot.Size == sizeof(unsigned int) &&
+				(GetUIntElement(Slot) & 0x100u) != 0 && (Want & 0x100u) == 0) {
+				static unsigned int s_Drift = 0;
+				if (s_Drift < 4) {
+					s_Drift++;
+					char DMI[40] = { 0 };
+					try {
+						Element& DM = GetEleOrder(Range, MapInformation);
+						if (DM.KeySpace != nullptr && DM.Size > 0) {
+							unsigned int DL = DM.Size - 1 < 39 ? DM.Size - 1 : 39;
+							memcpy(DMI, DM.KeySpace, DL);
+						}
+					}
+					catch (...) {}
+					fprintf(stderr, "[DRIFT] mi=%s old=0x%X want=0x%X%c",
+						DMI, GetUIntElement(Slot), Want, 10);
+					fflush(stderr);
+				}
+			}
 			if (Want & 0x100u) {
 				GetUIntElement(Slot) = Want;
 			}
@@ -2941,7 +2962,14 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						}
 						catch (...) { Ready = false; }
 						if (Ready) {
-							GetUIntElement(GetEleOrder(PN2, MapActiveState)) = QN_Tractable;
+							// ★ 只改基础态：这里可能是 Pending|Inspire(0x103) 的
+							// 投递占位。整体覆盖成纯 Tractable 之后，捕获器按
+							// "Pending|Inspire" 判据再也认不出它——节点看着被
+							// 正常晋升/执行了，替换链却永远等不到它
+							// （实证 [ADDQ] st=0x103 之后 [ALOTH] raw=0x2）。
+							GetUIntElement(GetEleOrder(PN2, MapActiveState)) =
+								(GetUIntElement(GetEleOrder(PN2, MapActiveState)) & ~0x7u)
+								| QN_Tractable;
 							bool RelinkedP = SafeRepairLinkNode(ai2,
 								QFM_TractableF, QFM_TractableE, Range);
 							static unsigned int s_Pend = 0;
