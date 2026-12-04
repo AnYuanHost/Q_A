@@ -8893,3 +8893,73 @@ grep -c "mi=BootstrapInspireBuild"    daemon_err.log   →  0
 `BootstrapInspireTask / EmptyElement / EmptyElement / Pending`——
 它是"按名解析某个父问题键"的入口（海报方案），
 不是业务方案，别把它当业务链去改。
+
+
+## 引导段验证：Initialize 能部署执行，但 PostInspire 拿到的 Engine 不完整
+
+按上节次序真的把 `BootstrapInspireInitialize` 接进沙盒（部署 loop 之后）：
+
+```cpp
+// 从语境项 164113 取 InitSLM，再
+BootstrapConstructInspireSLMSolutionFunction({InitSLM, Engine, ACM}, Ret)
+```
+
+**部署与派单都成功了**：
+
+```
+[BSTG] init-slm have=1 sz=112
+[BSTG] init-deploy ret=1 ok=1
+[DISP] a=3 mi=NewUIntElement
+[DISP] a=5 mi=BootstrapLoadInspireDictionaries
+[DISP] a=6 mi=BootstrapConstructInspireSLMSolution
+[DISP] a=7 mi=BootstrapPostInspireQuestion
+```
+
+说明这条引导路线本身是通的——`Initialize` 的图2 节点链会被正常实例化并逐个派单。
+
+**但卡在第一个 `BootstrapPostInspireQuestion`**：
+
+```
+[PDLS] tree node=7 mi=BootstrapPostInspireQuestion … tn=2
+[GV] av=addr=0000000000000008 write=0
+#0 rva=D1C54 → ThreadExecBody+0x25
+#4 rva=1A0349 → BootstrapPostInspireQuestionFunction+0x5a9
+```
+
+反汇编 `+0x5a9` 是三级解引用：
+
+```
+mov rax,[rdi]        ; Domain[0] = Engine
+mov rcx,[rax+18h]    ; Engine->…
+mov rax,[rcx+28h]
+mov ecx,[rax]        ; ← 崩在这里
+```
+
+即 `Engine` 元素本身存在但**形状不完整**——
+`GetEleOrder(Domain,0)` 拿到的是个空壳，取 `KRSPDZ_QuestionMap` 时踩空。
+`tn=2` 说明参数树有两项（Engine + Key），参数**数量**对，
+问题在 Engine 的**内容**：`DeployLoopSolution` 之后引擎可能已被
+换/清，`Initialize` 部署到的与 PostInspire 读到的不一定是同一个。
+
+**已回退这一步**（`git checkout Service_Base/h.cpp/ServiceEngine.cpp`），
+基线保持：`[BOOTSEED] loopkey sz=20`、`[BKA] enter domsz=23`、
+`built=1`、`RPLX=0` 都在。
+
+**顺带查清一件事**：`[GV] av=addr=FFFFFFFFFFFFFFFF`（16 次）**不是我引入的**，
+回退后仍在。它是既有防御路径——拿 `UINT_MAX` 哨兵地址去读节点时的
+正常拒绝，不是新故障。判据：`av=addr=0xFFFFFFFFFFFFFFFF` 与
+`av=addr=0x8`/`0x28` 要分开看，前者是哨兵、后者才是真踩空。
+
+### 下一步该查的
+
+`DeployLoopSolution` 与 `BootstrapConstructInspireSLMSolution` 两次部署
+之间，引擎元素的所有权/内容发生了什么。具体：
+
+1. `DeployLoopSolution` 之后 `Engine` 是否被 `&=` 移交过
+   （本项目已多次出现"引擎被搬空后仍被当有效"的坑）；
+2. `BootstrapConstructInspireSLMSolutionFunction` 参数用的是
+   `GetEleOrder(Domain,1)`（Engine）与 `GetEleOrder(Domain,2)`（ACM），
+   要从 **EES/Env 里重新取**一份干净视图，而不是复用 `DeployLoopSolution`
+   用过的那份；
+3. 判据：在部署前后各打一次 `Engine` 的 `Size` 与
+   `KRSPDZ_QuestionMap` 的 `KeySpace`，形状变化一目了然。
