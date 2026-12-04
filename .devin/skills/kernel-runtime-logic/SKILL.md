@@ -8038,3 +8038,137 @@ for (...) ZeroElementFunction(EmptyElement, GetEleOrder(Range, midI));
 写进一个文件级 volatile**（不是 `fprintf`），再在
 `ProcessSlotSafe` 的 `__except` 里连同 `seh-stage` 一起打印。
 这在本文件里已被证明安全（`RPLStage` 本身就是这样用的）。
+
+### 收口（已完成）：这 6 条语句里真正的缺陷是"半初始化 + 起点错"
+
+不必再加 volatile 打点——**崩溃地址本身就能定位**。
+`[RPLX] seh-stage=4 … rel=0x13A856` 里的 `rel` 是相对模块基址的 RVA，
+用 map 文件二分即可落到函数：
+
+```python
+# map 每行形如 " 0001:00136ee0  ?Sym@Q_A@@…  0000000140137ee0 f  obj"
+# 取第 4 列（绝对地址）减 image base(0x140000000) 得到 RVA，排序后 bisect
+```
+
+`0x13A856 → SolutionReplaceKRSQuestionFlowMapFunction+0x2976`，
+再用 `dumpbin /disasm:nobytes /range:<start>,<end>` 反汇编该窗口，
+读出崩溃指令：
+
+```
+000000014013A521: mov dword ptr [rcx],eax    ; rcx == nullptr
+```
+
+对应源码就是 `GetUIntElement(GetEleOrder(NewOrder, midJ*2)) = AAdd[midK];`
+—— **`NewOrder` 那一槽不是合法 UInt（`KeySpace == nullptr`）**。
+
+根因（`RemoveNumber < AAddNumber` 分支，即 `rn=0 an=1` 必走的那条）：
+
+```cpp
+// 旧代码
+for (midJ = 0; midJ < GetEleOrderSize(NewOrder) / 2; midJ++)
+    NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+```
+
+三个错误叠在一起：
+
+1. `GetEleOrderSize(NewOrder)` 是**元素数**（=2×槽数），`/2` 得到槽数，
+   却被当成**元素下标**的上界 —— 只覆盖一半不到的槽；
+2. 循环从 **0** 起，把上一句刚 `&=` 拷贝进来的**旧后置序前缀整体清零**
+   （这是"图2 结构完整但结果槽永不写回"的真正数据损失点）；
+3. 新槽从未被建成 UInt，而后续 `GetUIntElement(...) = ...` 必须写到
+   元素自己的 `KeySpace` 里 —— 因此 `[GV] av=addr=0 write=1`。
+
+正确写法：**只初始化新增那一段元素**，已拷贝的前缀不动。
+
+```cpp
+unsigned int OldEleN = GetEleOrderSize(GetEleOrder(APNode[midI], PostQuestionOrder));
+for (midJ = OldEleN; midJ < GetEleOrderSize(NewOrder); midJ++)
+    NewUIntElementFunction(EmptyElement, GetEleOrder(NewOrder, midJ));
+```
+
+P 侧 `AntecedentQuestionOrder` 分支是镜像，缺陷与后果完全相同，同步修。
+
+另外 `RemoveNumber > AAddNumber` 分支有个无符号下溢：
+
+```cpp
+// 旧：旧元素数比"要减掉的元素数"还少时下溢成 ~4G
+GetUIntElement(UIntElement) = GetEleOrderSize(...) - (RemoveNumber - AAddNumber) * 2;
+```
+
+加守卫后再算，与 `PairNumber` 那次 `(DomainSize-3)/2` 下溢是同一类坑。
+
+**验收读数**（同一次运行内）：
+
+```
+RPLX (=Replace 崩溃)          : 0        ← 修前每轮必崩
+PDMX code=0xC0000005          : 0
+[RMRK]                         : 3        ← 修前 2
+[ADDQ] a=8 st=0x103            : 2        ← 修前 st=0x3
+[BKC] a=8 built=1              : 保持
+```
+
+**定位手法沉淀**：`[RPLX] … rel=<RVA>` 这种"带模块相对地址"的崩溃指纹
+比任何自加打点都好用 —— 它不需要改代码、不会扰动热路径时序，
+配合 `map` + `dumpbin /range` 三步就能落到具体指令。以后凡是
+SEH 打印里带了 `rel=`/`ExceptionAddress` 的，**优先走这条，
+不要先去加 volatile 语句标记**。
+
+## 启发占位节点的状态位必须带 `QN_Inspire`
+
+**症状**：子方案节点建出来了（`[BKC] nodes … (ante=0,st=0x104)`），
+却永远不进执行链；`[BL] trhead a=0 st=0x5 mi=MathUIntAdd` 反复打印，
+下游结果槽始终缺失。
+
+**根因**：`.lan` 图2 里的**启发占位节点**（`MapInformation` 是另一个方案名，
+等着被捕获替换）被写成了 `Pending`。工厂里那条归一化规则：
+
+```cpp
+// SolutionFactorySecoundNodeStateConstructFunction
+if ((State & 0x7) == QN_Untractable) State = QN_Untractable | QN_Inspire;  // 0x104
+if ((State & 0x7) == QN_Pending) {
+    if (HasAntecedent) State = (State & ~0x7u) | QN_Untractable;           // 0x104
+    // 无前驱则保持 Pending(0x3)，**没有** Inspire 位
+}
+```
+
+图2 首节点恰好是"无图内前驱的 Pending"，于是停在 `0x3`。
+但捕获器只认 `0x103` / `0x104`，`0x3` 一次都不会被认领，
+随后又被 `Solution.cpp` 的根提升改成 `Tractable` 直接派单，
+PD 构造必然失败 → `Wait(0x5)` → 永久滞留。
+
+**修复**：`.lan` 图2 的启发占位一律写 `Untractable`（不是 `Pending`）。
+参照 `ParadigmSyllogismRun.lan` / `CalcIntAdd.lan` 的写法。
+
+**判据（写脚本时自查）**：图2 里节点的 `MapInformation` 若是**另一个
+方案名**（不是内建算子、不是本方案名），它就是一个"等替换的占位"，
+状态**必须**是 `Untractable`；写成 `Pending` 会静默变成不可认领的死状态。
+顶点节点的 Pending 只该用在"等图内前驱结算"的可执行工作节点上。
+
+**验证**：`[ADDQ] a=8 st=0x103`（修前 `0x3`），
+`[CATCH] anyhit=1` 能认领，`[BKC5] item=0 a=8 claimed=1`。
+
+## 剩下的一环：单跳调试壳不收敛两跳链
+
+上面两处修完后，`ParadigmArithStep → MathUIntAdd → UIntAdd` 这条
+**两跳**链只走完第一跳：`ParadigmArithStep` 的子图节点建好了、
+占位变成了 `0x104`，但**没有人再捕获这个新建的占位**。
+
+原因不是缺陷，是调试壳的形态：`DbgInspireLoop.lan` 图2 只有
+Catch → Construct → RouteDomain → Build 四个节点，**没有
+`BootstrapInspireRearm`**，所以捕获-构建只跑一轮。
+正式编排 `BootstrapInspireLoop.lan` 才带 Rearm（在
+`BootstrapInspireBuild.lan` 尾部，`( Engine ConstructKey SkipOrder )`），
+它用 `BootstrapPostInspireQuestionFunction` 按主循环键重新投递，
+形成"图排空前一直再入"的闭环。
+
+诊断这条的指纹：`[RARM] ch=… a=… st=… mi=…`（`BootstrapInspireRearm` 内）
+在一次运行里**一次都不打印**，就说明整趟根本没进 Rearm。
+
+**切换成本（实测核对过，别低估）**：整链依赖
+`Startup.cpp` 在**内核启动**时注入的一整套自举语境项
+（`164099` 主循环键、`164103` ConstructKey、`164129` SkipOrder、
+`164117..164120` 收尾标志、`164131/164132` 串行信号量 …）。
+沙盒 `--sandbox` 启动路径**不做这套注入**（日志里 `164099`/`HeuristicA`
+计数为 0），所以"改用 `BootstrapInspireLoop`"不是改一两个字符串，
+而是把 `Q_A_Start` 的自举初始化搬进沙盒启动路径。
+切换前必须先确认这一点，否则会得到一个"链根本不启动"的空跑。
