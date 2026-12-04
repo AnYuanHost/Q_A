@@ -1085,6 +1085,36 @@ namespace Q_A {
                 GetEleOrder(PutDom, 0) |= GetEleOrder(GetEleOrder(
                     GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
                 GetEleOrder(PutDom, 1) |= AimNode;
+                // 写回前指纹：`DomainTree`/`RangeTree` 的项数。
+                // 整链 `BootstrapInspireLoop` 的 BuildKeyed 节点声明了 21 个
+                // 参数，但运行时其参数树只建出 2 项。二分点就在这里：
+                // 写回前若已经是 2 项，问题在 `.lan` 解析/节点序；
+                // 若是 21 项而读回只有 2 项，问题在 Put/Read 这一对。
+                {
+                    try {
+                        Element& DT = GetEleOrder(AimNode, QuestionNode_Struct::DomainTree);
+                        Element& RT = GetEleOrder(AimNode, QuestionNode_Struct::RangeTree);
+                        // 地址是 UInt 叶子（Size=4），必须用 GetUIntElement 读**值**；
+                        // 用 GetEleOrderSize 会得到 4/16=0，看起来像"地址全是 0"。
+                        unsigned int AddV = 0;
+                        {
+                            Element& AE = GetEleOrder(GetEleOrder(
+                                GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
+                            if (AE.KeySpace != nullptr && AE.Size >= sizeof(unsigned int))
+                                AddV = GetUIntElement(AE);
+                        }
+                        printf("[C2NW] it=%u add=%u dtsz=%u dtn=%u rtsz=%u rtn=%u%c",
+                            midI, AddV,
+                            (unsigned)DT.Size,
+                            ElementOrderSetTest(DT, ElementOrderSet) ?
+                                (unsigned)GetEleOrderSize(DT) : 0u,
+                            (unsigned)RT.Size,
+                            ElementOrderSetTest(RT, ElementOrderSet) ?
+                                (unsigned)GetEleOrderSize(RT) : 0u, 10);
+                        fflush(stdout);
+                    }
+                    catch (...) {}
+                }
                 try {
                     PutQuestionFlowMapFunction(PutDom, GetEleOrder(Range, SF_QuestionFlowMap));
                 }

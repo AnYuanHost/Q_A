@@ -8585,8 +8585,79 @@ CleanupBKey/BSLM LogoutBKey/BSLM APosted BPosted DispatchBusy BuildBusy` …
 `k1=424B446F6D00`(BKDom) 与 `k1=02`(Engine)——**这是调试壳的 2 参数签名**。
 整链那个 21 参数节点根本没出现在图上。
 
-**所以"21 参数只建出 2 项"是个误读**：图上跑的两个 `BootstrapBuildKeyedSolution`
-都是调试壳的，21 参数版压根没被实例化。
+### 更正：`a=2` 确实是整链那个节点，2 项绑定是真的
+
+进一步核对后要收回上面"误读"的说法。`a=2` 属于**整链刚部署的
+`end=6` 那张图**（`[PB] relink a=0..6`，其中 a=1..6 全是 `st=0x7`
+即 TraUntractable，是刚部署未执行的整链节点），不是调试壳遗留：
+
+```
+[C2ND] end=3 page=16      ← BootstrapInspireLoop 图2 正好 3 个节点
+[C2ND] it=0/1/2 read-ok   ← 三个都建了（WindDown / CatchInspire / BuildKeyed）
+[DISP] a=2 st=0x2 ante=1 mi=BootstrapBuildKeyedSolution
+[PDLS] tree node=2 mi=BootstrapBuildKeyedSolution i=0 … i=1 …    ← 只有 2 项
+```
+
+所以"整链的 BuildKeyed 参数树只建出 2 项"是**真实存在的**，
+而语境项（34 个）与 `.lan/.pi` 声明（23 个，无缺失）都是齐的。
+
+**卡点收窄到工厂内部这一段**：`.lan` 的 21 参数 →
+`FstreamConstructSolutionInformationFunction` 解析成
+`SolutionLanguageNodeOrder.DomainTree` → 工厂
+`CopyTreeOwning(AimNode.DomainTree, ParaOrder)` → 递归构造 →
+`PutQuestionFlowMapFunction` 写回图。
+
+`[C2ND] it=2 read-ok` 说明节点序读到了，但写回图后的 `DomainTree`
+只有 2 项。
+
+### 二分结果：写回**前**是 23 槽，写回后读回只有 2 项
+
+加了指纹 `[C2NW]`（`SolutionFactory.cpp`，`PutQuestionFlowMapFunction` 之前）：
+
+```
+[C2NW] it=2 add=2 dtsz=368 dtn=23 rtsz=0 rtn=0
+```
+
+`dtsz=368 dtn=23` —— 写回前 `DomainTree` **23 槽 = 21 参数 + 2**，完全正确，
+地址 `add=2` 也正确。而运行时：
+
+```
+[DOMX] n=2 dsz=32                    ← 只剩 2 项（32 字节）
+```
+
+**所以 `.lan` 解析、参数名、语境项、地址分配全都不是问题**，
+丢失发生在 `PutQuestionFlowMapFunction` 写回 → 读回这一段。
+
+### 试过但**无效**的修法（别再重复）
+
+怀疑 `PutQuestionFlowMapFunction` 里那句
+`memcpy(Slot.KeySpace, Src.KeySpace, Src.Size)` 只搬外层描述符数组、
+`DomainTree`/`RangeTree` 这些子序拷的是**指针**（指向调用方临时节点的缓冲，
+调用方随后 `ZeroElementFunction` 就把它清掉），于是加了一段：
+
+```cpp
+for (每个子槽) if (是序 && 有内容) {
+    DeepCopyElementFunction(Sub, Deep);
+    ReleaseElementFunction(Sub);
+    Sub &= Deep;
+}
+```
+
+**实测无效**：`[DOMX] n=2` 依旧，`[PDLS] tree node=2` 依旧只有 i=0/i=1。
+已回退。
+
+**这说明写回路径不是这一条**，或者写回后又被别处重置。
+下一步要查的不是 `PutQuestionFlowMapFunction` 的拷贝方式，而是：
+
+1. 整链部署（`[C2ND] end=3`，全流程只出现一次）之后，
+   到运行时 `[PDLS] tree node=2` 之间，还有谁写过地址 2；
+2. `SolutionFactoryConstructSecoundNodeOrderFunction` 的
+   `PutQuestionFlowMapFunction` 是否就是 `end=3` 那次调用的那一个
+   （`[C2NW]` 指纹在 `.devin` 里只出现一次 `dtn=23`，
+   而 `[C2ND] end=3` 也只出现一次，两者应当对应，需确认地址是否同一张图）。
+
+**注意 `[C2NW]` 打的是 stdout**，日志要去 `_dbgcase/daemon.out` 里看，
+不在 `daemon_err.log`。
 
 ### 下一步该查什么（换了方向）
 
