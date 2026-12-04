@@ -7012,3 +7012,67 @@ open(p, 'wb').write(b)
 
 所以两者条数不等是正常的，**不能拿条数差当作"输入缺失"的证据**。
 要判断输入是否完整，只看 `[PDLS]` 的 `i` 是否从 0 连续到现在。
+
+---
+
+## 链路最后一段：算子期望的域形状与脚本传的形状不同
+
+按地址顺序把一轮派单列出来，整条链的形状就一目了然：
+
+```
+[ALOV] a=1 BootstrapConstructSolution      → a=3
+[ALOV] a=3 BootstrapBuildKeyedSolution     → a=5      ← 消费者
+[ALOV] a=5 BootstrapConstructSolution      → a=6
+[ALOV] a=6 ServiceRouteDomain              → a=7      ← 生产者
+[ALOV] a=7 BootstrapBuildKeyedSolution     → END
+[DOMX] n=0 dks=... dsz=6                              ← a=3 收到 6 字节裸序
+```
+
+### 三个同时成立的事实
+
+1. **派发顺序按地址递增**（a=1→3→5→6→7），不按依赖。所以 `a=3`
+   在产出它的 `a=6` 之前就跑了——读到的是上一代残留值（`sz=6`）。
+2. **`a=3` 的输入叶子只有 2 个**（BKDom / Produced），所以它的
+   Domain 是 6 字节；而算子 `BootstrapBuildKeyedSolution` 的
+   Domain 结构是 `{BCR, 键,SLM ×N, Engine, ACM}`（≥5 项）。
+   → `[DOMX] n=0 dsz=6` 就是这个空壳域。
+3. **脚本 `.lan` 里这条边写的是单参**：
+
+```
+BootstrapBuildKeyedSolution
+BKDom
+Produced
+```
+
+### 判据：算子签名与脚本实参必须逐项对齐
+
+节点收到的 Domain 由**脚本实参表**构造，不是由算子签名构造。
+当两者形状不一致时，算子内部按签名取 `Domain[2]` 当 Engine，
+实际拿到的是别的东西——**且没有任何一方报错**，因为每个槽单独看
+都是一个合法的 Element。
+
+检查方法：把算子的 Domain 结构写下来，和 `.lan` 那一行的实参逐个对：
+
+| 算子 | 期望 Domain |
+|---|---|
+| `BootstrapBuildKeyedSolution` | `{BCR, 键,SLM ×N, Engine, ACM}` |
+| `BootstrapConstructSolution` | `{BCR, Engine, ACM}` |
+| `ServiceRouteDomain` | `{BCR, DbgRoutes, Engine, ACM}` |
+
+`ServiceRouteDomain` 的输出被设计成"压缩后的单个 BKDom"，
+而 `BootstrapBuildKeyedSolution` 期望的是**展开的多键对域**——
+这两个接口从未对齐。要么让 `ServiceRouteDomain` 输出展开域，
+要么让 `BootstrapBuildKeyedSolution` 接受压缩域（后者更符合
+`.lan` 现在的写法，也符合 `[RTD] out3 bcr/bkdom/eng` 的交付形状）。
+
+### 这一步之前的账已全部结清
+
+```
+[RTD] routes n=16 valid=16 badshape=0        ← 路由表可读
+[CATCH] anyhit=1                             ← 捕获器认领
+[BCS] in bcr sz=128 n=8 / [BKC] valid=1      ← BCR 送达
+[RPLS] bounds san=1 spn=1 / aadd=1           ← 边界索引有内容
+[DOMG] A(1)=0 B(2)=1                         ← Engine 槽定位正确
+```
+
+只剩"压缩域 vs 展开域"这一处接口不匹配。
