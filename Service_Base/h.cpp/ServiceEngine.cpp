@@ -3548,6 +3548,23 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				{ "RealCalc", "OpInS", "*", "RealCalcToIntMul", "CalcIntMul" },
 				{ "RealCalc", "OpInS", "/", "RealCalcToIntDiv", "CalcIntDiv" },
 				{ "RealCalc", "OpInS", "%", "RealCalcToIntMod", "CalcIntMod" },
+				// 管理范式两跳链：`ParadigmArithStep` 消费自己的问题键、
+				// 生产 `MathUIntAdd` 占位；后者再由 `MathUIntAdd` 方案
+				// 替换成内建 `UIntAdd`。整链编排（BootstrapCatchInspire）
+				// 只从 BSDM 候选字典取候选，不扫路由表——没有这两条
+				// 候选，范式占位永远不会被捕获（实测 `[CAND]` 只登记了
+				// RealCalcToInt* 五条，`BootstrapCatchInspire` 的
+				// CatchOrder 恒空、BCR 写回 rsz=0）。
+				//
+				// 判据列不能留空字符串：`StringToStreamFunction` 对空串
+				// 会产出 Size=0 的流，候选登录写进 BEPD 页后
+				// `[BEPDlg-w] solinfo ok` 之后立刻 AV（实测启动即崩）。
+				// 这两条不需要分支判据，用参数名/值都等于父问题键的
+				// 自反判据占位——它恒真，且是合法非空流。
+				{ "ParadigmArithStep", "ParadigmArithStep", "ParadigmArithStep",
+					"ParadigmArithStep", "MathUIntAdd" },
+				{ "MathUIntAdd", "MathUIntAdd", "MathUIntAdd",
+					"MathUIntAdd", "UIntAdd" },
 			};
 			const unsigned int RowCount = sizeof(Rows) / sizeof(Rows[0]);
 			unsigned int CandLogged = 0;
@@ -11293,12 +11310,17 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		fprintf(stderr, "[IST] s4 pre-slm%c", 10); fflush(stderr);
 
 		Element SLM, VarBind;
-		if (!MaterializeSandboxSLM(0, "DbgInspireLoop", SLM)) {
-			SetSandboxCode(Range, 3);
-			ReleaseElementFunction(EmptyElement, SLM);
-			ZeroElementFunction(EmptyElement, Engine);
-			ZeroElementFunction(EmptyElement, ACM);
-			return true;
+		if (!MaterializeSandboxSLM(0, "BootstrapInspireLoop", SLM)) {
+			// 整链方案不可用时回落到调试壳（单跳），保证沙盒仍能跑。
+			fprintf(stderr, "[IST] loop-fallback to DbgInspireLoop%c", 10);
+			fflush(stderr);
+			if (!MaterializeSandboxSLM(0, "DbgInspireLoop", SLM)) {
+				SetSandboxCode(Range, 3);
+				ReleaseElementFunction(EmptyElement, SLM);
+				ZeroElementFunction(EmptyElement, Engine);
+				ZeroElementFunction(EmptyElement, ACM);
+				return true;
+			}
 		}
 		fprintf(stderr, "[IST] s5 pre-deploy%c", 10); fflush(stderr);
 		bool Deployed = false;
