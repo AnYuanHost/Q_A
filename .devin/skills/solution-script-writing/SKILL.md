@@ -3411,3 +3411,40 @@ sig = {
 
 生产侧 `[RTD] out3 bkdom=512(n=32)`，消费侧 `[DOMX] [1] sz=48`。
 两端格式均正确，阻塞点在 BKDom 跨节点传递被截断，尚未修复。
+
+---
+
+## 单个元素的内部布局是生产/消费双方的私有协议（实测三种形状）
+
+`.lan` 每节点只能声明**一个**输出名，所以"一次要交付多样东西"的唯一正确做法是
+把它们打包进**一个**元素，由生产方与消费方约定内部布局。这与 `.lan` 实参表
+完全无关——实参表决定 Domain 有几个叶，内部布局决定每个叶里装什么。
+
+本轮 `ServiceRouteDomain → BKDom → BootstrapBuildKeyedSolution` 的实测布局：
+
+```
+[0]            BCR（捕获结果副本，写回共享槽用）
+[1 .. 2N]      {键, SLM} × N 平铺
+[2N+1]         Engine
+[2N+2]         ACM（地址分配器；缺它构建器在 askaddr 后 AV）
+```
+
+**总项数 = 2N + 3（恒为奇数、>= 5）**。判据、ShapeOk、PairN 三处必须
+由同一个公式推出；分别手写奇偶是最常见的连锁 bug 源（本轮先写成 `2N+2`
+再改成 `2N+3`，两处判据 + 一处展开全部要跟着改）。
+
+消费端展开时：
+- Engine 要从**末尾往前**认（先试 `[PkSz-2]`，带 ACM；再试 `[PkSz-1]`），
+  因为它必须"带 QuestionMap 子序"才算，不能靠下标猜；
+- `PairN = (EngAt - 1) / 2`，用 `EngAt` 而不是 `PkSz` 推，这样有无 ACM 都能算；
+- 展开后**所有取槽必须走 `WorkDomain`**，不能再碰原始 `Domain`。
+
+**为什么必须带 ACM**：`BsBuildInspireGuarded` 在 `[BBS] askaddr` 之后就会用
+分配器扩图，空分配器不是"走另一条分支"而是直接 AV
+（`[BBI] guarded-fail code=0xC0000005`），表现为 `built=0` 且不报错。
+所以"压缩域不携带 ACM、让下游走无分配器分支"这条路在本框架里不成立。
+
+**`.pi` 侧配套**：`BKDom String BKDom Unlimited Common` —— 初值字面量就是
+`"BKDom"`（6 字节、非序）。捕获/构建读到时若还没被生产者覆写，
+形状判据必须能识别"6 字节非序"并上抛重试（`[BKS] domain-too-small`），
+**绝不能**让它落进 `PairNumber` 的减法里下溢。

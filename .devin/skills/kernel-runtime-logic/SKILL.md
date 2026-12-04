@@ -7207,3 +7207,45 @@ if (ElementOrderSetTest(...AntecedentQuestionOrder...)) {
 （`[RET] put-back ... rsz=128`）。所以下一步要么让产出型节点在
 返回前就把共享槽写回，要么让捕获节点的消费者等待"该项已写回"
 而不是"该节点已落定"。
+
+---
+
+## PD 轮次门控与"落定"的真实语义（实测，推翻三版旧假设）
+
+一次 `step` = 一层。派单在 `[FIN] done` **之前**，而所有叶写回与
+`[MKRDY]` 在 `[FIN] done` **之后**。这条时序决定了几件事：
+
+1. **不能只用 `PdZRoundKeyReady`（"输出已写回"）当门控判据**：它在派单段
+   恒为假，任何有前驱的节点被永久拦住（`[GATE] hold ... pN=hit1/rdy0`
+   每轮重复，泵 R 一路空转到几百）。
+2. **也不能只拦"前驱本轮已落定"**：那样"前驱本轮还没跑"会被当成"已经好了"
+   而放行，消费者读到共享槽初值并写回，槽被砖化
+   （`[RTD] bcr-in sz=0` → `bcr=4` → 下游 `[BCS] in bcr sz=4 n=0`）。
+3. **正确判据是三层的并集**：`PdZRoundHit(p)`（本轮刚落定）
+   ∪ 前驱状态 ∉ {Processed, Success, Tractable, Zero}
+   ∪ `!PdZRoundKeyReady(p)`（从未写回过）。
+
+**"落定"状态集必须全局统一**。本轮有四处各自维护：
+`[PROM]` 的晋升判据、派单门控、`SettleCatchItem` 的 `Claimable`、
+捕获扫描的 `IsInspire`。任何一处少一个状态，链就在那一处静默停摆，
+而且在别处看都是"正常"。改一处必须同时审另外三处。
+
+**被替换掉的地址要显式补 `PdZRoundMarkKeyReady`**。`SolutionReplace` 消费掉
+的占位地址再也不会写回，`rdy` 恒 0。在
+`SolutionReplaceKRSPollingDrivenFunction` 里对 `Solution_RemoveNode`
+的每个地址补一次标记，否则替换产物（如 `MathUIntAdd`）被自己的前驱拦住：
+`[PRED] a=0 p=8 st=0x2 rdy=0` 每轮重复。
+
+**机件节点不是数据生产者**。`KRSPollingDrivenZero*`（Recycle/BackPush/
+Destruct 等）常驻 `0x7`，永不落定成 Processed/Success。把它们当图内前驱
+会让后继永久等待：`[PROM] blk a=0 ante=9 ast=0x7 ami=KRSPollingDrivenZeroRecycle`。
+`[PROM]` 与门控都要按 MI 前缀排除。
+
+**`gPDZRoundDoneN` 的清零时机**：每次泵迭代前清一次（一次 step = 一层）。
+只在泵入口清会让第一次拦截后 `hit1` 一直残留，后续几百次迭代全部空转。
+
+**判读链归属用 `[HEADSX]`**：`trF`/`trE` 是 Tractable 链头/尾。
+出现 `trF=2 trE=1` 而目标节点是 `a=0`，说明该节点被孤立在链外——
+链头管理（`AddQuestionFlowMap` / `LinkX` / `RemoveQuestionFlowMap`）
+没能把新晋升节点接到头。这类"节点存在、状态也对、就是不在链上"
+只能靠 `[HEADSX]` + `[BL] trhead` 两者对照才能看出来。

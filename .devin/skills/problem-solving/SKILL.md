@@ -4743,3 +4743,66 @@ SLPD_Order=0  SLPD_End=1  SLPD_PageSize=0  SLPD_OrderSize=7
 **"没变化"有两种：改错了地方，和改的地方根本没执行。**
 不改日志通道（常开 + 文件位置）就无法区分这两者，
 而区分不了就会陷入"改一处、跑一次、看不到变化、换假设"的循环。
+
+---
+
+## 复合域交付：一条链上七个断点连续踩（捕获→路由→构建）
+
+**症状**：沙盒 `ParadigmArithStep` 永远 `finished=False / OperandResult present=False`，
+而每一层日志看起来"都正常"：`[RTD] out1 bcr=128 n=544` 有值、
+`[BK] enter pairs=16 bcr=8` 参数齐、`[BKD] matched key=ParadigmArithStep` 匹配成功。
+**匹配成功 ≠ 构建成功 ≠ 节点执行** —— 这三件事各自有独立断点，必须逐个建判据。
+
+**定位手法（按上游→下游逐环确认，第一个"没有指纹"的环就是要修的）**：
+```
+[PDG] node=N k1=<hex> got sz=?      ← EES 真的给出了值吗
+[BKE] expand compact pksz=? n=?     ← 压缩域展开出几组对
+[BK] enter pairs=? bcr=?            ← 参数树走到构建段时的规模
+[BKD] matched k=? key=?             ← 键比对命中
+[BKC5] item=N a=? claimed=?         ← 认领（0 = 后面全不执行）
+[BBS] t7-factory / [BBI] remnode    ← 工厂与地址分配
+[BKC] a=? built=? added=?           ← 构建结果
+[BL] trhead a=? st=0x? mi=?         ← 建出来的节点落在哪条链
+```
+
+**本轮七个根因（每个都会让整链静默停摆，且掩盖下一个）**：
+
+1. **压缩域形状判据写反**。交付布局 `1(BCR)+2N(键对)+1(Engine)` 是 `2N+2`（偶数），
+   判据要求"奇数 >= 3"，于是 `n=34` 被判掉 → `PairNumber=(2-3)/2` **无符号下溢**
+   成 `2147483647`。教训：形状判据必须由**生产侧布局公式**推出奇偶，不能凭印象。
+   生产侧加了 ACM 后变成 `2N+3`（奇数）——**同一个判据两种布局都要能表达**。
+
+2. **捕获扫描漏一条链**。`DbgCatchScanCore` 只扫 Pending 链与 Untractable 链，
+   但被 BackPush 晋升过的占位落在 **Tractable 链**（`0x102`）。
+   表现为 `[CATCH] anyhit=0 rsz=4` —— 信箱永久为空。加了第三条链，
+   靠已有的 `IsInspire` 判定挡住普通业务节点。
+
+3. **认领漏一种状态**。`SettleCatchItem` 的 `Claimable` 只认 `0x103`/`0x104`，
+   不认 `0x102`，于是"匹配成功但 claimed=0"，构建一次都不发生。
+   **凡是"扫描可命中"的状态集，认领必须用同一集合**，两处分散写必然漂移。
+
+4. **门控语义把"还没跑"当成"已经好了"**。原判据只拦"前驱本轮已落定"，
+   于是前驱本轮还没跑也算放行，消费者读到初值字面量
+   （`[RTD] bcr-in sz=0` → `bcr=4`）并把它写回，共享槽被砖化。
+   正确判据要三层：①`PdZRoundHit`（本轮刚落定）②状态不是
+   Processed/Success/Tractable/Zero ③`!PdZRoundKeyReady`（从未写回过）。
+
+5. **`WorkDomain` 与 `Domain` 混用**。展开成功后仍从原始 `Domain` 取解法槽，
+   索引 2 元素域 → `slmks=0x20 slmsz=1297109583`。
+   **展开后所有取槽必须走同一个 `WorkDomain` 变量**；审计方法是
+   在函数体内 grep `GetEleOrder(Domain,`，逐处确认是否该是 `WorkDomain`。
+
+6. **压缩域不带地址分配器**。`BsBuildInspireGuarded` 在 `[BBS] askaddr` 之后
+   立刻 `[BBI] guarded-fail code=0xC0000005` —— AV 而非报错。
+   生产侧必须把 ACM 一并深拷贝进复合元素；消费侧展开时补进 ACM 槽。
+
+7. **被替换的占位永不写回**。占位地址被 Replace 消费后再没有输出写回，
+   `rdy` 恒为 0，所有以它为前驱的下游被永久拦住。
+   在 `SolutionReplaceKRSPollingDrivenFunction` 里对 `Solution_RemoveNode`
+   的每个地址补 `PdZRoundMarkKeyReady`。
+   另外**机件节点（`KRSPollingDrivenZero*`）不是数据生产者**：它常驻 `0x7`
+   永不结算，必须从 `[PROM]` 与门控里排除，否则
+   `[PROM] blk a=0 ante=9 ast=0x7 ami=KRSPollingDrivenZeroRecycle` 每轮重复。
+
+**验证**：每修一环都要能贴出该环的新指纹，且**下一环立刻暴露**——
+"修完就通过"是可疑的，"修完暴露出下一个更下游的断点"才是正常的。
