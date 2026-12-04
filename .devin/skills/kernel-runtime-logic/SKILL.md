@@ -7757,3 +7757,40 @@ SEH 归零
 
 要用"只查询不签出"的判据，只能用 `PDZValidAddr` 这类派单期快照，
 或新增一个纯查询的 map；本轮没有后者，所以这条线到此为止。
+
+---
+
+## 给 `[PDMX]` 加派单阶段号：把"崩在 PDMain 里"变成可定位
+
+`[PDMX] seh code=0xC0000005` 原先只有一个模块内地址，看不出崩在派单流程哪一段。
+在 `PDMainGuarded` 的 `__except` 里一并打印 `PDZLastActiveStage`
+（`PDZDiagLastStage()`）之后：
+
+```
+[PDMX] seh code=0xC0000005 stg=17
+```
+
+`stg=17` 正是 `PDMOk = PDMainGuarded(PDElement);` 那一行的赋值点，
+即崩溃发生在 `PollingDrivenMainFunction` **内部**，而不是派单前的链遍历。
+
+**这一步把搜索范围从"整个 AllotPD"缩到"PDMain 一个函数"**，
+是本轮最有价值的方法改进。
+
+**同时排除了一条错误假设**：`PollingDriven_Base.cpp` 里根本没有任何
+`AntecedentQuestionOrder` 的遍历——所以说"PDMain 会自己去读前驱列表所以 AV"
+是不成立的。真正的读前驱发生在
+`PollingDriven_Zero_Base.cpp` 的展开路径（Pending→Tractable 晋升），
+以及 `Solution.cpp` 的 Replace。判断"谁读了这个坏地址"必须先搜遍所有
+`AntecedentQuestionOrder` 的使用点，不能凭印象。
+
+## 本轮的净收益（已提交）
+
+- `a72b4ddf`：Replace 的 else 分支在 `APNode[midI]` 不可用时，
+  **用一个合法空上游顶替**而不是 `continue`。
+  这样后续状态转移照常完成，`sub=3` 的 AV 消失。
+  读数：全量 `SEH=0`、`[BKC] a=8 built=1` 与 `[RMRK] n=1: 16` 同时保持。
+
+**为什么不能 `continue`**：本分支后半段还负责把 `NewOrder` 拼回
+`PostQuestionOrder`。跳过它会让节点的后置序保持旧值，
+下游拿到的位次全错——实测那样比基线更早崩成 `[MF] bad-free /*FOREIGN*/`。
+**"跳过危险语句"与"维持状态机完整性"在这里是冲突的，必须选后者。**
