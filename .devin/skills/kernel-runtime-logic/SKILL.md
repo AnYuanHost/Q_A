@@ -9041,3 +9041,63 @@ if (DeployOK) {
 `KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, KRSPDZ)` → 再交回沙盒泵"。
 注意递归主循环会一直跑到 `PDZ_End`，长轮询型节点可能吃掉很长时间，
 需要给沙盒的 step 超时留余量（本轮一次运行已到 110 秒）。
+
+
+## 递归主循环驱动引导段：用对引擎会挂住，用错引擎是空跑
+
+按上一节方案把 `KRSPollingDrivenZeroRecursionMainFunction` 接进引导段，
+两次实验给出了**一对互补的读数**，把问题定死在"引擎实例"上。
+
+### 用 `Env` 的 `KRSPDZ`：立即返回，但是空跑
+
+```
+[BSTG] driven
+[BSTG] post-drive esz=160 qks=1 qsz=48 qn=3
+[VALA] end=0 n=0 bit0=0
+[ALLOTQ] ks=000001DF18167D50 end=0 head=4294967295
+```
+
+递归主循环立刻结束（`end=0` = 图是空的），引擎形状也没变。
+对照同一份日志：
+
+```
+[HEADSX] ks=000001DF18167580 end=10     ← Initialize 实际部署进去的那张图
+```
+
+**两个 `ks` 不同**：`Env` 的 `KRSPDZ` 与 `DbgInspireFetch` 取回的专用
+`Engine` **不是同一个引擎实例**。用 `Env` 侧驱动等于对着空图跑一圈。
+
+### 用 `Engine`（正确的那个）：图有节点，但挂住不返回
+
+```
+[BSTG] post-init esz=160 qks=1 qsz=48 qn=3
+（此后没有 [BSTG] driven）
+```
+
+600 秒后才被外部超时打断，`built=1` 也丢了。
+说明递归主循环在这个引擎上**不会自己走到 `PDZ_End`**——
+Initialize 链里的长轮询/等待型节点让它一直转。
+
+已回退。基线保持：`built=1`、`RPLX=0`、`domsz=23`、`loopkey sz=20`。
+
+### 由此确认的两条判据
+
+1. **`Env` 的 `KRSPDZ` ≠ 专用 `Engine`**。任何"驱动/泵进"都要用
+   `DbgInspireFetch` 取回的那个 `Engine`，否则是空跑。
+   判据：驱动前后各打一次 `Engine` 的 `qsz/qn`，以及
+   `[ALLOTQ] ks=` 的 `end`——`end=0` 就是选错了引擎。
+2. **递归主循环不适合"嵌在沙盒启动里同步跑"**。它会跑到 `PDZ_End`，
+   而这个工程里的等待型节点会让它长时间不返回。正式启动能这么做，
+   是因为那是一整轮独立进程生命周期；沙盒是"起好之后反复泵 step"，
+   语义不同。
+
+**下一步方向**：不要试图同步跑完整条 Initialize 链。改成
+"部署 Initialize 后**只推进一步**"（等价于沙盒自己的单次 step 语义），
+或者干脆找出 Initialize 里那个会让链停住的节点，把它换成
+非等待形态再交给沙盒泵。
+
+### 顺带排掉一个假回归
+
+同一份回退后的二进制，`--rounds 4` 跑 124.6 秒正常；
+`--rounds 6` 两次都到 600 秒超时。**不是回归，是轮数与长轮询叠加**。
+判据：改小 `--rounds` 若恢复正常，就不是代码问题。
