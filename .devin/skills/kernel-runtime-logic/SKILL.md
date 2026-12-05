@@ -9705,3 +9705,78 @@ built=1 / bcr=8 都回落到 1
 那批数字读自**同一个 `daemon_err.log` 被多次运行追加**的文件。
 清空日志后单次读数是 `built=1` 1 次、`bcr=8` 1 次。
 **报指标前必须先清日志**，否则会把累积次数当成单次收益。
+
+
+## 构建链的结构性问题：沙盒跑的是「Release exe + 旧 Debug DLL」
+
+上一节记录了"旧 DLL 覆盖新 exe"。这一节把它查到底。
+
+### 事实
+
+`Service_Base.vcxproj` 的四个配置里，**只有 `Debug|x64` 是 DynamicLibrary**：
+
+```
+Debug|Win32    -> Application
+Release|Win32  -> Application
+Debug|x64      -> DynamicLibrary     ← Service_Base.dll 的唯一来源
+Release|x64    -> Application        ← Service_Base.exe
+```
+
+`Bootstrap_Base` 同理（`Debug|x64` = DynamicLibrary）。而
+`KRS_Base` / `Polling_Base` 是 StaticLibrary，链进 exe 与 dll 各一份。
+
+沙盒布置脚本 `tools/dbg_case_run.py` 的 `find_dll_dir()` 优先取
+`x64/Debug`，于是把 **11-20 生成的 Debug DLL** 一起复制进沙盒。
+沙盒实际加载的是：
+
+```
+Service_Base.exe   （我每次 Release 构建的新产物）
+Service_Base.dll   （11-20 的 Debug 产物，同名导出覆盖 exe）
+Bootstrap_Base.dll （同上）
+```
+
+### 两次实验确认了边界
+
+1. **移走全部 DLL → 沙盒起不来**（`kernel not ready`）。
+   说明 DLL 是必需的，不是可选项。
+2. **重建 `Debug|x64` 的 DLL 再放进去 → 也起不来**。
+   原因是 Debug DLL 依赖调试版 CRT（`_DEBUG;_CONSOLE`），
+   与 Release exe 的运行库不匹配。
+
+### 结论（对后续工作的直接影响）
+
+**改 `Bootstrap_Base` / `Service_Base` 的代码，改完对沙盒行为没有影响**，
+因为执行的永远是那份旧 DLL。这解释了本轮之前一连串
+"改了代码、编译成功、日志毫无变化"的现象。
+
+要真正验证这些改动，必须先解决构建链，二选一：
+
+- **A**：让沙盒改用 `Release|x64` 的 DLL —— 需要把 `Service_Base`
+  与 `Bootstrap_Base` 的 `Release|x64` 配置改成 `DynamicLibrary`，
+  但那会与 exe 的产出冲突（同一配置只能产一种），要么拆工程、要么改 TargetExt；
+- **B**：让沙盒只依赖 exe —— 需要把这两个工程在各配置下统一成
+  StaticLibrary / Application 之一，去掉 DLL 形态。
+
+**在解决之前，凡是落在 `Bootstrap_Base` / `Service_Base` 里的结论
+都不可信**（包括本轮之前修的捕获器三处）。判据很简单：
+
+```bash
+# 日志里的字面量必须能在**实际加载的那个二进制**里 grep 到
+grep -a -c '你的新日志前缀' _dbgcase/x64/Release/Service_Base.dll
+```
+
+grep 不到，说明你改的代码不在执行路径上，后续所有读数都是旧行为的读数。
+
+### 附带证据：旧 DLL 里的捕获器确实在崩
+
+`[AMD]` 轨迹（来自旧 DLL）：
+
+```
+[AMD] av=0xC0000005 … fn=Q_A::BootstrapCatchInspireFunction+0x0
+[AMD] av=0xC0000005 … fn=Q_A::BootstrapPostInspireQuestionFunction+0x0
+      am sz=48 … dom[0] sz=0 dom[1] sz=0        ← 空域
+```
+
+`BootstrapPostInspireQuestionFunction` 拿到的是 `dom[0] sz=0 dom[1] sz=0`
+的**空域**——这正是"领域没绑定"的形态，与 `BootstrapInspireInitialize`
+图里那些 `TraUntractable` 节点一直 `ok=0` 是一致的。
