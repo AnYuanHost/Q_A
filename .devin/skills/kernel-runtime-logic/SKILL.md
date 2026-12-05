@@ -9232,3 +9232,87 @@ if (HasNewer) {
 
 **验证手法**：在 `HasNewer` 判定处打 `LK.Size`、`Probe.Size` 与两者前 8 字节，
 就能直接看到"原值 vs 当前值"分别是多少、是被谁写成了什么。
+
+
+## 根因定死：无输入节点永远拿不到"持有记录"，输出永不写回
+
+`[WbIn]`/`[Wb2]` 两个写回入口指纹都显示 **a=3 一次都没进来**。
+往上翻到写回函数的前置门控，答案只有一处：
+
+```cpp
+PDHeldRec Held;
+bool Owned = PDHeldTakeRec(
+    GetEleOrder(Domain, QuestionTreeNode).KeySpace, Held);
+if (!Owned) {
+    // 构造中途失败/空 Get 抛出的 PD 未持有此叶
+    if (PDProbeOn()) { fprintf(stderr, "[RET] skip-notowned
+"); }
+    return true;                     // ← 没有 PutMap、没有 MarkKeyReady
+}
+```
+
+而持有记录只在**成功 Occupy 之后**登记：
+
+```cpp
+// 构造阶段，Occupy 成功后
+PDHeldMark(GetEleOrder(Domain, QuestionTreeNode).KeySpace);   // 第 552 行
+```
+
+**无输入节点（`Domain` 为空、两槽皆空）不会 Occupy 任何叶，
+因此永远 `Owned == false`，输出永不写回。**
+
+实测链条完全吻合：
+
+```
+[DISP] a=3 mi=NewUIntElement          ← BootstrapInspireInitialize 图2 首节点
+[PDT]  node=3 … [1 sz=4]              ← 输出槽确实产出了 4 字节
+[PDMR] a=3 ok=1                       ← PD 内部执行成功
+（无 RETS / 无 WbIn / 无 Wb2 / 无 MKRDY）
+[GATE] hold a=4 mi=UIntSuccessor p3=hit1/rdy0   ← 下游永远等不到
+```
+
+`hit1` 表示地址 3 在图里、节点跑过了；`rdy0` 表示结果没进共享槽。
+**不是"值被判空"，是整段写回被跳过。**
+
+### 为什么这条难找
+
+`[PDMR] a=3 ok=1` 看上去是"成功"，正常人不会再追。
+而 `skip-notowned` 被 `PDProbeOn()` 门控，默认不打日志，
+所以默认日志里**没有任何一条**指向这里。
+
+**判据（可直接复用）**：
+`[PDMR] ok=1` + **没有 `[MKRDY]`** + 该节点 `Domain` 两槽皆空
+→ 就是这个门控。三者缺一不能定论（有输入节点未持有也可能是并发他人持有）。
+
+### 尝试过的修法与为什么失败
+
+按"无输入节点豁免持有判定"改：
+
+```cpp
+bool NoInput = NullElementSetTest(TN, NullElementSet) &&
+    NullElementSetTest(GetEleOrder(TN, 0), NullElementSet) &&
+    NullElementSetTest(GetEleOrder(TN, 1), NullElementSet);
+if (NoInput && !NullElementSetTest(Range, NullElementSet)) {
+    Held.Node = 0; Held.MI[0] = 0; Owned = true;
+}
+```
+
+**沙盒启动即 `0xC0000005`**，已回退。
+说明 `Held` 在后续路径里被当作"有意义的持有记录"使用
+（`Held.MI` 参与 `ForceZero` 判定、`Held.Node` 参与 `MarkKeyReady`），
+把 `Held.Node = 0` 塞进去会让它去标记一个不存在的地址。
+
+**正确的改法方向**：不要伪造持有记录。而是在
+`PDHeldTakeRec` 之前就把"无输入节点"分流出去，走一条**不需要 Held**
+的写回路径（自己组 `EESParameter` 并 `MapActive(PutMap)`，
+`MarkKeyReady` 直接用当前 `CycleAddress`）。这条未实施。
+
+### 顺带：增量构建再次干扰判断
+
+回退源码后 `MSBuild Q_A.sln -t:Rebuild` 仍产出**旧行为**的二进制，
+再跑一次还是启动期 AV。直到删掉 `Polling_Base/x64/Release/*.obj`
+与 `x64/Release/Polling_Base.lib` 后重建才恢复。
+
+**判据**：`Rebuild` 之后行为没变 → 手动删该工程的 `.obj` 和 `.lib` 再建。
+这条和前面"增量产物不可靠"是同一类坑，但 `-t:Rebuild` 并不能保证
+覆盖所有工程，需要按工程点名清理。
