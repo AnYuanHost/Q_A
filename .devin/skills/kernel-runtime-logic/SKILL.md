@@ -9171,3 +9171,64 @@ Size=4、非空、值 0——`NullElementSetTest` 应当为假。
 
 同一份二进制 `--rounds 4` 约 125 秒、`--rounds 6` 两次到 600 秒超时。
 **轮数与长轮询叠加**，不是代码回归。排查时先降 `--rounds` 排除环境因素。
+
+
+## `MKRDY` 缺失的答案：`NewUIntElement` 根本没进写回，被 placeholder 跳过
+
+上一节留的二分（"传进来就是空" vs "判空误判"）**两种都不是**。
+加了 `[WbIn]` 指纹（写回入口打 `Range.Size/KeySpace/nullset`）之后：
+
+```
+[WbIn] 计数按地址分布：
+  a=0  22 次   (WindDown)
+  a=1   3 次
+  a=2  12 次
+  a=11  3 次
+  a=3   0 次   ← NewUIntElement 一次都没进写回
+```
+
+**a=3 压根没走到写回函数**，所以 `NullElementSetTest` 那条判断都没执行。
+之前"Range 被判空"的推断是错的。
+
+### 真正的分支：placeholder 已被更新 → 跳过写回
+
+`PollingDriven_Base.cpp` 写回函数里，在形状判断**之前**还有一段：
+
+```cpp
+bool HasNewer = ReadEES(EP, Probe) && Probe.KeySpace != nullptr && Probe.Size > 0 &&
+                !(Probe.Size == LK.Size &&
+                  memcmp(Probe.KeySpace, LK.KeySpace, LK.Size) == 0);
+if (HasNewer) {
+    // 语境的当前值与签出时记录的原值不同 → 认定"已有更新" → 跳过写回
+    ZeroElementFunction(EmptyElement, Range);
+    return true;                    // ← 没有 PutMap、没有 MarkKeyReady
+}
+```
+
+判据是**签出时的原值 `LK` 与语境当前值 `Probe` 逐字节比对**，不同即认为
+"这个槽已经被人写过更新的值"，于是本次结果丢弃。
+
+### 由此得到的判据
+
+**"没有 `[MKRDY]`"有两个互斥来源，必须靠 `[WbIn]` 区分**：
+
+1. `[WbIn]` **有**该地址、且 `nullset=1` → 走了 skip-null-put；
+2. `[WbIn]` **没有**该地址 → 走了更早的 `HasNewer` 跳过。
+
+本轮命中的是第 2 种。这个区分在下一次排查时能省一整轮。
+
+### 当前定位（下一步从这里接）
+
+`NewUIntElement` 的输出槽 `One` 在 `BootstrapInspireInitialize.pi` 里声明为
+`String ... Login`，初值就是字符串 "One"。而 `NewUIntElement` 写入的是
+**UInt（Size=4）**。签出时记下的原值是 4 字节字符串片段，
+语境当前值也是它——但笔数/内容比对一旦不匹配就会走 `HasNewer`。
+
+要确认的是：`One` 这个槽在签出→写回之间**被谁改过**。
+优先怀疑 `[BOOTSEED]` 那批 `PutSvcItem` 里的常量注入
+（164114..164116 走的是 UInt 常量槽），以及
+`InitSandboxCommonVarsGuarded` / `SeedSandboxLoginVarsGuarded`
+在部署后对同名 `Login` 项的重新播种。
+
+**验证手法**：在 `HasNewer` 判定处打 `LK.Size`、`Probe.Size` 与两者前 8 字节，
+就能直接看到"原值 vs 当前值"分别是多少、是被谁写成了什么。

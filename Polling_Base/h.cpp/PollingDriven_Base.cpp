@@ -914,6 +914,18 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 						fflush(WF);
 					}
 				}
+				{
+					static unsigned int s_WbIn = 0;
+					if (s_WbIn < 40) {
+						s_WbIn++;
+						fprintf(stderr, "[WbIn] a=%u mi=%s rgsz=%u rgks=%d nullset=%d%c",
+							Held.Node, Held.MI,
+							(unsigned)Range.Size,
+							Range.KeySpace != nullptr ? 1 : 0,
+							(int)NullElementSetTest(Range, NullElementSet), 10);
+						fflush(stderr);
+					}
+				}
 				// null 写回禁写：项的空值与"被签出"在 Get 侧不可区分——
 				// 一次 null Put 即永久砖化该槽（BCR/NC 停滞实证）。
 				// occupy 不腾值槽，跳过写回即保留签出前的旧值；
