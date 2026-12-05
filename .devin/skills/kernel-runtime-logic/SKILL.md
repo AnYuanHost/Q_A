@@ -10594,3 +10594,50 @@ C++ 侧没有任何一处消费它。于是 `BootstrapInspireBuild`（项 164107
 
 `[BL] chains tr=0 un=MAX pend=1` 比 `pend=0` 好——有 1 个占位可被认领。
 这两者要分开看：`pend=0` 是"没东西可捕"，`pend=1` 才是"捕了但没建成"。
+
+## `InspireNext*KeyS` 是纯声明：编排关系有定义、无执行器
+
+### 结论（一句话）
+
+自举流水线的推进关系**只写在 `.pi` 里**，运行时没有任何代码消费它。
+
+### 证据
+
+`.pi` 声明出完整闭环：
+
+```
+BootstrapInspireLoop.pi    InspireNext1..4KeyS → Dispatch / Build / CleanupA / LogoutA
+BootstrapInspireDispatch.pi InspireNext1KeyS   → ContextConstructPost
+BootstrapInspireBuild.pi    InspireNext1KeyS   → BootstrapInspireLoop
+BootstrapInspireCleanupA.pi InspireNext1KeyS   → BootstrapInspireLogoutA
+BootstrapInspireLogoutA.pi  InspireNext1KeyS   → BootstrapInspireCleanupB
+BootstrapInspireCleanupB.pi InspireNext1KeyS   → BootstrapInspireLogoutB
+```
+
+而全仓库 grep `InspireNext` 在 C++ 侧**零命中**，唯一消费者是
+`前端网页/app/web/js/solution-overview.js`——它只用来**画依赖图的推进边**。
+
+同理，`BootstrapInspireLoop` 图2 那三个节点的 9 个 SLM 入参
+（`DispatchSLMSI` / `BuildSLMSI` / `CleanupASLM` / `LogoutASLM` / …）
+在 C++ 侧同样零消费点：`BootstrapBuildKeyedSolutionFunction` 只读
+Build/Construct 键，SLM 参数被整体忽略。
+
+### 这解释了为什么"投递了却没下文"
+
+`BootstrapInspireWindDown` 每轮都正确投递 key=1（`[RETS]` 5643 次成功写回），
+但 key=1 的值是 `BootstrapInspireMap`（意图对象名，20 字节），
+而 `BootstrapInspireBuild` 方案图1 的签名是 `(Engine ACM) → Rearmed`——
+**键名对不上任何能承载它的方案**，于是投递落空，循环停在第一轮。
+
+### 排查时应先做的二分
+
+遇到"某段流水线只跑一轮"，先分清属于哪一种：
+
+1. **投递到了，但没人接** —— 查下游产物 `[MAT] name=<方案>` / `[QFP] addr=N mi=<方案>`；
+   若目标方案从未部署，就是"缺执行器"（本节的形态），不是投递问题。
+2. **根本没投递** —— 查 `PostCount` 与门控 `[PQG]`；`BootstrapPostInspireQuestion`
+   内部输出全在 `SvcDiagF` 下，**未开 QA_DIAG 时与没调用无法区分**，
+   不能拿它的日志当判据。
+
+第 1 种的修法属于**新增编排**（要让引擎按 `InspireNext*KeyS` 或 SLM 参数
+真正部署下一段），不是补一个读参；第 2 种才是查条件。
