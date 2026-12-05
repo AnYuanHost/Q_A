@@ -9843,3 +9843,55 @@ built=1 / bcr=8 保持、RPLX=0
 要改那部分，得先把 `Service_Base`/`Bootstrap_Base` 的 `Release|x64`
 也做成 DynamicLibrary，或统一成静态——两条路都要动工程配置，
 且会与 exe 的产出冲突，需要在下一轮专门处理。
+
+
+## 更正：不是"CRT 不匹配"，是 `Service_Base.dll` 多引入了两份 CRT
+
+上一节把"新 Debug `Service_Base.dll` 起不来"解释成"依赖调试版 CRT，
+与 Release exe 不匹配"。**这个解释错了**，`dumpbin /dependents` 一查就明白：
+
+```
+x64/Release/Service_Base.exe             MSVCP140.dll, dbghelp.dll
+旧 Service_Base.dll                      MSVCP140D.dll, ucrtbased.dll
+我重建的 Service_Base.dll                MSVCP140D.dll, VCRUNTIME140D.dll,
+                                         VCRUNTIME140_1D.dll, ucrtbased.dll, dbghelp.dll
+```
+
+- exe 用 **Release CRT**（`MSVCP140`）；
+- 旧 DLL 用 **Debug CRT**（`MSVCP140D` + `ucrtbased`）——两者本来就在混用，能跑；
+- 我重建的那份**多出 `VCRUNTIME140D` 与 `VCRUNTIME140_1D`**，
+  于是同一个进程里同时加载 `vcruntime140`（exe 侧）与 `vcruntime140d`（dll 侧），
+  运行时状态（尤其是异常/堆）分裂，启动即崩。
+
+**判据**：比较两个二进制的 `dumpbin /dependents`，看**是否引入了额外的 CRT 变体**，
+而不是"是否用了 Debug CRT"——本项目本来就在 Debug CRT 上跑得好好的。
+
+**注意 `dumpbin` 在 Git Bash 里要把开关写成 `//dependents`**，
+否则路径被转成 `C:\Program Files\Git\dependents` 而报 `LNK1181`。
+
+## 试过并失败的修法：`-p:ConfigurationType=DynamicLibrary` 走不通
+
+想让 `Release|x64` 也产出 DLL，于是：
+
+```bash
+MSBuild Service_Base/Service_Base.vcxproj -p:Configuration=Release         -p:Platform=x64 -p:ConfigurationType=DynamicLibrary
+```
+
+**这是个全局属性，会传播给所有上游工程**，把本该是 lib/exe 的
+`Solution`、`DebugTool` 一起当成 DLL 链接，结果 81 个未解析外部符号、
+`Solution.dll` 链接直接失败。
+
+**判据**：`-p:` 传给 `.vcxproj` 的**非 Configuration/Platform 属性会沿
+`ProjectReference` 向下传播**，不能用来改单个工程的产出类型。
+要改产出类型只能改该工程自己的 `<ConfigurationType>` 节点。
+
+### 当前结论（这条线上暂不继续）
+
+发布形态（`tools/package-service.ps1`）本身就是
+"exe 取 `x64/Release`、dll 取 `x64/Debug`"，所以这不是配置事故，
+而是既有设计。硬要统一会牵动打包与 dist 校验，收益不匹配。
+
+**实际做法**：需要验证 `Bootstrap_Base` 里的改动 →
+用 `tools/sb_sync_dlls.py` 同步该 DLL（已证明可跑）；
+需要验证 `Service_Base` 里的改动 → **当前无解**，
+只能等构建链统一，或把逻辑搬到 `Bootstrap_Base` 侧。
