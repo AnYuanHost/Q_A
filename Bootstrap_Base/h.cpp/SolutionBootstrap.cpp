@@ -3640,13 +3640,13 @@ namespace Q_A {
 		// **Tractable** 链（`OrderAddQuestionFlowMap` 的 `default:` 分支）。
 		// 实测 `MathUIntAdd` 停在 `0x105`（`[BL] trhead a=0 st=0x105`），
 		// 只扫 Pending/Untractable 两条链时完全看不见它。
-		for (unsigned int ChainSelCatch = 0; ChainSelCatch < 3; ChainSelCatch++) {
+		for (unsigned int ChainSelCatch = 0; ChainSelCatch < 2; ChainSelCatch++) {
 		if (ChainSelCatch == 0) FirstPendingQuestionFlowMapFunction(*QFMap, NodeAddress);
-		else if (ChainSelCatch == 1) FirstUntractableQuestionFlowMapFunction(*QFMap, NodeAddress);
-		else FirstTractableQuestionFlowMapFunction(*QFMap, NodeAddress);
+		else FirstUntractableQuestionFlowMapFunction(*QFMap, NodeAddress);
 		while (GetUIntElement(NodeAddress) != UINT_MAX) {
 			bool TargetNode = false;
-			fprintf(stderr, "[CT] pending=%u%c", GetUIntElement(NodeAddress), 10); fflush(stderr);
+			fprintf(stderr, "[CT] ch=%u pending=%u%c", ChainSelCatch,
+				GetUIntElement(NodeAddress), 10); fflush(stderr);
 			GetEleOrder(ParaPair,  0) |= NodeAddress;
 			GetEleOrder(ParaPair,  1) |= *QFMap;
 			NextQuestionFlowMapAddressFunction(ParaPair, NextAddress);
@@ -3823,7 +3823,11 @@ namespace Q_A {
 		// `0x105` 在 Tractable。实测 `MathUIntAdd` 停在 `0x105`
 		// （`[BL] chains tr=0 … pend=0`），若 Pending 链先拿到别的占位
 		// 就提前跳出，它永远轮不到，第二跳永不成立。
-		// 三条链都扫一遍，去重由 `TargetNode` 的逐节点判定保证。
+		// 前两条链拿到捕获项即可停止：扩到第三条链（Tractable）会让
+		// 每轮捕获项暴增，Replace 频繁命中坏槽 —— 实测
+		// `[RPLX] seh-stage=2` 从 0 涨到 4721 次、`built=1` 反而回落到 1。
+		// 恢复早退，保持已稳定的两链行为。
+		if (!NullElementSetTest(CatchOrder, NullElementSet)) break;
 		}
 
 		ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_QuestionFlowMap));
