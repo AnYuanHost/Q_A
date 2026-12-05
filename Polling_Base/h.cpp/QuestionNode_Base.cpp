@@ -1727,6 +1727,32 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				Slot.KeySpace = new char[Src.Size];
 				Slot.Size = Src.Size;
 				memcpy(Slot.KeySpace, Src.KeySpace, Src.Size);
+				// 写回侧配对指纹（与读回侧 `[QFR]` 成对）。
+				// `Slot` 刚 memcpy 完，这里看到的就是图里真正存下的内容。
+				{
+					static unsigned int s_Wq = 0;
+					if (s_Wq < 60) {
+						s_Wq++;
+						char WMI[40] = { 0 };
+						unsigned int WTN = 0;
+						try {
+							if (GetEleOrderSize(Slot) > QuestionNode_Struct::DomainTree) {
+								Element& M = GetEleOrder(Slot, QuestionNode_Struct::MapInformation);
+								if (M.KeySpace != nullptr) {
+									unsigned int L = M.Size - 1 < 39 ? M.Size - 1 : 39;
+									memcpy(WMI, M.KeySpace, L);
+								}
+								Element& DT = GetEleOrder(Slot, QuestionNode_Struct::DomainTree);
+								if (ElementOrderSetTest(DT, ElementOrderSet))
+									WTN = (unsigned)GetEleOrderSize(DT);
+							}
+						}
+						catch (...) {}
+						fprintf(stderr, "[QFP] addr=%u mi=%s dtn=%u ssz=%u%c",
+							Address, WMI, WTN, (unsigned)Slot.Size, 10);
+						fflush(stderr);
+					}
+				}
 			}
 		}
 
@@ -1795,7 +1821,40 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 	bool ReadQuestionFlowMapFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
-		return ReadQFMInner(Domain, Range);
+		bool R = ReadQFMInner(Domain, Range);
+		// 读回出口指纹：节点 MI 与 `DomainTree` 项数。
+		// 工厂侧已证明树是好的（`[DTF] srcn=1 dstn=1`），运行时却是 0 项，
+		// 所以丢失必在"写回图 → 读回"之间。这里打读回侧实际拿到的项数，
+		// 与写回侧（`[QFP]`）成对即可定位是哪一次拷贝丢的。
+		{
+			static unsigned int s_Rd = 0;
+			if (s_Rd < 60) {
+				s_Rd++;
+				char MI[40] = { 0 };
+				unsigned int TN = 0;
+				try {
+					if (Range.KeySpace == nullptr || Range.Size == 0 ||
+						!ElementOrderSetTest(Range, ElementOrderSet) ||
+						GetEleOrderSize(Range) <= QuestionNode_Struct::DomainTree) {
+						fprintf(stderr, "[QFR] skip-shape rsz=%u%c", (unsigned)Range.Size, 10);
+						fflush(stderr);
+						return R;
+					}
+					Element& M = GetEleOrder(Range, QuestionNode_Struct::MapInformation);
+					if (M.KeySpace != nullptr) {
+						unsigned int L = M.Size - 1 < 39 ? M.Size - 1 : 39;
+						memcpy(MI, M.KeySpace, L);
+					}
+					Element& DT = GetEleOrder(Range, QuestionNode_Struct::DomainTree);
+					if (ElementOrderSetTest(DT, ElementOrderSet))
+						TN = (unsigned)GetEleOrderSize(DT);
+				}
+				catch (...) {}
+				fprintf(stderr, "[QFR] mi=%s dtn=%u rsz=%u%c", MI, TN, (unsigned)Range.Size, 10);
+				fflush(stderr);
+			}
+		}
+		return R;
 	}
 
 	Map ReadQuestionFlowMap(&OrderedPairSet, &NullElementSet, ReadQuestionFlowMapFunction);

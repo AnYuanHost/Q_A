@@ -1006,6 +1006,25 @@ namespace Q_A {
             ZeroElementFunction(EmptyElement, GetEleOrder(Range, DomainTree));
         }
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, DomainTree));
+        // 产物侧指纹：`[DTF]` 打的是**输入**（Domain_NodeParameter），
+        // 这里打**产出**（Range.DomainTree）。两者项数不一致即说明
+        // 递归构造在"有输入、无产出"上出了问题——
+        // 实测 `UIntSuccessor ( One One )` 写回图时 `DomainTree` 已是 0 项
+        //（`[QFP] addr=4 dtn=0`），而输入侧是 1 项（`[DTF] srcn=1`）。
+        {
+            try {
+                Element& OD = GetEleOrder(Range, DomainTree);
+                unsigned int ON = ElementOrderSetTest(OD, ElementOrderSet)
+                    ? (unsigned)GetEleOrderSize(OD) : 0u;
+                Element& ID = GetEleOrder(ParaOrder, Domain_NodeParameter);
+                unsigned int IN2 = ElementOrderSetTest(ID, ElementOrderSet)
+                    ? (unsigned)GetEleOrderSize(ID) : 0u;
+                fprintf(stderr, "[DTG] inn=%u outn=%u outsz=%u%c",
+                    IN2, ON, (unsigned)OD.Size, 10);
+                fflush(stderr);
+            }
+            catch (...) {}
+        }
 
         CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), RangeTree),
             GetEleOrder(ParaOrder, Domain_NodeParameter));
