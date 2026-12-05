@@ -10758,3 +10758,27 @@ Untractable
 **要修 `ch=1`，必须把捕获器的 `while` 循环体整体做成异常边界**
 （崩溃后继续推进到下一节点/下一条链），而不是只包住 `BootstrapMatchInspire`。
 只包 Match 已验证无效（`[BCIX]` 从不打印），包链头读取会超时。
+
+### 用"对调链顺序"验证过：AV 与哪条链无关
+
+试过把 Untractable 链排到 Pending 链之前（希望它先收集、再被崩溃掀掉也无妨）。
+结果：
+
+```
+[CT] ch=0 pending=15          ← 现在是 Untractable 链
+[JUD] catch mi=ParadigmArithStep. end=1
+[AMD] av=0xC0000005 ... fn=BootstrapCatchInspireFunction
+[CT] ch=1                     ← 仍然 0 次
+```
+
+崩溃照样发生在**第一次迭代内部**，`ch=1` 依旧缺席。
+
+这条实验的价值是排除了一整类假设：**不是"某条链有毒"，而是"循环体本身没有异常边界"**。
+换成任何顺序、任何链，只要第一个节点触发那次 AV，整个函数就结束。
+所以修法只有一条——把循环体做成边界，别再调整顺序或加条件。
+
+### `[GV]` 不是崩溃，别把它当成 AV
+
+`[GV] av=addr=FFFFFFFFFFFFFFFF` 是 GetElement 层对**哨兵地址**的正常拒绝：
+它打印 18 层栈之后**继续执行**。`[AMD]` 才是真正的 AV 记录。
+两者常挨在一起出现，容易把 `[GV]` 误判成"捕获器崩了"，进而去修错的地方。
