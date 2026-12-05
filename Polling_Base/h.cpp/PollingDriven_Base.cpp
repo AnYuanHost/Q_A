@@ -567,7 +567,7 @@ namespace Q_A {
 						// 带计数上限的诊断**必须**在触顶时打一条墓碑，
 						// 否则"数据不全"与"数据本就没有"无法区分。
 						static unsigned int s_Pdg = 0;
-						if (s_Pdg < 400) {
+						if (s_Pdg < 2000) {
 							s_Pdg++;
 							Element& TN = GetEleOrder(Domain, QuestionTreeNode);
 							Element& K0 = GetEleOrder(TN, 0);
