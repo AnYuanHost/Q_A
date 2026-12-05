@@ -10147,3 +10147,52 @@ WindDown 会推进到"抛收尾A/收尾B"阶段，而**收尾解法尾部会注�
 2. 把 WindDown 的失败精确定位到"第 3 轮起取不到第 8 项之后的语境项"。
 
 未解决：`passed=0`，第二跳仍未完成。基线稳定（`built=1`、`bcr=8=2`、`RPLX=0`）。
+
+
+## 占用探针无区分度，且自身导致退化（已回退）
+
+按上一节方案在 `[PDG]` 取值后加 `PDEmptyGetOccProbe`，实测：
+
+```
+k1=02     got sz=160 occ=1
+k1=018005 got sz=20  occ=1
+…  全部 occ=1，前两轮与第三轮完全一致
+```
+
+**`occ=1` 恒定**，因为这些都是 `Common` 共享槽、常驻占用是设计如此。
+探针没有区分度，假设（签出未归还）无法证实也无法证伪。
+
+更糟的是它引入退化：`[CT] enter` 从 **1 变 0**——捕获器一次都不跑了。
+已 `git checkout` 回退并重建。
+
+**教训**：
+1. `PDEmptyGetOccProbe` 只对"空 Get 失败"那一刻有意义（它本来就是
+   给 `throw ExcElement` 那条路径做归因的），拿来当"是否被占用"的
+   常态判据无效；
+2. 加探针后必须先看 `[CT] enter` / `built=1` 这类**开关量**是否变化。
+   本次两者都掉，说明探针插在了会影响业务的路径上
+   （`[PDG]` 在 `MapActive` 之后的正常流里，插入 IO 改变了时序）。
+
+## 工作用 DLL 必须留备份，且同步脚本会覆盖它
+
+本轮又一次把 `Service_Base.dll` 换成了 7190528 字节的新 Debug 版，
+沙盒随即 5 秒内退出（`[RL] s5` 之后）。
+
+**固定做法**：把可用的那份 `Service_Base.dll`（6519296 字节，11-20 版）
+备到 `_dll_work/service_old.dll`，任何时候沙盒起不来就先恢复它：
+
+```bash
+cp -f _dll_work/service_old.dll _dbgcase/x64/Release/Service_Base.dll
+cp -f _dll_work/service_old.dll x64/Debug/Service_Base.dll
+```
+
+**判据**：沙盒 5 秒内退 + `[RL] s5` → 先查 `Service_Base.dll` 的字节数，
+7190528 就是错的（新 Debug），6519296 才是当前可用的。
+
+### 本轮状态
+
+- 基线稳定：`built=1` 1 次、`bcr=8` 2 次、`RPLX=0`、`[CT] enter=1`
+- 未解决：`passed=0`，第二跳仍未完成
+- 有效推进：确认 `Bootstrap_Base.dll` 新代码执行；WindDown 失败定位到
+  "第 3 轮起取不到第 8 项之后的语境项"，但成因仍未定
+- 已排除：地址冲突（reuse 31 / COLLIDE 0）、Logout 摘除、签出未归还
