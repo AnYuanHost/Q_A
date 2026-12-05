@@ -10641,3 +10641,61 @@ Build/Construct 键，SLM 参数被整体忽略。
 
 第 1 种的修法属于**新增编排**（要让引擎按 `InspireNext*KeyS` 或 SLM 参数
 真正部署下一段），不是补一个读参；第 2 种才是查条件。
+
+## 在 Loop 图2 里加一个方案占位：能部署，但会打断捕获
+
+### 试过什么
+
+在 `BootstrapInspireLoop.lan` 图2 末尾加：
+
+```
+BootstrapInspireDispatch
+( Engine )
+BCRD
+Untractable
+```
+
+### 效果（一半成立、一半退化）
+
+`[MAT] name=BootstrapInspireDispatch` 从 **0 → 3 次**、
+`[QFP] mi=BootstrapInspireDispatch` 建出节点——**方案确实被部署了**，
+这是此前从未发生过的事（它就是 `InspireNext1KeyS` 声明的下一段）。
+
+但同时：
+
+```
+[CT] ch=0      1 → 0      ← 捕获器不再扫描
+[BKF] reap     1 → 0      ← 占位不再被摘除
+```
+
+原因：新占位以 `0x104`（`Untractable|Inspire`）落在 **Untractable 链**上，
+捕获器在 Pending 链认领完 `a=16` 后**根本没走到那条链**，
+而它的存在又改变了收尾状态机的 `HasWork` 判定。
+
+**结论：只加占位不够，必须同时让捕获器能扫到 Untractable 链**——
+两者是一个整体，单独改任一半都会退化。这个改动已回退。
+
+### 顺带查实：`ch=1` 为什么一行都不打
+
+捕获器在处理完 Pending 链的 `a=16` 之后：
+
+```
+[CT] ch=0 pending=16
+[JUD] catch mi=ParadigmArithStep. end=1
+[GV] av=addr=FFFFFFFFFFFFFFFF write=0 n=18
+[AMD] av=0xC0000005 ... fn=BootstrapCatchInspireFunction
+[PDMR] a=1 ok=1 mi=BootstrapCatchInspire      ← 仍算成功
+```
+
+`[AMD]`（`Thread_Base.cpp`）是**线程级 AV 记录器，捕获后继续**，
+所以 `ok=1` 不代表没出事。这次 AV 发生在 `BootstrapMatchInspireFunction`
+内部、`[JUD] catch` 之后，一次 `0xFFFFFFFFFFFFFFFF` 哨兵解引用
+就把整个 `for (ChainSelCatch...)` 掀掉，于是 `ch=1` 永不执行。
+
+**注意**：给 `BootstrapMatchInspireFunction` 外套 `__try/__except`
+（必须拆成独立 `noinline` 函数，否则触发 C2712）实测**没有改变任何读数**——
+`[BCIX]` 一次都不打印，说明那次 AV 并不在这条调用上。
+给链头读取 `First*QuestionFlowMapFunction` 加 try/catch 那一版
+**直接导致运行超时**，已回退。
+
+所以要修 `ch=1`，不能靠在其附近加保护，得先确认那条 AV 到底由谁抛。
