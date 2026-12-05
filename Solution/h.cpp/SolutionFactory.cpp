@@ -444,6 +444,17 @@ namespace Q_A {
         Element& NodeParameter = GetEleOrder(Domain, Domain_NodeParameter);
         unsigned int NodeParameterN = GetEleOrderSize(NodeParameter);
         {
+            static unsigned int s_En = 0;
+            if (s_En < 60) {
+                s_En++;
+                fprintf(stderr, "[DTEn] sz=%u ks=%d N=%u%c",
+                    (unsigned)NodeParameter.Size,
+                    NodeParameter.KeySpace != nullptr ? 1 : 0,
+                    NodeParameterN, 10);
+                fflush(stderr);
+            }
+        }
+        {
             static unsigned int sBt = 0;
             if (sBt < 60) {
                 sBt++;
@@ -499,6 +510,10 @@ namespace Q_A {
             // 非法描述符。上层看到"KeySpace 非空"就以为有内容，实际一项都没有
             // （实测 [PO] rgN=0 rgsz=0 rgks=1）。真空叶子的正确形态是
             // `{Size=0, KeySpace=nullptr}`。
+            fprintf(stderr, "[DTNul] sz=%u ks=%d take-null-return%c",
+                (unsigned)NodeParameter.Size,
+                NodeParameter.KeySpace != nullptr ? 1 : 0, 10);
+            fflush(stderr);
             ZeroElementFunction(EmptyElement, Range);
             return true;
         }
@@ -912,7 +927,7 @@ namespace Q_A {
         // 而这条分支本应建出同长子序——先确认 NewOrder 用的计数值对不对。
         {
             static unsigned int s_Or = 0;
-            if (s_Or < 40) {
+            if (s_Or < 400) {
                 s_Or++;
                 fprintf(stderr, "[DTOr] cnt=%u pre=%u nprm=%u%c",
                     GetUIntElement(GetEleOrder(Domain, Domain_UInt)),
@@ -924,7 +939,7 @@ namespace Q_A {
         UIntNewElementOrderFunction(GetEleOrder(Domain, Domain_UInt), Range);
         {
             static unsigned int s_Or2 = 0;
-            if (s_Or2 < 40) {
+            if (s_Or2 < 400) {
                 s_Or2++;
                 fprintf(stderr, "[DTOr] post sz=%u n=%u%c",
                     (unsigned)Range.Size, (unsigned)GetEleOrderSize(Range), 10);
