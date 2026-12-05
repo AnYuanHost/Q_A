@@ -9933,3 +9933,40 @@ MSBuild Service_Base/Service_Base.vcxproj -p:Configuration=Release         -p:Pl
 **判据**：`[CT] enter` 是"捕获器有没有被调用"的开关量。
 它变成 0 说明改动破坏了链的推进，而不是"没生效"——
 这两种情况必须分开，前者要立刻回退。
+
+
+## 否证：地址 1 上的"冲突"其实是正常的槽复用
+
+上一节留下"捕获器地址 1 与子图节点地址 1 可能是覆盖"的线索。
+加了 `[QFOv]` 覆盖检测（`PutQuestionFlowMap` 清零**之前**先读槽里的旧 MI，
+与要写入的新 MI 比对），实测：
+
+```
+[QFOv] 共 33 次：reuse 31 次，COLLIDE 0 次
+[QFOv] addr=1 old=(ServiceRouteFilter st=0x7) new=ServiceRouteFilter reuse
+[QFOv] addr=2 old=(ServiceRequestNext  st=0x7) new=ServiceRequestNext  reuse
+```
+
+**旧 MI 与写入的 MI 完全相同**，说明是同一节点被重复写回同一地址，
+不是"两个不同节点抢一个槽"。地址复用假设排除。
+
+那条"`[QFP] addr=1 mi=BootstrapCatchInspire`" 与
+"`[ADDQ] a=1 st=0x104`" 的并置是我看错了——两次读数分属**不同图/不同轮次**，
+地址相同但图基址不同（本项目已多次踩这个坑）。
+
+### 手法
+
+覆盖检测的正确做法：
+
+```cpp
+Element& Slot = ...地址算出的槽...;
+// 清零**之前**读旧值
+读 Slot 的 MapInformation / MapActiveState
+与 Src(要写入的节点) 的同名槽比较：不同 = COLLIDE，相同 = reuse
+ZeroElementFunction(EmptyElement, Slot);   // 之后才清
+```
+
+只读不写，不改变业务行为，可以长期留着（配额 60 条）。
+
+**判据**：`reuse` 占绝大多数、`COLLIDE` 为 0 → 地址分配与复用都健康，
+不要再去查"槽被抢"；把注意力放回链推进逻辑本身。

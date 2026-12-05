@@ -1722,6 +1722,43 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order),
 				Address / PageSize), Address % PageSize);
 			Element& Src = GetEleOrder(Domain, 1);
+			// 覆盖检测：清零**之前**先看槽里是谁。
+			// 地址复用（槽已回收）是正常的；若槽里还有别的活跃节点，
+			// 那就是覆盖 —— 会解释"捕获器只跑一次就再没出现"。
+			// 只读不写，不改变业务行为。
+			{
+				static unsigned int s_Ov = 0;
+				if (s_Ov < 60) {
+					s_Ov++;
+					char OMI[40] = { 0 }, NMI[40] = { 0 };
+					unsigned int OSZ = 0, OSt = 0xFFFF;
+					bool OEmpty = true;
+					try {
+						if (Slot.KeySpace != nullptr && Slot.Size >= 3 * sizeof(Element)) {
+							OEmpty = false;
+							OSZ = (unsigned)Slot.Size;
+							Element& M0 = GetEleOrder(Slot, QuestionNode_Struct::MapInformation);
+							if (M0.KeySpace != nullptr) {
+								unsigned int L = M0.Size - 1 < 39 ? M0.Size - 1 : 39;
+								memcpy(OMI, M0.KeySpace, L);
+							}
+							Element& S0 = GetEleOrder(Slot, QuestionNode_Struct::MapActiveState);
+							if (S0.KeySpace != nullptr && S0.Size >= 4)
+								OSt = GetUIntElement(S0) & 0x107;
+						}
+						Element& M1 = GetEleOrder(Src, QuestionNode_Struct::MapInformation);
+						if (M1.KeySpace != nullptr) {
+							unsigned int L = M1.Size - 1 < 39 ? M1.Size - 1 : 39;
+							memcpy(NMI, M1.KeySpace, L);
+						}
+					}
+					catch (...) {}
+					fprintf(stderr, "[QFOv] addr=%u old=(%s st=0x%X sz=%u) new=%s%s%c",
+						Address, OEmpty ? "" : OMI, OSt, OSZ, NMI,
+						OEmpty ? "" : (strcmp(OMI, NMI) != 0 ? " COLLIDE" : " reuse"), 10);
+					fflush(stderr);
+				}
+			}
 			ZeroElementFunction(EmptyElement, Slot);
 			if (Src.KeySpace != nullptr && Src.Size > 0) {
 				Slot.KeySpace = new char[Src.Size];
