@@ -10385,3 +10385,74 @@ Service_Base/x64/Release/Service_Base.exe  ALOI=0  ← 运行时里没有
 + `-t:Rebuild`）都没有让 `ALOI` 进 exe，说明不是增量构建的锅，
 而是链接期的按需抽取问题。这条与之前"旧 DLL 覆盖"是两个独立的坑，
 都会让"改了代码却没生效"。
+
+
+## 根因：`SafeReadQuestionNodeState` 把 Inspire 位剥掉了
+
+这是"占位被当普通工作节点派单"的**总根因**，一条覆盖了此前多轮的现象。
+
+### 病灶
+
+```cpp
+__declspec(noinline) bool SafeReadQuestionNodeState(Element& Nd, unsigned int& State)
+{
+    ...
+    State = GetUIntElement(GetEleOrder(Nd, MapActiveState)) & 0x7;   // ← & 0x7
+    return true;
+}
+```
+
+`& 0x7` 只保留基础态，**`0x100`(Inspire) 被剥掉**。于是所有基于它的
+`ANState & QN_Inspire` 判断**恒为假**，而且编译器能证明它恒假、
+把那整个分支当死代码消掉。
+
+**这就是为什么 `[ALOI] skip-inspire` 这个字符串存在于
+`KRS_Base.lib` 却完全不在 exe 里**——不是链接丢符号，是分支被优化掉了。
+
+### 日志里的矛盾就是它
+
+```
+[ALOE] a=15 mi=ParadigmArithStep st=0x2      ← 派单侧读（经 & 0x7）
+[DRIFT] mi=ParadigmArithStep old=0x102 want=0x5  ← 状态写入侧读（未屏蔽）
+```
+
+同一个节点，两个读数差 `0x100`。**看到这种"差值恰好是一个标志位"的
+矛盾读数，第一件事就是查两个读数的来源是否都保留了标志位。**
+
+### 修复
+
+新增一个读**完整字**的变体，只把它用在需要判标志位的路径上：
+
+```cpp
+bool SafeReadQuestionNodeStateFull(Element& Nd, unsigned int& State)
+{
+    ...
+    State = GetUIntElement(GetEleOrder(Nd, MapActiveState));   // 不屏蔽
+}
+```
+
+**不要改原函数**：它有 9 个调用点，多处用等号比较基础态
+（`TNState == QN_Tractable` 之类），返回带标志位的整字会让那些比较全部失真。
+
+同时派单路径的外层守卫也要改：`ANState == QN_Tractable` 会把
+`0x102` 挡在门外，必须写成 `(ANState & 0x7u) == QN_Tractable`。
+
+### 验证读数（`--rounds 3`，47 秒完成）
+
+```
+[ALOI] skip-inspire a=15 st=0x102     8 次   ← 守卫终于生效
+[DRIFT]                               0      ← 修前 4
+[PDMR] a=15 ok=0                      0      ← 修前 16
+built=1                               1
+RPLX                                  0
+```
+
+占位现在留在 Tractable 链上等替换，不再被派单执行后失败。
+
+**注意 `--rounds 6` 会跑到 600 秒超时**——那是轮数与长轮询叠加的既有现象，
+不是本次修复引入的回归。判据：降到 `--rounds 3` 若恢复正常即可排除。
+
+### 通用教训
+
+**"某个标志位似乎从未被任何代码检查过"时，先查读取该状态的函数有没有做掩码。**
+本项目有两个不同的读状态函数、一个掩码一个不掩码，是这次绕了很久的原因。
