@@ -86,6 +86,31 @@ namespace Q_A {
 		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 	}
 
+	// 读**完整**状态字（基础态 + 标志位）。
+	//
+	// ★ 为什么要单独一个函数：上面那个 `& 0x7` 把 `0x100`(Inspire) 位
+	// 剥掉了，于是**任何**基于它的 `ANState & QN_Inspire` 判断恒为假。
+	//
+	// 实测后果：`[ALOE] a=15 mi=ParadigmArithStep st=0x2` 而同一节点
+	// `[DRIFT] old=0x102 want=0x5` —— 派单侧看到 0x2（无 Inspire），
+	// 设置侧看到 0x102（有 Inspire）。占位被当普通工作节点派单，
+	// `PDMain` 找不到算子参数、`cst=9` 抛、`ok=0`，捕获器也就认领不到。
+	//
+	// 不改原函数：它有 9 个调用点，多处以等号比较基础态，
+	// 返回带标志位的整字会让那些比较全部失真。
+	__declspec(noinline) bool SafeReadQuestionNodeStateFull(Element& Nd, unsigned int& State)
+	{
+		__try {
+			if (Nd.KeySpace == nullptr || Nd.Size != 9 * sizeof(Element) ||
+				!ElementOrderSetTest(Nd, ElementOrderSet)) {
+				return false;
+			}
+			State = GetUIntElement(GetEleOrder(Nd, MapActiveState));
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
 	// 安全释放：遗留坏槽（描述符完好但 KeySpace 野）的节点被摘除时，
 	// 对野 KeySpace 的 delete[] 会 AV/堆损坏——SEH 截获后置空描述符，
 	// 摘除路径不再致命。[REL] av 为遗留坏槽现形指纹，常态应保持静默。

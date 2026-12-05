@@ -382,6 +382,9 @@ namespace Q_A {
 	// 期二：SEH 安全节点读——描述符完好但 KeySpace 已野的槽位
 	// 连 ElementOrderSetTest/GetEleOrderSize 都会 AV，经此收敛。
 	bool SafeReadQuestionNodeState(Element& Nd, unsigned int& State);
+	// 读完整状态字（基础态 | 标志位）。上面那个只返回基础态（& 0x7），
+	// 任何 `状态 & QN_Inspire` 的判断都必须用这个版本，否则恒为假。
+	bool SafeReadQuestionNodeStateFull(Element& Nd, unsigned int& State);
 	bool SafeQuestionNodeField(Element& Nd, unsigned int Field, Element*& Out);
 
 	bool RemoveQuestionFlowMapNodeFunction(Element& Domain, Element& Range);

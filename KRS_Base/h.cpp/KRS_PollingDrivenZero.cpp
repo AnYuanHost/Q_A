@@ -2153,7 +2153,11 @@ static unsigned int SLMSlotBorn[8192];
 			ReadQuestionFlowMapFunction(ParaPair, TractableNode);
 
 			unsigned int ANState = 0;
-			bool ANStateOk = SafeReadQuestionNodeState(TractableNode, ANState);
+			// 必须读**完整**状态字：基础态版本（& 0x7）把 Inspire 位剥掉了，
+			// 于是下面 `ANState & QN_Inspire` 恒为假 —— 占位（0x102/0x104）
+			// 会被当普通工作节点派单、PDMain 找不到算子参数、cst=9 抛、ok=0。
+			// 实测 `[ALOE] a=15 st=0x2` 与 `[DRIFT] old=0x102` 的矛盾即源于此。
+			bool ANStateOk = SafeReadQuestionNodeStateFull(TractableNode, ANState);
 			// 派单前的原始基础态（改写为 Wait 之前抓下来，供失败回退用）。
 			unsigned int DispatchOrigBase = ANStateOk ? (ANState & 0x7u) : 0xFFu;
 			memset(PDZCurMI, 0, sizeof(PDZCurMI));
