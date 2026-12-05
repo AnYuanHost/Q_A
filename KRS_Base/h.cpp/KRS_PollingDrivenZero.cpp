@@ -2252,7 +2252,18 @@ static unsigned int SLMSlotBorn[8192];
 					}
 				}
 			}
-			if (ANStateOk && ANState == QN_Tractable) {
+			// ★ 这里必须比**基础态**，不能比整字。
+			//
+			// 占位节点带 Inspire 位（`0x102` = Tractable|Inspire），
+			// 用 `ANState == QN_Tractable`（=0x2）会把它们挡在门外，
+			// 于是内层"带 Inspire 位就跳过派单"的守卫**永远执行不到**——
+			// 编译器还会把那段当死代码消掉（实测 `[ALOI] skip-inspire`
+			// 这个字符串存在于 KRS_Base.lib，却完全不在 exe 里）。
+			//
+			// 后果链：占位被当普通节点派单 → PDMain 找不到算子参数 →
+			// `cst=9` 抛 → `ok=0` → 捕获器也认领不到它
+			//（实测 `[DRIFT] mi=ParadigmArithStep old=0x102 want=0x5`）。
+			if (ANStateOk && (ANState & 0x7u) == QN_Tractable) {
 				{
 					static unsigned int s_E0 = 0;
 					if (s_E0 < 24) {
