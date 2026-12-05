@@ -3043,6 +3043,31 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 					// （实证 ContextMaintainPut 恒 0x3，下游 Get/UIntSub 全部
 					// 0x7 待前驱）。这里给它补一条出口：前驱全部落定即提升为
 					// Tractable，等价于 Untractable 走的那条路。
+					// ★ 带 Inspire 位的 Pending 是**等人的占位**，不能晋升。
+					//
+					// 晋升会把节点搬去 Tractable 链（SafeRepairLinkNode 到
+					// QFM_TractableF/E），而捕获器只扫 Pending 与 Untractable
+					// 两条链——占位一旦上了 Tractable 链就再也无人认领，
+					// 它自己又因 ALOI 判据不被派单，于是永久滞留：
+					//
+					//   [PB] pend-promote a=1 ok=1
+					//   [BL] trhead a=1 st=0x102 mi=MathUIntAdd   ← 再也回不来
+					//
+					// 实测这就是第二跳缺席的根因：`MathUIntAdd` 的占位本已在
+					// `[ADDQ] a=1 st=0x104` 正确入图，随后被这一行搬走，
+					// 捕获器此后每轮都只看到空链，`UIntAdd` 永不执行。
+					//
+					// 所以只晋升**纯业务**节点（无 Inspire 位）。占位留在
+					// Pending 链原处等捕获/替换，正是它该待的地方。
+					if ((GetUIntElement(GetEleOrder(PN2, MapActiveState)) & QN_Inspire) != 0) {
+						static unsigned int s_PendKeep = 0;
+						if (s_PendKeep < 12) {
+							s_PendKeep++;
+							fprintf(stderr, "[PB] pend-keep-inspire a=%u%c", ai2, 10);
+							fflush(stderr);
+						}
+						continue;
+					}
 					if (ST2 == QN_Pending) {
 						// ★ AntecedentQuestionOrder 常见形态是**叶子**：
 						// KeySpace 非空、Size==0（框架的叶描述符特例），此时

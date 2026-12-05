@@ -3823,11 +3823,18 @@ namespace Q_A {
 		// `0x105` 在 Tractable。实测 `MathUIntAdd` 停在 `0x105`
 		// （`[BL] chains tr=0 … pend=0`），若 Pending 链先拿到别的占位
 		// 就提前跳出，它永远轮不到，第二跳永不成立。
-		// 前两条链拿到捕获项即可停止：扩到第三条链（Tractable）会让
-		// 每轮捕获项暴增，Replace 频繁命中坏槽 —— 实测
-		// `[RPLX] seh-stage=2` 从 0 涨到 4721 次、`built=1` 反而回落到 1。
-		// 恢复早退，保持已稳定的两链行为。
-		if (!NullElementSetTest(CatchOrder, NullElementSet)) break;
+		// 两条链**都扫完**，但不扩到第三条（Tractable）。
+		//
+		// 曾经的早退（Pending 链拿到项即 break）会让第二跳永远缺席：
+		// 实测 `[CT] ch=` 全程只有 1 行、`ch=1` 从未出现——捕获器在
+		// Pending 链遇到父占位 `a=15` 就跳出，而第二跳的
+		// `MathUIntAdd` 占位是 `0x104`，在 **Untractable 链**上，
+		// 于是每轮只认领第一跳、只建一层，链永远推进不到 UIntAdd。
+		//
+		// 为什么仍然不扫 Tractable：那条链上是**已派单/在飞**的业务节点，
+		// 把它们送进 match 会让 Replace 频繁命中坏槽 —— 实测
+		// `[RPLX] seh-stage=2` 从 0 涨到 4721、摘除又撞 AV 1074 次。
+		// 两条链扫完是安全的：这里的判据只放行带 Inspire 位的节点。
 		}
 
 		ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_QuestionFlowMap));
@@ -10114,6 +10121,15 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 
 		// 可处理链：除本节点（自身键）外仍有节点 → 在飞处理未排空。
 		// 本节点执行时自身以 QN_Wait 挂在 Tractable 链上。
+		//
+		// ★ 带 Inspire 位的节点是**等人的占位**，不是"在飞的工作"。
+		// 漏掉这一条会让收尾状态机永远停在 HasWork=true：占位被
+		// pend-promote 搬到 Tractable 链后一直待在那里（捕获器不扫这条
+		// 链、AllotPD 又按 ALOI 跳过它），WindDown 每轮把它数成工作，
+		// 于是 APosted/BPosted 永不置位、循环永不收尾也不推进——
+		// 实测 WindDown 的 10 个参数每轮读数完全相同（APosted/BPosted
+		// 恒 00），`[ASQ] same=1008` 空转、`[STALL] node=0
+		// mi=BootstrapInspireWindDown` 长期滞留。
 		if (!HasWork) {
 			FirstTractableQuestionFlowMapFunction(QFMap, NodeAddress);
 			while (GetUIntElement(NodeAddress) != UINT_MAX) {
@@ -10131,6 +10147,20 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					IsSelf = BootstrapIsInfraMapName(
 						GetEleOrder(TractableNode,  MapInformation),
 						Domain, ParaPair, BoolElement);
+					// 占位（带 Inspire 位、未结算）不计工作。
+					if (!IsSelf) {
+						try {
+							unsigned int StT = GetUIntElement(
+								GetEleOrder(TractableNode,  MapActiveState));
+							bool Settled = (StT & 0x7u) == QuestionNode_StateCode::QN_Processed
+								|| (StT & 0x7u) == QuestionNode_StateCode::QN_Success
+								|| (StT & 0x7u) == QuestionNode_StateCode::QN_Zero;
+							if ((StT & QuestionNode_StateCode::QN_Inspire) != 0 && !Settled) {
+								IsSelf = true;
+							}
+						}
+						catch (...) {}
+					}
 				}
 				ZeroElementFunction(EmptyElement, TractableNode);
 
