@@ -8963,3 +8963,81 @@ mov ecx,[rax]        ; ← 崩在这里
    用过的那份；
 3. 判据：在部署前后各打一次 `Engine` 的 `Size` 与
    `KRSPDZ_QuestionMap` 的 `KeySpace`，形状变化一目了然。
+
+
+## 引导段完整跑通（且证明了引擎没被用坏）
+
+上一节把 `BootstrapPostInspireQuestion` 的 `+0x5a9` 崩归因到"Engine 空壳"，
+**这个归因是错的**——那是我自己代码的 bug：部署域用一个**已经被
+`ReleaseElementFunction` 释放过**的计数器元素去 `UIntNewElementOrderFunction`，
+于是在已释放的 KeySpace 上建序。
+
+修掉之后引导段全程干净：
+
+```
+[BSTG] pre-init   esz=160 qks=1 qsz=48 qn=3
+[BSTG] init-slm   have=1 sz=112
+[BSTG] init-deploy ret=1 ok=1
+[BSTG] post-init  esz=160 qks=1 qsz=48 qn=3      ← 前后完全一致
+```
+
+`pre-init` 与 `post-init` 一模一样，**推翻**了"`BootstrapConstructInspireSLMSolution`
+会把引擎用坏"的猜测。
+
+**教训**：`ReleaseElementFunction` 之后复用同一个 `Element` 变量做
+`UIntNewElementOrderFunction`（或任何会重新分配的操作），
+会对着已释放的 KeySpace 干活。这个项目里已有多个 `ZeroElementFunction`
+要求（先 Zero 再复用）；这里是 **Release 之后必须重新
+`New*ElementFunction`**，不能只 `Zero`——因为 Release 已经把
+KeySpace 还回去了。
+
+### Initialize 节点链确实按序实例化
+
+```
+[DISP] a=4 mi=UIntSuccessor
+[DISP] a=5 mi=BootstrapLoadInspireDictionaries
+[DISP] a=6 mi=BootstrapConstructInspireSLMSolution
+[DISP] a=7 mi=BootstrapPostInspireQuestion
+[DISP] a=8 mi=BootstrapPostInspireQuestion
+```
+
+顺序与 `BootstrapInspireInitialize.lan` 图2 完全对应。
+
+### 新的卡点：Initialize 链被**图代际**拦住
+
+```
+[GATE] hold a=4 mi=UIntSuccessor          p3=hit1/rdy0
+[GATE] hold a=5 mi=BootstrapLoadInspire…  p4=hit0/rdy0
+[GATE] hold a=6 mi=BootstrapConstruct…    p5=hit0/rdy0
+[GATE] hold a=7 mi=BootstrapPostInspire…  p6=hit0/rdy0
+```
+
+根在 a=4：它等地址 3，`hit1`（该地址本轮有命中）但 `rdy0`（未写回）。
+a=5 起全是 `hit0` —— 前驱地址属于**另一代 QFM**，当前图里没有。
+
+这与前面多节记录的是同一个结构性问题：**Initialize 被单独部署成一张图，
+它的前驱引用指向旧图的地址**。
+
+### 关键差别：正式启动不是靠"泵 step" 驱动它的
+
+`Startup.cpp` 的做法是：
+
+```cpp
+BootstrapConstructInspireSLMSolutionFunction(DeployDomain, Deployed);
+if (DeployOK) {
+    // 初始化节点逐个执行，末节点驱动专用引擎跑主循环至 PDZ_End
+    KRSPollingDrivenZeroRecursionMainFunction(
+        EmptyElement, GetEleOrder(Environment, Environment::KRSPDZ));
+}
+```
+
+**它是一次性的递归主循环驱动**，不是沙盒那种"外部反复泵 step"。
+所以要让 Initialize 的链在自己的图代际里跑通，
+沙盒里也需要在部署后立即用
+`KRSPollingDrivenZeroRecursionMainFunction` 跑一轮，
+而不是把它留在图里等外部 step。
+
+**下一步**：把引导段改成"部署 → 立即
+`KRSPollingDrivenZeroRecursionMainFunction(EmptyElement, KRSPDZ)` → 再交回沙盒泵"。
+注意递归主循环会一直跑到 `PDZ_End`，长轮询型节点可能吃掉很长时间，
+需要给沙盒的 step 超时留余量（本轮一次运行已到 110 秒）。
