@@ -10285,3 +10285,53 @@ cst=14 命中 516 次，全部归 BootstrapInspireWindDown
 **两次都让沙盒 5 秒内退出**（`[RL] s5` + `0xC0000005`）。
 说明那个位置（`MapActive` 之后的取值循环内）**不能插入任何 IO**。
 所以只能靠"把配额设得足够大"来规避截断，不能靠墓碑提示。
+
+
+## 又一次方向纠正：真堵点是 `ParadigmArithStep`，不是 WindDown
+
+前两节把注意力放在 `BootstrapInspireWindDown` 的 `cst=14`。配额提到 2000
+拿到全量读数后，按 `ok=0` 的节点聚合才发现重点错了：
+
+```
+[PDMR] ok=0 的 MI 分布：
+   16  ParadigmArithStep      ← 真正的堵点
+    2  BootstrapInspireWindDown
+    1  BootstrapConstructInspir…
+    1  BootstrapLoadInspireDic…
+```
+
+`cst=14` 那 516 次大多是**别的节点**（含 `ParadigmArithStep`）抛的，
+WindDown 只失败 2 次。**按"异常类型"聚合会误导，必须按"节点 MI"聚合。**
+
+### 真正的形态：占位被晋升成可执行节点
+
+```
+[DISP] a=15 st=0x2 ante=1 mi=ParadigmArithStep
+[DRIFT] mi=ParadigmArithStep old=0x102 want=0x5     ← 关键
+[PDMX] seh code=0xE06D7363 pdms=99 live=2 cst=9
+[PDMR] a=15 ok=0 mi=ParadigmArithStep
+```
+
+`[DRIFT]` 明确说：这个节点的状态是 **`0x102`（Tractable|Inspire）**，
+而期望是 **`0x5`（Wait）**。
+
+`0x102` 意味着它被当成**可执行的工作节点**派单——于是 `PDMain` 去
+解析它的参数（`ParadigmArithStep` 是方案名占位，没有对应算子的参数），
+`cst=9` 抛异常、`ok=0`。它本该停在 `0x5` 等捕获器替换。
+
+**所以"捕获器不认领"的表象，根因是这个占位被错误晋升成了 Tractable。**
+
+### 待查（很具体）
+
+`0x102` 是 `SolutionReplace` 里"根提升"那段产生的
+（`Solution.cpp`：`APNumber == 0` 且无 Inspire 位时把 Pending 提成 Tractable）。
+判据：该节点**有** Inspire 位（`0x102 & 0x100 = 0x100`），
+所以根提升的守卫 `(状态 & QN_Inspire) == 0` 本不该命中。
+
+**下一步**：确认是**谁**把它从 `0x104/0x103` 写成 `0x102`——
+查 `BackPushQuestionFlowMap` 的晋升分支（它会把
+Untractable|Inspire 提成 Pending|Inspire 或 Tractable），
+重点看它对 `QN_Inspire` 位的保留逻辑。
+
+**判据**：`[DRIFT]` 这条本身就是一个现成的、只在该节点出现的指纹，
+下次直接 `grep DRIFT` 即可定位，不必再从 `cst=` 反推。
