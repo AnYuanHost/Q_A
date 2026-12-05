@@ -974,8 +974,29 @@ namespace Q_A {
         // AimNode.DomainTree 是图节点的**浅视图**，ParaOrder 若与它共享缓冲，
         // 递归里对 Domain_ZeroElement 的写入会顺着这条链改写图节点本身。
         // 先把它深拷进 ParaOrder，递归操作的是这份私有副本。
-        CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), DomainTree),
-            GetEleOrder(ParaOrder, Domain_NodeParameter));
+        // 指纹：`AimNode.DomainTree` 与拷入 `ParaOrder` 后的项数。
+        // `UIntSuccessor ( One One )` 这类**输入输出同名**节点运行时
+        // `DomainTree` 是 0 项，导致参数树建不出来、`cst=14` 取参即抛。
+        // 先分清"图节点里就是 0 项"与"拷丢了"。
+        {
+            try {
+                Element& SrcDT = GetEleOrder(GetEleOrder(Domain, 0), DomainTree);
+                unsigned int SN = ElementOrderSetTest(SrcDT, ElementOrderSet)
+                    ? (unsigned)GetEleOrderSize(SrcDT) : 0u;
+                CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), DomainTree),
+                    GetEleOrder(ParaOrder, Domain_NodeParameter));
+                Element& DstDT = GetEleOrder(ParaOrder, Domain_NodeParameter);
+                unsigned int DN2 = ElementOrderSetTest(DstDT, ElementOrderSet)
+                    ? (unsigned)GetEleOrderSize(DstDT) : 0u;
+                fprintf(stderr, "[DTF] srcsz=%u srcn=%u dstn=%u%c",
+                    (unsigned)SrcDT.Size, SN, DN2, 10);
+                fflush(stderr);
+            }
+            catch (...) {
+                CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), DomainTree),
+                    GetEleOrder(ParaOrder, Domain_NodeParameter));
+            }
+        }
 
         {
             // Range 侧必须先清成空元素：`AimNode.DomainTree` 读进来时是一个
