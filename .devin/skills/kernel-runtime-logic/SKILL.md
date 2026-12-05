@@ -9895,3 +9895,41 @@ MSBuild Service_Base/Service_Base.vcxproj -p:Configuration=Release         -p:Pl
 用 `tools/sb_sync_dlls.py` 同步该 DLL（已证明可跑）；
 需要验证 `Service_Base` 里的改动 → **当前无解**，
 只能等构建链统一，或把逻辑搬到 `Bootstrap_Base` 侧。
+
+
+## 新线索：构建产物可能占用捕获器自己的地址
+
+`Bootstrap_Base.dll` 换成新版后第一次读到真实轨迹，发现一个值得下轮追的现象：
+
+```
+[QFP] addr=1 mi=BootstrapCatchInspire     ← 部署期，捕获器在地址 1
+...
+[LINK] newhead a=1 ordsz=3 fk=1
+[ADDQ] a=1 st=0x104 ok=1                  ← 构建出的子图节点也写进地址 1
+```
+
+`[QFP]` 是写回图的探针（`PutQuestionFlowMap` 里），`[ADDQ]` 是
+`SafeOrderAddQFM` 之前的状态指纹。两者都指向地址 1，而 MI 不同
+（`BootstrapCatchInspire` vs `st=0x104` 的子图节点）。
+
+**两种可能，下轮先分辨**：
+
+1. 地址 1 被复用（捕获器已回收、地址回到空池后被子图节点取走）——
+   这是**正常**的，`ExpandQFMImpl` 按 `LazyNumber` 复用空槽；
+2. 子图节点**覆盖**了仍在使用的捕获器槽——那就是真 bug，
+   会解释"捕获器只跑一次就再也不出现"（`[CT] enter` 计数恒为 1）。
+
+**判据**：在 `PutQuestionFlowMap` 写回前先 `Read` 该地址一次，
+若读到的是非空且 MI 不是本节点要写的那个，就是覆盖（第 2 种）。
+注意这一步 `Read` 只在**诊断**里做，不要引入到业务路径——
+本项目此前踩过"派单前用 Read 探测会签出活跃节点导致构建消失"的坑。
+
+## 撤掉一项未验证改动
+
+试过"两条链都扫完、不早退"（去掉链间 `break`），结果
+`[CT] enter` 从 1 变成 **0**——捕获器一次都不跑了，比改前更差。
+已 `git checkout` 回退并重新同步 DLL，基线恢复。
+
+**判据**：`[CT] enter` 是"捕获器有没有被调用"的开关量。
+它变成 0 说明改动破坏了链的推进，而不是"没生效"——
+这两种情况必须分开，前者要立刻回退。
