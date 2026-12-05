@@ -10842,3 +10842,40 @@ cp Service_Base/x64/Release/Service_Base.exe -> x64/Release/ 与 _dbgcase/x64/Re
 
 也就是说：SEH 方向是对的，只是保护范围不够——需要覆盖整个循环体，
 而不是只包 `BootstrapMatchInspire` 这一处调用。
+
+### 沙盒"超时"可能是日志污染，不是代码退化
+
+同一份二进制两次运行：一次 `code 124` 超时、一次 32.8 秒正常完成。
+差别只在于**跑之前清没清日志**：
+
+```
+rm -f _dbgcase/daemon.out _dbgcase/x64/Release/daemon_err.log \
+      _dbgcase/x64/Release/svc_engine_crash.log
+```
+
+`daemon_err.log` 与 `svc_engine_crash.log` 都是**追加写**，多次运行叠加后
+体量与内容都会干扰判读（曾看到 `daemon.out` 里出现 `CopyElement`、`}`
+这类明显不属于启动流程的残片）。
+
+**判据**：怀疑退化时，先清日志重跑一次再下结论。
+否则会把环境噪声当成自己的改动导致回归，白白回退正确的修复。
+
+### 三个 SEH 边界的实际覆盖范围（实测）
+
+| 包装 | 覆盖 | 实测结果 |
+|---|---|---|
+| `BsMatchInspireGuarded` | `BootstrapMatchInspireFunction` 一次调用 | `[BCIX]` 触发 1 次，AV 被拦下 |
+| `BsFlattenSubOrderGuarded` | 读/走 SubOrder | `[BFLX]` **0 次**——match 被拦后 SubOrder 已置空，走不到这里 |
+| 整段循环体 | （尚未实现） | 唯一还没试的形态 |
+
+`[BFLX]` 为 0 本身就说明：`[GV] av=addr=0x18` 发生在 **match 返回之后**，
+不在 SubOrder 消费里（日志顺序：`[BCIX]` → `[JUD] catch` → `[GV] 0x18`，
+而 `[JUD] catch` 位于 `BootstrapMatchInspireFunction` 内部第 3050 行附近）。
+所以下一次要护的是"match 返回后那一段重试/收尾"，而不是 SubOrder。
+
+### C2712 的三条绕法（都试过）
+
+1. `Element` 局部变量不能与 `__try` 同函数 → 拆成只返回 `Element*` 的纯函数
+2. `BootstrapResultOrderPushBack` 内部有对象展开 → 移到 `__try` 之外
+3. `std::lock_guard` 不能与 `__try` 同函数 → 这是 `BootstrapCatchInspireFunction`
+   自身无法直接套 `__try` 的原因，循环体必须整体下沉到新函数
