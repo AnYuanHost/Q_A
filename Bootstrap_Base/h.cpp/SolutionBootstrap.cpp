@@ -3603,6 +3603,52 @@ namespace Q_A {
 		}
 	}
 
+	// 取 SubOrder 第 I 项的视图指针；越界或坏描述符返回 nullptr。
+	__declspec(noinline) static Element* BsSubOrderItemView(
+		Element& SubOrder, unsigned int I)
+	{
+		Element* Out = nullptr;
+		__try {
+			if (I < GetEleOrderSize(SubOrder)) {
+				Out = &GetEleOrder(SubOrder,  I);
+			}
+		}
+		__except ((fprintf(stderr, "[BFLX] item=%u code=0x%08X%c",
+			I, (unsigned int)GetExceptionCode(), 10), fflush(stderr)),
+			EXCEPTION_EXECUTE_HANDLER) {
+			Out = nullptr;
+		}
+		return Out;
+	}
+
+	__declspec(noinline) static unsigned int BsSubOrderCountGuarded(
+		Element& SubOrder)
+	{
+		unsigned int N = 0;
+		__try {
+			N = GetEleOrderSize(SubOrder);
+		}
+		__except ((fprintf(stderr, "[BFLX] count code=0x%08X%c",
+			(unsigned int)GetExceptionCode(), 10), fflush(stderr)),
+			EXCEPTION_EXECUTE_HANDLER) {
+			N = 0;
+		}
+		return N;
+	}
+
+	// 逐项把 SubOrder 摊平推进 MatchOrder；单次 AV 只丢该项。
+	__declspec(noinline) static void BsFlattenSubOrderGuarded(
+		Element& SubOrder, Element& MatchOrder)
+	{
+		unsigned int N = BsSubOrderCountGuarded(SubOrder);
+		for (unsigned int midJ = 0; midJ < N; midJ++) {
+			Element* Item = BsSubOrderItemView(SubOrder, midJ);
+			if (Item != nullptr) {
+				BootstrapResultOrderPushBack(*Item, MatchOrder);
+			}
+		}
+	}
+
 	bool BootstrapCatchInspireFunction(Element& Domain, Element& Range)
 	{
 		fprintf(stderr, "[CT] enter dom=%u%c", (unsigned int)GetEleOrderSize(Domain), 10); fflush(stderr);
@@ -3803,11 +3849,7 @@ namespace Q_A {
 					continue;
 				}
 
-				for (unsigned int midJ = 0; midJ < GetEleOrderSize(SubOrder); midJ++) {
-					Element One;
-					One &= GetEleOrder(SubOrder,  midJ);
-					BootstrapResultOrderPushBack(One, MatchOrder);
-				}
+				BsFlattenSubOrderGuarded(SubOrder, MatchOrder);
 				ReleaseElementFunction(EmptyElement, SubOrder);
 			}
 
