@@ -3838,9 +3838,24 @@ namespace Q_A {
 				//
 				// 实测把两条链顺序对调，崩溃仍落在第一次迭代内，
 				// 说明问题不在"哪条链有毒"，而在"循环体没有边界"。
+				// ★ match 会就地改写 `MatchDomain` 里的视图，且崩溃时可能把
+				// 半构造状态留在描述符里。收尾清零**必须**基于 match 之前的
+				// 快照，否则 `ZeroElementFunction` 会沿已被释放/改写的
+				// KeySpace 走一次野解引用。
+				//
+				// 实测崩溃点：`[BCIX] guarded` 之后紧跟
+				// `[GV] av=addr=0000000000000018`——`0x18` 正是空描述符加
+				// `Element::KeySpace` 偏移，与"清零时子项已空/已野"吻合。
+				Element SnapDict;
+				Element SnapSuper;
+				SnapDict |= GetEleOrder(MatchDomain,  BMID_Dictionaries);
+				SnapSuper |= GetEleOrder(MatchDomain,  BMID_DictionariesSuperIndex);
+
 				BsMatchInspireGuarded(MatchDomain, SubOrder);
 				SvcDiagF("[BCI] post-match%c", 10); fflush(stderr);
 
+				ZeroElementFunction(EmptyElement, SnapDict);
+				ZeroElementFunction(EmptyElement, SnapSuper);
 				ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_Dictionaries));
 				ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_DictionariesSuperIndex));
 				ZeroElementFunction(EmptyElement, Dictionaries);
