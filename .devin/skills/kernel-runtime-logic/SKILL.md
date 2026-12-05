@@ -10782,3 +10782,63 @@ Untractable
 `[GV] av=addr=FFFFFFFFFFFFFFFF` 是 GetElement 层对**哨兵地址**的正常拒绝：
 它打印 18 层栈之后**继续执行**。`[AMD]` 才是真正的 AV 记录。
 两者常挨在一起出现，容易把 `[GV]` 误判成"捕获器崩了"，进而去修错的地方。
+
+`[GV]` 本身是个 **VEH**（`ServiceTestMain.cpp` 的 `MemGuardVeh`），
+返回 `EXCEPTION_CONTINUE_SEARCH`——它只记录，不兜底。
+所以 `[GV]` 与 `[AMD]` 常常是**同一次** AV 的两条记录：
+`[GV]` 在最先抛出的地方打栈，`[AMD]` 在上面某层 SEH 兜住后打域快照。
+
+## 头号环境坑：改 `SolutionBootstrap.cpp` 只建 DLL 是白改
+
+### 症状
+
+往 `SolutionBootstrap.cpp` 加的任何代码都"不生效"：
+新日志字符串在 DLL 里能 grep 到、在实际运行的 exe 里为 0，
+行为读数和改前完全一样。
+
+### 根因
+
+`SolutionBootstrap.cpp` 被**两个工程同时编译**：
+
+| 工程 | 产物 | 谁用 |
+|---|---|---|
+| `Bootstrap_Lib` | **静态库** `Bootstrap_Lib.lib` | **`Service_Base.exe` 链的就是它** |
+| `Bootstrap_Base` | `Debug\|x64` 才是 DLL | 只是被同步进沙盒，运行时未必用 |
+
+`Service_Base.vcxproj` 的 `ProjectReference` 指向 `Bootstrap_Lib`，
+**不是** `Bootstrap_Base`。所以只重建 `Bootstrap_Base.dll` 等于什么都没做。
+
+### 判据（30 秒识别）
+
+```
+grep -ac "<你新加的日志字符串>" _dbgcase/x64/Release/Service_Base.exe
+```
+
+为 0 就是没进去。**不要**拿 DLL 里 grep 得到当成功依据——
+我为此连续几轮得出"这个修法无效"的错误结论（SEH 包装其实一直是好的）。
+
+### 正确的构建链
+
+```
+MSBuild Bootstrap_Lib/Bootstrap_Lib.vcxproj  -p:Configuration=Release -p:Platform=x64
+MSBuild Service_Base/Service_Base.vcxproj    -p:Configuration=Release -p:Platform=x64
+cp Service_Base/x64/Release/Service_Base.exe -> x64/Release/ 与 _dbgcase/x64/Release/
+```
+
+注意 exe 落在 **`Service_Base/x64/Release/`**，根目录 `x64/Release/Service_Base.exe`
+是另一份拷贝，必须手动覆盖（历史上多次因为没覆盖而测的是旧 exe）。
+
+### 验证到的那一刻
+
+按上面重建后，此前"无效"的 SEH 包装**立刻生效**：
+
+```
+[BCIX] guarded code=0xC0000005      ← 首次出现
+```
+
+`BootstrapMatchInspire` 里那次 AV 不再掀掉整个扫描。
+但 `ch=1` 仍然 0 次——挡下第一次之后，扫描又在
+`[GV] av=addr=0x18` 撞了**第二处**（`0x18` 是真实野地址，不是 `0xFFFF...` 哨兵）。
+
+也就是说：SEH 方向是对的，只是保护范围不够——需要覆盖整个循环体，
+而不是只包 `BootstrapMatchInspire` 这一处调用。
