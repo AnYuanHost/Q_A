@@ -10456,3 +10456,83 @@ RPLX                                  0
 
 **"某个标志位似乎从未被任何代码检查过"时，先查读取该状态的函数有没有做掩码。**
 本项目有两个不同的读状态函数、一个掩码一个不掩码，是这次绕了很久的原因。
+
+## 占位被搬上 Tractable 链 = 捕获器永远看不见（第二跳缺席的根因）
+
+### 症状
+
+`ParadigmArithStep` 第一跳 `built=1` 正常、`[BKF]` 却一次都没有；
+第二跳的 `MathUIntAdd` 占位**确实建出来了**（`[QFP] addr=1 mi=MathUIntAdd`、
+`[ADDQ] a=1 st=0x104 ok=1`），但 `UIntAdd` 从此永不执行，
+`[CT] enter` 全程只有 1 次。收尾侧持续 `[ASQ] same=1008` 空转。
+
+### 定位手法
+
+三条指纹叠起来才看得清，单独任何一条都会指错方向：
+
+```
+[PB] pend-promote a=1 ok=1                              ← 占位被搬走
+[BL] trhead a=1 st=0x102 mi=MathUIntAdd                ← 落在 Tractable 链
+[HEADSX] unF=4294967295 unE=4294967295                 ← Untractable 链已空
+```
+
+`unF=MAX` 是决定性的一条：占位原本在 Untractable 链（`0x104`），
+捕获器两条链（Pending/Untractable）都扫，本应看得见；链空了说明它**被搬走了**。
+
+再看 WindDown 每轮读到的参数：10 个值**逐轮完全相同**、`APosted`/`BPosted`
+恒 `00`。状态机不前进，说明 `HasWork` 恒为真——而那个"工作"就是被搬上
+Tractable 链的占位自己。
+
+### 根因（三处，缺一不可）
+
+1. **`BackPush` 把 `Pending|Inspire` 晋升成 `Tractable|Inspire`**
+   （`QuestionNode_Base.cpp` 的 `[PB] pend-promote` 块）。它保留了
+   Inspire 位（这一点是对的），但**换了链**：`SafeRepairLinkNode` 到
+   `QFM_TractableF/E`。捕获器只扫 Pending/Untractable，
+   AllotPD 又按 ALOI 跳过 Inspire 节点 → 占位三个出口全断，永久滞留。
+
+2. **`BootstrapIsInfraMapName` 只按名字排除**，占位不在名单里，
+   于是被 WindDown 数成"在飞工作"，收尾状态机永不停留。
+
+3. **摘除判据只认 `0x103`/`0x104`**（`BsIsCapturePlaceholderState`）。
+   构建成功后占位会被换相成 `0x102`（甚至 `0x105`），
+   只认前两相就永远摘不掉：`[BKC] a=15 built=1 alive=1 st=0x102` 而 `[BKF]` 为 0。
+
+### 修复
+
+- 晋升前查完整状态字的 Inspire 位，有则 `continue`（留 Pending 链原处）；
+- WindDown 三条链扫描里，把"带 Inspire 且未结算"视同基础设施（不算工作）；
+- 摘除用新判据 `BsIsConsumedPlaceholderState`：`有 Inspire` 且
+  `基础态 ∉ {Processed, Success, Zero}`。**与墓碑判据分开**——墓碑要区分
+  "待消费/确定性失败"，语义不同，不能合并。
+
+### 验证
+
+```
+[BKF] reap a=15 ok=1      1 次（修前 0）  ← 占位正确摘除
+[PB] pend-keep-inspire    12 次            ← 晋升被拦
+[PB] pend-promote         0 次             ← 修前 1
+[CT] enter                1                ← 未退化
+RPLX                      0                ← 未退化
+[ASQ] same=0            526 次             ← 空转减少
+```
+
+### 一个必须记住的陷阱：不要靠"扩第三条链"绕
+
+历史上试过让捕获器扫 Tractable 链，结果 `[RPLX] seh-stage=2` 从 0 涨到
+**4721 次**、`0xE06D7363`/AV 上千次，`built=1` 反而回落。
+原因：Tractable 链上是**已派单/在飞**的业务节点，送进 match 就会撞坏槽。
+正确做法是**让占位根本不要上那条链**（改晋升），而不是让捕获器去那条链找它。
+
+同理，"给摘除加 `BsIsConsumedPlaceholderState`"也不能顺手放宽成
+"在 Tractable 链上摘节点"——那一版直接 `[BKF] reap` 仍为 0 且
+`RPLX=2140`、`0xC0000005=1074`。摘除必须发生在**占位还没离开 Pending 链**的时刻。
+
+### 剩余（未解决，下一入口）
+
+WindDown 自身 `[PDMR] a=0 ok=0` 仍失败，且它的 10 个参数**全部 put-back 成功**
+（`[RET] put-back ... 13800+ 次`），说明失败不在取参而在
+`EESGetMap.MapActive()` 执行体。判据：`[PDMX] ... pdms=99 live=2 cst=14`
+——`live=2` 是 `PollingDrivenMainStageSet(2)`，即
+`QuestionNodeConstructMapPollingDrivenFunction` **内部**。
+下一条要打的是"构造算子域之后、MapActive 之前"的参数形状。
