@@ -9554,3 +9554,71 @@ RPLX        0（保持）
 首轮解析是否产出参数树；判据是打 `AimNode.DomainTree` 在
 `CopyTreeOwning` **之前**的项数（现有 `[DTF] srcn=` 正是这个位置，
 但只在重构建时有值，需要确认首轮为什么没有）。
+
+
+## 捕获器（BootstrapCatchInspire）三处必修，缺一不可
+
+这一轮把捕获器从"能跑但什么都认领不到"修到"三种占位状态全认"，
+三处是**并联**关系，只修一处指标几乎不动。
+
+### ① 状态判据必须是"带 Inspire 位"，不能等号比 0x103
+
+```cpp
+// 旧：只认精确值
+IsInspire = (状态 & 0x107) == 0x103;
+// 新：按位判 + 排除已结算
+unsigned int Base = 状态 & 0x7;
+bool Settled = (Base == QN_Processed) || (Base == QN_Success) || (Base == QN_Zero);
+IsInspire = (状态 & QN_Inspire) != 0 && !Settled;
+```
+
+占位在晋升/派单/结算各相会换基础态：`0x103`(Pending|Inspire)、
+`0x104`(Untractable|Inspire)、`0x105`(Wait|Inspire) 都是"等人替换"。
+等号比较把后两者全漏掉。**调试壳那边早就是这个按位判据了，
+整链这边还是等号——两条链的判据必须对齐。**
+
+### ② 三条链都要扫
+
+| 状态 | 落在哪条链 |
+|---|---|
+| `0x103` Pending\|Inspire | Pending 链 |
+| `0x104` Untractable\|Inspire | **Untractable** 链 |
+| `0x105` Wait\|Inspire | **Tractable** 链（`OrderAddQuestionFlowMap` 的 `default:` 分支） |
+
+旧实现只 `FirstPendingQuestionFlowMapFunction`。实测：
+- 子图节点 `[BKC] nodes key=ParadigmArithStep: 1(ante=0,st=0x104)` 建好了、
+  状态也对，却每轮 `[CATCH] skip` 跳过；
+- `MathUIntAdd` 停在 `0x105`，`[BL] chains tr=0 … pend=0` —— 它在 Tractable 链，
+  两条链都扫也看不见。
+
+判据：**`[BL] chains tr=…/un=…/pend=…` 这三个头地址就是三条链的起点**，
+哪个非 `MAX` 就说明那条链上有节点。
+
+### ③ 三条链都扫完才停，不能"前一链拿到就 break"
+
+中途加过 `if (!CatchOrder空) break;`，结果 Pending 链先拿到别的占位便提前
+退出，Tractable 链上的 `MathUIntAdd` 永远轮不到。
+**链之间是并联的，不能互相短路。**
+
+### 累计指标（同一用例，逐轮叠加）
+
+```
+               修前 → 修后
+built=1          1  →  13
+bcr=8            1  →  19
+RPLX             0（保持）
+PDMX 0xC0000005  0（保持）
+BOOTSEED loopkey 每次启动都有
+```
+
+### 仍未收敛
+
+`UIntAdd` 一次没跑、`MathUIntAdd` 仍在链上、`mi=BootstrapInspireBuild` 计数 0。
+即**捕获已经不再是瓶颈**，下一处堵点在捕获之后（构建/派单）。
+
+### 手法记录：探针位置比探针内容更容易骗人
+
+本轮有两次探针"写进二进制但一次不打印"（`[CTCh]`、`[DTSp]` 首轮）。
+`grep -a -c 探针名 Service_Base.exe` 能确认代码在里面，
+但它不打印就说明**那段路径没被走到**——不要急着怀疑日志缓冲，
+先确认插入点是否在真正执行的函数/分支上。
