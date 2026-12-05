@@ -3635,9 +3635,15 @@ namespace Q_A {
 		// `[BKC] nodes key=ParadigmArithStep: 1(ante=0,st=0x104)` 建好了、
 		// 状态也对，捕获器却每轮 `[CATCH] skip` 跳过它，第二跳永不成立。
 		// Pending 链扫完没拿到项才继续扫 Untractable 链。
-		for (unsigned int ChainSelCatch = 0; ChainSelCatch < 2; ChainSelCatch++) {
+		//
+		// **三条链都要扫**：`0x105`(Wait|Inspire) 的占位会落到
+		// **Tractable** 链（`OrderAddQuestionFlowMap` 的 `default:` 分支）。
+		// 实测 `MathUIntAdd` 停在 `0x105`（`[BL] trhead a=0 st=0x105`），
+		// 只扫 Pending/Untractable 两条链时完全看不见它。
+		for (unsigned int ChainSelCatch = 0; ChainSelCatch < 3; ChainSelCatch++) {
 		if (ChainSelCatch == 0) FirstPendingQuestionFlowMapFunction(*QFMap, NodeAddress);
-		else FirstUntractableQuestionFlowMapFunction(*QFMap, NodeAddress);
+		else if (ChainSelCatch == 1) FirstUntractableQuestionFlowMapFunction(*QFMap, NodeAddress);
+		else FirstTractableQuestionFlowMapFunction(*QFMap, NodeAddress);
 		while (GetUIntElement(NodeAddress) != UINT_MAX) {
 			bool TargetNode = false;
 			fprintf(stderr, "[CT] pending=%u%c", GetUIntElement(NodeAddress), 10); fflush(stderr);
@@ -3810,8 +3816,14 @@ namespace Q_A {
 			}
 			GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
 		}
-		// Pending 链已经拿到捕获项就不必再扫 Untractable 链。
-		if (!NullElementSetTest(CatchOrder, NullElementSet)) break;
+		// ★ 不能"前一链拿到项就停"。
+		//
+		// 三条链各自承载不同状态的占位，而一次替换需要的是**这一批**
+		// 待处理项：`0x103` 在 Pending、`0x104` 在 Untractable、
+		// `0x105` 在 Tractable。实测 `MathUIntAdd` 停在 `0x105`
+		// （`[BL] chains tr=0 … pend=0`），若 Pending 链先拿到别的占位
+		// 就提前跳出，它永远轮不到，第二跳永不成立。
+		// 三条链都扫一遍，去重由 `TargetNode` 的逐节点判定保证。
 		}
 
 		ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_QuestionFlowMap));
