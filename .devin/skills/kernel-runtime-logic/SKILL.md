@@ -9101,3 +9101,73 @@ Initialize 链里的长轮询/等待型节点让它一直转。
 同一份回退后的二进制，`--rounds 4` 跑 124.6 秒正常；
 `--rounds 6` 两次都到 600 秒超时。**不是回归，是轮数与长轮询叠加**。
 判据：改小 `--rounds` 若恢复正常，就不是代码问题。
+
+
+## 引导段卡点的精确位置：a=3 执行成功但没有 `MKRDY`
+
+按"找出让链停住的节点"这个方向查，Initialize 链的实际执行情况是：
+
+| 地址 | MI | `[PDMR] ok=1` |
+|---|---|---|
+| a=3 | `NewUIntElement` | **有** |
+| a=4 | `UIntSuccessor` | 无（`p3=hit1/rdy0`） |
+| a=5..8 | 其余 | 无（`p4..p7=hit0`） |
+
+**只有第一个节点真正执行了**，后面全部被前驱门控拦住。
+而 a=4 的读数 `p3=hit1/rdy0` 是关键：`hit1` 说明地址 3 在本图命中，
+`rdy0` 说明 **a=3 没有把输出登记为"已就绪"**。
+
+对照同一份日志：`[MKRDY]` 只对 `a=0`（WindDown）出现，
+**a=3 一条都没有**。
+
+### 写回就绪标志的唯一位置
+
+`PollingDriven_Base.cpp` 里，节点收尾写回后才有：
+
+```cpp
+// Range 为空 → 直接 return，**不标记 KeyReady**
+if (NullElementSetTest(Range, NullElementSet)) {
+    bool ForceZero = (Held.MI[0] != 0 && strcmp(Held.MI, "ReleaseElement") == 0);
+    if (!ForceZero) {
+        if (PDProbeOn()) { fprintf(stderr, "[RET] skip-null-put
+"); }
+        return true;           // ← 没有 PdZRoundMarkKeyReady
+    }
+}
+... PutMap ...
+PdZRoundMarkKeyReady(Held.Node);
+fprintf(stderr, "[MKRDY] a=%u back=%d
+", Held.Node, (int)Back);
+```
+
+所以 **"没有 `[MKRDY]`"只有一个含义：Range 被判定为空，走了 `skip-null-put`
+提前返回**。下游于是永远 `rdy0`，整条链在第二个节点处死掉。
+
+### 但 `NewUIntElement` 的产出看起来是合法的
+
+```cpp
+bool NewUIntElementFunction(...) {
+    Range.Size = sizeof(unsigned int);
+    Range.KeySpace = new char[Range.Size];
+    GetUIntElement(Range) = 0;
+}
+```
+
+Size=4、非空、值 0——`NullElementSetTest` 应当为假。
+而 `[PDT] node=3 … [1 sz=4 ord=0 n=0]` 也显示输出槽有 4 字节。
+
+**矛盾点**：输出槽有内容，但写回路径判它为空。
+这说明 `Range`（写回函数的形参）与 `[PDT]` 看到的那个槽**不是同一个对象**——
+即节点结果从 PD 内部传到写回函数时丢失了引用。
+
+**下一步**：在写回函数入口打 `Range.Size/Range.KeySpace` 与
+`Held.MI`，确认是"传进来就是空"还是"中途被判空"。
+判据：
+- 若 `Range.Size==0` 而 `[PDT]` 显示 4 → 传递丢了；
+- 若 `Range.Size==4` 却仍走 skip-null-put → `NullElementSetTest`
+  对该形状判真（叶子对偶形态误判）。
+
+### 顺带记：`--rounds` 与超时的关系
+
+同一份二进制 `--rounds 4` 约 125 秒、`--rounds 6` 两次到 600 秒超时。
+**轮数与长轮询叠加**，不是代码回归。排查时先降 `--rounds` 排除环境因素。
