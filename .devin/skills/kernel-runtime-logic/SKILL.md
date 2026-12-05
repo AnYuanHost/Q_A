@@ -9441,3 +9441,54 @@ bool NoInput = NullElementSetTest(TN, NullElementSet) &&
 它的前驱门控是否应该等前驱的**节点级就绪**，还是等**共享槽里的值**。
 正式启动用 `KRSPollingDrivenZeroRecursionMainFunction` 时分派语义与沙盒不同，
 很可能在正式路径下 `NewUIntElement` 是被当作"已就绪"处理的。
+
+
+## 卡点真正收敛到：`UIntSuccessor` 的参数树是 0 项
+
+上一节把问题重新定义为"门控该等节点就绪还是槽值"。追下去发现**门控不是问题**：
+
+```
+[GATE] hold a=4 mi=UIntSuccessor … p3=hit1/rdy0     ← 第 1 轮，被拦（正确：前驱本轮刚跑）
+[DISP] a=4 st=0x2 ante=1 mi=UIntSuccessor          ← 第 2 轮，过了门控
+[PDT0] node=4 … [0 sz=0 ord=1 n=0]                 ← 但 DomainTree 是 0 项
+[PDMX] seh code=0xE06D7363 pdms=99 live=3 cst=14   ← 取第 1 个参数时抛
+[PDMR] a=4 ok=0 mi=UIntSuccessor
+```
+
+`[GATE] hold a=4` 全程只出现 **1 次**，第 2 轮就放行了。
+所以"永远被拦"是误读——门控按设计工作，**真正挡住的是参数树为空**。
+
+### 决定性对比：只有 a=3 / a=4 的 DomainTree 是 0 项
+
+```
+node=3  (NewUIntElement)          [0 sz=0   ord=1 n=0]   ← 本就无参数，正确
+node=4  (UIntSuccessor)           [0 sz=0   ord=1 n=0]   ← 应有 1 项，错
+node=2  (BootstrapBuildKeyed…)    [0 sz=368 ord=1 n=23]  ← 正确
+node=1  (BootstrapCatchInspire)   [0 sz=32  ord=1 n=2]   ← 正确
+node=7  (BootstrapPostInspire)    [0 sz=32  ord=1 n=2]   ← 正确
+```
+
+**`UIntSuccessor ( One One )` 输入输出同名**，工厂没给它建参数树。
+
+### 与前面那条 `cst=14` 是同一个失败模式
+
+之前 `BootstrapBuildKeyedSolution` 的 `cst=14` 根因是**语境项为空**
+（`BootstrapInspireMapInformation` 全局没初始化）。
+这次 `UIntSuccessor` 的 `cst=14` 形态完全一致：
+`[PDT0] DomainTree 项数 0` + `[PDMX] cst=14` + `[PDMR] ok=0`。
+
+**判据（可直接复用）**：
+`[PDT0] node=N … [0 sz=0 ord=1 n=0]` 而该节点的 `.lan` 里明明写了参数
+→ 工厂没建出参数树，直接去查**工厂对同名输入输出的处理**，
+不要去查门控、不要去查写回。
+
+### 下一步
+
+查 `SolutionFactory` 递归构造参数树时对
+`( One -> One )` 这种**输入输出同名**的处理：
+`RecursionSolutionFactoryConstructRealityInformationFunction`
+里有一处 `if (IsLeafPairElement(Lf) && IsLeafPairElement(NPm))` 分支，
+很可能在"叶子对偶 + 同名"时把项丢掉了。
+
+**验证手法**：在工厂里按节点打 `DomainTree` 项数（已有 `[C2NW]` 前例），
+重点看 `UIntSuccessor` 这一项是"没产出"还是"产出后被去重"。
