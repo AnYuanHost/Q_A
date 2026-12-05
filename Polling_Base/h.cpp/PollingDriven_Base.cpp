@@ -556,8 +556,18 @@ namespace Q_A {
 					// content - so the leaf identity, not just the result size,
 					// has to be on the record.
 					{
+						// ★ 配额耗尽必须**显式说出来**。
+						//
+						// 旧写法只有 `if (s_Pdg < 60)`，配额用完后静默停止打印。
+						// 后果是读数看起来像"某轮只解析出 7 个参数"，
+						// 而实际是诊断不再打印了 —— 我据此把"第 3 轮起
+						// 取不到第 8 项之后"当成真因排查了一整轮，
+						// 把配额从 60 提到 400 后每轮都是完整的 10 项。
+						//
+						// 带计数上限的诊断**必须**在触顶时打一条墓碑，
+						// 否则"数据不全"与"数据本就没有"无法区分。
 						static unsigned int s_Pdg = 0;
-						if (s_Pdg < 60) {
+						if (s_Pdg < 400) {
 							s_Pdg++;
 							Element& TN = GetEleOrder(Domain, QuestionTreeNode);
 							Element& K0 = GetEleOrder(TN, 0);
