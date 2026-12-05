@@ -3592,6 +3592,7 @@ namespace Q_A {
 		using namespace BootstrapMatchInspireDomain_Struct;
 		using namespace BootstrapCatchResult_Struct;
 		using namespace KRSPollingDrivenZero_Struct;
+		using namespace QuestionNode_StateCode;
 
 		if (GetEleOrderSize(Domain) < 2 ||
 			NullElementSetTest(GetEleOrder(Domain,  0), NullElementSet) ||
@@ -3628,8 +3629,15 @@ namespace Q_A {
 
 		Element CatchOrder;
 
-		// 从 Pending 链头扫描——挂起节点才是待替换的启发性任务。
-		FirstPendingQuestionFlowMapFunction(*QFMap, NodeAddress);
+		// 两条链都要扫：`0x103`(Pending|Inspire) 的占位在 Pending 链上，
+		// 而 `0x104`(Untractable|Inspire) 的占位在 **Untractable** 链上。
+		// 只扫 Pending 链会让后者永远无人认领 —— 实测子图节点
+		// `[BKC] nodes key=ParadigmArithStep: 1(ante=0,st=0x104)` 建好了、
+		// 状态也对，捕获器却每轮 `[CATCH] skip` 跳过它，第二跳永不成立。
+		// Pending 链扫完没拿到项才继续扫 Untractable 链。
+		for (unsigned int ChainSelCatch = 0; ChainSelCatch < 2; ChainSelCatch++) {
+		if (ChainSelCatch == 0) FirstPendingQuestionFlowMapFunction(*QFMap, NodeAddress);
+		else FirstUntractableQuestionFlowMapFunction(*QFMap, NodeAddress);
 		while (GetUIntElement(NodeAddress) != UINT_MAX) {
 			bool TargetNode = false;
 			fprintf(stderr, "[CT] pending=%u%c", GetUIntElement(NodeAddress), 10); fflush(stderr);
@@ -3650,7 +3658,26 @@ namespace Q_A {
 				catch (...) { ZeroElementFunction(EmptyElement, PendN); }
 				if (!NullElementSetTest(PendN, NullElementSet)) {
 					try {
-						IsInspire = (GetUIntElement(GetEleOrder(PendN,  MapActiveState)) & 0x107) == 0x103;
+						// ★ 判据按「带 Inspire 位」而不是等号比 0x103。
+						//
+						// 占位在晋升/派单/结算各相里会换基础态：
+						// `0x103`(Pending|Inspire)、`0x104`(Untractable|Inspire)、
+						// `0x105`(Wait|Inspire) 都是"等人来替换"的合法形态。
+						// 等号比较会漏掉后两者，表现为"子图节点建好了、
+						// 状态也对、却永远没人认领"。
+						//
+						// 实测：`[BKC] nodes key=ParadigmArithStep: 1(ante=0,st=0x104)`
+						// —— 子图节点是 0x104，而这里等号只认 0x103，
+						// 于是捕获器 `[CATCH] skip a=1 raw=0x2` 一次次跳过它，
+						// 第二跳永远不成立。
+						//
+						// 只有**已结算**（Processed/Success/Zero）的不该再捕获。
+						unsigned int RSt = GetUIntElement(GetEleOrder(PendN,  MapActiveState));
+						unsigned int Base = RSt & 0x7;
+						bool Settled = (Base == QuestionNode_StateCode::QN_Processed) ||
+							(Base == QuestionNode_StateCode::QN_Success) ||
+							(Base == QuestionNode_StateCode::QN_Zero);
+						IsInspire = (RSt & QuestionNode_StateCode::QN_Inspire) != 0 && !Settled;
 					}
 					catch (...) { IsInspire = false; }
 				}
@@ -3782,6 +3809,9 @@ namespace Q_A {
 				break;
 			}
 			GetUIntElement(NodeAddress) = GetUIntElement(NextAddress);
+		}
+		// Pending 链已经拿到捕获项就不必再扫 Untractable 链。
+		if (!NullElementSetTest(CatchOrder, NullElementSet)) break;
 		}
 
 		ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_QuestionFlowMap));
