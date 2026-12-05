@@ -3582,6 +3582,27 @@ namespace Q_A {
 	// MatchOrder> entries, one per node that produced at least one match.
 	// Domain[0] 兼容两种形态：直接问答流图元素；或专用引擎元素
 	// （脚本侧只能经 EES 检索信息拿到引擎——内部取其 KRSPDZ_QuestionMap 槽）。
+	// `BootstrapMatchInspireFunction` 的 SEH 外壳。
+	//
+	// 单独成一个函数是硬要求：MSVC 不允许 `__try/__except` 与需要析构的
+	// C++ 对象出现在同一函数作用域（C2712），而调用方那个循环里有
+	// Element 与 std::string。
+	//
+	// 捕获到就置空 SubOrder —— 调用方照常 `NullElementSetTest` 跳过这一页，
+	// 而不是让这次 AV 掀掉整个捕获扫描。
+	__declspec(noinline) static void BsMatchInspireGuarded(
+		Element& MatchDomain, Element& SubOrder)
+	{
+		__try {
+			BootstrapMatchInspireFunction(MatchDomain, SubOrder);
+		}
+		__except ((fprintf(stderr, "[BCIX] guarded code=0x%08X%c",
+			(unsigned int)GetExceptionCode(), 10), fflush(stderr)),
+			EXCEPTION_EXECUTE_HANDLER) {
+			ZeroElementFunction(EmptyElement, SubOrder);
+		}
+	}
+
 	bool BootstrapCatchInspireFunction(Element& Domain, Element& Range)
 	{
 		fprintf(stderr, "[CT] enter dom=%u%c", (unsigned int)GetEleOrderSize(Domain), 10); fflush(stderr);
@@ -3755,13 +3776,24 @@ namespace Q_A {
 
 				Element SubOrder;
 				SvcDiagF("[BCI] pre-match mi=%u%c", midI, 10); fflush(stderr);
-				try {
-					BootstrapMatchInspireFunction(MatchDomain, SubOrder);
-					SvcDiagF("[BCI] post-match%c", 10); fflush(stderr);
-				}
-				catch (Element&) {
-					ZeroElementFunction(EmptyElement, SubOrder);
-				}
+				// ★ 单页 match 必须自带 SEH 边界。
+				//
+				// `BootstrapMatchInspireFunction` 内部是大量裸
+				// `GetEleOrder` 链，遇到野描述符就抛 `0xC0000005`。
+				// `catch (Element&)` 抓不到它——它是 SEH 不是 C++ 异常。
+				// 而 `ThreadExecBody` 层的 SEH 一兜住，**整个
+				// `BootstrapCatchInspireFunction` 就此终止**，
+				// 于是排在后面的链/节点一次都轮不到：
+				//
+				//   [CT] ch=0 pending=15
+				//   [JUD] catch mi=ParadigmArithStep. end=1
+				//   [AMD] av=0xC0000005 ... fn=BootstrapCatchInspireFunction
+				//   [PDMR] a=1 ok=1 mi=BootstrapCatchInspire
+				//
+				// 实测把两条链顺序对调，崩溃仍落在第一次迭代内，
+				// 说明问题不在"哪条链有毒"，而在"循环体没有边界"。
+				BsMatchInspireGuarded(MatchDomain, SubOrder);
+				SvcDiagF("[BCI] post-match%c", 10); fflush(stderr);
 
 				ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_Dictionaries));
 				ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain,  BMID_DictionariesSuperIndex));
