@@ -9780,3 +9780,66 @@ grep 不到，说明你改的代码不在执行路径上，后续所有读数都
 `BootstrapPostInspireQuestionFunction` 拿到的是 `dom[0] sz=0 dom[1] sz=0`
 的**空域**——这正是"领域没绑定"的形态，与 `BootstrapInspireInitialize`
 图里那些 `TraUntractable` 节点一直 `ok=0` 是一致的。
+
+
+## 破局：只换 `Bootstrap_Base.dll`，代码改动终于生效
+
+上一节说"构建链不解决，`Bootstrap_Base`/`Service_Base` 里的结论都不可信"。
+这一节给出了当前可用的破局办法，并验证了它。
+
+### 两个 DLL 的行为不同（实测）
+
+| 替换 | 结果 |
+|---|---|
+| 新 Debug `Bootstrap_Base.dll` | **沙盒正常跑**，新日志前缀出现、旧前缀消失 |
+| 新 Debug `Service_Base.dll` | **5 秒内起不来**（`[RL] s5` 之后直接退） |
+| 两个都换 | 起不来 |
+| 全部 DLL 移走 | 起不来（`kernel not ready`） |
+
+原因：`Debug|x64` 配置产出的是调试版 CRT 依赖的 DLL，而 `Service_Base.exe`
+是 Release。`Bootstrap_Base.dll` 能兼容（符号不冲突），
+`Service_Base.dll` 不行——exe 自己也导出同名符号，冲突更直接。
+
+**当前可用的固定组合**：
+
+```
+Release Service_Base.exe
++ 旧 Service_Base.dll（11-20 那份）
++ 新 Debug Bootstrap_Base.dll   ← 代码改动靠这一份生效
+```
+
+### 工具：`tools/sb_sync_dlls.py`
+
+```bash
+# 重建 Debug|x64 的 Bootstrap_Base.dll、拷进沙盒、并 grep 探针确认
+python -X utf8 tools/sb_sync_dlls.py --probe "你的新日志前缀"
+```
+
+它做三件事：按 `Debug|x64` 构建 → 拷进 `_dbgcase/x64/Release/` →
+在拷过去的 DLL 字节里 grep 探针字面量并打印 PRESENT/ABSENT。
+
+**为什么必须有 grep 这一步**：同步失败的典型表现不是报错，而是
+"沙盒照常跑、日志毫无变化"。没有探针检查就会误判成"改动没效果"，
+而实际是旧 DLL 还在执行——这一条在本项目里已经浪费了多轮。
+
+注意：`tools/_*` 被 `.gitignore` 忽略（临时脚本区），
+持久工具要用不带下划线的名字。
+
+### 验证
+
+换成新 `Bootstrap_Base.dll` 后：
+
+```
+CT] ch= 出现、CT] pending= 消失     ← 捕询器的新代码第一次真正执行
+built=1 / bcr=8 保持、RPLX=0
+```
+
+**这是整条排查链上第一次确认"改动确实在执行路径上"**。
+在此之前若干轮关于捕获器三处修复的读数，都来自旧 DLL 的行为。
+
+### 仍未解决
+
+`Service_Base` 里的逻辑改动仍然无法验证（它的 DLL 换不得）。
+要改那部分，得先把 `Service_Base`/`Bootstrap_Base` 的 `Release|x64`
+也做成 DynamicLibrary，或统一成静态——两条路都要动工程配置，
+且会与 exe 的产出冲突，需要在下一轮专门处理。
