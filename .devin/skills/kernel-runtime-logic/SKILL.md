@@ -9376,3 +9376,68 @@ bool NoInput = NullElementSetTest(TN, NullElementSet) &&
 两次实验都执行了
 `rm -f Polling_Base/x64/Release/*.obj x64/Release/Polling_Base.lib`
 再构建，行为才与源码一致。只做 `-t:Rebuild` 不够。
+
+
+## 重要纠正：业务节点根本不进那个写回函数
+
+前两节把"无输入节点不写回"当成根因，**方向错了**。
+用 `[ElseIn]` 指纹（在写回函数 `else` 分支入口打 MI 与槽 0 形状）
+把所有进入者的 `mi` 聚合起来：
+
+```
+250  BootstrapInspireWindDown      ← 基础设施
+ 40  KRSPollingDrivenZeroRecyclePD ← 基础设施
+ 11  KRSPollingDrivenZeroReplace   ← 基础设施
+```
+
+**只有零轮询机自己的机件节点会进这个写回函数**。
+`NewUIntElement`、`UIntSuccessor` 这些业务/阶段节点**一次都没进来**。
+
+所以"`Owned == false` 导致不写回"这个推断——虽然代码路径确实存在——
+**与 a=3 的实际现象无关**。a=3 压根没走到这里。
+
+### 这个函数是什么
+
+`RecursionQuestionNodeDestructMapDomainPollingDrivenFunction`
+名字里的 `Destruct` 是关键：它是**机件节点的回收/释放**路径，
+处理的是 `Replace/RecyclePD/WindDown` 这类常驻节点的叶回收，
+不是"普通节点执行完写回结果"。两者是不同机制。
+
+### 于是 a=3 的真实情况
+
+`NewUIntElement` 的 Domain 是 `NullElementSet`（`Map NewUIntElement(&NullElementSet, ...)`），
+即**它根本不声明输出参数槽**。`[PDMR] a=3 ok=1` 之后没有 `[RETS]`/`[MKRDY]`
+是**正常的**——它没有要写回的槽。
+
+那 `a=4 UIntSuccessor` 的 `p3=hit1/rdy0` 就不是"a=3 没写回"，
+而是 **a=3 与 a=4 之间没有建立起共享槽的传递**：
+`UIntSuccessor ( One -> One )` 的 `One` 是 `Login` 项，
+`p3` 指向的是地址 3 这个**节点**而不是槽，门控按节点地址要"输出就绪"，
+而 `NewUIntElement` 这类节点按设计不会产生节点级输出就绪标记。
+
+### 判据（避免下次再走错）
+
+**在断定"某节点没写回"之前，先确认它会进哪个写回路径**。
+不是所有节点都走同一套结算：
+
+| 节点类型 | 写回机制 |
+|---|---|
+| 机件（Replace/RecyclePD/WindDown…） | `Recursion...Destruct...`（`[RETS]`/`[MKRDY]`/`[ElseIn]`） |
+| 业务/阶段算子 | PDMain 内的 Occupy→执行→Put，走 `EESPutMap` |
+| `Domain = NullElementSet` 的生成算子 | **无输出槽，不写回**（`NewUIntElement` 属此类） |
+
+**`[ElseIn]` 只有机件节点**这一条，就是最快的分界判据。
+
+### 下一步（换了方向）
+
+问题不在"写回"，而在**Initialize 图的节点间前驱语义**：
+`BootstrapInspireInitialize.lan` 图2 里
+`NewUIntElement → One → UIntSuccessor ( One → One )` 这条链
+让 `One` 既是 a=3 的输出、又是 a=4 的输入和输出。
+`UIntSuccessor` 的 `p3=hit1/rdy0` 表示它在等**节点 3 的输出就绪**，
+而节点 3 是 `NewUIntElement`（无输出就绪概念）。
+
+**要查的是**：`UIntSuccessor` 这种"原地自增"节点，
+它的前驱门控是否应该等前驱的**节点级就绪**，还是等**共享槽里的值**。
+正式启动用 `KRSPollingDrivenZeroRecursionMainFunction` 时分派语义与沙盒不同，
+很可能在正式路径下 `NewUIntElement` 是被当作"已就绪"处理的。
