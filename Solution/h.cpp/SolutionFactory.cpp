@@ -504,10 +504,29 @@ namespace Q_A {
         }
         // 非叶子的 `NodeParameter` 必定是一个序，它的子项数才是 `NodeParameterN`；
         // 叶子对偶的 `NodeParameterN` 恒为 0，**不能**参与这里的判断。
-        if (!IsLeafPair && NodeParameterN < 2) {
-            // 单项"序"不是合法形态：参数树要么是叶子对偶 {空, 名字}，
-            // 要么是一个带子项的序，单项的只可能是上游被写坏的残留。
-            // 同样必须产出 `{Size=0, KeySpace=nullptr}`，不能留半个序。
+        {
+            static unsigned int s_Sp = 0;
+            if (s_Sp < 500) {
+                s_Sp++;
+                fprintf(stderr, "[DTSp] leaf=%d nprmN=%u nprmsz=%u%c",
+                    (int)IsLeafPair, NodeParameterN,
+                    (unsigned)NodeParameter.Size, 10);
+                fflush(stderr);
+            }
+        }
+        if (!IsLeafPair && NodeParameterN < 1) {
+            // 只有**0 项**才是"上游写坏的残留"，必须产出
+            // `{Size=0, KeySpace=nullptr}`，不能留半个序。
+            //
+            // ★ 1 项序是**合法形态**，不能一起清掉：`.lan` 的
+            // **平铺写法**（不带参数括号）每行一个记号，单参数节点
+            // 必然解析成单项序。实测 `BootstrapInspireInitialize.lan`
+            // 里的 `UIntSuccessor / One / One / TraUntractable`
+            // 就是这种写法，它的参数树是 `nprmN=1 nprmsz=16`，
+            // 被旧守卫 `N < 2` 判成残留后整棵树被清空 ——
+            // 于是运行时 `DomainTree` 是 0 项，取参数即抛
+            // `[PDMX] cst=14`，节点 `ok=0`，后继永远 `rdy0`，
+            // 整条初始化链死在这里（`[DTG] inn=1 outn=0 outsz=0 odks=0`）。
             ZeroElementFunction(EmptyElement, Range);
             return true;
         }
@@ -888,7 +907,30 @@ namespace Q_A {
 
         // 普通参数序：逐项递归，产同长子序。
         GetUIntElement(GetEleOrder(Domain, Domain_UInt)) = GetEleOrderSize(GetEleOrder(Domain, Domain_NodeParameter));
+        // 指纹：进入"普通参数序"分支时的计数值与建序后的实际大小。
+        // `[DTG] inn=1 outn=0 outsz=0 odks=0` 说明有 1 个输入项但产出为空，
+        // 而这条分支本应建出同长子序——先确认 NewOrder 用的计数值对不对。
+        {
+            static unsigned int s_Or = 0;
+            if (s_Or < 40) {
+                s_Or++;
+                fprintf(stderr, "[DTOr] cnt=%u pre=%u nprm=%u%c",
+                    GetUIntElement(GetEleOrder(Domain, Domain_UInt)),
+                    (unsigned)Range.Size,
+                    (unsigned)GetEleOrder(Domain, Domain_NodeParameter).Size, 10);
+                fflush(stderr);
+            }
+        }
         UIntNewElementOrderFunction(GetEleOrder(Domain, Domain_UInt), Range);
+        {
+            static unsigned int s_Or2 = 0;
+            if (s_Or2 < 40) {
+                s_Or2++;
+                fprintf(stderr, "[DTOr] post sz=%u n=%u%c",
+                    (unsigned)Range.Size, (unsigned)GetEleOrderSize(Range), 10);
+                fflush(stderr);
+            }
+        }
 
         Element NodeParameterCopy;
         CopyTreeOwning(GetEleOrder(Domain, Domain_NodeParameter), NodeParameterCopy);
@@ -1019,8 +1061,10 @@ namespace Q_A {
                 Element& ID = GetEleOrder(ParaOrder, Domain_NodeParameter);
                 unsigned int IN2 = ElementOrderSetTest(ID, ElementOrderSet)
                     ? (unsigned)GetEleOrderSize(ID) : 0u;
-                fprintf(stderr, "[DTG] inn=%u outn=%u outsz=%u%c",
-                    IN2, ON, (unsigned)OD.Size, 10);
+                // `GetEleOrderSize` 对叶子对偶也返回 0（Size==0），
+                // 所以必须打出 KeySpace 才能区分"真空"与"单个叶子对偶"。
+                fprintf(stderr, "[DTG] inn=%u outn=%u outsz=%u odks=%d%c",
+                    IN2, ON, (unsigned)OD.Size, OD.KeySpace != nullptr ? 1 : 0, 10);
                 fflush(stderr);
             }
             catch (...) {}
