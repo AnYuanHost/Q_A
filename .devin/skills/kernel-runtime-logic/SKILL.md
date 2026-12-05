@@ -9492,3 +9492,65 @@ node=7  (BootstrapPostInspire)    [0 sz=32  ord=1 n=2]   ← 正确
 
 **验证手法**：在工厂里按节点打 `DomainTree` 项数（已有 `[C2NW]` 前例），
 重点看 `UIntSuccessor` 这一项是"没产出"还是"产出后被去重"。
+
+
+## 真实修复：单参数数守卫误杀平铺写法的参数树
+
+`SolutionFactory` 的递归构造里有一条守卫：
+
+```cpp
+if (!IsLeafPair && NodeParameterN < 2) {
+    ZeroElementFunction(EmptyElement, Range);   // 当成"上游写坏的残留"
+    return true;
+}
+```
+
+它假定"非叶子对偶的参数树要么是叶子、要么至少 2 项"。**这个假定不成立**：
+`.lan` 支持**平铺写法**（不带参数括号，一行一个记号），单参数节点必然
+解析成**单项序**。`BootstrapInspireInitialize.lan` 里就这么写：
+
+```
+UIntSuccessor
+One
+One
+TraUntractable
+```
+
+于是它的参数树是 `nprmN=1 nprmsz=16`，被守卫判成残留后整棵树被清空 →
+运行时 `DomainTree` 是 0 项 → 取参数即抛 `[PDMX] cst=14` → `[PDMR] ok=0`
+→ 后继永远 `rdy0`，初始化链死在这里。
+
+**修复**：判据从 `N < 2` 收紧到 `N < 1`（只有 0 项才是残留）。
+
+**验证（同一次用例，改动前后）**：
+
+```
+built=1     1 次  →  5 次     链在反复推进而不是原地卡死
+bcr=8       1 次  →  5 次
+domsz=23    1 次  →  2 次
+RPLX        0（保持）
+```
+
+### 定位手法（这次特别值得记）
+
+`[DTG] inn=1 outn=0 outsz=0 odks=0` 是决定性读数：**输入 1 项、产出 0 项**。
+但光看项数会误判——`GetEleOrderSize` 对**叶子对偶也返回 0**
+（`NullElementSetTest` 只认 `Size==0 && KeySpace==nullptr`）。
+必须**同时打 KeySpace**：
+
+- `outn=0 outsz=0 odks=0` → 真空（KeySpace 也空）= 真丢
+- `outn=0 outsz=0 odks=1` → 是叶子对偶形态，不是空
+
+这一条把"叶子对偶"与"空"分开，才没有在错误方向上继续。
+
+### 仍未收敛的部分
+
+修完后 `[PDMR] a=4 ok=0` 依旧，且**部署阶段（第一轮）根本没有 `[DTSp]` 输出**——
+说明那时走的是更早的"真·无参数树"提前返回（`NodeParameter` 为空），
+而后来重构建时才有 `nprmN=1`。也就是**首轮部署时 `AimNode.DomainTree` 是空的**，
+原因在 `.lan` 解析阶段，而不在递归构造里。
+
+**下一步**：查 `FstreamConstructSolutionInformationFunction` 对平铺写法
+首轮解析是否产出参数树；判据是打 `AimNode.DomainTree` 在
+`CopyTreeOwning` **之前**的项数（现有 `[DTF] srcn=` 正是这个位置，
+但只在重构建时有值，需要确认首轮为什么没有）。
