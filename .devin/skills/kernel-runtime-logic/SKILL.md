@@ -10699,3 +10699,62 @@ Untractable
 **直接导致运行超时**，已回退。
 
 所以要修 `ch=1`，不能靠在其附近加保护，得先确认那条 AV 到底由谁抛。
+
+## 查 Map 执行体崩溃：先读 `[AMD]` 末尾的 `fn=`，别去反查 `off=`
+
+### 关键：`[AMD]` 自带崩溃函数名
+
+`Thread_Base.cpp` 的 `ThreadExecBody` 给**每一次 Map 执行**套了 SEH，
+崩溃时 `DumpAMDescriptors` 会打出域名与函数指针：
+
+```
+[AMD] av=0xC0000005 ... fn=Q_A::BootstrapCatchInspireFunction+0x0
+[AMD]  dom[0] sz=160 ks=...  dom[1] sz=32 ks=...      ← 域是完整的
+```
+
+**末尾那个 `fn=` 就是崩溃的 Map 函数名**，直接可用，不必反查。
+
+### 陷阱：`off=` 字段对 DLL 内的代码是错的
+
+`DumpAMDescriptors` 里写的是
+
+```cpp
+(long long)((char*)FaultAddr - (char*)GetModuleHandleA(NULL))
+```
+
+即**一律减主 exe 基址**。而 `BootstrapCatchInspireFunction`、
+`BootstrapPostInspireQuestionFunction` 这些 Map 体都在 `Bootstrap_Base.dll`，
+减完得到的偏移毫无意义——我曾据此在 exe 里反查函数，方向完全错了。
+
+同理 `[GV] rva=` 那组栈帧也是按 exe 基址算的，栈里若有 DLL 帧，那些 rva 同样失真。
+
+**判据**：`[AMD]` 一行里只要 `fn=Q_A::...` 给出了 DLL 侧函数名，
+就不要再信任同一行的 `off=`。
+
+### `[AMD]` 之后紧跟着 `ok=1` 不代表没出事
+
+```
+[AMD] av=0xC0000005 ... fn=BootstrapCatchInspireFunction
+[PDMR] a=1 ok=1 mi=BootstrapCatchInspire
+```
+
+`[AMD]` 是 `ThreadExecBody` 兜住的（捕获后继续），`ok=1` 来自外层
+`PDMainGuarded` 的返回值——**两层不同的 SEH**，一层吞掉 AV，
+另一层照常报告成功。所以"`ok=1` 且日志无异常"不能证明 Map 执行干净。
+
+### 实测到的三次崩溃，分别是谁
+
+| 函数 | 域状态 | 判断 |
+|---|---|---|
+| `BootstrapCatchInspireFunction` | `dom[0] sz=160`(Engine) + `dom[1] sz=32`(BSDM)，完整 | 域没问题，崩在函数体内 |
+| `BootstrapPostInspireQuestionFunction` ×3 | `dom[0] sz=0`、`dom[1] sz=0`，**两个槽都空** | 域构造失败后的空域派发（已知形态，`ok=1` 且进程继续，非当前阻塞） |
+
+### 当前的硬结论
+
+`[CT] ch=0` 成功收集（`[BCR] push a=15` → `[BKC5] claimed=1`），
+之后 `[AMD]` 记录了一次 `BootstrapCatchInspireFunction` 内的真实 AV，
+`ch=1`（Untractable 链）因此一次都没执行。
+
+**要修 `ch=1`，必须把捕获器的 `while` 循环体整体做成异常边界**
+（崩溃后继续推进到下一节点/下一条链），而不是只包住 `BootstrapMatchInspire`。
+只包 Match 已验证无效（`[BCIX]` 从不打印），包链头读取会超时。
