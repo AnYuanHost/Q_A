@@ -10536,3 +10536,61 @@ WindDown 自身 `[PDMR] a=0 ok=0` 仍失败，且它的 10 个参数**全部 put
 ——`live=2` 是 `PollingDrivenMainStageSet(2)`，即
 `QuestionNodeConstructMapPollingDrivenFunction` **内部**。
 下一条要打的是"构造算子域之后、MapActive 之前"的参数形状。
+
+## 循环不再入：`BootstrapInspireBuild` 这个 SLM 从未被部署
+
+### 症状
+
+自举图跑完一轮就整个消失，而不是进入第二轮：
+
+```
+[BL] chains tr=4 un=4294967295 pend=0 proc=4294967295   ← 两条链都空
+[MAT] name=BootstrapInspireBuild                          ← 0 次，从未部署
+```
+
+`[CT] enter` 恒为 1、`[QFP] mi=BootstrapCatchInspire` 只 2 次，
+而 WindDown 的 `[RETS]` 有几千次——它在跑，但跑完没有任何东西被重新生产出来。
+
+### 定位手法：先分清"投递了没效果"与"根本没投递"
+
+`BootstrapPostInspireQuestion` 内部所有输出都在 `SvcDiagF` 下（受 `QA_DIAG`
+控制），**未开诊断时它与"没被调用"在日志上完全一样**。
+别用它的日志判断有没有投递，改成查**下游产物**：
+
+```
+[MAT] name=<方案名>        ← SLM 是否真的被部署
+[QFP] addr=N mi=<方案名>   ← 节点是否真的被建出来
+```
+
+`[MAT] name=BootstrapInspireBuild` 为 0，是"循环缺环"最直接的证据。
+
+### 已排除的四条
+
+| 假设 | 否证依据 |
+|---|---|
+| WindDown 抛异常不投递 | `[RETS] node=0 mi=BootstrapInspireWindDown` 5643 次成功写回 |
+| `PostCount` 为 0 走了空循环 | `PostKeyIndex==1` 时若 `BPosted=false` 必 `PostCount=1`（见 `SolutionBootstrap.cpp` 的 `PostKeys[]`） |
+| 投递被同键去重吃掉 | dedupe 只认 `0x103`，且 `[PQ] dedup-stale` 一次都没有 |
+| 投递被 `MaxFrames` 门控停住 | `[PQG] gate-stop` 一次都没有；Loop 图只传 2 项 Domain，`Domain[3]` 不存在 |
+
+真因是 **`BootstrapBuildKeyedSolutionFunction` 根本不读 `BuildSLMSI`**：
+`BuildSLMSI` 只出现在 `.lan` 与 `ServiceEngine.cpp` 的 PipePlans 种子里，
+C++ 侧没有任何一处消费它。于是 `BootstrapInspireBuild`（项 164107）
+虽然 `[BOOTSEED] done` 装载成功，却永远不会被当作方案部署，
+它图2 里的 `BootstrapInspireRearm` 也就永远不被派单。
+
+### 一个必须记住的陷阱：热路径加 `fprintf` 会改变行为
+
+给 WindDown 的投递出口加了一条每次调用都 `fprintf` 的低频探针（20 条配额），
+**WindDown 的 `[RETS]` 从 5643 次直接变成 0 次**——整个图都不再推进。
+回退探针、同源码重建后立刻恢复 5643 次。
+
+结论：`WindDown` / `Replace` / `AllotPD` 这些**每轮必经**的函数里，
+连"只打 20 条"的 `fprintf` 也不能加。要观测它们，只能用
+文件级 `volatile` 阶段变量 + `__except` 里读纯数据，或看已有指纹
+（`[RETS]`/`[PDG]`/`[BKF]` 本来就有，够用）。
+
+### 一条判据：`pend=1` 说明占位还在链上等捕获
+
+`[BL] chains tr=0 un=MAX pend=1` 比 `pend=0` 好——有 1 个占位可被认领。
+这两者要分开看：`pend=0` 是"没东西可捕"，`pend=1` 才是"捕了但没建成"。
