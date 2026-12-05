@@ -9970,3 +9970,48 @@ ZeroElementFunction(EmptyElement, Slot);   // 之后才清
 
 **判据**：`reuse` 占绝大多数、`COLLIDE` 为 0 → 地址分配与复用都健康，
 不要再去查"槽被抢"；把注意力放回链推进逻辑本身。
+
+
+## 当前真正的堵点：`BootstrapInspireWindDown` 的 `cst=14`
+
+捕获器只跑一次（`[CT] enter` 恒为 1）不是捕获器自己的问题——
+它每轮都被正常派单并通过（`[PDMR] a=1 ok=1 mi=BootstrapCatchInspire`）。
+真正卡住的是**循环的推进者**：
+
+```
+[DISP] a=0  mi=BootstrapInspireWindDown
+[PDG]  node=0 … k1=018023 got sz=112 ord=1
+[PDMX] seh code=0xE06D7363 cst=14          ← 取参数时抛
+[PDMR] a=0 ok=0 mi=BootstrapInspireWindDow
+```
+
+WindDown 是整链的"收尾/再入状态机"，它 `ok=0` 就等于循环永远不再推进。
+
+### 关键形状
+
+```
+[PDG]  node=0 mi=BootstrapInspireWindDown   27 次
+[PDLS] tree node=0 mi=BootstrapInspireWindDown  8 次
+tn=10 （参数树 10 项）
+```
+
+**27 次取值、只打印过 8 次 `PDLS`**，且 `cst=14` 出现在
+`k1=018023 got sz=112 ord=1` 之后——即**第 9 个参数取值时抛**。
+
+那个参数的语境项 `sz=112` 是**解法本体的尺寸**（与 `LoopSLM` 同量级），
+而该位置应当是一个标量/流。这与之前 `LoopKey` 的失败形态同源：
+**语境项被塞进了 SLM 本体，取参数时类型不匹配即抛**。
+
+### 下一步（很具体）
+
+1. 找出 `BootstrapInspireWindDown` 的第 9 个参数名
+   （`.lan` 里 `BootstrapInspireWindDown ( Engine LoopKey CleanupAKey
+   CleanupBKey WindSelfKey APosted ADone BPosted BDone SkipOrder )`——
+   第 9 项是 `SkipOrder`，其语境项 164129 正是我注入的**键序**）；
+2. 核对注入的 164129 是否为 `sz=112` 的 SLM 而不是 7 个流的序——
+   我的 `BOOTSEED` 里 164129 用 `PutSvcItem(164129, SkipOrder, true)` 注入，
+   但 **164121..164124 也被同一个 `PipePlans` 表写成了 SLM**，
+   若索引算错就会把 SLM 塞进 SkipOrder 的槽；
+3. 判据：`[PDG] k1=` 的字节（`018023` = 小端 `23 80 01` = 0x018023 = 98339）
+   与目标项号对不上，说明 `.pi` 里的 `SuperIndex 164129` 与运行时项的
+   实际挂载号不一致——**先确认项号映射，再谈参数内容**。
