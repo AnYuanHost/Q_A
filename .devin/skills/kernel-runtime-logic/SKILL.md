@@ -10879,3 +10879,67 @@ rm -f _dbgcase/daemon.out _dbgcase/x64/Release/daemon_err.log \
 2. `BootstrapResultOrderPushBack` 内部有对象展开 → 移到 `__try` 之外
 3. `std::lock_guard` 不能与 `__try` 同函数 → 这是 `BootstrapCatchInspireFunction`
    自身无法直接套 `__try` 的原因，循环体必须整体下沉到新函数
+
+## `[GV] av=addr=0x18` 的根因：清零沿已改写的视图走
+
+### 症状
+
+`[BCIX] guarded` 挡下 match 内部的 AV 之后，紧跟着又抛一次：
+
+```
+[BCIX] guarded code=0xC0000005
+[JUD] catch mi=ParadigmArithStep. end=1
+[GV] av=addr=0000000000000018 write=0 n=21 ...
+```
+
+`0x18` 是**真实野地址**，不是 `0xFFFF...` 哨兵。
+
+### 根因
+
+收尾时的 `ZeroElementFunction(EmptyElement, Dictionaries)` /
+`GetEleOrder(MatchDomain, BMID_Dictionaries)` 沿的是
+**match 已经就地改写过的视图**。match 崩溃时会把半构造状态留在描述符里，
+此时 `KeySpace` 已释放，清零就会走到空描述符 + `Element::KeySpace`
+偏移上——`0x18` 正是这个偏移。
+
+### 修复
+
+match **之前**先取一份浅快照，清零走快照：
+
+```cpp
+Element SnapDict;  SnapDict  |= GetEleOrder(MatchDomain, BMID_Dictionaries);
+Element SnapSuper; SnapSuper |= GetEleOrder(MatchDomain, BMID_DictionariesSuperIndex);
+BsMatchInspireGuarded(MatchDomain, SubOrder);
+ZeroElementFunction(EmptyElement, SnapDict);      // ← 用快照
+ZeroElementFunction(EmptyElement, SnapSuper);
+ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain, BMID_Dictionaries));  // 再清当下的
+...
+```
+
+### 验证
+
+`[GV] av=addr=0x18` **从 1 次降到 0 次**，只剩 `0xFFFF...` 哨兵拒绝（正常）。
+`[BCIX]` 仍为 1，`RPLX` 仍为 0，无退化。
+
+### 一条通用规则
+
+**凡是在"可能崩溃的调用"之后还要释放/清零的东西，都必须先取快照。**
+崩溃的那次调用会把目标描述符改成半构造态，之后的任何清零都是在野指针上走。
+
+## 下一步：`0x104` 被改写成 `0x7`，占位因此挂错链
+
+`0x18` 消除后，`ch=1` 仍不执行，但原因换了一个：
+`[HEADSX] unF=unE=UINT_MAX` 说明 **Untractable 链在扫描时是真的空的**，
+不是崩溃导致。
+
+而同一个 `a=1` 在两处状态不同：
+
+```
+[ADDQ] a=1 st=0x104 ok=1        ← 入链时带 Inspire 位
+[PB] relink a=1 st=0x7 ok=1     ← 修复通路把它当 TraUntractable
+```
+
+`0x104 & 0x7 = 0x4`(Untractable)，`0x7`(TraUntractable) 差了 Inspire 位之外的
+基础态。已在 `pend-promote` 分支加了 `pend-keep-inspire` 守卫，
+但 `relink` 走的是**另一个分支**（非 Pending），守卫覆盖不到。
+下一处要护的是 `relink` 之前的 Inspire 判断。
