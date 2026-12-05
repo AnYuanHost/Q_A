@@ -11358,6 +11358,99 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			ReleaseElementFunction(EmptyElement, VarBind);
 			return true;
 		}
+		// 引导段：正式启动在部署 loop 之后还要跑 `BootstrapInspireInitialize`。
+		// 它负责投递 `ConstructKey`(164103)，从而按 `PosterTable`
+		// 物化 `ConstructPost` → 建出 `BootstrapConstructTask` 占位 →
+		// 由 `BootstrapInspireBuild` 消费，业务节点才真正被构建。
+		//
+		// 缺了这一步的后果不是"起不来"，而是**静默地只跑基础设施匹配**：
+		//   [BKD] nomatch it=0 k=1 node=ParadigmArithStep domain=BootstrapConstructTask
+		//   [BKC] bcr n=8 valid=2
+		extern bool BootstrapConstructInspireSLMSolutionFunction(
+			Element& Domain, Element& Range);
+		{
+			// 部署前后各打一次引擎形状：`BootstrapPostInspireQuestion`
+			// 在 `+0x5a9` 崩在 `Domain[0] → Engine → +0x18 → +0x28` 三级
+			// 解引用上，说明拿到的 Engine 是空壳。先确认是本步把它用坏，
+			// 还是它进来时就已经坏了。
+			auto EngineShape = [&](const char* Tag) {
+				using namespace KRSPollingDrivenZero_Struct;
+				unsigned int ESz = Engine.Size;
+				unsigned int QKs = 0, QSz = 0, QN = 0;
+				try {
+					Element& Q = GetEleOrder(Engine, KRSPDZ_QuestionMap);
+					QKs = Q.KeySpace != nullptr ? 1u : 0u;
+					QSz = (unsigned int)Q.Size;
+					QN = ElementOrderSetTest(Q, ElementOrderSet) ?
+						(unsigned)GetEleOrderSize(Q) : 0u;
+				}
+				catch (...) {}
+				fprintf(stderr, "[BSTG] %s esz=%u qks=%u qsz=%u qn=%u%c",
+					Tag, ESz, QKs, QSz, QN, 10);
+				fflush(stderr);
+			};
+			EngineShape("pre-init");
+			try {
+				Element FetchU, CtxSI2, ItemSI2, FetchOrder, GotSLM;
+				NewUIntElementFunction(EmptyElement, FetchU);
+				GetUIntElement(FetchU) = BootstrapInspireContext::ContextSI;
+				UIntToSuperIndexFunction(FetchU, CtxSI2);
+				GetUIntElement(FetchU) = 164113;
+				UIntToSuperIndexFunction(FetchU, ItemSI2);
+				GetUIntElement(FetchU) = 3;
+				UIntNewElementOrderFunction(FetchU, FetchOrder);
+				GetEleOrder(FetchOrder, 0) |= CtxSI2;
+				GetEleOrder(FetchOrder, 1) |= ItemSI2;
+				GetEleOrder(FetchOrder, 2) |= GetEleOrder(Env, Environment::EES);
+				bool HaveInit = false;
+				try {
+					ReadElementEnvironmentSearcherFunction(FetchOrder, GotSLM);
+					HaveInit = !NullElementSetTest(GotSLM, NullElementSet);
+				}
+				catch (...) { HaveInit = false; }
+				ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(FetchOrder, 2));
+				ReleaseElementFunction(EmptyElement, FetchOrder);
+				ReleaseElementFunction(EmptyElement, CtxSI2);
+				ReleaseElementFunction(EmptyElement, ItemSI2);
+				ReleaseElementFunction(EmptyElement, FetchU);
+				fprintf(stderr, "[BSTG] init-slm have=%d sz=%u%c", (int)HaveInit,
+					HaveInit ? (unsigned)GotSLM.Size : 0u, 10);
+				fflush(stderr);
+				if (HaveInit) {
+					Element DD, DR;
+					// 重新建一个计数器：上面的 FetchU 已经被释放过，
+					// 复用它会对着已释放的 KeySpace 做 NewOrder（上一版就崩在这）。
+					Element CntU;
+					NewUIntElementFunction(EmptyElement, CntU);
+					GetUIntElement(CntU) = 3;
+					UIntNewElementOrderFunction(CntU, DD);
+					ReleaseElementFunction(EmptyElement, CntU);
+					GetEleOrder(DD, 0) |= GotSLM;
+					GetEleOrder(DD, 1) |= Engine;
+					GetEleOrder(DD, 2) |= ACM;
+					NewUIntElementFunction(EmptyElement, DR);
+					bool InitOk = false;
+					try { InitOk = BootstrapConstructInspireSLMSolutionFunction(DD, DR); }
+					catch (...) { InitOk = false; }
+					fprintf(stderr, "[BSTG] init-deploy ret=%u ok=%d%c",
+						GetUIntElement(DR), (int)InitOk, 10);
+					fflush(stderr);
+					ZeroElementFunction(EmptyElement, GetEleOrder(DD, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(DD, 1));
+					ZeroElementFunction(EmptyElement, GetEleOrder(DD, 2));
+					ReleaseElementFunction(EmptyElement, DD);
+					ReleaseElementFunction(EmptyElement, DR);
+				}
+				ZeroElementFunction(EmptyElement, GotSLM);
+			}
+			catch (...) {
+				fprintf(stderr, "[BSTG] init-exc%c", 10);
+				fflush(stderr);
+			}
+			EngineShape("post-init");
+		}
 		// 步进引擎的唯一发布点在函数末尾（s9 pre-publish 块）。
 		// 这里曾经并存过两次绑定：先 `&=`（转移所有权，源置空）再 `|=`
 		// （别名），后者别名到已被搬空的 Engine → gSandboxStepEngine 变成
