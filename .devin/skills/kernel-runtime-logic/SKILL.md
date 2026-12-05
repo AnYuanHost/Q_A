@@ -10335,3 +10335,53 @@ Untractable|Inspire 提成 Pending|Inspire 或 Tractable），
 
 **判据**：`[DRIFT]` 这条本身就是一个现成的、只在该节点出现的指纹，
 下次直接 `grep DRIFT` 即可定位，不必再从 `cst=` 反推。
+
+
+## 疑点：`skip-inspire` 守卫在 .lib 里，却不在 exe 里
+
+`KRS_Base/h.cpp/KRS_PollingDrivenZero.cpp:2271` 有一段守卫：
+
+```cpp
+if (ANState & QN_Inspire) {
+    // 带 Inspire 位的不是业务节点，是等人替换的占位，跳过派单
+    fprintf(stderr, "[ALOI] skip-inspire a=%u st=0x%X mi=%s
+", …);
+    continue;
+}
+```
+
+它正是"`0x102`(Tractable|Inspire) 占位被派单"这个现象的对症守卫。
+但实测：
+
+```
+KRS_Base/x64/Release/KRS_Base.lib      ALOI=4     ← 符号在
+Service_Base/x64/Release/Service_Base.exe  ALOI=0  ← 运行时里没有
+日志 daemon_err.log                    ALOI=0
+```
+
+**同一份源码、同一个文件里的字符串，`[ENTER] a=` 在 exe 里、
+`[ALOI] skip-inspire` 不在**——这不是"没编译"，更像是这段代码在
+`Service_Base` 链接的那份对象里没被引用到（静态库按需抽取）。
+
+### 这意味着什么
+
+如果守卫确实没进运行时，`[DRIFT] old=0x102 want=0x5` 就解释得通：
+占位被晋升成 `0x102` 后**没有任何代码拦住它**，`AllotPD` 当普通节点派单，
+`PDMain` 找不到算子参数、`cst=9` 抛、`ok=0`。表现就是"占位执行失败、
+捕获器也认领不到"，与观察完全一致。
+
+### 下一步验证（成本很低）
+
+1. 确认 `ALOI` 是否**确实**不在最终二进制：
+   `grep -a -c "skip-inspire"` 在 `Service_Base/x64/Release/Service_Base.exe` = 0；
+2. 若确实不在，把该守卫所在的函数**强制引用**（例如在初始化路径里
+   取一次地址，或加 `#pragma comment(linker, "/include:...")`），
+   或直接把这段判断移到 `Service_Base` 侧已链接的代码里；
+3. 验证方式就是看 `[ALOI]` 是否出现在日志里——它是现成的判据。
+
+### 注意
+
+本轮为排查这件事做的**两次全量重建**（`rm -rf KRS_Base/x64/Release`
++ `-t:Rebuild`）都没有让 `ALOI` 进 exe，说明不是增量构建的锅，
+而是链接期的按需抽取问题。这条与之前"旧 DLL 覆盖"是两个独立的坑，
+都会让"改了代码却没生效"。
