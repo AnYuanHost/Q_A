@@ -9316,3 +9316,63 @@ if (NoInput && !NullElementSetTest(Range, NullElementSet)) {
 **判据**：`Rebuild` 之后行为没变 → 手动删该工程的 `.obj` 和 `.lib` 再建。
 这条和前面"增量产物不可靠"是同一类坑，但 `-t:Rebuild` 并不能保证
 覆盖所有工程，需要按工程点名清理。
+
+
+## 无输入节点写回：两次实施都失败，但失败原因精确定位
+
+按上节方案，在 `else` 分支入口处分流无输入节点、走独立 `PutMap` 路径
+（不碰 `Held`）。试了两个判据，都没成功，且第二次的原因很有价值。
+
+### 尝试一：判据"两槽皆空" → 一次都没命中
+
+```cpp
+bool NoInput = NullElementSetTest(TN, NullElementSet) &&
+    NullElementSetTest(GetEleOrder(TN, 0), NullElementSet) &&
+    NullElementSetTest(GetEleOrder(TN, 1), NullElementSet);
+```
+
+`[NOIN]` 计数 **0**。查 `NewUIntElement` 的实际形状：
+
+```
+[PDLS] unbound node=3 mi=NewUIntElement l0(0B) l1(0B) leafsz=0 h0=0
+[PDT]  node=3 … [0 sz=0 ord=1 n=0] [1 sz=4 ord=0 n=0] [2 sz=24 ord=0 n=0]
+```
+
+**槽 1 是 4 字节非空**——它是"输出绑定名"，无输入节点同样会带。
+所以"两槽皆空"这个判据永远不成立。`QuestionTreeNode` 的两槽语义是
+`{输入叶, 输出绑定}`，**不是两个输入**。
+
+### 尝试二：判据放宽到"只看槽 0" → 沙盒启动即崩
+
+```cpp
+bool NoInput = NullElementSetTest(TN, NullElementSet) &&
+    NullElementSetTest(GetEleOrder(TN, 0), NullElementSet);
+```
+
+启动期 `0xC0000005`。原因：这个条件会把**所有"槽 0 为空但槽 1 有绑定名"
+的节点**都吞进来——那不是"无输入"，而是"输入叶在当前轮没取到值"
+（构造期空 Get 的常见形态）。这类节点原本靠持有门控被安全跳过，
+现在被强行 PutMap 写回，把别人的槽写空 → 后续 checkout 全抛 → 崩。
+
+已回退。基线保持：`built=1`、`RPLX=0`、`domsz=23`。
+
+### 由此得到的判据
+
+**"槽 0 空"不等于"无输入"**。两者必须再分一层：
+
+- 真·无输入（如 `NewUIntElement EmptyElement One`）：`Domain` 的
+  **参数树项数为 0**，节点根本不声明任何输入参数；
+- 假·无输入（构造期空 Get）：参数树**有**输入项，只是这一轮没取到值。
+
+**区分办法**：看 `MapInformation` 对应的 `.lan` 节点签名里参数表是否为空，
+等价地看节点 `DomainTree` 的项数是否为 0
+（`[PDLS] tree node=N … tn=0`），而**不是**看 `QuestionTreeNode` 的两槽。
+
+这条没做完的修复要按这个判据重来：先确认 `DomainTree` 项数为 0，
+再放行独立写回。
+
+### 顺带：增量构建的清理要按工程点名
+
+两次实验都执行了
+`rm -f Polling_Base/x64/Release/*.obj x64/Release/Polling_Base.lib`
+再构建，行为才与源码一致。只做 `-t:Rebuild` 不够。
