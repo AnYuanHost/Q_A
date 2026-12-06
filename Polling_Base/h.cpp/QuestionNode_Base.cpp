@@ -3228,7 +3228,23 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				static unsigned int s_UntKeep = 0;
 				if (s_UntKeep < 12) {
 					s_UntKeep++;
-					fprintf(stderr, "[PB] unt-keep-inspire a=%u%c", UntractableAddress, 10);
+					// 打印**完整状态字 + MI**：只打地址无法区分"真占位"与
+					// "编排节点"——两者都带 Inspire 位，而它们对该不该搬链的
+					// 需求相反。判据需要基础态（4=Untractable 待替换，
+					// 7=TraUntractable 待激活）加 MI 才能定。
+					char KMI[40] = { 0 };
+					try {
+						Element& KM = GetEleOrder(*UntractableEle, MapInformation);
+						if (KM.KeySpace != nullptr && KM.Size > 0) {
+							unsigned int KL = KM.Size < 39 ? KM.Size : 39;
+							memcpy(KMI, KM.KeySpace, KL);
+						}
+					}
+					catch (...) {}
+					fprintf(stderr, "[PB] unt-keep-inspire a=%u st=0x%X mi=%s%c",
+						UntractableAddress,
+						GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)),
+						KMI, 10);
 					fflush(stderr);
 				}
 				continue;
