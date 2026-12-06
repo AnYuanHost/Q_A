@@ -3211,6 +3211,29 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				}
 			}
 
+			// ★ 带 Inspire 位的占位**不能**走这段"前驱就绪即搬链"的逻辑。
+			//
+			// 前驱一就绪，本段就会把它从 Untractable 链上整体摘除
+			// （见后面的 `PendingState` 收尾：链头写 `NodeNextAddress`、
+			// 链尾写 `NodeLastAddress`，单节点链于是两端口同时变 MAX），
+			// 而它既不会进 Tractable 链（`trF` 不变），也不会被捕获器
+			// 再看到——捕获器只扫 Pending/Untractable 两条链。
+			//
+			// 实测占位在链上只活 12 行，且 `unF` 由 1 变 MAX 时
+			// `trF` 保持 5 不变，正是"摘除但没有搬去任何链"的指纹。
+			//
+			// 占位的职责是**等人来替换**，不是等前驱就绪后执行。
+			if ((GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState))
+				& QuestionNode_StateCode::QN_Inspire) != 0) {
+				static unsigned int s_UntKeep = 0;
+				if (s_UntKeep < 12) {
+					s_UntKeep++;
+					fprintf(stderr, "[PB] unt-keep-inspire a=%u%c", UntractableAddress, 10);
+					fflush(stderr);
+				}
+				continue;
+			}
+
 			PendingState = true;
 
 			for (midJ = 0; ElementOrderSetTest(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), ElementOrderSet) &&
