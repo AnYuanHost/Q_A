@@ -11839,6 +11839,52 @@ FstreamConstructSolutionInformationFunction(ParaOrder, GetEleOrder(NewNode, Rang
 读完括号组后，**有没有把流推进到组外**。若它停在组内，
 第二次构造读到的就是组内残留——与 `D/P/C` 这种碎片完全吻合。
 
+### 已核实：递归分支**会**正确推出右括号
+
+`FstreamConstructSolutionRecursionInformationFunction`
+（`Solution_Language.cpp:1706`）的循环里：
+
+```cpp
+InChar = GetFstreamElement(GetEOrder(Domain, 0)).peek();
+if (InChar == ')') {
+    InChar = GetFstreamElement(GetEleOrder(Domain, 0)).get();   // ← 消费掉 ')'
+    break;
+}
+```
+
+读 `)` 时**确实 `get()` 把它消费掉**并 `break`，所以流是推到组外的。
+"停在组内"这个假设**不成立**。
+
+### 调用序列（`FstreamConstructSolutionSerialFunction`，1900 行）
+
+```cpp
+FstreamConstructSolutionInformationFunction(ParaOrder, DomainTree);   // 第一次
+FstreamSolutionLanguageJumpSpaceFunction(Domain, 0);                  // 跳空白
+FstreamSolutionLanguageEOFTestFunction(Domain, 0, BoolElement);       // EOF 检查
+if (GetBoolElement(BoolElement)) { throw; }                           // ← 若 EOF 就抛
+...
+FstreamConstructSolutionInformationFunction(ParaOrder, RangeTree);    // 第二次
+```
+
+两次 `ParaOrder` 的构造**逐字相同**（`[0]=流`、`[1]=Domain[1]`、`[2]=SL_MapParameter`）。
+
+而 `[RTIN]` 打印了 24 次，说明**第二次没有因为 EOF 被 throw 掉**——
+`JumpSpace` + `EOFTest` 都通过了。
+
+### 所以矛盾点收窄到一处
+
+流没 EOF、递归分支正确推出括号、两次调用参数相同，
+但第二次读到的仍是 `D/P/C` 这类内部名字碎片。
+
+剩下唯一可能：**`JumpSpace` 之后流的位置本身就在某个内部字符串里**。
+即第一次 `FstreamConstructSolutionInformationFunction` 的
+`else` 分支（`>> GetStringElement`）读进来的那个"名字"，
+其内容或长度与脚本 token 不一致，导致流指针越过了正确边界。
+
+下一处要看的是 `LoginSolutionLanguageParameterDictionariesFunction`
+——`else` 分支读完字符串后会调它，若它**回写/重排了流**，
+就能解释流位置为什么整体偏移。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
