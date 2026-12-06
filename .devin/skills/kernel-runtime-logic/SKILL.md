@@ -11003,18 +11003,57 @@ ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain, BMID_Dictionaries)); 
 
 ### 下一入口：`[RPS] slot ... rmv=57005`
 
-紧跟着的移除路径是：
+（2026-12 更正：`0xDEAD` 是**哨兵不是坏值**，见下节。）
+
+## 两次自我纠正：`0xDEAD` 是哨兵，`[RMV] skip=empty` 才是真凶
+
+### `rmv=57005` 不是坏值
+
+`KRS_PollingDrivenZero.cpp` 的 `[RPS]` 打印点写的是：
+
+```cpp
+unsigned int RN9 = NullElementSetTest(GetEleOrder(Sol, Solution_RemoveNode), NullElementSet)
+    ? 0xDEADu : GetEleOrderSize(...);
+```
+
+**`0xDEAD` 是"RemoveNode 为空"的显式哨兵**，是设计好的标记，
+不是坏数据。紧随其后的 `RmNull` 分支会把"纯注入型"替换直接标记完成。
+
+判据：看到 `rmv=57005`，先想"这个槽是空的"，而不是"内存坏了"。
+
+### 真正的移除是 `[RMV] a=0 skip=empty`
 
 ```
-[RPS] slot st=2 rmv=57005 add=13 slotsz=96
+[RMV] a=0 ok=1
+[RMV] a=0 skip=empty        ← 移除 a=0 时判为空
+[RMV] a=15 skip=empty
 ```
 
-`57005 == 0xDEAD`，一个明确的坏值：`SolutionReplace` 的 RemoveNode
-计数被当成了 `0xDEAD` 个节点处理，于是把刚入链的占位一并清掉。
+`skip=empty` 说明查找时**读到的节点是空元素**——占位从链上消失的时机
+在这里，而不是在 `[RPS]`。
 
-`[RPS]` 这个字符串**不在当前源码里**（`grep -rn "RPS] slot"` 无命中），
-说明它来自尚未重建的旧产物或已被改名的代码——下一步要先确认
-它到底由哪个模块打印，否则会照着不存在的代码找。
+### 一条搜不到源码时的排查手法
+
+`grep -rn "RPS] slot"` 在整个仓库零命中，但字符串确实在 exe 里。
+原因是 **`KRS_PollingDrivenZero.cpp` 含 NUL 字节，grep 把它当二进制跳过**。
+
+正确做法：
+
+```
+grep -an "<模式>" <文件>        # -a 强制按文本
+```
+
+以及先定位是哪个**静态库**带来的：
+
+```
+for d in */x64/Release/*.lib; do
+  n=$(grep -ac "RPS] slot" "$d"); [ "$n" != "0" ] && echo "$n $d"
+done
+```
+
+本次就是这样把源头锁定到 `KRS_Base.lib` 的。
+**推论**：凡是"字符串在二进制里、源码里搜不到"，先怀疑（1）NUL 字节，
+（2）未重建的静态库，而不是"代码被删了"。
 
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
