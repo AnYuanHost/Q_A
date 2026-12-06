@@ -11615,6 +11615,77 @@ WindDown 跑了 5643 次却没能让捕获器再跑一次，
 "只部署目标方案、不部署 Loop"的开关，再用手动投递验证第二跳。
 这样能把"第二跳通不通"与"循环再入"彻底解耦。
 
+## 【已实现开关】`QA_SANDBOX_NO_LOOP=1`
+
+按上面的判断加了开关，在 `ServiceEngine.cpp` 的部署段：
+
+```cpp
+bool NoLoop = getenv("QA_SANDBOX_NO_LOOP") == "1";
+if (NoLoop || !MaterializeSandboxSLM(0, "BootstrapInspireLoop", SLM)) {
+    // 走 DbgInspireLoop（单跳）
+}
+```
+
+打开后沙盒只装单跳调试壳，**`UIntAdd` 第一次真正执行**：
+
+```
+[QFP]  addr=0 mi=UIntAdd dtn=2 ssz=144
+[DISP3] a=0 curmi=UIntAdd
+[PDMR]  a=1 ok=1 mi=UIntAdd
+```
+
+41 秒一次，可反复快跑，不受自举循环干扰。
+
+## 最终根因：`UIntAdd` 节点的 `RangeTree` 是空的
+
+打开单跳开关后一路查下来，链条是这样的：
+
+### 1. `UIntAdd` 跑了，但没有任何写回记录
+
+```
+[RETS] 列表：ServiceRouteDomain 10 / BootstrapConstructSolution 7 /
+             BootstrapBuildKeyedSolution 6 / DbgCatchKeyedPending 3
+             —— 完全没有 UIntAdd
+```
+
+`[RETS]` 是 EES 语境项写回时的指纹（`PollingDriven_Base.cpp:898`），
+`UIntAdd` 缺席说明它**没走 EES 写回路径**（内建 Map 直接写 `Range`，
+这一点本身是正常的）。
+
+### 2. `OperandResult` 读取未命中
+
+```
+[READVAR] miss OperandResult idx=0
+```
+
+`ReadVar` 的两趟都失败：按名字找不到 `OperandResult` 记录，
+按位次也找不到无名项。判据在 `ServiceEngine.cpp:4445`。
+
+### 3. 根因：构建时 `RangeTree` 是空的
+
+```
+[BKC] nodes key=MathUIntAdd: 0(ante=0,st=0x2)
+      [BKCP] a=0 po(sz=0 ord=1 n=0) dt(sz=32 ord=1 n=2) rt(sz=0 ord=1 n=0)
+```
+
+- `dt(sz=32 n=2)` —— DomainTree **正常**，两个操作数在
+- `rt(sz=0 n=0)` —— **RangeTree 是空的**
+
+所以 `UIntAdd` 算出的结果**没有落点**：输出槽没在构建期登记，
+运行期的 `OperandResult` 自然读不到。
+
+### 下一步
+
+要查的是**为什么 `MathUIntAdd` 方案图2 的 `OperandResult` 输出没有
+进 `RangeTree`**。两个可能：
+
+1. `.lan` 里 `UIntAdd ( OperandA OperandB ) OperandResult Tractable`
+   的第三个名字没被工厂登记成 RangeTree 项；
+2. 工厂登记了，但构建期某一步把它清了（对比 `dt=` 有值而 `rt=` 为空，
+   说明 Domain 侧的通路是好的，问题只出在 Range 侧）。
+
+这是一条非常具体、单点的入口——比前几轮的"链/时序/再入"范围小得多。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
