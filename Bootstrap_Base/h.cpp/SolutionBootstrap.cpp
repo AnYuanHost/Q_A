@@ -1450,13 +1450,27 @@ namespace Q_A {
 	// 禁止再在任何地方手写 "Release(...); X &= Y;" 这种顺序。
 	static void ReplaceOrderOwning(Element& Slot, Element& New)
 	{
+		// ★ `|=` **只复制描述符，不清空右侧**！
+		// `Element::operator|=`（`E_S_M/E_S_M.cpp:97`）只有两句：
+		//     Size = Ele.Size;  KeySpace = Ele.KeySpace;
+		// 所以 `Tmp |= New` 之后 `New.KeySpace` 仍指向同一块缓冲，
+		// 本函数返回时 `New`（调用方的局部 `NewOrder`）析构会 `delete[]`
+		// 它——而这块缓冲此时已归 `Slot` 所有 ⇒ **双重释放**。
+		// 实测 `[GRW2] post newks=...FD20 slotks=...FD20`（两处同址），
+		// 紧接着 `[MF] bad-free ptr=...FD20 size=48 FOREIGN`
+		// （报 FOREIGN 是因为 magic 校验追不上别名，不代表不是我们的）。
+		//
+		// 因此每次"搬"之后必须显式清空来源，否则所有权没有真正转移。
+		// 这也是本文件里大量 `|=` 浅绑定事故的总根源。
 		Element Tmp;
 		if (New.KeySpace != nullptr) {
-			Tmp |= New;			// 取得所有权；New 被清空
+			Tmp |= New;
+			ZeroElementFunction(EmptyElement, New);   // 真正交出所有权
 		}
 		ReleaseElementFunction(EmptyElement, Slot);
 		if (Tmp.KeySpace != nullptr) {
-			Slot |= Tmp;		// 移入；Tmp 被清空
+			Slot |= Tmp;
+			ZeroElementFunction(EmptyElement, Tmp);
 		}
 	}
 
