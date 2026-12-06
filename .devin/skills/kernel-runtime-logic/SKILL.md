@@ -12837,3 +12837,57 @@ static void ReplaceOrderOwning(Element& Slot, Element& New)
 那次失败**不构成对这里的否证**——两次动的是不同对象
 （`Sort` 动行槽，`grow` 动页数组），不能类推。
 这正是补充十二说的"相邻不等于相关"的反向应用：**相似也不等于相同**。
+
+### 补充十五：`grow` 的 `ReplaceOrderOwning` 也排除——旧槽本来就是空的
+
+按补充十四的下一步做验证，在 `ReplaceOrderOwning(GetEleOrder(Range, BEPD_Order), NewOrder)`
+**之前**打印槽与父字典的指针关系：
+
+```
+[GRW] slotks=0000000000000000 slotsz=0 rks=...E101E0 rsz=32 inParent=0 new0ks=...649CC0
+[MF]  bad-free ptr=...1BC9E50 magic=0 FOREIGN size=48            ← 紧接下一行
+```
+
+**两条结论**：
+
+1. **旧页数组槽完全为空**（`slotks=nullptr slotsz=0`），
+   `inParent=0`——所以 `ReleaseElementFunction(Slot)` 什么都不做
+   （判据 `Size != 0 && KeySpace != nullptr` 不成立）。
+   `grow` 里的这次 `ReplaceOrderOwning` **不可能**是 `[MF]` 的来源。
+2. **`[MF]` 报的 `ptr=...1BC9E50` 既不是 `slotks`（nullptr）也不是
+   `new0ks=...649CC0`**。所以那块 48 字节是**第三个对象**——
+   不是旧页数组、也不是新页 0 的缓冲。
+
+**位置关系**：`[GRW]` 在 453 行、`[MF]` 在 455 行，
+中间只隔一行（`[BEPDlg-g] after`）。所以 `[MF]` 发生在
+`ReplaceOrderOwning` **执行之中**，但被释放的指针是第三个对象。
+
+`ReplaceOrderOwning` 体内只有三个动作：`Tmp |= New`、`Release(Slot)`、
+`Slot |= Tmp`。`Release(Slot)` 已证明无操作；`Tmp |= New` 是搬描述符不释放。
+所以**`[MF]` 来自 `NewOrder` 的析构**——`NewOrder` 是局部 `Element`，
+函数返回时析构。若 `Slot |= Tmp` 之后 `NewOrder.KeySpace` 未清空，
+析构就会 `delete[]` 那块 48 字节页数组——而它已被 `Slot` 接管 ⇒ **双重释放**。
+
+**这与 `[MF] kind=FOREIGN` 吻合吗**？不完全——`FOREIGN` 意为"不是 new 来的"，
+而双重释放通常报 `DOUBLE-FREE(ours)`。所以更可能是：
+`NewOrder` 的 `KeySpace` 指向的 48 字节**是从别处 `|=` 进来的**
+（`UIntNewElementOrderFunction` 建 `NewOrder` 时分配，
+但如果 `NewOrder` 被 `Element Tmp; Tmp |= New;` 之外的方式共享过），
+析构时释放的就是外来指针。
+
+**下一步（唯一）**：在 `grow` 结尾加
+```cpp
+fprintf(stderr, "[GRW2] newks=%p newsz=%u newn=%u%c",
+    (void*)NewOrder.KeySpace, (unsigned)NewOrder.Size,
+    (unsigned)GetEleOrderSize(NewOrder), 10);
+```
+打在 `ReplaceOrderOwning` **之后**。若 `newks != nullptr`，
+则确认 `NewOrder` 析构会删掉已被接管的那块——修法是
+`ReplaceOrderOwning` 之后显式 `ZeroElementFunction(NewOrder)`。
+
+**本轮总结（第十五条）**：已排除 `Sort`、4 条写入、`[LVSC]`、
+`grow` 的 `ReplaceOrderOwning` 调用点本身。
+`[MF] bad-free` 三次恒定指向"第三个 48 字节对象"，
+且紧贴在 `grow` 尾部。范围已缩到 `NewOrder` 的生命期。
+**唯一还没试的就是"在 `ReplaceOrderOwning` 之后立刻清空 `NewOrder`"**，
+这是下一轮的第一件事。
