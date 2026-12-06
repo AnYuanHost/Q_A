@@ -11967,6 +11967,50 @@ SolutionInformationFunction` 被多个上层函数复用，`n=1..24` 混了不�
 拿它当"同一份脚本的连续序列"读会得出错误结论。
 要按方案分段，必须同时打出方案名或流地址。
 
+## 【最终定位】源 `RangeTree` 在拷进工厂之前就是空的
+
+在 `SolutionFactory.cpp` 的 `CopyTreeOwning(源RangeTree → ParaOrder)` **之前**
+加 `[RTS]` 指纹，打印源的 `{Size, 是否序, 项数, KeySpace}`：
+
+```
+[RTS] src sz=0 ord=1 n=0 ks=1     ← 18 个方案，无一例外
+```
+
+### 这个组合的含义
+
+```cpp
+sz=0    Size 为 0
+ord=1   是合法序（ElementOrderSetTest 通过）
+n=0     项数为 0
+ks=1    KeySpace 非空
+```
+
+正是本文件注释里描述过的**非法描述符**：
+`{Size=0, KeySpace=非空, 子项=0}`——图槽里的空模板。
+
+### 所以链条是这样的
+
+| 阶段 | 状态 |
+|---|---|
+| `.lan` 解析（`[RSTR]`） | **正常**，读到 `BCR`/`BKDom`/`Produced` 等合法输出名 |
+| `Solution` 的 `RangeTree`（`[RTS]`） | **已经是空壳**（`sz=0 ks=1`） |
+| `CopyTreeOwning` → `ParaOrder` | 把空壳拷进去 |
+| 工厂构造 → 节点的 `RangeTree`（`[C2NW]`） | `rtn=0`，与输入一致 |
+| 运行期读 `OperandResult`（`[READVAR]`） | `miss` |
+
+**每一环都忠实地传递了这个空壳**，没有任何一步"丢数据"。
+问题在更上游：`Solution` 元素的 `RangeTree` 从来没被填过内容。
+
+### 这把范围又缩小一层
+
+不再是"解析器读错"（已否证）、也不再是"构造后被清"（已否证），
+而是：**`.lan` 解析出的输出名没有落到 `Solution` 的 `RangeTree` 槽里**。
+
+下一步要查的是从 `FstreamConstructSolutionSerialFunction` 产出
+到 `Solution` 元素装配之间——谁负责把解析结果填进
+`GetEleOrder(Domain, 0)` 的 `RangeTree`。注意该槽现在带
+`KeySpace 非空、Size=0`，即"已分配但从未被写项"。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
