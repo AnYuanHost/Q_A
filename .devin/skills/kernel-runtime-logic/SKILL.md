@@ -11518,6 +11518,46 @@ WindDown 跑了 5643 次却没能让捕获器再跑一次，
 这与更早查到的"Loop 投递的 key 是 `BootstrapInspireMap`、
 没有任何方案能接住它"完全吻合。**再入缺的仍是那一段驱动。**
 
+## 捕获器节点的完整生命周期（地址 1）
+
+```
+1793  [QFOv] addr=1  old=(ServiceRouteFilter    st=0x7)        ← 之前的占用者
+2734  [QFP]  addr=1  mi=BootstrapCatchInspire dtn=2 ssz=144    ← 建出
+6857  [PDT0] node=1  mi=BootstrapCatchInspire                  ← 执行一次
+7790  [QFP]  addr=1  mi=MathUIntAdd            dtn=2 ssz=144   ← 地址被占位接管
+```
+
+配合 `[QFR] mi=BootstrapCatchInspire` **全程 0 次**，可以确定：
+
+- 捕获器节点建出过（2734）、执行过（6857）；
+- 执行后落 `0x7`，地址正常回收给 `MathUIntAdd`（7790）；
+- **之后没有任何机制再建一个捕获器节点**。
+
+所以"循环停摆"的准确表述是：
+
+> 不是捕获器坏了，也不是占位丢了，而是**图里再没有第二个捕获器节点**。
+
+### 结论与已知设计缺口的关系
+
+这与下面两条早先的发现是同一件事：
+
+1. `BootstrapInspireBuild` / `BootstrapInspireDispatch` / `CleanupA` / `LogoutA`
+   四个流水线方案**从未部署**（`[MAT] name=` 均为 0 次）；
+2. `InspireNext*KeyS` 在 C++ 侧**零消费点**，只有前端依赖图读它。
+
+也就是说：设计里"一段跑完自动抛下一段"的编排**从未实现**，
+现在跑的是把三个内建算子直接串在 `BootstrapInspireLoop` 图2 里的简化形态，
+它只能跑一轮。
+
+**这不是 bug，是缺能力。** 要真正闭环，需要二选一：
+
+- 实现 `InspireNext*KeyS` 的执行器（按 `.pi` 声明在段间投递）；
+- 或让 `WindDown` 的投递真正产出下一个 Loop 占位
+  （key 是 `BootstrapInspireMap`，当前无方案能接）。
+
+在此之前，`ParadigmArithStep` 的 `OperandResult=7` 无法达成——
+第二跳的 `MathUIntAdd` 占位会正确留在链上等人认领，但永远等不到。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
