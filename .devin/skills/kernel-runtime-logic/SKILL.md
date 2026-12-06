@@ -11753,6 +11753,50 @@ FstreamConstructSolutionInformationFunction(ParaOrder, GetEleOrder(NewNode, Rang
 `MathUIntAdd.pi` 把三个操作数声明成 `String`（`UIntAdd` 是 UInt 算子），
 一度以为是类型不匹配。改成 `UInt` 后重建，`rt` **仍然为 0**。**类型无关**，已回退。
 
+## 第二次 Range 构造确实执行了，但流位置不对
+
+### 探针结果
+
+在第二次 `FstreamConstructSolutionInformationFunction` 前加 `peek()` 指纹：
+
+```
+[RTIN] n=1 peek=67(C)
+[RTIN] n=2 peek=73(I)
+[RTIN] n=3 peek=73(I)
+[RTIN] n=4 peek=79(O)
+[RTIN] n=5 peek=82(R)
+[RTIN] n=6 peek=79(O)
+```
+
+两条结论：
+
+1. **Range 构造被调用了**（`n=1..16` 都有打印），不是"没执行到"；
+2. **读到的不是 `(`，也不是 token 开头**——`67/73/79/82` 是 `C/I/O/R`
+   这类**单个字符**，说明流指针停在某个字符串的中间。
+
+### 探针本身污染了流
+
+加这条 `peek()` 之后，用例从 36 秒变成 **8.2 秒**提前结束。
+`GetFstreamElement(...).peek()` 会改变流状态（或与后续 `>>` 交互），
+所以**上面那组 peek 值不能当纯净读数**。
+
+但"Range 构造确实执行"这一条是可靠的——它不依赖 peek 的返回值。
+
+### 下一步的做法（必须换方式）
+
+不能用 `peek()` 观测。改用**不触碰流**的方式：
+
+1. 在 `FstreamConstructSolutionInformationFunction` **内部**、
+   取 `InChar` 之后打指纹（那里本来就 peek 了，不额外干扰）；
+2. 或者只在 `InChar != '('` 的分支里打——即"走了单名字路径"时报告，
+   这一支本来就 `>>` 一个字符串，多打一行不改变流。
+
+### 一个环境级事实
+
+`[C2NW]` 打印到 **stdout**（`daemon.out`），
+`[RETS]`/`[PDG]`/`[RTIN]` 在 `daemon_err.log`。
+**找指纹前先确认它去哪个文件**，否则会误判"没有这个指纹"。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
