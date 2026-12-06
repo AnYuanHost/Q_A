@@ -11797,6 +11797,48 @@ FstreamConstructSolutionInformationFunction(ParaOrder, GetEleOrder(NewNode, Rang
 `[RETS]`/`[PDG]`/`[RTIN]` 在 `daemon_err.log`。
 **找指纹前先确认它去哪个文件**，否则会误判"没有这个指纹"。
 
+## 干净读数：`InChar` 从来没有读到过输出名的首字母
+
+把指纹放进 `FstreamConstructSolutionInformationFunction` 内部、
+**紧跟已有的 `peek()`** 之后（不额外触碰流），运行时长恢复 36.9 秒，
+读数可信：
+
+```
+[RTIN] n=1  in=40(()      ← '(' → 递归分支（读括号组）
+[RTIN] n=2  in=66(B)
+[RTIN] n=3  in=40(()
+[RTIN] n=4  in=68(D)
+[RTIN] n=8  in=80(P)
+[RTIN] n=10 in=67(C)
+[RTIN] n=11 in=68(D)
+[RTIN] n=12 in=80(P)
+[RTIN] n=13 in=68(D)
+[RTIN] n=14 in=67(C)
+```
+
+两种形态：`40` 是 `(`，走递归；其余是**单个字母**。
+
+### 关键结论
+
+**没有任何一次读到 `O`（`OperandResult` 的首字母）。**
+
+而 `n=11..14` 是 `D / P / D / C` 这样的**连续单字符**，
+正是 `DomainTree` / `PostQuestionOrder` / `Context…` 这类**内部字段名**的碎片。
+
+也就是说：解析器把**内部字段名当成了脚本 token 在读**，
+流位置整体错位。`RangeTree` 因此永远拿不到输出名。
+
+### 这条把问题定性了
+
+不是"Range 分支没走到"（它走了，`n=1..24` 都在打印），
+而是**第二次构造时流已经停在错误的字符上**——
+第一次（Domain）构造之后，流指针没有回到脚本的下一 token。
+
+下一处要看的是：Domain 构造里的
+`FstreamConstructSolutionRecursionInformationFunction`（`in=40` 那条递归分支）
+读完括号组后，**有没有把流推进到组外**。若它停在组内，
+第二次构造读到的就是组内残留——与 `D/P/C` 这种碎片完全吻合。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
