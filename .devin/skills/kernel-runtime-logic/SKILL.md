@@ -12635,3 +12635,48 @@ DeepCopyElementFunction(GetEleOrder(Domain, 2), 槽);      // KeyInformation
 最大的推理错误，连累四次修法全部白做。**区分方法很简单——看它是否稳定**：
 复用必然指向同一块新分配（每次同一值），未初始化残留则每次不同。
 凡是"有时脏有时干净"，先怀疑未初始化，不要急着查所有权。
+
+### 补充十一：`pgsz=4` 的真正来源——`[LVSC]` 段按 `need=2` 覆写同一块页数组
+
+捕获到一次 `pgsz=4`，它前面紧邻的日志是决定性证据：
+
+```
+[LVSB] ok=1 pages=2 end=25 page=16 pdn=3
+[LVSC] ordoks=1 ordn=2 ordksz=1 need=2          ← 页数组只有 2 项
+[LVSC] pg[0] ks=1 sz=1792 ord=1 n=112           ← 页 1792 字节
+[LVSC] pg[1] ks=1 sz=1792 ord=1 n=112
+                                         ↓ 紧接着就是同一个字典
+[BEPDlg-dup] dup=0 found=4294967295 end=1
+[BEPDlg-in]  rsz=32 rks=1 rn=2 prmsz=80 prmks=1 prmn=5 dsz=48 dks=1
+[BEPDlg-s1]  ps=16 end=1 exp=2 ordn=3            ← 描述符说 3 项
+[BRo]  N=1 oks=...3942C0 ordn=3 o0ks=...E7E570 o0sz=4
+[BRo!] pg0 ks=...E7E570 sz=4 ordtest=0          ← ★ 槽不是合法序
+[BRo!] pg1 ks=...E7E510 sz=4 ordtest=0
+[BRo!] pg2 ks=...E7E5A0 sz=4 ordtest=0
+[BRo#] raw=00000004 524B5C2E 4CE7E570 000001A5 00000004 32355C53 ordsz=48
+                 ↑ raw[0]=4，而 ordsz=48 —— 实际缓冲只有 4 字节
+```
+
+**结论**：`ordsz=48`（3 项 × 16 字节）是**描述符**里写的，
+但 `raw[0]=4` 说明这块缓冲**实际只有 4 字节**。
+也就是说 `BEPD_Order` 的 `KeySpace` 指向的不是它自己的页数组，
+而是**另一段 4 字节的 UInt 缓冲**。
+
+三个页槽 `sz=4 ordtest=0` 正好对应"把一段 UInt 缓冲按 16 字节步长硬当成
+3 个 Element 来读"的结果：每个 Element 的前 4 字节是该 UInt 的 `Size=4`，
+后 12 字节是相邻内存。
+
+**所以 `pgsz=4` 不是"页被覆写"，而是"整个页数组的指针指向了错的缓冲"。**
+`[LVSC]` 段（`ordn=2 / need=2 / 页 1792`）刚操作完页数组，
+下一个字典进来时 `BEPD_Order` 已经是那段的残留描述符。
+
+**下一步（唯一该看的）**：`[LVSC]` 段在 `ServiceEngine.cpp` 里，
+它按 `need` 重建页数组并写回 `Range`。要查的是它写回的
+`Range` 与紧跟其后的 `LoginBepdGuarded(Entry, CandDict)` 的
+`CandDict` **是不是同一个对象/别名**——若是，前者的 `ordn=2` 就覆盖了
+后者的 `ordn=3`，后者拿到的是长度不匹配的缓冲。
+
+**方法论**：`[BRo#] raw[0]` 与 `ordn/ordsz` 的**矛盾**（4 vs 48）
+是"描述符指向错缓冲"的判据，比 `pgsz=4` 更早、更直接。
+以后看到 `[BRo] ordtest=0` + `raw[0]` 与 `ordsz` 不符，直接判定指针错配，
+不必再推演字节内容。
