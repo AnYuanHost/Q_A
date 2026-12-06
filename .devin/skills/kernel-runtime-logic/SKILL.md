@@ -13356,3 +13356,57 @@ fprintf(stderr, " aonull=%d aoord=%d aosz=%u:", ..., GetEleOrderSize(AO2));
 **验证判据**：修好后应出现
 `[BKD] matched ... key=MathUIntAdd`，随后
 `[QFP] mi=UIntAdd dtn=2`，最终 `[READVAR] byname OperandResult ok=1 v=7`。
+
+### 补充二十五：候选集来自 `DbgRoutes` 路由表，`NextKey` 注册错了一层
+
+补充二十四里那 24 个 `pairs` 不是候选字典，而是 **`BKDom` 路由表**：
+
+- `DbgInspireLoop.lan` 图2 是 `( BCR DbgRoutes Engine ACM )`，
+  `BKDom` 由 `DbgRoutes` 参数展开得到；
+- `DbgRoutes` 的内容由 C++ 在候选登记循环里逐条注册：
+  `ServiceEngine.cpp:3620`
+  ```cpp
+  try { SvcAutoRegisterRouteKey(Env, Rows[midR].NextKey); } catch (...) {}
+  ```
+
+`Rows[]` 七条（`ServiceEngine.cpp:3572` 起）最后一行是：
+
+```cpp
+{ "ParadigmArithStep", "ParadigmArithStep", "ParadigmArithStep",
+  "ParadigmArithStep", "MathUIntAdd" },
+//  ↑Problem            ↑Param              ↑Value
+//                                        ↑Candidate     ↑NextKey
+```
+
+所以这一条注册进路由表的是 **`MathUIntAdd`**（`NextKey`）。
+
+**但实测 `[BKD] nomatch ... domain=` 的 21 个名字里没有 `MathUIntAdd`**，
+说明这条注册**没有生效**。可能原因（按优先级）：
+1. `Rows[5]` 的 `LoadPlanSLM("ParadigmArithStep")` 失败 → `continue`，
+   后面 `SvcAutoRegisterRouteKey` 根本没执行；
+2. 注册了但 `DbgRoutes` 展开时被过滤（24 项 vs 期望 25 项）；
+3. 键名大小写/字节不一致（`MathUIntAdd` vs `MathUIntAdd\0`）。
+
+**注意一个语义问题**：即使注册成功，`NextKey` 也只到 `MathUIntAdd` 这一层。
+而 `MathUIntAdd` 自己的图2 生产的是 **`UIntAdd`**（内建 Math 算子），
+所以完整链路需要**两层**注册：
+`ParadigmArithStep → MathUIntAdd → UIntAdd`。
+当前 `Rows[]` 只表达了一层。
+
+**下一步（最省成本的验证）**：在 `SvcAutoRegisterRouteKey` 调用后
+打印 `Rows[midR].NextKey` 与注册结果，确认
+`MathUIntAdd` 是否真的进了路由表。判据是 `[BKD] nomatch ... domain=` 里
+是否出现 `MathUIntAdd`（当前 21 个里没有）。
+
+**这一条也解释了为什么 `[BKD] matched key=ParadigmArithStep`**：
+路由表里既然没有 `MathUIntAdd`，唯一能匹配上的就是
+`ParadigmArithStep` 自己（它也在 `Rows[]` 里），于是链在这里自我循环。
+
+**方法教训（第十六条）**：本轮把"候选集"与"路由表"混为一谈了整整两轮
+（补充二十二~二十四）。两者区别：
+- **候选字典（BEPD/CandDict）**：`[CAND] logged=7`，供筛选段选方案；
+- **路由表（DbgRoutes/BKDom）**：`[BKD] nomatch domain=`，
+  供构建段确定"该建哪个节点的后继"。
+
+看到 `[BKD]` 就别再查 `CandDict`，看到 `[CAND]` 就别查 `BKDom`。
+两个前缀对应两条完全不同的数据流。
