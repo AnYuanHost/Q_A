@@ -11141,6 +11141,62 @@ QA_DIAG=1 python -X utf8 tools/dbg_case_run.py --stem ...
 所以"节点在、状态对、链指针丢"这个判断本身也需要重做——
 它建立在跨实例比对之上。
 
+## 按 `ks=` 分组后：占位在链上只活了 13 行，而 `pend-keep-inspire` 是帮凶
+
+### 正确的分析方法
+
+把 `[HEADSX]` 按 `ks=` 分组后，`end=16` 那张图全程只有 **8 条快照**，
+一眼就能读出 Untractable 链的生命周期：
+
+```
+line  7149  trF=14  unF=MAX          ← 空
+line  7751  trF=5   unF=1  unE=1     ← 占位在链上（唯一一次）
+line  7764  trF=10  unF=MAX          ← 13 行后已空
+line  8138  trF=0
+```
+
+**分组之后，"有时有、有时空"的假象立刻消失**，变成一条清晰的
+"入链 → 13 行 → 脱链"。
+
+### 这 13 行里发生了什么
+
+```
+7751 [HEADSX] trF=5 trE=14 unF=1 unE=1 end=16     ← 在链上
+7752 [RPS] slot st=2 rmv=57005 add=13 ...
+7756 [RPS] slot st=1 rmv=1 add=1 ...
+7764 [HEADSX] trF=5 trE=10 unF=MAX unE=MAX end=16  ← 已空
+7765 [PB] pend-keep-inspire a=1                     ← 守卫此时才看到它
+```
+
+**`[PB] pend-keep-inspire` 排在链已空之后**。也就是说：
+占位先被替换重排摘掉，`pend-keep-inspire` 才在"修复通路"里看到它，
+而此时它只做了一个 `continue`——**既不晋升也不重挂**，于是永远回不去。
+
+### 关键认识：`SAFE_REPAIR` 的重挂分支才是占位该走的路
+
+`ST2 == QN_Pending` 时，这段修复代码走的是：
+
+```cpp
+SafeRepairLinkNode(ai2, QFM_UntractableF, QFM_UntractableE, Range);
+```
+
+**挂到 Untractable 链——正是捕获器能扫到的链**。
+当初加 `pend-keep-inspire` 是想阻止 `pend-promote` 把它搬去 Tractable，
+但那个守卫连"重挂回 Untractable"也一并挡掉了。
+
+### 但直接删掉守卫会让内核起不来
+
+实测删除该守卫后重建，沙盒 **5.1 秒退出**（`[RL] s5`）。
+所以它确实在保护某条启动路径，不能简单移除。
+**修法要更精确：只挡 `pend-promote` 那次晋升，放行 `relink` 那次重挂。**
+
+### 一条通用教训
+
+`[PB]` 这个修复通路里，`pend-promote`（→Tractable）与 `relink`
+（Pending 时 →Untractable）是**两条不同去向**的分支。
+用一个守卫同时管住两者会弄坏其中一条。
+改这类地方前，先确认"这个 continue 跳过的到底是哪一条去向"。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
