@@ -3851,6 +3851,20 @@ namespace Q_A {
 				SnapDict |= GetEleOrder(MatchDomain,  BMID_Dictionaries);
 				SnapSuper |= GetEleOrder(MatchDomain,  BMID_DictionariesSuperIndex);
 
+				// ★ 计数用指纹：`[CT] enter` 只打印一次，但实测 `[JUD] catch`
+				// （match 内部）却打印两次——说明同一次捕获器调用里 match 被跑了
+				// 不止一遍，而外层 `for (midI < End)` 的 End 明明是 1。
+				// 这两者的矛盾必须用计数器钉死，否则会误以为是两轮捕获。
+				{
+					static unsigned int s_MatchCall = 0;
+					s_MatchCall++;
+					if (s_MatchCall <= 12) {
+						fprintf(stderr, "[CTM] call=%u mi=%u end=%u dsz=%u%c",
+							s_MatchCall, midI, End,
+							(unsigned)GetEleOrderSize(Domain), 10);
+						fflush(stderr);
+					}
+				}
 				BsMatchInspireGuarded(MatchDomain, SubOrder);
 				SvcDiagF("[BCI] post-match%c", 10); fflush(stderr);
 
