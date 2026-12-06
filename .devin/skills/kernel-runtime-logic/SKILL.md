@@ -13583,3 +13583,80 @@ map 文件查询必须做**节基址换算**。我第一次直接用
 比任何 AV 都更有定位价值——AV 只说明某处踩空，
 计数器为 0 则直接指出"你以为写入的那份数据，不是读取的那份"。
 遇到"注册了却查不到"，优先打印**变量的地址**，而不是内容。
+
+### 补充二十九：【最终根因】注册调用发生在路由表创建**之前**，`elnull=1` 全部丢弃
+
+在 `SvcAutoRegisterRouteKey` 入口无条件打点，一次运行拿到 260 次调用，
+开头 7 条是决定性的：
+
+```
+[RTENTER] nm=CalcIntAdd      elnull=1     ← gDbgRoutesEl == nullptr
+[RTENTER] nm=CalcIntSub      elnull=1
+[RTENTER] nm=CalcIntMul      elnull=1
+[RTENTER] nm=CalcIntDiv      elnull=1
+[RTENTER] nm=CalcIntMod      elnull=1
+[RTENTER] nm=MathUIntAdd     elnull=1     ← ★ 第二跳要的键在这里被丢
+[RTENTER] nm=UIntAdd         elnull=1     ← ★ 第三跳要的键也在这里被丢
+[RTENTER] nm=CalcCompute     elnull=0     ← 此刻表才存在
+[RTENTER] nm=CopyElement     elnull=0
+```
+
+**结论**：`gDbgRoutesEl` 在**前七次注册调用时还是 `nullptr`**，
+函数第一句 `if (gDbgRoutesEl == nullptr) return false;` 直接返回，
+**七条注册全部静默丢弃**，其中恰好包括链上最关键的
+`MathUIntAdd` 与 `UIntAdd`。
+
+而路由表是在 `ServiceSandboxInspireStartFunction`
+（`ServiceEngine.cpp:11529`）里 `gDbgRoutesEl = new Element()` 才创建的——
+**远晚于** `ServiceEnginePrepareFunction`（3620）的注册调用。
+
+**这是纯粹的时序缺陷，不是容量、不是键名、不是静态量双份**
+（补充二十六~二十八的三个猜测全部被这条读数否证；
+`prevcount=0` 也正是因为那七次都没成功、表还没建）。
+
+**修复方案（二选一）**：
+
+- **方案 1（最小改动）**：`SvcAutoRegisterRouteKey` 里当
+  `gDbgRoutesEl == nullptr` 时就地建表（而不是 `return false`）：
+  ```cpp
+  if (gDbgRoutesEl == nullptr) {
+      gDbgRoutesEl = new Element();
+      Element Routes, U;
+      GetUIntElement(U) = 256 * sizeof(Element);
+      UIntNewElementOrderFunction(U, Routes);
+      *gDbgRoutesEl &= Routes;
+      gDbgRoutesCount = 0;
+  }
+  ```
+  这样先注册的条目被保留，`InspireStart` 后续的
+  `*gDbgRoutesEl &= Routes` 改为**追加**而非覆盖。
+
+- **方案 2（改顺序）**：把 `ServiceSandboxInspireStartFunction` 里
+  建路由表的动作提前到 `ServiceEnginePrepareFunction` 之前执行
+  （或在 `Prepare` 开头调用一次"确保路由表存在"）。
+
+**方案 1 更安全**：它不依赖两个服务的调用顺序，
+且允许任意时刻注册。
+
+**同时必须处理 `InspireStart` 的覆盖**
+（`gDbgRoutesCount = 1;`）：如果只做方案 1 而不追加，
+`InspireStart` 仍会把计数打回 1，前七条虽然物理上还在 `Routes` 之前的位置，
+但 `gDbgRoutesCount` 归 1 意味着后续注册会覆盖它们。
+**两处必须一起改**：建表就绪（方案 1）+ 计数不归零（改成 `+=` 或保留）。
+
+**验证判据**（一次跑完可查）：
+```
+[RTENTER] nm=MathUIntAdd elnull=0        ← 不再为 1
+[BKD] nomatch ... domain=MathUIntAdd     ← 出现在路由表
+[BKD] matched ... key=MathUIntAdd        ← 第二跳被匹配
+[QFP] mi=UIntAdd dtn=2                   ← 第三跳节点建出
+[READVAR] byname OperandResult ok=1 v=7  ← 最终目标
+```
+
+**方法教训（第二十条，本轮最贵）**：
+`elnull=1` 这条读数一次就否证了我前面三轮的全部猜测
+（容量 256 不足 / `LoadPlanSLM` 失败 / 静态变量跨模块双份）。
+**教训：对"注册了却查不到"的问题，第一件事应该是在注册函数
+**入口**打一行"所需前置状态是否存在"，而不是去读下游的匹配日志。**
+下游 `[BKD] nomatch` 只能告诉你"没有这个键"，
+永远无法告诉你"键为什么没进表"——那是**上游**的事。
