@@ -12722,3 +12722,54 @@ DeepCopyElementFunction(GetEleOrder(Domain, 2), 槽);      // KeyInformation
 尤其在高频日志里，两行相邻可能来自完全不同的调用栈。
 判据必须是"同一对象/同一指针被两次观测"，不是"日志先后顺序"。
 凡是靠顺序推出来的因果，都必须回到源码确认该函数是否真的写那个对象。
+
+### 补充十三：**元凶抓到了**——`[MF] bad-free` 释放的正是页数组那块 48 字节
+
+把 `[BEPDlg-g] after` 和随后的 `[BRo]` 之间的日志拉开，中间夹着这两行：
+
+```
+[BEPDlg-g] after ordn=3 p0sz=1024 p0n=64
+[MF] bad-free ptr=000001A54C3942C0 magic=0 kind=FOREIGN(not from new/new[]) live=522558 n=10 base=... alloc_from=00007FF727E8A9C6 size=48
+[MF]   #0 ... #2 00007FF727E8ABD5 ...
+[BRo] N=0 oks=000001A54C3942C0 ordn=3 o0ks=...697680 o0sz=1024
+```
+
+- `ptr=...C3942C0` **就是** `[BRo] oks=` 那个页数组指针；
+- `size=48` **就是** `ordsz=48`（3 页 × 16 字节）；
+- `kind=FOREIGN` 表示这块内存**不是 `new`/`new[]` 分配的**
+  （`magic != MemProbeMagic`），所以释放它是非法操作。
+
+**这就是全部症状的来源**：页数组缓冲被非法 `delete[]` 后，
+堆块被后续分配（路径字符串等）复用，
+于是 `Page.Size` 从 1024 变成 4、`ordtest` 从 1 变成 0，
+`BepdRow` 返回空指针，候选从第 2 条起登录失败。
+
+**为什么是 `FOREIGN`（关键洞察）**：
+`grow` 里分配页数组用的是
+`UIntNewElementOrderFunction(UIntElement=TgtPages, NewOrder)`
+→ `new char[Range.Size]`，**是合法 `new[]`**。
+但 `FOREIGN` 说明**释放时那个指针不是分配时那个**——
+典型是"父页整体分配 + 按偏移切分"后，把**内部指针**当独立分配来 `delete[]`。
+`BepdRow` 的 `[BRr] rebuild` 分支注释里正好警告过这件事：
+
+> ★ 不能直接 `delete[]`：哪怕 Row 是页内子元素，它的 KeySpace 也可能是
+> 「父页一块整体分配 + 按偏移切分」的内部指针，对它 `delete[]` 就是非法释放
+
+**所以元凶在"释放页数组的地方"**：`ReleaseBootstrapEmptyParentDictionaries`、
+`ReplaceOrderOwning`、或 `grow` 里的 `ReplaceOrderOwning(旧页数组, NewOrder)`
+——它释放旧页数组，而旧页数组若是从别处 `|=` 浅绑来的（共享缓冲），
+`delete[]` 就是 `FOREIGN`。
+
+**下一步（单点、可验证）**：在 `BepdLogin` 里给 `grow` 的
+`ReplaceOrderOwning(GetEleOrder(Range, BEPD_Order), NewOrder)` 前后
+各打一次 `Range.KeySpace` 与 `GetEleOrder(Range, BEPD_Order).KeySpace`，
+确认"被 `[MF]` 报的那个指针"是**哪一次 Replace 释放的**。
+配合 `QA_MEMQUAR=1` 环境变量可以让 `[MF]` 保留现场（`MemProbeFreed` 毒化），
+便于后续读到确定值而不是随机残留。
+
+**方法论（第十三条，本轮最重要）**：
+`[MF] bad-free` 这个探针**一直在输出**，但前面十几次读日志都跳过了它，
+因为它在 `[BEPDlg-*` 体系之外、格式不同。
+**教训：定位内存归属问题时，先 grep `[MF]`/`bad-free`/`FOREIGN`，
+这是仓库里唯一直接告诉你"这块内存被非法释放"的探针。**
+本轮绕了十一步，就是因为它不叫 `[BEPD*]`。
