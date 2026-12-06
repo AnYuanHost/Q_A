@@ -10943,3 +10943,60 @@ ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain, BMID_Dictionaries)); 
 基础态。已在 `pend-promote` 分支加了 `pend-keep-inspire` 守卫，
 但 `relink` 走的是**另一个分支**（非 Pending），守卫覆盖不到。
 下一处要护的是 `relink` 之前的 Inspire 判断。
+
+## `ch=1` 扫的是另一张图：同时存在两张 QFM
+
+### 症状
+
+`ch=1` 永远不执行，而 `[HEADSX]` 显示 Untractable 链是空的：
+
+```
+[HEADSX] ks=...57EFF0 trF=0 trE=14 unF=4294967295 unE=4294967295 end=16
+```
+
+但同一次运行里**另一张图**的 Untractable 链是有节点的：
+
+```
+[HEADSX] ks=...893070 trF=1 trE=1  unF=2 unE=0  end=6      ← 有
+[HEADSX] ks=...893070 trF=2 trE=1  unF=6 unE=0  end=10
+[HEADSX] ks=...57EFF0 trF=0 trE=14 unF=MAX unE=MAX end=16  ← 空
+```
+
+两张 QFM 的 `end` 不同（`6/10` vs `16`），基址不同，**不是同一张图**。
+
+### 判据：先按 `ks=` 分组，再看链
+
+`[HEADSX]` 每行都带 `ks=<QFM KeySpace 指针>`。分析任何链读数之前，
+**必须按 `ks=` 分组**——否则会把两张图的链头混在一起看，
+得出"链有时有、有时空"这种自相矛盾的结论。
+
+同理 `[PDLS] ... qf=<QFM 指针>` 也是这样：同地址的节点在不同图里
+是不同对象，只按 `a=` 比对会得出错误结论。
+
+### 根因
+
+捕获器收到的 `Engine` 参数解析出的 QFM 是 `end=16` 那张（主引擎图），
+而占位（`[ADDQ] a=1 st=0x104`）挂在 `end=10` 那张（子图）上。
+捕获器扫自己那张图，当然扫不到。
+
+### 尚未解决的取舍
+
+两条路：
+
+1. **让捕获器扫两张图**——把子图 QFM 也传进来（`[CT] enter dom=2`
+   说明当前只收到 2 项：Engine + BSDM）；
+2. **让占位挂进主引擎图**——查 `[ADDQ]` 用的是哪张 QFM，把它改成 Engine 的。
+
+第 2 条更符合"占位应挂在捕获器能看到的图"这个语义，但要先确认
+`OrderAddQuestionFlowMap` 的调用方传的是谁。
+
+### 一个必须警惕的读数陷阱：`ST2` 是掩码值
+
+`[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
+（`GetUIntElement(...) & 0x7`），不是真实状态字。
+真实状态可能是 `0x107`（仍带 Inspire）。
+
+所以**不能用 `[PB]` 的 `st=` 判断 Inspire 位是否丢失**——
+要么改打印成完整状态字，要么直接查同一节点的其他指纹
+（`[ADDQ]` 打的是入链时的真实状态）。我上一轮据 `st=0x7`
+判断"Inspire 位被抹掉"，这个结论不成立。
