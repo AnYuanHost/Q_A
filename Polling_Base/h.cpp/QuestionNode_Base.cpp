@@ -3059,15 +3059,6 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 					//
 					// 所以只晋升**纯业务**节点（无 Inspire 位）。占位留在
 					// Pending 链原处等捕获/替换，正是它该待的地方。
-					if ((GetUIntElement(GetEleOrder(PN2, MapActiveState)) & QN_Inspire) != 0) {
-						static unsigned int s_PendKeep = 0;
-						if (s_PendKeep < 12) {
-							s_PendKeep++;
-							fprintf(stderr, "[PB] pend-keep-inspire a=%u%c", ai2, 10);
-							fflush(stderr);
-						}
-						continue;
-					}
 					if (ST2 == QN_Pending) {
 						// ★ AntecedentQuestionOrder 常见形态是**叶子**：
 						// KeySpace 非空、Size==0（框架的叶描述符特例），此时
@@ -3113,6 +3104,28 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						}
 						catch (...) { Ready = false; }
 						if (Ready) {
+							// ★ 带 Inspire 位的占位**不晋升**，但也不能被遗弃。
+							//
+							// 晋升 = 改基础态为 Tractable + 重挂到 Tractable 链，
+							// 而捕获器只扫 Pending/Untractable，占位一上 Tractable 链
+							// 就永远无人认领。所以跳过晋升、保持 Pending 原处。
+							//
+							// 这条守卫必须**放在 `if (Ready)` 内部**：早先把它放在
+							// `if (ST2 == QN_Pending)` 之前，会连下面那条
+							// "Pending → relink 到 Untractable 链" 的修复通路一起
+							// 跳过，占位既不晋升也不重挂、链头又已被替换摘掉，
+							// 于是永久离链（实证占位在链上只活了 13 行：
+							// `[HEADSX] unF=1 unE=1` → 13 行后 `unF=MAX`，
+							// 随后才出现 `[PB] pend-keep-inspire a=1`）。
+							if ((GetUIntElement(GetEleOrder(PN2, MapActiveState)) & QN_Inspire) != 0) {
+								static unsigned int s_PendKeep = 0;
+								if (s_PendKeep < 12) {
+									s_PendKeep++;
+									fprintf(stderr, "[PB] pend-keep-inspire a=%u%c", ai2, 10);
+									fflush(stderr);
+								}
+								continue;
+							}
 							// ★ 只改基础态：这里可能是 Pending|Inspire(0x103) 的
 							// 投递占位。整体覆盖成纯 Tractable 之后，捕获器按
 							// "Pending|Inspire" 判据再也认不出它——节点看着被
