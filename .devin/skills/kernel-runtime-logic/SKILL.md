@@ -13535,3 +13535,51 @@ map 文件查询必须做**节基址换算**。我第一次直接用
 按 `0001:偏移 + 0x1000` 换算后一次就命中了
 `Fast_CMD:Initialize_CMD.obj`。`Publics by Value` 里的
 `0001:xxxxxxxx` 是**节内偏移**，不是 RVA。
+
+### 补充二十八：撤回"AV 在 DbgRoutes 块"——那块正常跑完，`prevcount=0` 才是真信息
+
+在 `InspireStart` 的 DbgRoutes 块内插四个打点，**全部打印，无 AV**：
+
+```
+[RTB0] routesks=...7060 routessz=65536 routesn=4096 entsz=48
+[RTB1] after r0 routesn=4096 r0ks=...2CB410
+[RTB2] prevcount=0 envks=... envsz=160        ← ★ 关键
+[RTB3] pre-put gks=...7060
+[RTB4] put-done                               ← 完整执行
+```
+
+且行号显示 `RTB2`（3107）在 `s8 post-vars`（3062）**之后**、
+`s8b pre-calc-routes`（3114）**之前**，并不在之前怀疑的崩溃位置。
+随后 `[IST] s10 done code=1` 正常收尾。**所以补充二十七的"AV 在这块"必须撤回。**
+
+**真正的信息是 `prevcount=0`**：
+`gDbgRoutesCount` 在 `InspireStart` 里读到 **0**，
+说明 `ServiceEnginePrepareFunction`（3620）那 7 条注册
+**没有作用在同一个静态变量实例上**——可能是：
+1. `Prepare` 与 `InspireStart` 跑在**不同进程/不同模块副本**
+   （`Service_Base.exe` 里 `Bootstrap_Lib` 与 `Bootstrap_Base.dll`
+   各有一份静态变量，若两边都编进了同一份 `.cpp`，
+   静态量会**各有一份**）；
+2. 或 `Prepare` 的注册被某个更早的 `new Element()` 清过，
+   而那次清空发生在 `Prepare` 内部。
+
+**第 2 点是可立刻验证的**：`Prepare` 里 `[CAND] logged=7` 之后，
+若有别处 `gDbgRoutesEl = new Element()`，`gDbgRoutesCount` 会回 0。
+`grep -n "gDbgRoutesEl = "` 只有两处（3620 无、11529 一处），
+所以更可能是**第 1 点：跨模块静态变量各一份**。
+
+**这解释了一个长期困惑**：为什么 `Bootstrap_Lib` 里改的代码"有时生效有时不生效"——
+如果 `Service_Base.exe` 链接 `Bootstrap_Lib.lib`，而运行期还有
+`Bootstrap_Base.dll` 加载同一份源码，两者**静态变量不共享**。
+凡是"注册在 A 模块、读取在 B 模块"的写法都会静默失效。
+
+**下一步（决定性验证）**：在 `SvcAutoRegisterRouteKey` 里打印
+`&gDbgRoutesEl` 与 `gDbgRoutesCount` 的**地址**，
+在 `InspireStart` 里打印同样的地址。若两个地址不同，
+即可确认跨模块双实例，修法是**把路由表改存到 EES/Env 里**
+（如 `DbgCtxPutItem` 已在做的那样），而不是用文件级静态变量。
+
+**方法教训（第十九条）**：`prevcount=0` 这种"计数不符合预期但代码没崩"的读数，
+比任何 AV 都更有定位价值——AV 只说明某处踩空，
+计数器为 0 则直接指出"你以为写入的那份数据，不是读取的那份"。
+遇到"注册了却查不到"，优先打印**变量的地址**，而不是内容。
