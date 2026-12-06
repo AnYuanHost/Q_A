@@ -11389,6 +11389,53 @@ mi=BootstrapCatchInspire 22     ← 这是 QFP/QFR/PDT0 的描述打印，不是
 
 下一步要解决的是**循环再入**，而不是捕获器本身。
 
+## 捕获器执行完就落终态，没有任何东西重建它
+
+### 地址 1 的复用不是覆盖，是终态回收
+
+```
+1736 [QFOv] addr=1 old=(ServiceRouteFilter     st=0x7) new=...reuse
+2675 [QFOv] addr=1 old=(BootstrapCatchInspire  st=0x7) new=...reuse
+7635 [QFOv] addr=1 old=(MathUIntAdd            st=0x104) new=...reuse
+```
+
+捕获器**执行前**就是 `0x7`（TraUntractable），执行后仍是 `0x7`，
+于是地址被正常回收给 `MathUIntAdd`。**不是覆盖，是没人重建它。**
+
+### 捕获器的执行形态
+
+```
+[PP0]  a=1 p=0                          ← 前驱数 0，自由节点
+[DISP] a=1 st=0x2 mi=BootstrapCatchInspire
+[PDMR] a=1 ok=1 mi=BootstrapCatchInspire ← 执行成功
+```
+
+Loop 图2 里它的声明是 `TraUntractable`：
+执行 → 回 `0x7` → 本该由 `BackPush` 再提升为 Tractable 再跑一次。
+**但这一步没有发生第二次。**
+
+### 一个差点误判的读数
+
+`[PDT] node=1 mi=BootstrapCatchInspire nm=3: [0 sz=32] [1 sz=0] [2 sz=24]`
+里的 `[1] sz=0` 看起来像"BSDM 参数为空"，但同一节点的取参指纹是：
+
+```
+[PDG] node=1 mi=BootstrapCatchInspire k0=FE01 k1=01 got sz=32 ord=1
+```
+
+`sz=32 ord=1` —— 取值成功。`[PDT]` 打的是**另一个时刻的视图**
+（它在本节点 `Range` 已写回之后），不能用来判断参数是否为空。
+**判据一律以 `[PDG]`（Get 的返回值）为准，`[PDT]` 只看形状。**
+
+### 当前的完整因果链
+
+1. `BackPush` 不看 Inspire 位就脱链 → 占位丢失（**已修**，存活 12 行 → 7000+ 行）
+2. 占位稳在链上，但捕获器比它入链早 800 行，轮不到
+3. 捕获器执行一次后落 `0x7`，**无人重建** → 循环不再入
+4. 而设计里负责重建的 `BootstrapInspireBuild` / `InspireNext*KeyS` 全是声明，无执行器
+
+所以第 3、4 点是同一个问题的两面：**缺少让循环转起来的驱动**。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
