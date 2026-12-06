@@ -12011,6 +12011,39 @@ ks=1    KeySpace 非空
 `GetEleOrder(Domain, 0)` 的 `RangeTree`。注意该槽现在带
 `KeySpace 非空、Size=0`，即"已分配但从未被写项"。
 
+### 关键区分：`[RTS]` 打的是**方案模板树**，不是运行时节点
+
+`CopyTreeOwning` 的源是 `GetEleOrder(GetEleOrder(Domain, 0), RangeTree)`，
+而 `Domain[0]` 是**方案元素**（`Solution`），不是图节点。
+所以 `sz=0 ks=1` 说的是"方案模板的 RangeTree 是空壳"。
+
+这一点很重要，因为**两条消费路径都从这个模板取**：
+
+1. 工厂构造：模板空 → 节点 `[C2NW] rtn=0`；
+2. `sandbox.dbg.case` 的读数：`DbgRouteFindSpec`
+   （`ServiceEngine.cpp:7912`）从**图1 节点**取
+   `{DomainTree, RangeTree}` 作为 spec，模板空 → `sandbox.vars` 读不到。
+
+该函数的注释本身就描述过这个症状：
+
+> 字典查不到 → `SpecPair` 为空 → `DbgSeedSandboxTaskVars` 不执行
+> → `sandbox.vars` 拿到空数组 → 案例跑完了却读不到任何输出槽
+> （实测 `expect=7 got=0 present=false`）。
+
+### 一次失败的修复（已回退，不要重复）
+
+推测 `NewNode`（由 `ReadSolutionLanguageNodeOrderFunction` 读出的
+**已存在节点记录**）带着上次残留的空壳，导致
+`NewOrderedPairFunction` 的 `|=` 不生效，于是在
+`FstreamConstructSolutionInformationFunction(..., NewNode.RangeTree)`
+之前加了一句 `ZeroElementFunction(NewNode.RangeTree)`。
+
+结果：`rtn` **仍为 0**，且用例从 36s 缩短到 **9.8s**（行为退化）。已回退。
+
+说明那一层不是根因，且该处的清空会破坏别的状态。
+**下一步要往更上游走**：查 `Solution` 元素的 `RangeTree` 槽
+是在哪一步被分配成 `{Size=0, KeySpace 非空}` 的——那个"只分配不写项"的地方才是根因。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
