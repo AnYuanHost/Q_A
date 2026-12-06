@@ -11436,6 +11436,45 @@ Loop 图2 里它的声明是 `TraUntractable`：
 
 所以第 3、4 点是同一个问题的两面：**缺少让循环转起来的驱动**。
 
+## 教训：`unt-keep-inspire` 把自己的捕获器也拦住了
+
+### 症状
+
+我加的"带 Inspire 位就不搬链"守卫，实际命中日志是：
+
+```
+[PB] unt-keep-inspire a=1     ← a=1 就是 BootstrapCatchInspire 自己
+```
+
+**基础设施节点也带 Inspire 位**（它们是 `BootstrapInspireLoop` 图2 的图内
+节点，声明成 `TraUntractable` + Inspire）。守卫把它们一并拦住，
+于是捕获器执行一次落成 `0x7` 后再也不会被 `BackPush` 提升，循环停摆。
+
+### 为什么容易踩
+
+"占位"和"编排节点"在状态字上**长得一模一样**：都带 `QN_Inspire`。
+只按 Inspire 位区分是不够的，必须再看 **MapInformation 的内容**：
+
+| 类别 | MI 形态 |
+|---|---|
+| 真占位 | **目标方案名**（`MathUIntAdd` / `ParadigmArithStep` / …） |
+| 编排节点 | `Bootstrap*` 前缀（`BootstrapCatchInspire` / `BootstrapBuildKeyedSolution` / …） |
+
+### 试着放行编排节点 → 内核 5.4 秒退出
+
+按 `Bootstrap` 前缀放行后，沙盒起不来了（`[RL] s5` 形态）。
+说明启动路径也依赖这条搬链逻辑，放行范围不能这么划。已完整回退。
+
+**这条留给下一次：要放行编排节点，得先搞清启动期哪些节点必须被搬链**，
+不能只看 MI 前缀。
+
+### 一条通用教训
+
+**给"某类节点"加守卫时，先列出真实数据里有多少种节点会命中它。**
+只看日志里 `a=1` 被命中就以为"拦住了占位"，而它其实是捕获器自己——
+一个守卫同时罩住了基础设施，表现却是"循环忽然不转了"，
+很难从现象反推回守卫。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
