@@ -11332,7 +11332,28 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		fprintf(stderr, "[IST] s4 pre-slm%c", 10); fflush(stderr);
 
 		Element SLM, VarBind;
-		if (!MaterializeSandboxSLM(0, "BootstrapInspireLoop", SLM)) {
+		// ★ `QA_SANDBOX_NO_LOOP=1`：只部署单跳调试壳，不装自举主循环。
+		//
+		// 为什么需要：想验证"第二跳本身通不通"时，主循环会一起跑并
+		// 与单跳投递争抢状态——实测直接 `sandbox.dbg.case` 投递
+		// `MathUIntAdd` 会 `[SEH] code=0xC0000005`，而裸启动又因为
+		// 沙盒图未部署让 `sandbox.task.*` 返回 unknown_op。
+		// 两者都不是"第二跳不通"，是环境不对。
+		//
+		// 开关打开后走 DbgInspireLoop（单跳），把"第二跳通不通"
+		// 与"循环再入"彻底解耦，便于单独定位。
+		bool NoLoop = false;
+		{
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_SANDBOX_NO_LOOP");
+			NoLoop = (E != nullptr && E[0] == '1');
+			free(E);
+			if (NoLoop) {
+				fprintf(stderr, "[IST] no-loop mode: skip BootstrapInspireLoop%c", 10);
+				fflush(stderr);
+			}
+		}
+		if (NoLoop || !MaterializeSandboxSLM(0, "BootstrapInspireLoop", SLM)) {
 			// 整链方案不可用时回落到调试壳（单跳），保证沙盒仍能跑。
 			fprintf(stderr, "[IST] loop-fallback to DbgInspireLoop%c", 10);
 			fflush(stderr);
