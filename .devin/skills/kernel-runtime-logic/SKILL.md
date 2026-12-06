@@ -12407,3 +12407,57 @@ EES 语境项、页缓冲的读数，**必须连跑 2–3 次再下结论**。
 即固定只看第 0 条与第 1 条的完整路径（`BepdRow(0)` 与 `BepdRow(1)`
 前后页与行的完整状态），把"多与少"变成"这条通不通"。
 判据应当是可判定的单条结论，不是计数。
+
+### 补充六：根因锁定——挂到 BSDM 的是描述符，`CandDict` 析构后页缓冲悬空
+
+按补充五的判据（只看单条路径，不看计数）逐行读，第 3 条起完全一致：
+
+```
+[BEPDlg-s1] ps=16 end=1 exp=2 ordn=3          ← 页数组 3 项
+[BRo!] pg0 ks=...6B870 sz=4 ordtest=0          ← 页 Size 只有 4！
+[BRo#] raw=00000004 524B5C2E 1EE6B870 ... 32355C53 ordsz=48
+              ↑ Size=4      ↑ ".KR"          ↑ "S\52"
+[BRp] N=1 pg=0 pgsz=4 pgn=0                    ← 页零槽
+[BRx] N=1 off=4 pgn=0 pages=3                  ← 行寻址失败
+[BEPDlg-r] row=0000000000000000                ← 空指针
+[BEPDse] login-av code=0xE06D7363              ← 已被 SEH 兜住
+```
+
+**`raw` 里的 `524B5C2E` / `32355C53` 就是 `..\..\KRS\...` 路径文本**，
+`ordsz=48` 说明这块 48 字节的页数组缓冲整块被路径字符串占用了。
+
+**来源**（`ServiceEngine.cpp` 约 3780 行，候选字典挂接段）：
+
+```cpp
+DictMove &= CandDict;                       // 只搬描述符
+GetEleOrder(ParaOrder2, 1) &= DictMove;
+SetBsdmDictionariesGuarded(ParaOrder2, BSDM);   // 把描述符挂到 BSDM 页槽
+...
+else { ReleaseElementFunction(EmptyElement, CandDict); }  // 仅失败分支释放
+ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 1));
+ReleaseElementFunction(EmptyElement, ParaOrder2);
+```
+
+`CandDict` 是**局部 Element**，页缓冲归它所有。挂到 BSDM 上的只是描述符，
+所以函数返回、`CandDict` 析构时页缓冲被 `delete[]`，
+BSDM 上那份字典立刻悬空；随后拼 `..\..\KRS\...` 路径的 `new` 复用这块内存，
+页与行的描述符就变成 ASCII 文本。**第 1 条能成是因为它在析构前就用完了**，
+第 2 条起读到的是已释放的缓冲——这正好解释"6 条里只成功 1 条"的稳定形态。
+
+**下一步修法（明确）**：挂接前把 `CandDict` 深拷贝成一份独占缓冲，
+再挂到 BSDM：
+
+```cpp
+Element OwnedDict;
+DeepCopyElementFunction(CandDict, OwnedDict);   // 独占
+DictMove &= OwnedDict;
+```
+
+或让 `SetBsdmDictionariesGuarded` 的接收侧深拷贝。
+注意 `BEPD_SolutionInformation` 槽里还有一层借用（见补充四），
+深拷贝必须递归到底，否则仍是浅层悬空。
+
+**这一条与前面三次失败的区别**：前三次都在 `Bootstrap_Base` 的
+`Login`/`Sort` 内部动所有权，而真正的所有权边界在**调用方
+（`ServiceEngine` 的挂接段）**——局部变量 `CandDict` 的生命期
+短于它被挂上去的那份字典。修在调用方才是对的位置。
