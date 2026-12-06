@@ -1085,6 +1085,12 @@ namespace Q_A {
             catch (...) {}
         }
 
+        // Range 侧与 DomainTree 侧必须做同样的前置清零。
+        // AimNode.RangeTree 从图槽读进来时同样是 {Size=0, KeySpace=非空,
+        // 子项=0} 的非法描述符：递归里靠 |= 填子项，在这种既有描述符上不生效,
+        // 于是产出恒为 0 项（实测所有节点 rt 均为 0，读输出槽永远 miss）。
+        { ZeroElementFunction(EmptyElement, GetEleOrder(Range, RangeTree)); }
+
         CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), RangeTree),
             GetEleOrder(ParaOrder, Domain_NodeParameter));
 
