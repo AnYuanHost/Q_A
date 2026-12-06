@@ -12168,3 +12168,58 @@ Range 侧没有。
 
 **验证**：去掉该环境变量后 `[MAT] name=ParadigmArithStep loaded=1` 才出现，
 `[QFP] addr=1 mi=MathUIntAdd dtn=2` 也才出现——第二跳是在完整模式下构建的。
+
+---
+
+## 候选表只能登录第一条：`BepdRow(end)` 返回空指针
+
+**症状**：`[CAND]` 表里 7 条候选（`r0..r6`）全部 `loaded sz=112`，
+但 `[CAND] logged=1`——只有 1 条真正进了候选字典；
+`[ENBW0] EPg=16 EEnd=1 logged=1` 说明字典里只有 1 行；
+后续 `[CAND] page si=164162 addr=1 end=1 ki0sz=0 allow0=0`
+（候选页 1 行、键信息空、未放行），
+`[CANDREG] step=login logged=1 cand=0`，于是
+`BootstrapCatchInspire` 的 `CatchOrder` 恒空、`BCR` 写回 `rsz=0`，
+业务节点（`UIntAdd`）永远不被构建，`aosz=0`。
+
+**定位手法**：把 `BepdLogin` 的完整流程序列打出来，按"第几条"对照：
+
+```
+[BEPDlg-dup] dup=0 found=4294967295 end=0    ← 第 1 条：空字典
+[BEPDlg-in]  dsz=32 ... prmn=5
+[BEPDlg-s1]  ps=16 end=0 exp=2 ordn=0
+[BEPDlg-g]   grow oldN=0 tgt=3 new0sz=1024   ← 这次真的扩容了
+[BEPDlg-r]   row=<有效>                       ← 拿到行
+[BEPDlg-w]   si ok / allow ok / solinfo ok   ← 写入成功
+[BEPDlg-o]   out end=1
+             ─────────────────────────────
+[BEPDlg-dup] dup=0 found=... end=0           ← 第 2 条：**又是 end=0**
+[BEPDlg-in]  dsz=48                          ← 字典确实在长（+16）
+[BEPDlg-g]   grow oldN=0 tgt=3 new0sz=1024   ← 又整块重建
+             ─────────────────────────────
+[BEPDlg-dup] dup=0 found=... end=1           ← 第 3 条终于看到 end=1
+[BEPDlg-s1]  ps=16 end=1 exp=2 ordn=3        ← ordn=3 但 end=1
+[BEPDlg-r]   calling BepdRow end=1
+[BEPDlg-r]   row=0000000000000000            ← ★ 空指针，登录失败
+```
+
+**根因**：`BepdRow(Dict, N)` 的页寻址用
+`Stride = PageSize * BEPD_OrderSize`（`16 * 4 = 64`），
+判据是 `PageIdx >= GetEleOrderSize(Order)` 和
+`Off + BEPD_OrderSize > GetEleOrderSize(Page)`。
+第 3 次登录时 `end=1` 要写第 1 行，`ordn=3`（页数组有 3 页）——
+这些条件都该通过，但 `BepdRow` 仍返回 nullptr，
+说明**行槽本身的形状判据**（`Row.KeySpace == nullptr ||
+Row.Size != sizeof(Element) * BEPD_OrderSize`）没通过：
+`grow` 每次以 `oldN=0` 重建页，前一次写入的行没有留在页里。
+即"扩容判据认为页已够大（跳过 grow），而行槽实际还是空的"。
+
+**这一条尚未修完**，下一步要打的探针是 `[BRp]`/`[BRx]`
+（`Bootstrap_Base/h.cpp/SolutionBootstrap.cpp:1600+` 已有现成打印），
+看第 3 次 `BepdRow(1)` 到底走的是 `page-oob`、页槽为空、还是行槽形状不符。
+
+**验证方法（本轮建立的判别链）**：
+`[CAND] logged=N` 是候选登录成功数的最直接指标；
+`[ENBW0] EPg/EEnd/logged` 给出放行循环的入口条件；
+`[CANDREG] ... cand=N` 是最终进入捕获的候选数。
+三者必须同量级，任一为 0 就说明链路在该处断掉。
