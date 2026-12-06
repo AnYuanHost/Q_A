@@ -13251,3 +13251,54 @@ fprintf(stderr, " aonull=%d aoord=%d aosz=%u:", ..., GetEleOrderSize(AO2));
 **判别手法**：在 `BootstrapBuildKeyedSolution` 入口打印 `key` 与
 "触发它的占位地址/状态/MI"三件套，跑一次看是否只出现
 `ParadigmArithStep`。这条日志本轮没打，是下一轮第一件事。
+
+### 补充二十三：`BootstrapBuildKeyedSolution` 只被调一次，且 key 是 816 字节二进制
+
+现成探针 `[BKA]`（`SolutionBootstrap.cpp:7156`）已经打出 key 的长度与形状，
+本轮直接读它，不用再加日志。全部 13 条里只有两组是"enter"：
+
+```
+[BKA] enter domsz=23                ← 第一次：初始化/字典装载期
+[BKA] i=0  key="0" kl=128 slmsz=20 mapn=0
+[BKA] i=2  key=" " kl=112 slmsz=23 mapn=0
+[BKA] i=4  key=""  kl=0   slmsz=24 mapn=0
+... (共 23 项，i 到 10)
+[BKA] s1 domsz=23 / s2
+
+[BKA] enter domsz=2                 ← ★ 唯一一次真正的业务构建
+[BKA] i=0  key="ÿ" kl=816 slmsz=160 mapn=1
+[BKA] s1 domsz=2 / s2
+```
+
+**三条结论**：
+
+1. **`BootstrapBuildKeyedSolution` 在整个用例里只被真正调用一次**
+   （`domsz=2` 那组）。所以"`MathUIntAdd` 没被建"不是"调了但失败"，
+   而是**它压根没有单独触发过一次构建**。
+2. **传进去的 key 是 816 字节的二进制结构**，不是 10 字节的
+   `"MathUIntAdd"`。`kl=` 打的是 `KeySpace` 的长度，
+   `key=` 用 `BsKeyText` 打文本形式，二进制键会显示成乱码——这是正常的，
+   说明这一组是"键域 = {父问题键, 序偶{参数名, 期望值}}"那种复合键，
+   而不是单个方案名。
+3. `slmsz=160`、`mapn=1`（图2 有 1 个节点）——这个 SLM 的形态
+   与 `MathUIntAdd` 吻合（`second=1`）。
+
+**所以断点的准确表述**：
+那一次 `domsz=2` 的构建，其 SLM **可能就是 `MathUIntAdd`**，
+但构建产物没有落到 `UIntAdd` 这个 MI 上
+（全日志 `[QFP] mi=UIntAdd` 从未出现）。
+也就是说**构建执行了、SLM 也对，但写回图时 MI 用的是父键而不是图2 节点的 MI**。
+
+**下一步（单点、可验证）**：在 `BootstrapBuildKeyedSolution` 的
+`[BKA] s2` 之后，打印它最终写回图时用的 MI 与节点地址；
+再与 `SolutionFactoryConstructSecoundNodeOrderFunction` 里
+`[C2NW]`/`[QFP]` 的 MI 对照。
+判据：如果写回的 MI 是 `ParadigmArithStep`（父键）而不是 `UIntAdd`，
+则修复点是"图2 节点的 MI 应取自 `.lan` 图2 的第一个 token
+（`UIntAdd`），而不是继承父任务的键"。
+
+**注意**：`MathUIntAdd.lan` 图2 第一行就是 `UIntAdd`，
+解析器在 `FstreamConstructSolutionSerialFunction` 里
+`>> GetStringElement` 读到它并 `StringToStreamFunction` 写进
+`NewNode.MapInformation`（`Solution_Language.cpp:1943` 附近），
+所以 MI 本身是有的——问题在后续是否被覆盖。
