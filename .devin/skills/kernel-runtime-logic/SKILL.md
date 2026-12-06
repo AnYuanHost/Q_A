@@ -12499,3 +12499,48 @@ DictMove &= OwnedDict;
 每次改动前必须先确认**该代码在本用例里是否真的执行**（加一条无条件
 指纹，跑一次，看到它打印）。本轮四次里有两次（修法一、修法四）是
 改的代码压根没跑到——这种情况下的"结果变化"全是噪声。
+
+### 补充八：`Login` 返回**之前**页数组就已损坏（决定性证据）
+
+同一段日志里相邻两行直接矛盾：
+
+```
+[BEPDlg-o]  out end=1 oks=...3CF310 ordn=3 o0ks=...69B240 o0sz=1024   ← 描述符说 1024
+[BEPDlg-o#] raw=00000400 524B5C2E DA69B240 00000215 00000400 32355C53 ordsz=48
+                 ↑1024    ↑".KR"                                          ↑"S\52"
+```
+
+`o0sz=1024` 是从**描述符**读的，`raw` 是直接读**缓冲字节**。
+`raw[0]=0x00000400` 就是 1024（还在），但 `raw[1]` 起已经是
+`".KR"`/`"S\52"`。**所以那块 48 字节的页数组缓冲已经不属于这个字典，
+只是开头 4 字节还残留着旧值。**
+
+下一轮同一本字典就表现为：
+
+```
+[BRp] N=0 pg=0 pgsz=1024 pgks=...9B240 ordks=...3CF310   ← 第 1 条：好
+[BRp] N=1 pg=0 pgsz=4    pgks=...632A0 ordks=...3CF310   ← 第 2 条：坏
+                      ↑ Page.Size=4                        ↑ 页数组指针没变
+```
+
+`ordsz=48`、`ordn=3` 都正常，坏的只是**页槽里的 `Size`（1024→4）**
+和它指向的新地址。`Size=4` 正是 `sizeof(unsigned int)`，
+说明这个槽被当成 UInt 元素写过。
+
+**结论**：损坏发生在 **`Login` 内部、`[BEPDlg-o]` 打印之前**，
+而不是析构时、也不是 `Sort` 里。因此所有"改挂接方/改析构所有权"的
+修法（补充六、补充七）方向都错——那块内存在 `Login` 自己手里就没了。
+
+**下一步唯一该看的位置**：`Login` 里从 `BepdRow` 返回行指针之后，
+到 `[BEPDlg-o]` 之间那 4 步写入
+（`CopyElementFunction`→`SuperIndex`、`NewBoolElementFunction`→`AllowLoad`、
+`&=`→`SolutionInformation`、`DeepCopyElementFunction`→`KeyInformation`）
+**之后紧跟的 `SortBepdGuarded`**。`Sort` 会 `delete[]` 每条行槽再深拷搬回，
+而它用的行指针来自 `BepdRowReadOnly`——那条路径**不补建行**，
+行槽形状不对时直接返回 nullptr 跳过，于是可能"释放了但没写回"。
+这一条与 `[BEPDlg-o#]` 的矛盾完全吻合：`Sort` 释放了页数组/行缓冲，
+`[BEPDlg-o]` 读的还是释放前的描述符值。
+
+**判别实验（下一步）**：在 `SortBepdGuarded(...)` 调用**前后**各打一次
+`raw` 快照。若 `前` 正常、`后` 是 `".KR"`，则根因确定为 `Sort`；
+若 `前` 就已损坏，则在这 4 步写入里。
