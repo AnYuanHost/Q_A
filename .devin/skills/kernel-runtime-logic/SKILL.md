@@ -12773,3 +12773,67 @@ DeepCopyElementFunction(GetEleOrder(Domain, 2), 槽);      // KeyInformation
 **教训：定位内存归属问题时，先 grep `[MF]`/`bad-free`/`FOREIGN`，
 这是仓库里唯一直接告诉你"这块内存被非法释放"的探针。**
 本轮绕了十一步，就是因为它不叫 `[BEPD*]`。
+
+### 补充十四：`[MF]` 每次紧跟在 `grow` 之后 1–2 行，且分配者恒定
+
+统计全部三次 `bad-free`：
+
+```
+454: [MF] bad-free ptr=...393A50 size=48 FOREIGN alloc_from=...E8A9C6
+453: [BEPDlg-g] after ordn=3 p0sz=1024 p0n=64      ← 紧邻前一行
+
+663: [MF] bad-free ptr=...3942C0 size=48 FOREIGN alloc_from=...E8A9C6
+662: [BEPDlg-g] after ordn=3 p0sz=1024 p0n=64      ← 紧邻前一行
+
+6422: [MF] bad-free ptr=...F46D00 size=48 FOREIGN alloc_from=...E8A9C6
+```
+
+三条关键事实：
+
+1. **`alloc_from` 三次完全相同**（`00007FF727E8A9C6`），
+   说明这块 48 字节**是同一处代码分配的**，且每次都被报 `FOREIGN`
+   —— 即该处分配**不经过 `new`/`new[]`**，或释放时传的是内部指针。
+2. **`size=48` 恒定** = `3 * sizeof(Element)`，正是 `grow` 建的
+   `TgtPages=3` 页数组。
+3. **位置恒定**：每次都紧跟在 `[BEPDlg-g] after ... p0sz=1024` 之后。
+   而 `[BEPDlg-g] after` 是 `grow` 末尾 `ReplaceOrderOwning(...)` 之后的打印。
+
+所以**元凶就是 `grow` 里的 `ReplaceOrderOwning(GetEleOrder(Range, BEPD_Order), NewOrder)`**
+
+```cpp
+static void ReplaceOrderOwning(Element& Slot, Element& New)
+{
+    Element Tmp;
+    if (New.KeySpace != nullptr) Tmp |= New;
+    ReleaseElementFunction(EmptyElement, Slot);   // ← 释放旧页数组
+    if (Tmp.KeySpace != nullptr) Slot |= Tmp;
+}
+```
+
+`ReleaseElementFunction` 的判据是 `Size != 0 && KeySpace != nullptr` 才 `delete[]`。
+所以 `Slot.Size != 0` 且 `KeySpace != nullptr` 时就会删。
+而 `Slot` 是**第一次** `grow` 之前的 `BEPD_Order`——
+它是 `NewBootstrapEmptyParentDictionariesFunction` 里
+`GetUIntElement(UIntElement)=2; UIntNewElementOrderFunction(UIntElement, Range)`
+建出来的，**只建了 2 槽、`Size=32`，从未给 `BEPD_Order` 槽分配过内容**
+（`BEPD_Order` 是 `Range` 的第 0 槽，初始 `{0,nullptr}`）。
+
+**所以 `Slot` 在第一次 `grow` 时应为 `{0,nullptr}`，不该被删除。**
+但它被删了，且报 `FOREIGN` —— 说明 `Slot.KeySpace` 指向的是
+**`Range` 本身的结构缓冲（`Range.KeySpace`）之内**，
+即 `BEPD_Order` 槽被 `|=` 浅绑成了对父字典缓冲的内部视图。
+
+`FOREIGN` + `alloc_from` 恒定 = **内部指针被当独立分配释放**，
+与 `BepdRow` 注释里警告的完全同型。
+
+**下一步（单点）**：在 `grow` 的 `ReplaceOrderOwning` **之前**打印
+`Slot.KeySpace`、`Slot.Size`、`Range.KeySpace`、`Range.Size`，
+确认 `Slot.KeySpace` 是否落在 `[Range.KeySpace, Range.KeySpace+Range.Size)` 区间内。
+若是，修法就是在 `grow` 里改用"只清描述符、不释放"（`ZeroElementFunction`）
+替代 `ReplaceOrderOwning` 的释放语义——**但那要配一个小改**：
+`NewOrder` 已经持有新缓冲，旧槽只需丢弃引用，不必释放。
+
+**注意**：补充三试过"把 `Sort` 的 `delete[]` 换成 `ZeroElementFunction`"失败了。
+那次失败**不构成对这里的否证**——两次动的是不同对象
+（`Sort` 动行槽，`grow` 动页数组），不能类推。
+这正是补充十二说的"相邻不等于相关"的反向应用：**相似也不等于相同**。
