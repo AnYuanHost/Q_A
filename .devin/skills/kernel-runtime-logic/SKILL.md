@@ -11475,6 +11475,49 @@ Loop 图2 里它的声明是 `TraUntractable`：
 一个守卫同时罩住了基础设施，表现却是"循环忽然不转了"，
 很难从现象反推回守卫。
 
+## 【重要纠正】那个守卫命中的确实是占位，不是捕获器
+
+补打状态字与 MI 之后，真相很清楚：
+
+```
+[PB] unt-keep-inspire a=1 st=0x104 mi=MathUIntAdd     ← 12 次全是这个
+```
+
+**全部是 `MathUIntAdd` 真占位**（`0x104` = Untractable|Inspire），
+没有一次是 `BootstrapCatchInspire`。上一轮"守卫把捕获器也拦住"的结论**作废**。
+
+### 错在哪
+
+我把**两个不同时间窗口**里的同名地址当成同一个节点：
+
+```
+早期   [PB] relink a=1 st=0x7          ← 启动期的捕获器（MI=BootstrapCatchInspire）
+后期   [PB] unt-keep-inspire a=1 ...   ← 运行期的占位（MI=MathUIntAdd）
+```
+
+同一个 `a=1`，两个时刻、两个不同节点。**只打地址的日志无法区分它们**，
+必须同时打 `st=` 与 `mi=`。
+
+### 所以循环停摆与守卫无关
+
+守卫工作正常（保护真占位）。剩下的纯粹是时序与再入问题。
+
+### 新增的硬事实：WindDown 在跑，但捕获器不重建
+
+```
+[RETS] node=0 mi=BootstrapInspireWindDown  5643 次   ← 收尾节点大量成功写回
+[PDMR] ... WindDown                           0 次   ← 这是打印配额用完了，不是没执行
+[CT] enter                                    1 次   ← 捕获器只进了一次
+mi=BootstrapInspireWindDown                7625 次   ← 多数是节点描述打印
+```
+
+**`[PDMR]` 有 24 条配额，配额用尽后静默停止打印**——
+不能拿它的 0 次当成"没执行"。判断执行次数用 `[RETS]`（写回）或 `[CT] enter`。
+
+WindDown 跑了 5643 次却没能让捕获器再跑一次，
+这与更早查到的"Loop 投递的 key 是 `BootstrapInspireMap`、
+没有任何方案能接住它"完全吻合。**再入缺的仍是那一段驱动。**
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
