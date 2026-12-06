@@ -13060,3 +13060,55 @@ void Element::operator|=(const Element& Ele)   // 97 行
 必须先测**同一份二进制的波动区间**（连跑 3–4 次）。
 本仓库的候选字典、EES 语境项、堆分配相关读数都有这类波动，
 一次性采样得出的差值没有意义。
+
+### 补充十九：修复暴露了一个原本被掩盖的崩溃点（不是回归）
+
+修复后连续两次运行都停在：
+
+```
+[BEPDlg-w] solinfo ok
+（日志到此为止，86KB；正常约 300KB）
+```
+
+第一反应是"我的 `|=` 修复引入了回归"。**做二分验证：
+`git revert --no-commit 4eb2d823` 回到修复前，重跑：
+
+```
+logsize=90262  pgsz4=0  logged=7       ← 同样中断
+```
+
+**结论：崩溃与我的修复无关，它原本就存在。**
+
+**为什么之前没暴露**：修复前 `logged=1`——第 2 条候选在
+`[BEPDlg-r] row=0` 就失败了，**根本走不到 `solinfo` 之后**。
+修复让第 2 条及之后的候选都能写成功，于是第一次执行到
+`BepdSlot(Range, End, BEPD_KeyInformation)`（`SolutionBootstrap.cpp:2125`）
+与紧随的 `SortBepdGuarded`，把那里的旧缺陷暴露出来。
+
+**这是一个常见的错觉**：修好前面的故障后，后面的故障"新出现"了，
+看起来像回归，实际是**测试覆盖前进了一格**。
+判别方法就是刚做的这个：**回退你的改动，看故障是否仍在**。
+若仍在，就不是回归。
+
+**当前状态（修复后）**：
+
+| 指标 | 值 |
+|---|---|
+| `pgsz=4` | 0（稳定） |
+| `[CAND] logged` | 7（稳定） |
+| 中断位置 | `solinfo ok` 之后 |
+| 日志大小 | 86–90KB（异常，正常 300KB） |
+| 候选失败原因 | 已不是"页数组被撕"，而是**写入后的下一步崩溃** |
+
+**下一步（明确）**：崩溃点在
+`BepdSlot(Range, End, BEPD_KeyInformation)` 或 `SortBepdGuarded`。
+`BepdSlot` 走 `BepdRowReadOnly`，该函数**不补建行**，
+行槽形状不符时返回 nullptr；此处代码已经判了 `KIPtr != nullptr`，
+所以更可能是 `SortBepdGuarded`——它现在第一次真正拿到多行
+（`End >= 2`）去排序，而之前 `End` 恒为 1，排序分支
+`if (End < 2) return true;` 直接短路，**排序路径从未被执行过**。
+
+**这解释了全部**：`Sort` 的整行搬回逻辑（含 `delete[] Dst.KeySpace`）
+在多行时才运行，从未被测试过，很可能是它崩。
+下一步应在 `SortBepdGuarded` 入口打印 `End` 与 `Entries.size()`，
+确认它确实进了排序分支，再逐行查搬回循环。
