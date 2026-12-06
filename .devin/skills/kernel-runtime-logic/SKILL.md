@@ -13164,3 +13164,44 @@ logsize=90262  pgsz4=0  logged=7       ← 同样中断
 按生产-消费不变式它必须生产 `UIntAdd` 节点。
 `aosz=0` 说明图2 没被展开成后继——这是当前最靠前的失败点，
 比 `READVAR` 更靠上游。
+
+### 补充二十一：修正 `ao` 的含义——`aosz` 是**前驱**数，不是后继
+
+`[BKCP] ... aonull=1 aoord=1 aosz=0` 里的 `ao` 指
+`AntecedentQuestionOrder`（**前驱**），源码在
+`Bootstrap_Base/h.cpp/SolutionBootstrap.cpp:8064`：
+
+```cpp
+Element& AO2 = GetEleOrder(N3, QuestionNode_Struct::AntecedentQuestionOrder);
+fprintf(stderr, " aonull=%d aoord=%d aosz=%u:", ..., GetEleOrderSize(AO2));
+```
+
+**所以 `aosz=0` 的意思是"这个节点没有前驱"，不是"不产后继"。**
+后计数要看 `PostQuestionOrder`，同一个打点里就有：`po(sz=0 ord=1 n=0)`。
+
+`MathUIntAdd` 占位的完整指纹：
+
+```
+[BKC] nodes key=ParadigmArithStep: 1(ante=0,st=0x104)
+      [BKCP] a=1 po(sz=0 ord=1 n=0) dt(sz=32 ord=1 n=2) rt(sz=0 ord=1 n=0)
+             aonull=1 aoord=1 aosz=0
+```
+
+**`dt(sz=32 n=2)` 非空而 `po(sz=0) rt(sz=0)` 都是 0** ——
+参数（DomainTree）有 2 项、**输出与后继都为空**。
+这与早期"`RangeTree` 系统性问题"的读数同型，但按补充二的结论
+`rt` 的 `Size=0 + KeySpace≠null` 是**合法叶子对偶**（单个输出名），
+`n=0` 不能判空。
+
+**当前最靠前的失败点**：`MathUIntAdd` 的图2
+（`UIntAdd ( OperandA OperandB ) OperandResult Tractable`）
+**没有被展开成后继节点** —— 全日志里
+`[QFP] mi=UIntAdd` 从未出现（只有 `mi=MathUIntAdd`）。
+即"第二跳建出了 `MathUIntAdd` 占位，但它自身的图2 没有产出 `UIntAdd`"。
+
+**下一步**：查 `MathUIntAdd` 方案的
+`second=1`（`[MAT] name=MathUIntAdd maps first=1 second=1`，
+说明图2 有 1 个节点被解析到）为什么没有在
+`SolutionFactoryConstructSecoundNodeOrderFunction` 里被写成后继。
+入口指纹已有 `[C2ND] end=... page=... addn=...`，
+应先确认该方案构建时 `end` 是否为 1。
