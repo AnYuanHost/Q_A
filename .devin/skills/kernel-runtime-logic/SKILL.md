@@ -11055,6 +11055,38 @@ done
 **推论**：凡是"字符串在二进制里、源码里搜不到"，先怀疑（1）NUL 字节，
 （2）未重建的静态库，而不是"代码被删了"。
 
+## 占位"入链又被摘掉"的机制：并发替换重写了链
+
+### 精确时序（同一张 `end=16` 图，`ks=...BD40`）
+
+```
+[ADDQ]   a=0 st=0x104 ok=1 qf=...1770 end=16      ← 入链
+[HEADSX] trF=4 trE=14 unF=0  unE=0  end=16         ← 在链上（只此一次）
+[RPS] slot st=2 rmv=57005 add=13 slotsz=96         ← 四个并发替换
+[RPS] slot st=2 rmv=57005 add=3  slotsz=96
+[RPS] slot st=2 rmv=57005 add=8  slotsz=96
+[RPS] slot st=2 rmv=57005 add=4  slotsz=96
+[HEADSX] trF=4 trE=10 unF=MAX unE=MAX end=16       ← 没了
+```
+
+两个读数一起变：`unE` 从 `0` 变成 `MAX`（链尾就是 `a=0` 自己），
+`trE` 从 `14` 变成 `10`。**整张图的链结构被重写过**，
+不是某个节点单独被摘。
+
+### 排除过的两个解释
+
+- **不是 `BackPush` 的 Success 脱链**：`[SUCCHEAD]` 那段只看
+  **Tractable 链**（`NodeAddress` 从 `QFM_TractableF` 起），而占位在
+  Untractable 链上，够不着。
+- **不是 `pend-keep-inspire` 守卫**：它只对 `a=15` 触发（12 次），
+  `a=0` 从未出现在它的日志里。
+
+### 判据
+
+`[HEADSX]` 里 **`unE` 与 `trE` 同时变化**，就是"整图重写"的信号；
+只变 `unF/unE` 而 `trE` 不动，才是"单节点脱链"。
+这两者的修法完全不同，先分清再动手。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
