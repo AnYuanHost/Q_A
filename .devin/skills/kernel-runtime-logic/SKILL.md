@@ -12544,3 +12544,47 @@ DictMove &= OwnedDict;
 **判别实验（下一步）**：在 `SortBepdGuarded(...)` 调用**前后**各打一次
 `raw` 快照。若 `前` 正常、`后` 是 `".KR"`，则根因确定为 `Sort`；
 若 `前` 就已损坏，则在这 4 步写入里。
+
+### 补充九：`Sort` 无罪——损坏发生在那 4 步写入之内（已实证）
+
+在 `SortBepdGuarded(...)` **前后**各打一次页数组原始快照：
+
+```
+[SORTT] pre-sort  ordks=...9590 ordsz=48 pgsz=1024 pgn=64 raw=00000400 0052004B AA6BA880 00000183
+[SORTT] post-sort ordks=...9590 ordsz=48 pgsz=1024 pgn=64 raw=00000400 0052004B AA6BA880 00000183
+                  ↑ 完全一致 —— Sort 没有改动页数组
+[SORTT] pre-sort  ordks=...9EA0 ordsz=48 pgsz=1024 pgn=64 raw=00000400 524B5C2E AA6B8680 00000183
+                  ↑ 进入 Sort 之前就已是 ".KR"
+```
+
+两条结论：
+
+1. **`Sort` 完全无辜**（pre/post 逐字节相同）。补充八里"下一步查 Sort"
+   的推测**不成立**。
+2. **损坏发生在 `BepdRow` 返回之后、`Sort` 之前的那 4 步写入里。**
+
+另外注意 `pgsz=1024 pgn=64` **一直是健康的**——页本身没问题。
+坏的是 `raw[1]`，即**页 0 描述符的 `KeySpace` 字段低 4 字节**
+（`raw[0]=00000400` 是它的 `Size=1024`）。
+也就是说：页 0 的描述符在某一刻被当成**别的元素**写过，
+写进去的正是字符串 `".KR"` 的字节。
+
+**范围已收缩到 4 条语句**（`Login` 里 `BepdRow` 之后）：
+
+```cpp
+CopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(*Row, BEPD_SuperIndex));
+NewBoolElementFunction(EmptyElement, GetEleOrder(*Row, BEPD_AllowLoad));
+GetEleOrder(*Row, BEPD_SolutionInformation) &= GetEleOrder(Domain, 1);
+DeepCopyElementFunction(GetEleOrder(Domain, 2), 槽);      // KeyInformation
+```
+
+**下一步（明确）**：在这 4 条之间各插一次 `Snap`（复用上面的 lambda 写法），
+二分出是哪一条之后 `raw[1]` 变脏。注意 `SuperIndex` 槽在第 0 个位置，
+而 `[BEPDlg-o#]` 显示的 `raw[1]` 正是**行内第 1 个槽的 `KeySpace` 低位**——
+所以最可疑的是 `CopyElementFunction`（它按 Element 结构逐字节复制，
+若来源 `Domain[0]` 与目标槽共享缓冲，会直接改写 `KeySpace` 字段）。
+
+**方法上值得记**：本轮前四次都靠"读日志猜所有权"，只有这一次
+用**前后夹逼**（pre/post 各一次快照）才真正排除了一个候选。
+以后遇到"描述符值与缓冲字节矛盾"，第一件事就是在可疑调用两侧夹快照，
+而不是推理所有权归属。
