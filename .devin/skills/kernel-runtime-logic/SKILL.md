@@ -13205,3 +13205,49 @@ fprintf(stderr, " aonull=%d aoord=%d aosz=%u:", ..., GetEleOrderSize(AO2));
 `SolutionFactoryConstructSecoundNodeOrderFunction` 里被写成后继。
 入口指纹已有 `[C2ND] end=... page=... addn=...`，
 应先确认该方案构建时 `end` 是否为 1。
+
+### 补充二十二：`MathUIntAdd` 从未成为 BuildKeyed 的目标键
+
+全日志里 `[BKC] nodes` **只出现一次**，且只有一条：
+
+```
+[BKC] nodes key=ParadigmArithStep: 1(ante=0,st=0x104)
+      [BKCP] a=1 po(sz=0 ord=1 n=0) dt(sz=32 ord=1 n=2)
+             rt(sz=0 ord=1 n=0) aonull=1 aoord=1 aosz=0
+```
+
+**没有第二次 `[BKC] nodes key=MathUIntAdd`。**
+
+但 `MathUIntAdd` 方案本身是好的：
+
+```
+[MAT] name=MathUIntAdd lan-ok=1 pi-ok=1 loaded=1
+[MAT] name=MathUIntAdd maps first=1 second=1      ← 图2 有 1 个节点，解析到了
+[C2ND] end=1 page=16 addn=0                       ← 紧随其后的图2 构建入口确实是 1
+[CAND] r6 load MathUIntAdd / loaded sz=112        ← 也作为候选登录成功
+[QFP] addr=1 mi=MathUIntAdd dtn=2                 ← 占位节点也建出来了
+```
+
+**所以断点非常明确**：`ParadigmArithStep` 图2 的 `MathUIntAdd` 占位节点
+被建成了（`st=0x104 = Untractable|Inspire`，正是"待匹配的启发占位"），
+**但没有任何环节把它交给 `BootstrapBuildKeyedSolution`**。
+`[BKC] nodes key=` 只认过一次 `ParadigmArithStep`。
+
+**这与 AGENTS.md 的三段式铁律正好对应**：
+1. 多方案捕获（写进 BEPD 候选字典）—— 这部分**已修好**（`logged=7`）；
+2. 筛选确定最终匹配方案 —— `[CANDREG] sel=1` 出现过；
+3. 构建 —— **只对 `ParadigmArithStep` 做过，没对 `MathUIntAdd` 做**。
+
+**下一步（单点）**：`BootstrapCatchInspire` 捕获到带 `QN_Inspire` 的节点后，
+应该用**节点的 MI**（= `MathUIntAdd`）作为 key 去调
+`BootstrapBuildKeyedSolution`。现在的行为是它只处理了自己那个
+`ParadigmArithStep` 占位（那其实是任务入口，不是待建子节点）。
+
+要查的是：`BootstrapCatchInspire` 扫到 `MathUIntAdd`（`st=0x104`）后，
+`BootstrapBuildKeyedSolution` 的 `key` 参数取自哪里——
+若取自"当前任务的 MI"而不是"被捕获节点的 MI"，就会永远只用
+`ParadigmArithStep` 这一个键，正是当前症状。
+
+**判别手法**：在 `BootstrapBuildKeyedSolution` 入口打印 `key` 与
+"触发它的占位地址/状态/MI"三件套，跑一次看是否只出现
+`ParadigmArithStep`。这条日志本轮没打，是下一轮第一件事。
