@@ -11686,6 +11686,73 @@ if (NoLoop || !MaterializeSandboxSLM(0, "BootstrapInspireLoop", SLM)) {
 
 这是一条非常具体、单点的入口——比前几轮的"链/时序/再入"范围小得多。
 
+## 【系统性】所有节点的 `RangeTree` 都是空的
+
+### 不要只看目标方案
+
+顺着上一条查下去时，`[C2NW]` 指纹（`SolutionFactory.cpp:1187`）给了更大范围的事实。
+注意它打印到 **stdout**（`daemon.out`），不是 `daemon_err.log`：
+
+```bash
+grep -a "C2NW]" _dbgcase/daemon.out
+```
+
+结果：
+
+```
+[C2NW] it=0  add=0 dtsz=32 dtn=2 rtsz=0 rtn=0
+[C2NW] it=1  add=1 dtsz=32 dtn=2 rtsz=0 rtn=0
+[C2NW] it=2  add=2 dtsz=48 dtn=3 rtsz=0 rtn=0
+...（31 个节点，无一例外）
+```
+
+**全部 31 个节点都是 `rtsz=0 rtn=0`**——不只是 `UIntAdd`。
+
+### 这个指纹的二分含义
+
+`SolutionFactory.cpp` 的注释写得很清楚：
+
+> 写回前若已经是 2 项，问题在 `.lan` 解析/节点序；
+> 若是 21 项而读回只有 2 项，问题在 Put/Read 这一对。
+
+现在是**写回前就是 0 项**，所以问题在**解析阶段**：
+`.lan` 图2 的输出名从来没有变成 `RangeTree` 项。
+
+而 `DomainTree` 同时是正常的（`dtn=1..3`），说明同一条构造通路里
+**Domain 侧通、Range 侧不通**。
+
+### 解析器里的两条对称调用
+
+`Solution_Language.cpp` 约 1994 / 2008 行：
+
+```cpp
+GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
+FstreamConstructSolutionInformationFunction(ParaOrder, GetEleOrder(NewNode, DomainTree));
+   ... JumpSpace / EOFTest / 可能 throw ...
+GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);
+GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
+FstreamConstructSolutionInformationFunction(ParaOrder, GetEleOrder(NewNode, RangeTree));
+```
+
+两次调用**完全对称**，中间只夹了一次空白跳跃 + EOF 检查。
+所以要么第二次调用没执行到，要么读到的 token 不是输出名。
+
+### 下一处要看的具体位置
+
+1. 第二次 `FstreamConstructSolutionInformationFunction` 是否真的被调用
+   （加一条带 `RangeTree` 目标标识的指纹即可）；
+2. 若被调用，它读到的 `InChar` 是不是 `(`——`MathUIntAdd.lan` 图2 里
+   `UIntAdd` 后面紧跟的是 `( OperandA OperandB )`，
+   而 Domain 那次已经把括号组消费掉了，第二次应该读到 `OperandResult`。
+
+### 一个已否证的假设
+
+`MathUIntAdd.pi` 把三个操作数声明成 `String`（`UIntAdd` 是 UInt 算子），
+一度以为是类型不匹配。改成 `UInt` 后重建，`rt` **仍然为 0**。**类型无关**，已回退。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
