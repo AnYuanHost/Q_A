@@ -12054,3 +12054,117 @@ ks=1    KeySpace 非空
 要么改打印成完整状态字，要么直接查同一节点的其他指纹
 （`[ADDQ]` 打的是入链时的真实状态）。我上一轮据 `st=0x7`
 判断"Inspire 位被抹掉"，这个结论不成立。
+
+## 沙盒验证：构建产物根本没进沙盒（反复"改了不生效"的真凶）
+
+**症状**：改 `Solution/` 或 `Bootstrap_Base/` 源码、MSBuild 显示成功、
+重新跑 `dbg_case_run.py`，日志指纹与改动前**完全一致**——新加的 `fprintf`
+一次都不出现。连续多轮误判为"代码逻辑没走到"、"热路径被优化掉"、
+"这段分支运行时不可达"。
+
+**定位手法**：不要只看 MSBuild 的"成功"，要直接验证**运行的那个二进制
+里有你的字符串**：
+
+```python
+b = open(r'x64/Release/Service_Base.exe','rb').read()
+print(b.count(b'MYPROBE'))     # 0 = 产物没进去，不是逻辑没走到
+```
+
+再看时间戳对不对得上：
+
+```bash
+stat -c '%y %s %n' Service_Base/x64/Release/Service_Base.exe \
+                   x64/Release/Service_Base.exe \
+                   _dbgcase/x64/Release/Service_Base.exe
+```
+
+**根因**：`tools/dbg_case_run.py` 的 `find_exe()` **按顺序**取第一个存在的：
+
+```python
+for rel in (('x64','Release','Service_Base.exe'),
+            ('Service_Base','x64','Release','Service_Base.exe')):
+    if os.path.exists(p): return p     # ← 命中仓库根那份就返回
+```
+
+而 MSBuild 的产物落在 `Service_Base/x64/Release/`。仓库根 `x64/Release/`
+那份是**打包/历史遗留的旧副本**，于是沙盒永远跑旧 exe。`stage()` 里还有一层：
+
+```python
+need = reset or not os.path.exists(out_exe)   # exe 已存在就不复制
+```
+
+不加 `--reset` 时连 `_dbgcase` 里那份也不刷新。
+
+**修复**：每次构建完显式同步到**仓库根**，并用 `--reset` 跑：
+
+```bash
+cp Service_Base/x64/Release/Service_Base.exe x64/Release/Service_Base.exe
+python -X utf8 tools/dbg_case_run.py --reset --stem ... 
+```
+
+**验证**：同步后新指纹立刻出现（本轮 `[RTSP]`/`[RTSO]` 从 0 条变为 31 条），
+用例时长也从 1.7s 异常/9.8s 退化回到正常的 49–69s。
+
+**教训**：凡是"改了代码但指纹不变"，**第一件事是查二进制里有没有这个字符串**，
+而不是回头怀疑代码路径。本轮因此白跑了多轮定位。
+
+---
+
+## 构建链：`RangeTree` 槽少了 `DomainTree` 槽那一步前置清零
+
+**症状**：所有节点的 `RangeTree` 都是 0 项，`sandbox.vars` 永远
+`[READVAR] miss <输出名>`，案例 `expect=N got=0 present=False`；
+而同一条路径上的 `DomainTree` 正常（`dtn=2`）。
+
+**定位手法**：在 `SolutionFactoryConstructRealityInformationFunction` 里
+对比 Domain 侧与 Range 侧的**对称代码**——Domain 侧在调递归构造前有一句
+`ZeroElementFunction(EmptyElement, GetEleOrder(Range, DomainTree))` 并带注释
+说明理由，Range 侧**没有对应那句**。在 `CopyTreeOwning` 前后各打一次
+`Size`/`KeySpace` 指纹即可判定是"源是空"还是"拷贝/构造丢的"。
+
+**根因**：`AimNode.RangeTree` 从问答流图槽读回来时是
+`{Size=0, KeySpace=非空, 子项=0}` 的**非法描述符**（图槽里的空模板）。
+递归构造靠 `|=` 往子项写，而 `|=` 只填充**空子项**，在这种"已有 KeySpace
+但零子项"的描述符上不生效，产出恒为 0 项。Domain 侧因为有前置清零躲过了，
+Range 侧没有。
+
+**修复**：在 `CopyTreeOwning(...RangeTree...)` 之前补上对称的一句
+`ZeroElementFunction(EmptyElement, GetEleOrder(Range, RangeTree));`
+（`Solution/h.cpp/SolutionFactory.cpp`，提交 `b529c9d8`）。
+
+**验证**：产物指标从"31/31 `ks=0`"变为"20/30 `ks=1`"
+（叶子对偶 `Size=0 + KeySpace≠null` 是**合法形态**，此时
+`GetEleOrderSize` 恒为 0，**不能用 `n=0` 判空**，必须看 `KeySpace`）。
+用例仍未通过，但失败点已前移：第二跳 `MathUIntAdd` 现在能构建
+（`[QFP] addr=1 mi=MathUIntAdd dtn=2`），只是它 `aosz=0` 不产后继。
+
+**判别要点（踩过的坑）**：`[BKCP] rt(sz=0 ord=1 n=0)` 里的 `n=0`
+**既可能是空也可能是合法叶子对偶**。判据只能是 `KeySpace != nullptr`，
+不是 `Size`、不是 `GetEleOrderSize`。本轮曾据 `n=0` 断定"空壳"，
+方向错了；真正的空是 `{Size=0, KeySpace=nullptr}`。
+
+---
+
+## `QA_SANDBOX_NO_LOOP=1` 不是"只跑被测方案"
+
+**症状**：单跳模式下 `UIntAdd` 能执行（`[PDMR] ok=1`），但
+`[READVAR] miss OperandResult` 恒定不变，换任何被测方案都一样。
+
+**定位手法**：查 `[MAT] name=` 的列表 + `[LF] ... l1=<名字>` 的登录项集合。
+单跳模式下 `[LF]` 只有 `BCR/DictBuilt/BKDom/Produced/DbgRoutes` 这些
+**自举壳方案**的参数，完全没有被测方案的 `OperandA/OperandB/OperandResult`。
+
+**根因**：`NoLoop` 分支走的是
+`MaterializeSandboxSLM(0, "DbgInspireLoop", SLM)` —— 它编译并部署的是
+**调试壳自身**，`VarBind`（`gSandboxVarBind` 的数据源）由
+`CaptureVarBindings(Factory, SolutionElement, ...)` 从**已部署方案**的
+`Solution_LoginElement` 捕获。被测方案没被部署，它的登录项自然不在绑定表里，
+`[READVAR] miss` 是必然结果，**与被测方案的输出装配无关**。
+
+**判别**：`sandbox.vars` 的读数只对"当前部署的那个 SLM"有意义。
+`QA_SANDBOX_NO_LOOP=1` 适合验证"算子能否被派单执行"，
+**不能**用来验证某个业务方案的输出槽。验证输出槽必须走完整
+`BootstrapInspireLoop` 部署 + 启发链真正构建该方案。
+
+**验证**：去掉该环境变量后 `[MAT] name=ParadigmArithStep loaded=1` 才出现，
+`[QFP] addr=1 mi=MathUIntAdd dtn=2` 也才出现——第二跳是在完整模式下构建的。
