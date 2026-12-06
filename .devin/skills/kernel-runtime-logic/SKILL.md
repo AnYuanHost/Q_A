@@ -13410,3 +13410,62 @@ fprintf(stderr, " aonull=%d aoord=%d aosz=%u:", ..., GetEleOrderSize(AO2));
 
 看到 `[BKD]` 就别再查 `CandDict`，看到 `[CAND]` 就别查 `BKDom`。
 两个前缀对应两条完全不同的数据流。
+
+### 补充二十六：【根因链闭环】`Rows[]` 先注册、`gDbgRoutesEl` 后被重建，且重建处 AV
+
+两个写入路由表的函数**不在同一个函数里、执行顺序相反**：
+
+| 位置 | 函数 | 动作 |
+|---|---|---|
+| `ServiceEngine.cpp:3620` | `ServiceEnginePrepareFunction` | `SvcAutoRegisterRouteKey(Env, Rows[midR].NextKey)` 注册 7 条 |
+| `ServiceEngine.cpp:11529` | `ServiceSandboxInspireStartFunction` | `gDbgRoutesEl = new Element(); *gDbgRoutesEl &= Routes;` **重建** |
+
+实测执行顺序（同一份日志的行号）：
+
+```
+208:  [PREP] s0 domsz=2                    ← Prepare 开始
+506:  [CAND] s36-enter                    ← Rows[] 七条在这里注册
+2141: [IST] s2 pre-fetch
+2610: [IST] s3 pre-install
+2611: [IST] s4 pre-slm
+2653: [IST] s5 pre-deploy
+2776: [IST] s6 post-deploy
+2921: [IST] s7 pre-vars
+3061: [IST] s8 post-vars                  ← ★ 紧接着就崩了
+3062: [GV] av=addr=FFFFFFFFFFFFFFFF write=0 n=18
+      [GV] #0 ... rva=D1784
+      [GV] #4 ... rva=79D3D   ← 这三帧（79D3D/79D7D/79F07）
+      [GV] #5 ... rva=79D7D     是同一段代码反复递归
+      [GV] #6..#11 ... rva=79F07
+```
+
+**两条结论**：
+
+1. **顺序问题**：`Prepare`（3620）先注册 7 条，`InspireStart`（11529）
+   随后 `new Element()` 重建整张表并只写入 `DbgLoop` 一条
+   （`gDbgRoutesCount = 1`）。**前者的 7 条被整体丢弃。**
+   这就是 `[BKD] nomatch domain=` 里没有 `MathUIntAdd` 的原因。
+2. **重建处直接 AV**：`[IST] s8 post-vars` 之后立刻
+   `[GV] av=addr=FFFFFFFFFFFFFFFF`，地址是 `-1`，
+   典型的"空/无效基址 + 偏移"解引用。且 `#4~#11` 是同一 rva
+   （`79D3D`→`79D7D`→`79F07` 反复出现）说明是**递归/循环**里踩空。
+
+**所以即使把顺序调对，重建本身也会崩。** 两件事都要修：
+- **A. 顺序**：`InspireStart` 的重建不应清空已有注册
+  （应"追加/合并"而不是 `new Element()` 覆盖）；
+- **B. 崩溃**：`[GV] rva=79D3D/79D7D/79F07` 这段代码在
+  `gDbgRoutesEl` 重建后遍历路由表，遇到 `FFFFFFFFFFFFFFFF` 解引用。
+
+**下一步（单点）**：把 `Service_Base/x64/Release/Service_Base.map`
+与 `base=00007FF7C27C0000` 对齐，解析
+`rva=79D3D / 79D7D / 79F07` 三个地址得到函数名。
+（注意：map 的 `Publics by Value` 段只含 2704 个符号，
+且首符号是 `<absolute>`，需按 `段:偏移` 与 `0001:xxxx` 的节基址换算，
+不能直接用 `0x140000000 + rva` 查。）
+
+**方法教训（第十七条）**：
+这一类"注册了却查不到"的问题，**先查有没有第二次覆盖写入**，
+而不是查注册是否成功。本轮先后怀疑过容量不足（256 槽够用）、
+`LoadPlanSLM` 失败、键名编码，全部否证；
+真正的原因是**另一个函数在稍后把整张表替换掉了**。
+判据：`grep -n "gDbgRoutesEl = "` —— 任何 `new Element()` 都是一次覆盖。
