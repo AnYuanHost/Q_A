@@ -11885,6 +11885,88 @@ FstreamConstructSolutionInformationFunction(ParaOrder, RangeTree);    // 第二�
 ——`else` 分支读完字符串后会调它，若它**回写/重排了流**，
 就能解释流位置为什么整体偏移。
 
+### 已否证：字典函数不碰流
+
+`LoginSolutionLanguageParameterDictionariesFunction`
+（`Solution_Language.cpp:723`）通篇只操作 `Range`（参数字典），
+**完全没有取 `Domain[0]` 的流**。所以它不是流位置偏移的原因。
+
+### 所以流位置问题只能出在流对象本身
+
+两次构造的 `ParaOrder` 是这样拼的（逐字相同）：
+
+```cpp
+GetEleOrder(ParaOrder, 0) |= GetEleOrder(Domain, 0);   // 流
+GetEleOrder(ParaOrder, 1) |= GetEleOrder(Domain, 1);
+GetEleOrder(ParaOrder, 2) |= GetEleOrder(Range, SL_MapParameter);
+```
+
+`|=` 是**浅绑定**（搬描述符，不拷贝内容）。
+`GetEleOrder(Domain, 0)` 是个 `fstream` 元素，
+浅绑定意味着两次调用**指向同一个流对象**，位置应当连续。
+
+但实测第二次读到的却是内部名字碎片。剩下两种可能：
+
+1. `|=` 对 fstream 元素并非纯描述符搬运，而**复制/重建了流位置**；
+2. `FstreamConstructSolutionInformationFunction` 的 `else` 分支里
+   `>> GetStringElement` 读越界——把名字之外的字节也吃进字符串，
+   于是下一次读从字符串中间开始。
+
+### 下一步的观测方式（不碰流）
+
+在 `else` 分支里打印**读到的字符串内容与长度**：
+
+```cpp
+GetFstreamElement(GetEleOrder(Domain, 0)) >> GetStringElement(StringElement);
+// 这里之后加：fprintf("[RSTR] len=%u txt=%s", StringElement.Size, ...);
+```
+
+这一支本来就 `>>` 读了，多打一行不改变流；
+而字符串内容/长度能直接分辨上面两种可能——
+若长度异常长或内容混入杂字符，就是第 2 种。
+
+## 【决定性否证】解析器读到的输出名完全正确
+
+加了 `[RSTR]` 指纹（在 `else` 分支 `>>` 之后，不额外碰流）：
+
+```
+[RSTR] n=1  len=3  txt=BCR
+[RSTR] n=2  len=9  txt=DictBuilt
+[RSTR] n=3  len=5  txt=BKDom
+[RSTR] n=4  len=8  txt=Produced
+[RSTR] n=5  len=11 txt=ComputeDone
+[RSTR] n=6  len=5  txt=DoneS
+[RSTR] n=7  len=6  txt=PostOk
+[RSTR] n=10 len=12 txt=RealCalcDone
+[RSTR] n=13 len=10 txt=InitResult
+[RSTR] n=14 len=6  txt=EESEle
+```
+
+**全部是合法的输出名，`len` 与实际长度完全吻合，没有越界、没有杂字符。**
+
+### 所以前面两轮的判断都要撤回
+
+- "流位置整体错位"——**不成立**，字符串读得干干净净；
+- "`>>` 读越界导致下次从串中间开始"——**不成立**，长度正常。
+
+那些 `[RTIN]` 里的 `D/P/C` 单字母，其实是**另一处调用**（`FstreamConstruct
+SolutionInformationFunction` 被多个上层函数复用，`n=1..24` 混了不同方案的序列），
+不是同一份脚本的流错位。
+
+### 问题因此后移到"构造之后"
+
+既然输出名读对了、`RangeTree` 也应当被建出来，
+那 `[C2NW] rtn=0` 只能说明：**建出来之后被清掉，或没被写回节点**。
+
+下一处要查的是从 `FstreamConstructSolutionSerialFunction` 返回之后、
+到 `[C2NW]` 打印之前这一段——谁动了 `RangeTree`。
+
+### 一条方法论教训
+
+`[RTIN]`/`[RSTR]` 的序号是**全局静态计数**，会跨方案、跨阶段累加。
+拿它当"同一份脚本的连续序列"读会得出错误结论。
+要按方案分段，必须同时打出方案名或流地址。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
