@@ -11237,6 +11237,43 @@ Success 节点**时把后继一并接了出去。
 下一处要查的就是它：为什么把 `next=1` 这个**仍带 Inspire 位的占位**
 当成可脱链的 Success 后继。
 
+### 纯化过滤之后：`[SUCCHEAD]` 属于另一张图，且没有真实移除
+
+按 `ks=` 只保留 `...5050`（end=16）的 8 条快照，逐个窗口看，脱链窗口内是：
+
+```
+7363 [HEADSX] ks=...5050 end=16  unF=1  unE=1     ← 在链上
+7364 [RPS] slot st=2 rmv=57005 add=3              ← 纯注入型（空移除，直接完成）
+7365 [RPS] slot st=2 rmv=57005 add=8
+7366 [RPS] slot st=2 rmv=57005 add=4
+7367 [RPS] slot st=1 rmv=1 add=1                  ← st=1 不是 Pending → return 3
+7368 [RPS] slot st=1 rmv=1 add=1
+7369 [HEADSX] ks=...A480 end=10  unF=2 unE=0      ← 换图了
+7370-7374 [SUCCHEAD] last=MAX next=7/8/9/1/MAX    ← 属于 A480，不属于 5050
+7375 [HEADSX] ks=...5050 end=16  unF=MAX          ← 已空
+```
+
+三条互相印证的结论：
+
+1. **`[SUCCHEAD]` 属于 `...A480`（end=10），不属于 `...5050`。**
+   它夹在两张图各自的 HEADSX 之间，很容易被当成同一张图的事件——
+   这是本轮之前判断失误的直接原因。
+2. **`rmv=57005` 那三条不执行替换**（`RmNull` → 直接 `Solution_Complate`
+   并 `return 4`）；`st=1` 那两条也不是 `Solution_Pending`（`return 3`）。
+   而 `[RPLX]` 全程为 0——**没有任何一次真实替换发生过**。
+3. 所以 `...5050` 的 `unF` 由 `1` 变 `MAX` **既不是移除、也不是本图的脱链操作**。
+
+### 剩下的唯一解释：同一地址在两图间被共用
+
+`a=1` 在 `...5050`（end=16）里是 Untractable 占位，
+而 `...A480`（end=10）的 `trE=1` 也指向 1。
+一旦 `...A480` 侧走了 Success 脱链（`[SUCCHEAD] next=1`），
+`...5050` 那条链的 `NextAddress/LastAddress` 就被打断，
+于是 `unF/unE` 双双变 `MAX`——**链断了，节点还在**。
+
+下一处要确认的是：`a=1` 为什么会被两张 QFM 同时持有，
+以及 `SafeRepairLinkNode` 写链指针时是否校验了"这个地址属于本图"。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
