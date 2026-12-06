@@ -12334,3 +12334,44 @@ EES 语境项、页缓冲的读数，**必须连跑 2–3 次再下结论**。
 下次动手前应先做一个**只读实验**：在 `delete[]` 前克隆整页到影子缓冲，
 比对释放前后页内容与各槽 `KeySpace` 指针是否落在已知的分配集合里，
 先证明"这个槽确实是借来的"，再改所有权。
+
+### 补充四：所有权丢失的机制已被只读实验证实
+
+在 `Login` 的三处写上打只读指纹（写入前后记录 `KeySpace` 指针）：
+
+```
+[ROWN] pre     d0ks=...2BE72E80 d0sz=3  t0ks=0000000000000000  d1ks=...2B570F00
+[ROWN] post    d0ks=...2BE72E80 t0ks=...2BE74140 SAME=0           d1ks=...2B570F00
+[ROWN] solinfo sks=...2B570F00 ssz=112          d1ks=0000000000000000 SHARED=0
+```
+
+三行合起来读：
+
+1. `pre`：`Domain[1].KeySpace = ...B570F00`
+2. `post`：`SuperIndex` 槽被 `CopyElementFunction` **新建**了缓冲
+   （`t0ks` 是新地址，`SAME=0`）——这一槽的**所有权是干净的**
+3. `solinfo`：槽的 `KeySpace = ...B570F00`，**正是 `pre` 里 `Domain[1]` 的地址**；
+   同时 `Domain[1]` 已变成 `nullptr`（`&=` 搬走了描述符）
+
+**所以**：`BEPD_SolutionInformation` 槽拿到的是 `Domain[1]` 的**原缓冲**，
+而这块缓冲的**真正持有者是调用方**（候选条目的 SLM，见
+`ServiceEngine.cpp` 里 `CopyElementFunction(CandSLM, SLMMove)` /
+`GetEleOrder(Entry, 1) &= SLMMove` 那一串）。`Login` 尾部 `Sort` 的
+`delete[]` 于是替调用方释放了它；调用方下次 `new`（拼路径字符串）
+复用这块内存，页里的描述符就变成 `[BRo#] raw=524B5C2E`（`"\KR"`）。
+
+**这也解释了为什么"去掉 delete[]"会变差**：去掉之后，
+下一次 `Login` 往同一行写 `SolutionInformation` 时，
+`&=` 会**丢掉旧描述符而不释放**，缓冲泄漏但**描述符仍在**；
+然而 `Sort` 的行搬回逻辑依赖"槽里是干净的新缓冲"这个前提，
+于是行内容错位、`BepdFindKey` 查重命中错误的行 → `dup=1`
+→ 后续候选全部抛异常 → `logged` 稳定掉到 1。
+
+**正确的修法（下一步）**：让 `Login` 在写 `SolutionInformation` 时
+**深拷贝取所有权**（`DeepCopyElementFunction(Domain[1], 槽)` 而不是
+`&=`），这样 `Sort` 的 `delete[]` 释放的就是本字典自己的缓冲，
+调用方的 SLM 不受影响。注意不能只改这一处：`KeyInformation`
+（`DeepCopyElementFunction` 已在用，形态正确）可作参照。
+
+**方法论**：这次先做只读指纹证明"槽确实指向调用方的缓冲"，
+再动手改所有权——顺序是对的。前两次直接改都是崩或退化。
