@@ -13112,3 +13112,55 @@ logsize=90262  pgsz4=0  logged=7       ← 同样中断
 在多行时才运行，从未被测试过，很可能是它崩。
 下一步应在 `SortBepdGuarded` 入口打印 `End` 与 `Entries.size()`，
 确认它确实进了排序分支，再逐行查搬回循环。
+
+### 补充二十：`Sort` 的多行分支已验证可跑通；86KB 中断是间歇性的
+
+在 `SortBootstrapEmptyParentDictionariesFunction` 的三处打点
+（入口 End、排序前 n、结束 n），一次运行拿到：
+
+```
+[SRTE] enter End=1 early=1        ← 老形态：单行，直接短路返回
+[SRTE] enter End=1 early=1
+[SRTE] enter End=2 early=0        ← ★ 第一次真的进入排序
+[SRTE] sorting n=2
+[SRTE] done n=2                   ← 完整走完
+[SRTE] enter End=3 early=0
+[SRTE] sorting n=3
+[SRTE] done n=3
+```
+
+**两条结论**：
+
+1. **`Sort` 的多行排序路径能正常跑完**（`sorting`→`done` 成对出现）。
+   补充十九里"`Sort` 从未被测试过、很可能是它崩"的推断**不成立**，
+   该路径本身没有致命缺陷。
+2. **那两次停在 `solinfo ok` 的 86KB 中断是间歇性的**——
+   同一份二进制，这次跑到 **1.78MB**、完整走到引擎释放
+   （`[ENGREL]`/`[ENGREL-dtor]`），说明它依赖内存布局。
+
+**所以 86KB 中断不是一个稳定的崩溃点**，不能用"每次都停在那里"来定位。
+凡是这类"有时 86KB、有时 1.78MB"的中断，**必须连跑 3 次以上**，
+取**大多数**形态作为基线，而不是拿第一次当结论。
+
+**当前真实基线（`logged=7` 已修好之后）**：
+
+```
+[CAND] logged=7                        ← 候选全部登录成功（修复前 1）
+[BKC] nodes key=ParadigmArithStep: 1(ante=0,st=0x104)
+      [BKCP] dt(sz=32 n=2) rt(sz=0 n=0) aosz=0
+[QFP] addr=1 mi=MathUIntAdd dtn=2      ← 第二跳节点建出来了
+[READVAR] miss OperandResult idx=0     ← 但仍读不到输出
+```
+
+**注意 `rt(sz=0 ord=1 n=0)` 仍然是那个"叶子对偶"形态**
+（`KeySpace` 非空、`Size=0`），按补充二的结论它**是合法输出名**，
+不是空壳——所以 `[READVAR] miss` 的原因**不在 `RangeTree`**，
+而在变量绑定表（`gSandboxVarBind` ← `CaptureVarBindings` ←
+`Solution_LoginElement`），这一条在早期已定位过。
+
+**下一步**：`[BKC] nodes ... aosz=0` —— `MathUIntAdd` 占位**不产后继**
+（`ao` = antecedent order 后继数为 0）。它的图2 是
+`UIntAdd ( OperandA OperandB ) OperandResult Tractable`，
+按生产-消费不变式它必须生产 `UIntAdd` 节点。
+`aosz=0` 说明图2 没被展开成后继——这是当前最靠前的失败点，
+比 `READVAR` 更靠上游。
