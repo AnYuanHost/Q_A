@@ -13469,3 +13469,69 @@ fprintf(stderr, " aonull=%d aoord=%d aosz=%u:", ..., GetEleOrderSize(AO2));
 `LoadPlanSLM` 失败、键名编码，全部否证；
 真正的原因是**另一个函数在稍后把整张表替换掉了**。
 判据：`grep -n "gDbgRoutesEl = "` —— 任何 `new Element()` 都是一次覆盖。
+
+### 补充二十七：AV 落在 `InspireStart` 的 DbgRoutes 重建块，三个帧都在 `Initialize_CMD.obj`
+
+用 `Service_Base.map` 的 `Publics by Value` 段（按 `0001:偏移 → RVA = 0x1000 + 偏移`
+换算，**不能**用 `0x140000000 + rva`）解析 `[GV]` 的三帧：
+
+```
+0x79D3D -> Fast_CMD:Initialize_CMD.obj +0x3b4
+0x79D7D -> Fast_CMD:Initialize_CMD.obj +0x3f4
+0x79F07 -> Fast_CMD:Initialize_CMD.obj +0x57e    ← 反复出现 6 次
+```
+
+加上 `[IST] s8 post-vars` 之后**既没有 `[BST] post-vars`、也没有 `post-routes`**，
+崩溃点可以精确钉在 `ServiceSandboxInspireStartFunction`
+（`ServiceEngine.cpp:11501–11530`）的 DbgRoutes 重建块内。
+
+该块代码：
+
+```cpp
+Element Routes, U;
+GetUIntElement(U) = 256 * sizeof(Element);     // ← 容量是**字节数** 256*16=4096
+UIntNewElementOrderFunction(U, Routes);        // ← 得到 256 个槽
+...
+GetUIntElement(U) = 3;
+UIntNewElementOrderFunction(U, Ent);           // Ent = 3 槽
+GetEleOrder(Ent, 0) &= Nm;                     // &= 清空 Nm
+GetEleOrder(Ent, 1) &= Cp;
+GetEleOrder(Ent, 2) &= Fl;
+GetEleOrder(Routes, 0) &= Ent;                 // Routes[0] = Ent
+ReleaseElementFunction(EmptyElement, Nm);       // 已空，无害
+...
+gDbgRoutesEl = new Element();
+*gDbgRoutesEl &= Routes;                       // 整表搬进全局
+gDbgRoutesCount = 1;                           // ← 计数归 1，丢掉之前注册的
+DbgCtxPutItem(Env, kDbgRoutesKey, *gDbgRoutesEl);
+```
+
+**两个缺陷都在这一块**：
+
+1. **`gDbgRoutesCount = 1` 无条件归位**——
+   即使 `ServiceEnginePrepareFunction` 已经注册了 7 条
+   （`gDbgRoutesCount` 本应是 8），这里被重置为 1，
+   前 7 条**逻辑上被丢弃**（物理上被 `&=` 搬进新表时也只剩 `Routes` 的内容，
+   而 `Routes` 只写了 `DbgLoop` 一条）。
+2. **AV 在这块内**——`addr=FFFFFFFFFFFFFFFF` 是"无效基址 + 偏移"，
+   `#4~#11` 六帧同一 rva 说明是循环。最可疑是
+   `GetEleOrder(Routes, 0) &= Ent`（`Routes` 若被前一次调用残留成空壳，
+   `GetEleOrder` 对 `KeySpace=nullptr` 按 Element* 语义解引用即 AV），
+   或 `DbgCtxPutItem(Env, ...)`（`Env` 在 longjmp/异常后可能已失效）。
+
+**下一步（单点，二选一即可定位）**：
+在 `Element Routes, U;` 之后与 `GetEleOrder(Routes, 0) &= Ent;` 之前
+各打一次 `Routes.KeySpace / Routes.Size / GetEleOrderSize(Routes)`，
+以及 `DbgCtxPutItem` 之前打 `Env.KeySpace / Env.Size`。
+哪个是 `nullptr`/`0` 就锁定哪个。
+
+**若要一并修"7 条被丢弃"**：把 `gDbgRoutesCount = 1;` 改成
+"若 `gDbgRoutesEl` 已有内容则合并、计数保留"，或调换两处调用顺序
+（让 `InspireStart` 先建表、`Prepare` 后注册）。
+
+**方法教训（第十八条）**：
+map 文件查询必须做**节基址换算**。我第一次直接用
+`0x140000000 + rva` 查，得到全部指向 `f`，看起来像"符号表被 strip"；
+按 `0001:偏移 + 0x1000` 换算后一次就命中了
+`Fast_CMD:Initialize_CMD.obj`。`Publics by Value` 里的
+`0001:xxxxxxxx` 是**节内偏移**，不是 RVA。
