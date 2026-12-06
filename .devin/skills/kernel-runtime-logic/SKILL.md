@@ -10981,14 +10981,40 @@ ZeroElementFunction(EmptyElement, GetEleOrder(MatchDomain, BMID_Dictionaries)); 
 
 ### 尚未解决的取舍
 
-两条路：
+（2026-12 更正：这一节的两个方案都作废，见下节。）
 
-1. **让捕获器扫两张图**——把子图 QFM 也传进来（`[CT] enter dom=2`
-   说明当前只收到 2 项：Engine + BSDM）；
-2. **让占位挂进主引擎图**——查 `[ADDQ]` 用的是哪张 QFM，把它改成 Engine 的。
+## 更正：占位确实挂进了同一张图，是"进链后被移走"
 
-第 2 条更符合"占位应挂在捕获器能看到的图"这个语义，但要先确认
-`OrderAddQuestionFlowMap` 的调用方传的是谁。
+在 `[ADDQ]` 上补打 `qf=` 与 `end=` 之后，事实很清楚：
+
+```
+[ADDQ] a=0 st=0x104 ok=1 qf=000001FECFDE1770 end=16
+[HEADSX] ks=000001FECF85BD40 trF=4 trE=14 unF=0  unE=0  end=16   ← 在链上
+...
+[HEADSX] ks=000001FECF85BD40 trF=4 trE=10 unF=MAX unE=MAX end=16 ← 又空了
+```
+
+占位挂进的正是捕获器扫的那张 `end=16` 图，**所以"扫错图"不成立**。
+真实过程是：入链成功 → 十余行之后被移走。
+
+**教训**：链读数为空 ≠ 从未入链。必须把 `[ADDQ]` 与相邻的 `[HEADSX]`
+按时序对齐看，才能区分"没挂上"和"挂上又被摘掉"。
+只看某一时刻的 `unF=MAX` 会得出完全相反的结论。
+
+### 下一入口：`[RPS] slot ... rmv=57005`
+
+紧跟着的移除路径是：
+
+```
+[RPS] slot st=2 rmv=57005 add=13 slotsz=96
+```
+
+`57005 == 0xDEAD`，一个明确的坏值：`SolutionReplace` 的 RemoveNode
+计数被当成了 `0xDEAD` 个节点处理，于是把刚入链的占位一并清掉。
+
+`[RPS]` 这个字符串**不在当前源码里**（`grep -rn "RPS] slot"` 无命中），
+说明它来自尚未重建的旧产物或已被改名的代码——下一步要先确认
+它到底由哪个模块打印，否则会照着不存在的代码找。
 
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
