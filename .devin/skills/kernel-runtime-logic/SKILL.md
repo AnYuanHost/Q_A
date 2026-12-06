@@ -11197,6 +11197,46 @@ SafeRepairLinkNode(ai2, QFM_UntractableF, QFM_UntractableE, Range);
 用一个守卫同时管住两者会弄坏其中一条。
 改这类地方前，先确认"这个 continue 跳过的到底是哪一条去向"。
 
+### 收窄守卫之后：`pend-promote` 归零，但脱链照旧
+
+把守卫移进 `if (Ready)` 内部（只挡晋升那一步）后：
+
+```
+[PB] pend-promote        0  次（修前 1）  ← 晋升确实被挡住了
+[PB] pend-keep-inspire  12  次
+[CT] enter / [BCIX] / [BKF] reap / RPLX = 1/1/1/0   ← 基线全保
+```
+
+内核能正常启动（41.8 秒跑完，说明"删掉守卫就 5.1 秒退出"的那个副作用
+也被这条更精确的写法避开了）。
+
+**但占位在链上仍然只活 12 行**（`7363 unF=1` → `7375 unF=MAX`）。
+所以守卫**不是**脱链的原因——这一点被实验否证了。
+
+### 真正的脱链点：`[SUCCHEAD] last=MAX next=1`
+
+那 12 行里最后几行是：
+
+```
+[HEADSX] ks=...5050 unF=1 unE=1 end=16
+[RPS] slot ... （替换重排）
+[SUCCHEAD] last=MAX next=7
+[SUCCHEAD] last=MAX next=8
+[SUCCHEAD] last=MAX next=9
+[SUCCHEAD] last=MAX next=1      ← 正是占位地址
+[SUCCHEAD] last=MAX next=4294967295
+[HEADSX] ks=...5050 unF=MAX unE=MAX end=16
+```
+
+`next=1` 就是占位自己。这是 `BackPush` 在**处理 Untractable 链上的
+Success 节点**时把后继一并接了出去。
+
+**这推翻了我此前"BackPush 只看 Tractable 链、够不着占位"的判断**——
+`BackPush` 对 Untractable 链也有一段 Success 脱链逻辑
+（`QuestionNode_Base.cpp` 里 `PostAddressArray` 收集后逐项处理那一段）。
+下一处要查的就是它：为什么把 `next=1` 这个**仍带 Inspire 位的占位**
+当成可脱链的 Success 后继。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
