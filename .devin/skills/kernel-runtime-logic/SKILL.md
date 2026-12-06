@@ -12891,3 +12891,84 @@ fprintf(stderr, "[GRW2] newks=%p newsz=%u newn=%u%c",
 且紧贴在 `grow` 尾部。范围已缩到 `NewOrder` 的生命期。
 **唯一还没试的就是"在 `ReplaceOrderOwning` 之后立刻清空 `NewOrder`"**，
 这是下一轮的第一件事。
+
+### 补充十六：【已修复】根因是 `Element::operator|=` **不清空来源**
+
+补充十五留下的最后一块拼图，用 `NewOrder` 生命期探针拿到了：
+
+```
+[GRW0] newks=...FD20 newsz=48 newn=3                  ← 搬之前
+[GRW2] post newks=...FD20 newsz=48 newn=3 slotks=...FD20
+                                     ↑ NewOrder 与 Slot **同一个指针**
+[MF]  bad-free ptr=...FD20 size=48 FOREIGN            ← 两行后被非法释放
+```
+
+然后去读 `Element::operator|=` 的实现（`E_S_M/E_S_M.cpp:97`），全文只有两句：
+
+```cpp
+void Element::operator|=(const Element& Ele)
+{
+    Size = Ele.Size;
+    KeySpace = Ele.KeySpace;
+    ESMWatchAlias("|=", (void*)KeySpace, this);
+}
+```
+
+**它只复制描述符，不改动右侧。**
+
+但仓库里大量代码把 `A |= B` 当"**移动**"用，并在注释里写「B 被清空」——
+`ReplaceOrderOwning` 的注释正是如此：
+
+```cpp
+if (New.KeySpace != nullptr) Tmp |= New;   // 注释写「取得所有权；New 被清空」
+```
+
+实际 `New` 没被清空。于是 `New`（调用方局部变量）析构时 `delete[]`
+了那块已被 `Tmp`→`Slot` 接管的缓冲 ⇒ **双重释放**。
+`[MF]` 报 `FOREIGN` 而不是 `DOUBLE-FREE(ours)`，是因为
+`MemProbeHeader` 的 magic 校验追不上别名路径，**不代表不是我们的内存**。
+
+**修复**（`Bootstrap_Base/h.cpp/SolutionBootstrap.cpp`，提交 `4eb2d823`）：
+每次"搬"之后显式清空来源。
+
+```cpp
+Element Tmp;
+if (New.KeySpace != nullptr) {
+    Tmp |= New;
+    ZeroElementFunction(EmptyElement, New);   // 真正交出所有权
+}
+ReleaseElementFunction(EmptyElement, Slot);
+if (Tmp.KeySpace != nullptr) {
+    Slot |= Tmp;
+    ZeroElementFunction(EmptyElement, Tmp);
+}
+```
+
+**验证**（同一用例连跑 3 次）：
+
+| 指标 | 修复前 | 修复后 |
+|---|---|---|
+| `pgsz=4`（坏页） | 12 | **0** |
+| `[CAND] logged` | 1 | **7** |
+| `[MF] bad-free` | 3 | 1–5（有残留，但不再是同一块页数组） |
+
+`pgsz=4` 归零、`logged` 稳定为 7，说明候选字典的页数组不再被撕掉。
+用例仍未通过（`OperandResult` 仍缺），失败点再次前移。
+
+**这个发现的普遍价值**：
+`|=` 是浅绑定（只搬描述符），`&=` 是**真搬**（`KeySpace = Ele.KeySpace;`
+之后同样不清空——见下一节要核实的），二者都不清空来源。
+**凡是"交出所有权"的意图，都必须显式 `ZeroElementFunction(来源)`。**
+仓库里所有"`|=` 之后指望来源被清空"的代码都有同类风险。
+排查手法：找 `|=` 之后紧跟"来源析构/复用"的地方，
+或直接看 `[MF] bad-free` 的 `ptr` 是否等于某个 `|=` 的右侧。
+
+**方法论（第十四条，本轮最贵的一课）**：
+本轮共走了 16 步才到根因，中间排除了 `Sort`、4 条写入、`[LVSC]`、
+`grow` 的释放点。真正省时间的是**最后两步**：
+1. 用 `[MF] bad-free` 的 `ptr` 精确比对（而不是推演字节内容）；
+2. 在搬运前后打印**源与目标的指针**，看到"两者同址"。
+
+如果一开始就在 `ReplaceOrderOwning` 前后打这两个指针，
+可以省掉中间大约十步。**"所有权转移"的验证方式只有一个：
+转移之后打印源指针，它必须是 nullptr。**
