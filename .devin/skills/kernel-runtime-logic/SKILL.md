@@ -12972,3 +12972,56 @@ if (Tmp.KeySpace != nullptr) {
 如果一开始就在 `ReplaceOrderOwning` 前后打这两个指针，
 可以省掉中间大约十步。**"所有权转移"的验证方式只有一个：
 转移之后打印源指针，它必须是 nullptr。**
+
+### 补充十七：修复后残留的 `bad-free` 变成 `DOUBLE-FREE(ours)`，是另一处
+
+修 `ReplaceOrderOwning` 之后，`[MF]` 的 `kind` 从
+`FOREIGN(not from new/new[])` 变成了 `DOUBLE-FREE(ours)`：
+
+```
+[MF] bad-free ptr=...B7DE0 magic=51414d4500000070 kind=DOUBLE-FREE(ours) size=1912306431248
+[MF]   #0 ...#1 ...#2 00007FF6134AA622
+[MF] bad-free ptr=...B7D20 magic=51414d4500000000 kind=DOUBLE-FREE(ours) size=0
+[MF]   #0 ...#1 ...#2 00007FF613377257
+```
+
+**这是一个重要的正面信号**：`kind` 的分类变了，说明
+- 页数组那条 `FOREIGN`（内部指针被当独立分配释放）**已经消失**；
+- 剩下的是**真正的双重释放**，`magic` 是 `MemProbeFreed` 的标记
+  （`0x51414d45` = `"EMAQ"` 的反序 ASCII），说明这块是 `new` 来的、
+  被释放两次。
+
+`size=0` / 天文数字（`1912306431248`）说明 `Header` 本身已被覆写，
+这是"同块内存被释放后又被写"的典型。
+
+**核对 `&=` 与 `|=` 的语义差异**（`E_S_M/E_S_M.cpp`）：
+
+```cpp
+void Element::operator&=(Element& Ele)   // 68 行
+{
+    Size = Ele.Size;
+    KeySpace = Ele.KeySpace;
+    Ele.Size = 0;            // ← 清空来源
+    Ele.KeySpace = 0;
+}
+void Element::operator|=(const Element& Ele)   // 97 行
+{
+    Size = Ele.Size;
+    KeySpace = Ele.KeySpace;
+    // ← 不清空来源
+}
+```
+
+**两者语义不同，不能混用**：
+- `&=` = 移动（来源变空）；
+- `|=` = 浅绑定（来源仍持有，双方共享）。
+
+**所以"`|=` 之后指望来源被清空"是错的，"`&=` 之后又手动清空"是冗余但无害。**
+排查残留双重释放的方法：搜所有 `A |= B;` 且**随后 A 或 B 之一被析构**的地方，
+以及 `A = B;`（`operator=` 会 `delete[]` 自己的旧缓冲，
+若 A 与 B 共享则释放两次）。
+
+**下一步**：本轮尚未修完。可用的判据是
+`grep -c 'DOUBLE-FREE(ours)'`（应降到 0），
+以及 `[MF] #1` 的返回地址（`...4AA4B7` 与 `...3B12F8` 是两处不同调用点）。
+用 `dumpbin /disasm` 或 VS 的"地址转源码"定位这两个 rva 即可。
