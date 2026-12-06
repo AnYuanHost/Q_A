@@ -11558,6 +11558,63 @@ WindDown 跑了 5643 次却没能让捕获器再跑一次，
 在此之前，`ParadigmArithStep` 的 `OperandResult=7` 无法达成——
 第二跳的 `MathUIntAdd` 占位会正确留在链上等人认领，但永远等不到。
 
+## 手动触发的两次尝试（都失败，但把边界划清了）
+
+目标是绕开缺失的再入驱动，直接验证第二跳本身通不通。
+两次都失败，但失败方式各自指明了一条边界。
+
+### 尝试一：把 Loop 登记成 `BootstrapInspireMap` 的候选
+
+思路：`WindDown` 每轮投递的 key 就是 `BootstrapInspireMap`（20 字节），
+既然没有方案能接它，就在候选字典里补一行
+`{ BootstrapInspireMap → BootstrapInspireLoop }`。
+
+结果：**内核崩溃**
+
+```
+[SEH] code=0xC0000005
+[FATAL] std::terminate what=(no active exception)
+```
+
+原因：`BootstrapInspireLoop` 是**主循环方案本身**，
+让它成为自己的替换目标会自我构建。这条路不能走。
+
+### 尝试二：绕过自举循环，直接投递 `MathUIntAdd`
+
+写了 `tools/dbg_second_hop.py`，通过交换协议发
+`sandbox.task.register` / `sandbox.task.post`，带 `args=[3,4]`。
+
+两个坑：
+
+1. **`SVC_EXCHANGE_DIR` 必须指向沙盒的交换目录**。
+   `svc.py` 默认是仓库根的 `KRS/Service_Exchange`，而沙盒用的是
+   `_dbgcase/KRS/Service_Exchange`；不设就 ping 不通（返回 None）。
+2. **必须等 `[BOOTSEED] done` 出现**再投递。用
+   `./Service_Base.exe --sandbox --daemon` 直接起，即使等 25 秒、
+   `[BOOTSEED] done` 已经出现，`sandbox.task.*` 仍返回 `code=6`
+   （`unknown_op`，判据是 `KbDomainP == nullptr`）——
+   说明**沙盒图并未部署**，`task.*` 这条通道在裸启动下不可用。
+
+改用 `sandbox.dbg.case`（`dbg_case_run.py` 用的那条，一步完成
+部署+投递+步进）直接测 `MathUIntAdd`，仍然崩：
+
+```
+[SEH] code=0xC0000005
+```
+
+因为 `BootstrapInspireLoop` 已部署并在运行，
+直接投递单跳方案会和它争抢状态。
+
+### 边界小结
+
+**单跳验证必须在"没有自举循环"的环境里做**，
+否则要么 `task.*` 通道不可用（图未部署），
+要么与主循环冲突崩溃。
+
+下一个可行方向：在 `ServiceEngine.cpp` 的沙盒部署阶段提供
+"只部署目标方案、不部署 Loop"的开关，再用手动投递验证第二跳。
+这样能把"第二跳通不通"与"循环再入"彻底解耦。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
