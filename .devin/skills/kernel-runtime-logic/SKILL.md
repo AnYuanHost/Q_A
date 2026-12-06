@@ -12223,3 +12223,48 @@ Row.Size != sizeof(Element) * BEPD_OrderSize`）没通过：
 `[ENBW0] EPg/EEnd/logged` 给出放行循环的入口条件；
 `[CANDREG] ... cand=N` 是最终进入捕获的候选数。
 三者必须同量级，任一为 0 就说明链路在该处断掉。
+
+### 补充：`BepdRow(1)` 空指针的确切证据
+
+接上一节，`[BRo]`/`[BRp]`/`[BRx]` 三行探针给出完整答案：
+
+```
+第 1 条登录：
+[BEPDlg-g]  grow oldN=0 tgt=3 new0sz=1024
+[BEPDlg-g]  after ordn=3 p0sz=1024 p0n=64      ← 页 0 健康，1024 字节/64 槽
+[BRo] N=0 oks=...66C090 ordn=3 o0sz=1024
+[BRp] N=0 pg=0 pgsz=1024 pgn=64                ← 正常取到行
+
+第 3 条登录：
+[BEPDlg-s1] ps=16 end=1 exp=2 ordn=3           ← ordn=3，但下面页是空的
+[BEPDlg-g]  (缺失)                              ← NeedPages=1 不大于 3，不扩容
+[BRo] N=1 oks=...66CD10 ordn=3 o0sz=0          ← ★ 页 0 的 Size 变成 0
+[BRo!] pg0 ks=...0E48C60 sz=0 ordtest=1
+[BRo#] raw=00000000 524B5C2E D0E48C60 000001FE 00000000 32355C53 ordsz=48
+        ↑ raw[1]=0x524B5C2E、raw[5]=0x32355C53 是 **ASCII 文本**
+          （".\KR"、"S\52" 的字节序列）——页缓冲被释放后复用给了路径字符串
+[BRx] N=1 off=4 pgn=0 pages=3                  ← 页存在但零槽 → 返回 nullptr
+```
+
+**两个同时成立的问题**：
+
+1. **页 0 的 Size 从 1024 变 0，且缓冲区内容变成路径文本。**
+   说明这块 `new char[1024]` 已被 `free`，随后被别的分配（拼
+   `..\..\KRS\...` 路径）复用。`ordks`（页数组本身）指针没变，
+   但页槽里的 `KeySpace` 换成了新地址、`Size=0`——典型的**悬空 + 复用**。
+
+2. **`grow` 判据与页实际状态脱节。** `[BEPDlg-s1] ordn=3` 让
+   `NeedPages > 3` 恒假，于是永不重建；可这条 `ordn=3` 的页数组
+   里页内容已经全空。判据用的是"页数组长度"，该用的是
+   "目标页的 Size 是否够一个 Stride"。
+
+**下一步修复方向（明确、单点）**：在 `BepdLogin` 的扩容判据里，
+把"页数组长度 >= NeedPages"换成"**页数组长度 >= NeedPages
+且目标页 `Size >= Stride * sizeof(Element)`**"，
+即页内容不足时也走 `grow` 分支（并让 grow 的搬运逻辑保留已有页）。
+同时要查清谁在登录之间 `free` 了页缓冲——
+`[BEPDlg-o] dsz=32 → dsz=48` 说明 `Range` 每轮被换成**新字典**，
+若新字典不接管旧页，旧页就成孤儿并被复用。
+
+**判别口诀**：`raw` 里出现 ASCII 可读字节 = 缓冲已被别的分配复用，
+不是"形状不对"、不是"寻址算错"，而是**所有权丢了**。
