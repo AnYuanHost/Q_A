@@ -12680,3 +12680,45 @@ DeepCopyElementFunction(GetEleOrder(Domain, 2), 槽);      // KeyInformation
 是"描述符指向错缓冲"的判据，比 `pgsz=4` 更早、更直接。
 以后看到 `[BRo] ordtest=0` + `raw[0]` 与 `ordsz` 不符，直接判定指针错配，
 不必再推演字节内容。
+
+### 补充十二：修正补充十一——`[LVSC]` 只是只读探测，与 `CandDict` 无关
+
+读到 `[LVSC]` 的源码（`ServiceEngine.cpp:6974`，在 `SeedSandboxLoginVarsInner` 里）
+后必须撤回上一条的因果判断：那段代码**只读不写**，
+读的是 `SLM` 的 `SL_MapParameter.SLPD_Order`，与紧随其后的
+`LoginBepdGuarded(Entry, CandDict)` 的 `CandDict` **是两个不同对象**。
+`ordn=2`（每方案 2 页）与 `ordn=3`（候选字典）只是地址碰巧相邻，
+不构成覆盖关系。
+
+**所以 `pgsz=4` 的来源仍未确定。** 补充十一里"LVSC 按 need=2 覆写"
+是错的，已撤回。
+
+**仍然成立的部分**（这部分是硬证据，不受影响）：
+
+```
+[BRo!] pg0 ks=... sz=4 ordtest=0
+[BRo!] pg1 ks=... sz=4 ordtest=0
+[BRo!] pg2 ks=... sz=4 ordtest=0
+[BRo#] raw=00000004 524B5C2E ... ordsz=48
+```
+
+三个页槽**都是 `Size=4` 且不是合法序**，页数组头也是 4。
+这说明 `BEPD_Order` 指向的**三个 Element 都是 UInt 形态**（`Size==4`），
+而不是"页被覆写"。`Size=4` 只能来自 `NewUIntElementFunction`。
+
+**新的排查入口**：谁把 `BEPD_Order` 的页槽变成 UInt？
+`UIntNewElementOrderFunction` 在 `grow` 里是"整页建满"
+（`Stride = PageSize * BEPD_OrderSize`，应为 64，建出的页 `Size=1024`）。
+若某处传了**错的 UInt 值**（例如把 `End` 而不是 `Stride` 传进去），
+就会建出 `Size = 4 * End` 的页；当 `End==1` 时正好 `Size=4`。
+
+**这是一个可以直接验证的假设**：`grow` 分支之外，是否还有
+`UIntNewElementOrderFunction(..., GetEleOrder(Order, PageIdx))` 的调用，
+其 UInt 域取自 `End`？下一步 grep 所有对页槽的 `UIntNewElementOrder` 调用，
+逐个核对传入的 UInt 值来源。
+
+**方法论（第十二条）**：本轮已经三次"从相邻日志推因果"出错
+（`[LVSC]`、`Sort`、4 条写入）。**相邻不等于相关**——
+尤其在高频日志里，两行相邻可能来自完全不同的调用栈。
+判据必须是"同一对象/同一指针被两次观测"，不是"日志先后顺序"。
+凡是靠顺序推出来的因果，都必须回到源码确认该函数是否真的写那个对象。
