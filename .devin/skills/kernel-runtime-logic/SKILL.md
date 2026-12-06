@@ -13302,3 +13302,57 @@ fprintf(stderr, " aonull=%d aoord=%d aosz=%u:", ..., GetEleOrderSize(AO2));
 `>> GetStringElement` 读到它并 `StringToStreamFunction` 写进
 `NewNode.MapInformation`（`Solution_Language.cpp:1943` 附近），
 所以 MI 本身是有的——问题在后续是否被覆盖。
+
+### 补充二十四：【根因】`ParadigmArithStep` 匹配到自己，而不是它生产的 `MathUIntAdd`
+
+`[BKA]` 之后紧跟的匹配段把因果彻底摊开了：
+
+```
+[BKW] acmks=... acmsz=16 acmn=1
+[BK]  enter domsz=51 flags=0 pairs=24 bcr=8 crsz=128
+[BKT] it=0 k=1 copied
+[BKD] nomatch it=0 k=1 node=ParadigmArithStep domain=CalcCompute
+[BKD] nomatch it=0 k=2 node=ParadigmArithStep domain=RealCalc
+...（k=3..20 全是 nomatch，domain 依次为 CalcIntInit/CalcIntAdd/...）
+[BKD] matched it=0 k=21 key=ParadigmArithStep          ← ★ 匹配到了自己
+[BKY] k=21 dn=2 slmks=... slmsz=112
+[BKS] dom-slm first=1 second=1 sz=112
+```
+
+**两条硬结论**：
+
+1. **被匹配的对象是 `ParadigmArithStep` 自己**（`key=ParadigmArithStep`），
+   它拿自己的 MI 去和 21 个候选的 domain 逐个比，前 20 个都 `nomatch`，
+   第 21 个（就是它自己）`matched`。
+2. **代码里所有 `[BKD] nomatch` 的 domain 列表里没有 `MathUIntAdd`**
+   （实测 21 个：`BootstrapConstruct*`/`BootstrapInspire*`/`Calc*`/`RealCalc`）。
+   也就是说 `MathUIntAdd` **根本不在这一轮的候选集合里**。
+
+**这正是生产-消费不变式被违反的地方**：
+`ParadigmArithStep` 的职责是「消费图1 的 `ParadigmArithStep` 节点、
+生产图2 的 `MathUIntAdd` 占位节点」。第一跳做对了
+（`[BKC] nodes key=ParadigmArithStep: 1(ante=0,st=0x104)` 建出了占位）。
+但**第二跳的候选集合里没有 `MathUIntAdd`**，
+于是那个占位永远停在 `st=0x104`（Untractable|Inspire），无人认领。
+
+**为什么候选集合里没有 `MathUIntAdd`**：
+那 24 个 `pairs` 来自 `bcr=8` 的捕获结果（`crsz=128`），
+而 `MathUIntAdd` 是通过 `Rows[]` 七条**另一条**路径登记的
+（`[CAND] logged=7` 那批）。两条路径的候选**没有汇合**——
+`bcr` 那批（8 条）走 `BootstrapInspireMap` 之类，
+`Rows[]` 那批（7 条）走 `CandDict`/BEPD 页。
+
+**修复方向（明确，二选一）**：
+- **方案 A（数据侧）**：把 `MathUIntAdd` 也放进 `[CAND]` 的 `Rows[]`
+  之外的那个 24 项候选来源（即 `bcr` 那批），让它出现在
+  `[BKD] nomatch ... domain=` 列表里；
+- **方案 B（逻辑侧）**：让 `BootstrapBuildKeyedSolution` 在
+  `key=ParadigmArithStep` 已消费过的情况下，改用**它图2 生产物的 MI**
+  （`MathUIntAdd`）继续匹配，而不是重匹配自己。
+
+**方案 A 更符合 AGENTS.md 的三段式**：候选集合应当包含所有可能的子问题，
+筛选段按同构判据放行。当前缺的正是"`MathUIntAdd` 作为候选"这一条。
+
+**验证判据**：修好后应出现
+`[BKD] matched ... key=MathUIntAdd`，随后
+`[QFP] mi=UIntAdd dtn=2`，最终 `[READVAR] byname OperandResult ok=1 v=7`。
