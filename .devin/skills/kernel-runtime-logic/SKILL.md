@@ -11274,6 +11274,78 @@ Success 节点**时把后继一并接了出去。
 下一处要确认的是：`a=1` 为什么会被两张 QFM 同时持有，
 以及 `SafeRepairLinkNode` 写链指针时是否校验了"这个地址属于本图"。
 
+## 【已修复】`BackPush` 的 `PendingState` 脱链不看 Inspire 位
+
+### 换了个方法才找到的
+
+前几轮都在"从日志反推因果"，反复出错。这次改成
+**先列出所有写 `QFM_UntractableF` 的代码点，再逐个筛**：
+
+```bash
+grep -arn "QFM_UntractableF" --include=*.cpp Polling_Base/ KRS_Base/ ...
+```
+
+命中 20 处，其中 `QuestionNode_Base.cpp:3314` 是唯一在循环里
+**写链头**、且带 `else` 分支的位置：
+
+```cpp
+if (NodeLastAddress != UINT_MAX && !BadAddr(NodeLastAddress)) {
+    // 前一节点.Next = 本节点.Next
+} else {
+    QFM_UntractableF = NodeNextAddress;   // 链头 ← 本节点的 Next
+}
+```
+
+这就是 `BackPush` 修复通路里 `PendingState` 为真时的脱链逻辑：
+**任何"前驱已就绪"的 Untractable 节点都会被摘掉**，
+而它**从不检查节点自己的 Inspire 位**。
+
+### 决定性指纹（值得记住）
+
+```
+7363  unF=1   trF=5     ← 在链上
+7375  unF=MAX trF=5     ← 摘掉了
+```
+
+**`unF` 变 MAX 而 `trF` 保持不变** = "从 Untractable 摘除，但没有进任何链"。
+这一条排除了之前所有"搬到 Tractable 链"的猜测——
+若真搬链，`trF` 必然增加。
+
+### 修复与效果
+
+在 `PendingState = true;` 之前加守卫：带 `QN_Inspire` 位就直接 `continue`，
+不进搬链逻辑。
+
+```
+占位存活：12 行  →  7000+ 行（unF=0 unE=0 一直保持到 14820）
+[PB] unt-keep-inspire  12 次
+[PB] pend-promote       0 次
+基线：CT enter / ch=0 / BCIX / BKF / RPLX = 1/1/1/1/0
+```
+
+### 通用教训
+
+**"前驱就绪"与"该不该执行/搬链"是两件事。**
+占位类节点（带 Inspire 位）的语义是"等人来替换"，
+前驱就绪只说明可以进入下一阶段，不说明它该被执行或搬走。
+凡是按"前驱就绪"做状态迁移的地方，都要先问一句：
+这个节点是不是占位？
+
+### 一次失败的尝试（已回退，不要重复）
+
+想保护 `while` 循环的推进步骤（`[BCIX]` 只护住 match，
+第二次崩溃仍在 match 返回后终结循环）时，加了
+`BsNextAddrGuarded`。结果：
+
+```
+[BL] chains tr=0 un=MAX pend=MAX proc=MAX   ← 所有链全空
+[CT] ch=        一次都不打印
+```
+
+图被过早排空。**这也说明一个读数陷阱**：40.8 秒"正常跑完"看起来像成功，
+实际是全链排空——`passed=0` 与运行时长都无法区分"跑通了"和"什么都没跑"。
+判断这类改动必须同时看 `[BL] chains` 与 `[CT] ch=`。
+
 ### 一个必须警惕的读数陷阱：`ST2` 是掩码值
 
 `[PB] relink a=1 st=0x7` 里的 `0x7` 是**掩码后**的 `ST2`
