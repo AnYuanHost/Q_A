@@ -983,8 +983,16 @@ fprintf(stderr, "[RMV] n=%zu end=%u\n",
                 static unsigned int s_AddDbg = 0;
                 if (s_AddDbg < 12) {
                     s_AddDbg++;
-                    fprintf(stderr, "[ADDQ] a=%u st=0x%X ok=%d%c",
-                        GetUIntElement(AE), AS, (int)AOk, 10);
+                    // `qf=` 必不可少：本次运行里有**两张** QFM（主引擎图 end=16、
+                // 子图 end=10），捕获器只扫自己收到的那张。只打 `a=` 与
+                // `st=` 无法判断占位挂进了哪一张，会得出"挂了却扫不到"的
+                // 假矛盾。`end=` 用来区分同基址复用的情况。
+                fprintf(stderr, "[ADDQ] a=%u st=0x%X ok=%d qf=%p end=%u%c",
+                        GetUIntElement(AE), AS, (int)AOk,
+                        (void*)GetEleOrder(GetEleOrder(Range, QuestionFlowMap_Struct::QFM_Order), 0).KeySpace,
+                        GetUIntElement(GetEleOrder(GetEleOrder(Range, QuestionFlowMap_Struct::QFM_Parameter),
+                            QuestionFlowMap_Struct::QFM_End)),
+                        10);
                     fflush(stderr);
                 }
             }
