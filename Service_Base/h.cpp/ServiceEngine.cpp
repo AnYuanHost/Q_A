@@ -11224,8 +11224,11 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				gDbgScopeVarBind = nullptr;
 			}
 		}
-		if (gDbgRoutesEl != nullptr) { delete gDbgRoutesEl; gDbgRoutesEl = nullptr; }
-		gDbgRoutesCount = 0;
+		// The route table is process-lifetime state: Prepare-stage
+		// registrations already landed in it and destroying it here threw
+		// every one of them away before the chain could use them.
+		// It is refreshed (slot 0 rewritten) further below instead.
+
 		InitSandboxStepRange(Range);
 		bool DoAttach = true;
 		if (GetEleOrderSize(Domain) > 1 && GetEleOrder(Domain, 1).KeySpace != nullptr)
@@ -11526,9 +11529,20 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			ReleaseElementFunction(EmptyElement, Cp);
 			ReleaseElementFunction(EmptyElement, Fl);
 			ReleaseElementFunction(EmptyElement, Ent);
-			gDbgRoutesEl = new Element();
-			*gDbgRoutesEl &= Routes;
-			gDbgRoutesCount = 1;
+			if (gDbgRoutesEl == nullptr ||
+				!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) {
+				gDbgRoutesEl = new Element();
+				*gDbgRoutesEl &= Routes;
+				gDbgRoutesCount = 1;
+			} else {
+				// Table already carries Prepare-stage registrations: only
+				// rewrite the reserved slot 0 with this generation's
+				// DbgLoop descriptor and keep count/entries intact.
+				Element& Rt0 = GetEleOrder(*gDbgRoutesEl, 0);
+				ZeroElementFunction(EmptyElement, Rt0);
+				Rt0 &= GetEleOrder(Routes, 0);
+				if (gDbgRoutesCount == 0) gDbgRoutesCount = 1;
+			}
 			DbgCtxPutItem(Env, kDbgRoutesKey, *gDbgRoutesEl);
 			ReleaseElementFunction(EmptyElement, Routes);
 		}
@@ -13264,7 +13278,33 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 	const std::string& Nm)
 {
 	try {
-		if (gDbgRoutesEl == nullptr) return false;
+		// Route table is process-lifetime state. Early registrations
+		// (Prepare-stage candidate keys) happen BEFORE InspireStart creates
+		// the table; failing here silently dropped MathUIntAdd/UIntAdd and
+		// the chain could never resolve its 2nd/3rd hop (observed
+		// [RTENTER] elnull=1 for the first seven keys). Materialize it
+		// on demand instead. Slot 0 stays reserved for the DbgLoop
+		// descriptor that InspireStart seeds; consumers iterate from 1.
+		if (gDbgRoutesEl == nullptr ||
+			!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet) ||
+			gDbgRoutesEl->KeySpace != nullptr) {
+			Element RcU, RcRoutes;
+			NewUIntElementFunction(EmptyElement, RcU);
+			GetUIntElement(RcU) = 256 * sizeof(Element);
+			UIntNewElementOrderFunction(RcU, RcRoutes);
+			ReleaseElementFunction(EmptyElement, RcU);
+			if (gDbgRoutesEl == nullptr) {
+				try { gDbgRoutesEl = new Element(); } catch (...) { gDbgRoutesEl = nullptr; }
+				if (gDbgRoutesEl == nullptr) {
+					ReleaseElementFunction(EmptyElement, RcRoutes);
+					return false;
+				}
+			}
+			ZeroElementFunction(EmptyElement, *gDbgRoutesEl);
+			*gDbgRoutesEl &= RcRoutes;
+			gDbgRoutesCount = 1;
+		}
+
 		if (!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) return false;
 		if (gDbgRoutesEl->KeySpace == nullptr) return false;
 		// 容量就是**元素个数**：GetEleOrderSize 已经是 Size/sizeof(Element)，
