@@ -2371,8 +2371,18 @@ const adapter = {
   },
 
   async _buildKbDependGraph() {
-    const rows = await this.listKnowledgeBases();
+    let rows = await this.listKnowledgeBases();
     const snap = readKbDependSnapshot();
+    if (snap && Array.isArray(snap.items) && snap.items.length && rows.every((r) => r.source === 'mock')) {
+      rows = snap.items.map((d) => ({
+        id: d.entry,
+        name: d.lib,
+        context: d.ctx != null ? d.ctx : null,
+        mounted: d.ctx != null,
+        system: Number(d.entry) === 2,
+        depends: [],
+      }));
+    }
     const liveIntent = await computeIntentDeps(rows);
     const snapDeps = snapshotDeps(snap, rows);
     const localScript = await computeScriptDepsLocal(rows);
