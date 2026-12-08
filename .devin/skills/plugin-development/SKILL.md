@@ -5285,3 +5285,34 @@ start 6179ms   inspireStart 22510ms   taskPost 370ms
 - 功能不许退化：投递后连续 step 必须全部成功且链正确推进（15/15）
 - 中途发现过 `inspireStart` 的 `already-ready` 短路会掩盖问题：
   热路径 100ms 不代表冷路径没问题，**必须杀 daemon 测**。
+
+---
+
+## Web 控制台全栈核验与性能优化范式（2026-12-09）
+
+### 诊断手法
+- **直连去代理压测**：本机可能存在系统代理劫持 `localhost`，基准与联调脚本统一使用 Node `http.request({ hostname: '127.0.0.1', port })` 或 PowerShell `HttpWebRequest`（`Proxy=$null`），同时采集 `t1`（冷/首跳）、`t2`（热缓存）、5 连刷耗时与响应字节数。
+- **Windows 作业对象生命周期**：自动化工具在非守护子命令退出时会回收其派生的进程树；联调脚本应在同一会话内闭环执行 `start-all.ps1 -NoBrowser → verify-conn.cmd → 实盘断言/基准 → stop-all.cmd`。
+- **静态自检与实盘隔离**：`check-all.js`、`gen-offline-data.js` 等纯静态工具必须在加载 `kernel-adapter.js` 前置 `process.env.KERNEL_MODE = 'mock'`，且 `kernel-adapter` 内部在 `!serviceExchange` 时严禁懒加载 `service-exchange` 触发 watchdog 意外拉起 `Service_Base.exe`。
+
+### 七类典型根因与修复模式
+1. **`/api/v1/inspect` 双倍 IPC 与轮询风暴**：`getInspect()` 原先在调 `inspect.snapshot` 前无条件执行 `listSolutions()`（解析 200+ 份 `.pi`）和 `getPollingState()`（内部已调一次 `inspect.snapshot`），200ms 持续刷新下每次打 2 个交换文件请求、超时双倍累加 `hungStrikes`。修复：优先单次调用带 120ms 微缓存与在飞合并的 `callInspectSnapshot()`，仅在离线或缺字段时回退 30s 缓存的静态底图（5 连刷实测 `2536ms → 343ms`，单包体积 `-51%`）。
+2. **`kbase.list` 降频缓存绕过与多级缓存失效不彻底**：`kbSnapshot`、`listKnowledgeBases`、`semantic-snapshot`、`server.js` 启动预热必须统一走 `callKbaseList()` 共享 `KBASE_LIST_CACHE`（避免绕过缓存放大 daemon 每次调用 ~4535 堆对象净增，`/api/v1/kbases` 热响应 `150ms → 0.8ms`）；只读 op（`ws.version`、`ws.sol.compile`）不得列入失效表；`adapter.invalidate()` 必须一次性清理 `_cache`、`_asyncCache`、`_scanCache`、`_srcCache`、`KBASE_LIST_CACHE`、`KB_SNAP` 与 `semantic-snapshot.markDirty()`，并在 `ws.commit`、`ws.snapshot.restore`、`ws.sol.archive`、`script-library.save` 后触发。
+3. **语义快照 `bytes` 质料 Base64 未解码导致 `byStableId` 失配**：`svc.kbaseObjectToWire()` 已把 `m.t === 'bytes'` 编码成 Base64，`semantic-snapshot.js` 索引 `STABLE_ID_Q (786463)` 时须按 `Buffer.from(m.v, 'base64').toString('utf8').replace(/\0+$/, '').trim()` 还原 UTF-8 稳定 ID，否则 `/api/v1/sem/object?key=epi:...` 与 `walk(stableId)` 永远查不到。
+4. **插件宿主与插件同步扫盘阻塞事件循环**：`plugin-host.activate(id)` 必须**先判 `active.has(id)`** 再查带 TTL 的清单缓存（每次插件命令省去 24 次同步 `readFileSync + JSON.parse`）；`kbase-manager.stats` 仅需 `readdirSync({ withFileTypes: true })` 计数，严禁对上万个 `.txt` 逐一 `statSync`；`capability-index` 直接复用 `server/doc-index.js` 单例索引；所有插件定位 `KRS` 统一走 `KRS_CANDIDATES`（禁止硬编码旧目录 `Q_A_Test-master/KRS`）。
+5. **KRS 静态扫描边界、`merged.txt` `NaN` 与 `unitNameMap` 缓存抖动**：`buildKnowledgeBases()` 与 `unitNameMap()` 必须排除 `Data`、`Service_Exchange*`、`Test_KRS` 及 `_` 前缀目录（如 `_snapshots`），防止备份目录虚增数十个伪知识库并污染 `solutionOwnerHits`；mock/离线 `buildKbEntries` 须经 `parseObjectFile` 同时解析 `<SI>.txt` 与 `merged.txt`（避免把 `merged.txt` 文件名转数值产生 `NaN · 未命名对象`）；`unitNameMap()` 须用长 TTL（`SCAN_TTL_MS` + 主动失效），否则 3s 短 TTL 在遍历 71 库中途反复过期会造成数十万次同步读盘。
+6. **非标准目录方案源码路径与前端本地流图构建**：`listSolutions()` 为每条方案显式下发 `krsRel`（标准目录 `Data/KRS_Solution/...` vs 库内目录 `<Lib>_KRS/examples/...`），前端 `solSourceOf` 优先按 `krsRel` 补读避免 404；`LanToolkit.buildFlow(lan)` 前后端同源复用，使单方案流图抽屉与工作区实时预览零网络往返且离线可用。
+7. **HTTP 协议边界、路径穿越防护与 DOM 转义**：
+   - `readBody(req)` 必须累积 `Buffer[]` 并在超 `BODY_LIMIT` 时立即 `req.destroy()` + 返回 `413`，严禁 `data += chunk` 破坏跨 TCP 分片的 UTF-8 多字节中文；
+   - `/api/*` 显式响应 `OPTIONS → 204` 与非 `GET/HEAD/POST → 405`；静态资源与插件 `ui.js` 采用 `Cache-Control: no-cache, must-revalidate` + 弱 `ETag`（升级立即可见，未改返回 `304`）；
+   - `script-library` 读写源文件前校验文件名白名单与 `path.normalize` 前缀边界防 `../` 穿越；
+   - 动态文本写入 `innerHTML`（尤其含 `<质性, 质料>` 尖括号的笔记摘要、映射签名、校验消息）必须统一经 `esc()` 转义。
+
+### 验证配方
+```powershell
+node "前端网页/app/tools/check-all.js"                      # 11 PASS / 0 FAIL
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\launch\start-all.ps1 -NoBrowser
+cmd /c verify-conn.cmd                                      # 开发树 PASS
+node "前端网页/app/tools/tests/kb-dep-graph.test.js" --live 3789
+# 打包并切到 dist/Q_A_Service_<Ver>/scripts/ 重复 start-all + verify-conn + --live 核验
+```
