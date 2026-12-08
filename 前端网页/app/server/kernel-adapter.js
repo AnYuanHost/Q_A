@@ -94,8 +94,8 @@ const KBASE_MUTATING_OPS = new Set([
   'kbase.merge', 'kbase.unreg',
   'kb.obj.create', 'kb.obj.put', 'kb.obj.remove', 'kb.obj.slot.remove',
   'ws.commit', 'ws.snapshot.restore', 'ws.route.register',
-  'ws.sol.archive', 'ws.sol.pack', 'ws.sol.compile',
-  'ws.kb.create', 'ws.version',
+  'ws.sol.archive', 'ws.sol.pack',
+  'ws.kb.create',
 ]);
 function kbaseMutating(op) {
   if (KBASE_MUTATING_OPS.has(op)) return true;
@@ -104,6 +104,93 @@ function kbaseMutating(op) {
 }
 
 function invalidateKbaseList() { KBASE_LIST_CACHE.at = 0; KBASE_LIST_CACHE.value = null; }
+
+/** 统一 kbase.list 降频入口：所有内部与外部调用共享同一份 TTL 缓存与在飞 Promise，
+ *  避免绕过缓存导致 daemon 每次调用净增 ~4535 个堆对象。 */
+async function callKbaseList(params = {}, timeoutMs = 8000) {
+  const svc = serviceExchange || require('./service-exchange');
+  if (KBASE_LIST_OFF) return svc.call('kbase.list', params || {}, { timeoutMs });
+  const now = Date.now();
+  const hit = KBASE_LIST_CACHE.value;
+  if (hit !== null && now - KBASE_LIST_CACHE.at < KBASE_LIST_TTL_MS) return hit;
+  if (KBASE_LIST_CACHE.inflight) return KBASE_LIST_CACHE.inflight;
+  KBASE_LIST_CACHE.inflight = (async () => {
+    try {
+      const r = await svc.call('kbase.list', params || {}, { timeoutMs });
+      if (r && r.ok) { KBASE_LIST_CACHE.value = r; KBASE_LIST_CACHE.at = Date.now(); }
+      return r;
+    } finally {
+      KBASE_LIST_CACHE.inflight = null;
+    }
+  })();
+  return KBASE_LIST_CACHE.inflight;
+}
+
+/** inspect.snapshot 在飞合并 + 120ms 微缓存：200ms 持续刷新与仪表盘并发请求共享同一次 IPC，
+ *  避免单轮打两次交换目录请求及超时时双倍累加 hungStrikes。 */
+const INSPECT_SNAP_CACHE = { at: 0, value: null, inflight: null };
+async function callInspectSnapshot() {
+  const now = Date.now();
+  if (!CACHE_OFF && INSPECT_SNAP_CACHE.value && now - INSPECT_SNAP_CACHE.at < 120) {
+    return INSPECT_SNAP_CACHE.value;
+  }
+  if (INSPECT_SNAP_CACHE.inflight) return INSPECT_SNAP_CACHE.inflight;
+  INSPECT_SNAP_CACHE.inflight = (async () => {
+    try {
+      const svc = serviceExchange || require('./service-exchange');
+      const r = await svc.call('inspect.snapshot', {}, { timeoutMs: 1500 });
+      if (r && r.ok) {
+        const pl = (r.payload && typeof r.payload === 'object' && !Array.isArray(r.payload))
+          ? r.payload
+          : Object.fromEntries((Array.isArray(r.payload) ? r.payload : [])
+            .filter((p) => Array.isArray(p) && p.length === 2));
+        INSPECT_SNAP_CACHE.value = pl;
+        INSPECT_SNAP_CACHE.at = Date.now();
+        return pl;
+      }
+      return null;
+    } finally {
+      INSPECT_SNAP_CACHE.inflight = null;
+    }
+  })();
+  return INSPECT_SNAP_CACHE.inflight;
+}
+
+function mockPollingState() {
+  return {
+    mode: 'mock',
+    machines: [
+      { name: 'KRSPollingDrivenZero', role: '零轮询机 · 智能体根结构', state: 'idle', round: 0 },
+      { name: 'PollingDriven_Base', role: '轮询机 · 询问可执行问答节点', state: 'waiting', round: 0 },
+      { name: 'PDZ_KRS_Pipe', role: '轮询机 ↔ KRS 数据管道', state: 'linked', round: 0 },
+    ],
+    questionFlow: [
+      { state: '不可执行', count: 0 },
+      { state: '可执行', count: 0 },
+      { state: '等待', count: 0 },
+      { state: '执行完成', count: 0 },
+    ],
+    note: '真实轮次需内核接入后上报（插件接口就绪前为静态结构展示）',
+  };
+}
+
+async function staticInspectFallback() {
+  return asyncTtlCache('inspectStatic', async () => {
+    const sols = await adapter.listSolutions();
+    const flowFile = sols.find((s) => /ServiceInspireLoop\.lan$/i.test(s.file))
+      || sols.find((s) => /\.lan$/i.test(s.file) && s.source);
+    const pol = mockPollingState();
+    return {
+      contexts: buildContexts(sols),
+      flow: flowFile && flowFile.source
+        ? buildSolutionFlow(flowFile.source, flowFile.file)
+        : { nodes: [], edges: [], source: null },
+      machines: pol.machines,
+      questionFlow: pol.questionFlow,
+      pollingNote: pol.note,
+    };
+  }, 30000);
+}
 
 /* 全库 SI→显示名 名表：跨库 ghost/序偶补名的服务端缓存。
  * 一次性逐语境 kbase.objects 汇总（daemon 串行 ~150ms/ctx），60s TTL——
@@ -140,7 +227,7 @@ async function kbSnapshot() {
   KB_SNAP.inflight = (async () => {
     try {
       const svc = require('./service-exchange');
-      const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
+      const lr = await callKbaseList({}, 8000);
       const rows = (lr && lr.ok ? lr.payload : []);
       if (!rows.length) throw new Error('empty kbase.list');
       // kbase.dirs：登记 SI → 库目录名（读手册用）；失败不阻断快照
@@ -458,6 +545,7 @@ function listSolutionsFromStandardDirOnly() {
     const item = {
       file: f.name,
       dir: f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '.',
+      krsRel: 'Data/KRS_Solution/' + f.rel,
       size: f.size,
       modified: f.mtime,
       base: null,
@@ -485,6 +573,10 @@ warmOnBoot();
 function invalidateScanCache() { _scanCache.clear(); }
 
 function listTxtUnits() {
+  if (!_scanCache.has(KRS_DIR)) {
+    warmScanKrs(KRS_DIR).catch(() => { });
+    return [];
+  }
   return ttlCache('units', () => {
     const files = scanKrs(KRS_DIR).filter((f) => f.name.endsWith('.txt'));
     return files
@@ -1279,21 +1371,8 @@ const adapter = {
     // kbase.list 降频：内核侧每次调用净增约 4535 个堆对象（见
     // Doc/项目资料/kbase.list内存净增问题记录.md）。这里按 TTL 复用结果，
     // 并以写操作主动失效来避免过期数据。
-    if (op === 'kbase.list' && !KBASE_LIST_OFF) {
-      const now = Date.now();
-      const hit = KBASE_LIST_CACHE.value;
-      if (hit !== null && now - KBASE_LIST_CACHE.at < KBASE_LIST_TTL_MS) return hit;
-      if (KBASE_LIST_CACHE.inflight) return KBASE_LIST_CACHE.inflight;
-      KBASE_LIST_CACHE.inflight = (async () => {
-        try {
-          const r = await serviceExchange.call(op, params || {});
-          if (r && r.ok) { KBASE_LIST_CACHE.value = r; KBASE_LIST_CACHE.at = Date.now(); }
-          return r;
-        } finally {
-          KBASE_LIST_CACHE.inflight = null;
-        }
-      })();
-      return KBASE_LIST_CACHE.inflight;
+    if (op === 'kbase.list') {
+      return callKbaseList(params || {}, 8000);
     }
     // kbase.object 的 bytes 质料须零损失：raw 模式取回 Buffer 再转 base64
     const r = await serviceExchange.call(op, params || {},
@@ -1301,11 +1380,17 @@ const adapter = {
     if (r && op === 'kbase.object' && r.payload) {
       r.payload = require('./service-exchange').kbaseObjectToWire(r.payload);
     }
-    // 写操作成功后失效：kbase.list 降频缓存与全库快照都要重建
-    if (r && r.ok && kbaseMutating(op)) invalidateKbaseList();
-    if (r && r.ok && /^(kb\.obj|assist\.|kbase\.merge|kbase\.unreg)/.test(op)) {
-      invalidateKbSnap();
-      require('./semantic-snapshot').markDirty();   // 语义快照同周期重建
+    // 写操作成功后失效：kbase.list 降频缓存、全库快照与异步图缓存都要按范围重建
+    if (r && r.ok && kbaseMutating(op)) {
+      if (/^(ws\.(commit|snapshot\.restore|sol\.archive|sol\.pack|kb\.create)|assist\.kb\.|kbase\.(merge|unreg))/.test(op)) {
+        adapter.invalidate();
+      } else {
+        _cache.clear();
+        _asyncCache.delete('kbDependGraph');
+        invalidateKbaseList();
+        invalidateKbSnap();
+        try { require('./semantic-snapshot').markDirty(); } catch { }
+      }
     }
     return r;
   },
@@ -1370,19 +1455,21 @@ const adapter = {
 
   async getSuperIndex(id) {
     if (adapter.mode === 'kernel') return kernelCall(`/api/v1/superindex/${id}`);
+    await ensureKrsScan();
     const hit = listTxtUnits().find((x) => x.superIndex === id);
     if (!hit) { const e = new Error(`super index ${id} 不存在`); e.code = 404; throw e; }
+    const out = { ...hit };
     // 尝试读取文件：解析意向性序偶 + 显示名，并保留文件头十六进制作为序列化证据
     try {
-      const buf = fs.readFileSync(path.join(KRS_DIR, hit.path));
+      const buf = fs.readFileSync(path.join(KRS_DIR, out.path));
       const names = unitNameMap();
       const nameOf = (si) => names.get(si) || (KNOWN_SUPER_INDEX[si] && KNOWN_SUPER_INDEX[si].label) || null;
-      hit.name = unitShowName(buf) || null;
-      hit.pairs = parseUnitDetail(buf, nameOf);
-      hit.headerHex = buf.subarray(0, 32).toString('hex').replace(/(..)/g, '$1 ').trim();
-      hit.headerAscii = buf.subarray(0, 32).toString('latin1').replace(/[^\x20-\x7e]/g, '.');
+      out.name = unitShowName(buf) || null;
+      out.pairs = parseUnitDetail(buf, nameOf);
+      out.headerHex = buf.subarray(0, 32).toString('hex').replace(/(..)/g, '$1 ').trim();
+      out.headerAscii = buf.subarray(0, 32).toString('latin1').replace(/[^\x20-\x7e]/g, '.');
     } catch { /* 只读失败不影响元数据展示 */ }
-    return hit;
+    return out;
   },
 
 /** 归属审阅：逐个方案给出「在哪些库被声明/归档」与「最终裁决 + 冲突」。
@@ -1472,7 +1559,11 @@ const adapter = {
       if (hasSolDir) {
         for (const f of scanKrs(SOLUTION_DIR)) {
           if (/\.(lan|pi)$/i.test(f.name)) {
-            candidates.push({ f, inStd: true, abs: path.join(SOLUTION_DIR, f.rel), dirTag: f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '.' });
+            candidates.push({
+              f, inStd: true, abs: path.join(SOLUTION_DIR, f.rel),
+              dirTag: f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '.',
+              krsRel: 'Data/KRS_Solution/' + f.rel,
+            });
           }
         }
       }
@@ -1495,6 +1586,7 @@ const adapter = {
           candidates.push({
             f, inStd: false, abs: path.join(dir, f.rel),
             dirTag: rel,
+            krsRel: rel + '/' + f.rel,
           });
         }
       }
@@ -1521,11 +1613,12 @@ const adapter = {
       warmSourcesAtomically(picked);
       const readWorker = async () => {
         while (pickIdx < picked.length) {
-          const { f, abs, dirTag, base, stemKey } = picked[pickIdx++];
+          const { f, abs, dirTag, krsRel, base, stemKey } = picked[pickIdx++];
           const st = await statOne(abs);
           const item = {
             file: f.name,
             dir: dirTag,
+            krsRel,
             size: st.size,
             modified: st.mtime,
           };
@@ -2111,8 +2204,7 @@ const adapter = {
     // 首屏为此转一分钟。清单本身不含 entries，用登记行足够；快照在后台预热，
     // 详情接口（/kbases/:id）自然会用到它。
     try {
-      const svc = require('./service-exchange');
-      const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
+      const lr = await callKbaseList({}, 8000);
       const payload = lr && lr.ok ? lr.payload : null;
       if (Array.isArray(payload) && payload.length) {
         const rows = payload.map((b) => snapRow(b, false));
@@ -2232,6 +2324,14 @@ const adapter = {
    * `listKnowledgeBases()` 的 `depends` 字段里供其他视图使用。
    */
   async kbDependGraph() {
+    const prev = _asyncCache.get('kbDependGraph');
+    if (prev && prev.value && prev.value.basis && prev.value.basis.mode === 'snapshot' && KB_SNAP.snap) {
+      _asyncCache.delete('kbDependGraph');
+    }
+    return asyncTtlCache('kbDependGraph', () => this._buildKbDependGraph(), 15000);
+  },
+
+  async _buildKbDependGraph() {
     const rows = await this.listKnowledgeBases();
     const snap = readKbDependSnapshot();
     const liveIntent = await computeIntentDeps(rows);
@@ -2360,11 +2460,18 @@ const adapter = {
   },
 
   /** 轻量健康检查：探活专用，不扫盘（前端 data-source 的 probe 也走这里） */
-  /** 清空 TTL 缓存：工作区提交/回滚改写 KRS 后调用，使知识库/方案/超索引视图立即反映新数据 */
+  /** 清空全层级缓存：工作区提交/回滚/归档改写 KRS 后调用，使知识库/方案/超索引/语义快照立即反映新数据 */
   invalidate() {
-    const n = _cache.size;
+    const n = _cache.size + _asyncCache.size;
     _cache.clear();
+    _asyncCache.clear();
+    invalidateScanCache();
+    _srcCache.clear();
+    INSPECT_SNAP_CACHE.at = 0;
+    INSPECT_SNAP_CACHE.value = null;
     invalidateKbaseList();
+    invalidateKbSnap();
+    try { require('./semantic-snapshot').markDirty(); } catch { }
     return { cleared: n };
   },
 
@@ -2422,75 +2529,39 @@ const adapter = {
 
   async getPollingState() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/polling');
-    // ① 真实内核服务：inspect.snapshot 载荷中的轮询机与问题流状态
+    // ① 真实内核服务：inspect.snapshot 载荷中的轮询机与问题流状态（共享在飞请求）
     try {
-      const svc = require('./service-exchange');
-      const r = await svc.call('inspect.snapshot', {}, { timeoutMs: 1500 });
-      if (r && r.ok && r.payload && typeof r.payload === 'object') {
-        const pl = r.payload;
-        if (Array.isArray(pl.machines) || Array.isArray(pl.questionFlow)) {
-          return {
-            mode: 'kernel',
-            machines: Array.isArray(pl.machines) ? pl.machines : [],
-            questionFlow: Array.isArray(pl.questionFlow) ? pl.questionFlow : [],
-            note: '内核服务 inspect.snapshot 实时上报',
-          };
-        }
+      const pl = await callInspectSnapshot();
+      if (pl && (Array.isArray(pl.machines) || Array.isArray(pl.questionFlow))) {
+        return {
+          mode: 'kernel',
+          machines: Array.isArray(pl.machines) ? pl.machines : [],
+          questionFlow: Array.isArray(pl.questionFlow) ? pl.questionFlow : [],
+          note: '内核服务 inspect.snapshot 实时上报',
+        };
       }
     } catch { /* 服务未运行 → 静态兜底 */ }
-    // mock：给出结构化的轮询机视图（语义来自 Doc 文档，数值为演示值）
-    return {
-      mode: 'mock',
-      machines: [
-        { name: 'KRSPollingDrivenZero', role: '零轮询机 · 智能体根结构', state: 'idle', round: 0 },
-        { name: 'PollingDriven_Base', role: '轮询机 · 询问可执行问答节点', state: 'waiting', round: 0 },
-        { name: 'PDZ_KRS_Pipe', role: '轮询机 ↔ KRS 数据管道', state: 'linked', round: 0 },
-      ],
-      questionFlow: [
-        { state: '不可执行', count: 0 },
-        { state: '可执行', count: 0 },
-        { state: '等待', count: 0 },
-        { state: '执行完成', count: 0 },
-      ],
-      note: '真实轮次需内核接入后上报（插件接口就绪前为静态结构展示）',
-    };
+    return mockPollingState();
   },
 
   /**
    * 内核检视快照：语境注册表 / 问答流图 / 轮询机。
-   *   ① 内核服务在线 → service-exchange 文件协议 inspect.snapshot（真实运行时数据）
-   *   ② 离线兜底     → KRS 静态扫描：语境=.pi 组列聚合；流图=.lan 数据流；轮询机=结构快照
+   *   ① 内核服务在线 → 单次 inspect.snapshot（不再重复二次 IPC 与逐轮全量解析 223 份 .pi）
+   *   ② 离线/缺字段兜底 → 30s 缓存的 KRS 静态底图
    */
   async getInspect() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/inspect');
-    // 静态底图（内核未提供的字段兜底用）
-    const sols = await adapter.listSolutions();
-    const flowFile = sols.find((s) => /ServiceInspireLoop\.lan$/i.test(s.file))
-      || sols.find((s) => /\.lan$/i.test(s.file) && s.source);
-    const pol = await adapter.getPollingState();
-    const stat = {
-      contexts: buildContexts(sols),
-      flow: flowFile && flowFile.source
-        ? buildSolutionFlow(flowFile.source, flowFile.file)
-        : { nodes: [], edges: [], source: null },
-      machines: pol.machines,
-      questionFlow: pol.questionFlow,
-      pollingNote: pol.note,
-    };
-    // ① 真实内核服务（ServiceInspireLoop 路由 inspect.snapshot 后生效）
     try {
-      const svc = require('./service-exchange');
-      const r = await svc.call('inspect.snapshot', {}, { timeoutMs: 1500 });
-      if (r && r.ok) {
-        // payload 经 toJs 还原：序偶表已是对象；兼容旧序偶数组形态
-        const pl = (r.payload && typeof r.payload === 'object' && !Array.isArray(r.payload))
-          ? r.payload
-          : Object.fromEntries((Array.isArray(r.payload) ? r.payload : [])
-            .filter((p) => Array.isArray(p) && p.length === 2));
+      const pl = await callInspectSnapshot();
+      if (pl) {
+        if (pl.contexts != null && pl.flow != null && pl.machines != null && pl.questionFlow != null) {
+          return { source: 'kernel', ...pl };
+        }
+        const stat = await staticInspectFallback();
         return { source: 'kernel', ...stat, ...pl };
       }
     } catch { /* 服务未运行 / op 未知 → 落到静态快照 */ }
-    // ② 静态快照
+    const stat = await staticInspectFallback();
     return {
       source: 'mock',
       ...stat,
@@ -2555,14 +2626,15 @@ const adapter = {
 
   /* ---- W3 工作区提交链（ws.* 服务 op，service 模式专属） ---- */
 
-  /** 单对象详情 {si,name,size,pairs:[{q,t,v}]}——优先命中语义快照（零 svc） */
+  /** 单对象详情 {si,name,size,pairs:[{q,t,v}]}——优先命中语义快照（含跨库 ghost 按 SI 零 IPC 直取） */
   async getKBaseObject(context, si) {
     try {
       const sem = require('./semantic-snapshot');
       if (sem.snap()) {
         const s = sem.snap();
         const key = (s.ctxEntry[context] || '') + ':' + si;
-        const o = s.objects[key];
+        const altKey = s.indexes && s.indexes.bySi ? s.indexes.bySi[Number(si)] : null;
+        const o = s.objects[key] || (altKey && s.objects[altKey]);
         if (o) {
           return {
             source: 'sem-snapshot', snapshotId: s.snapshotId,
@@ -2625,6 +2697,7 @@ const adapter = {
       e.payload = r.payload;
       throw e;
     }
+    adapter.invalidate();
     return { source: 'kernel', ...r.payload };
   },
 
@@ -2633,6 +2706,7 @@ const adapter = {
     const svc = require('./service-exchange');
     const r = await svc.call('ws.snapshot.restore', payload, { timeoutMs: 60000 });
     if (!r || !r.ok) { const e = new Error((r && r.err) || 'restore_failed'); e.code = 502; throw e; }
+    adapter.invalidate();
     return { source: 'kernel', ...r.payload };
   },
 };

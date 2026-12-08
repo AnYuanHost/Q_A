@@ -42,8 +42,21 @@ function readManifest(dir) {
   } catch { return null; }
 }
 
+/** 清单扫描缓存：避免每次 invoke/list 对 24 个插件目录做同步 stat+readFile+JSON.parse */
+const MANIFEST_TTL_MS = 5000;
+let _manifestCache = { at: 0, list: null };
+
+function invalidateManifests() {
+  _manifestCache.at = 0;
+  _manifestCache.list = null;
+}
+
 /** 扫描插件目录（跳过 `_` 前缀的支撑目录，如 _sdk） */
-function scan() {
+function scan(force) {
+  const now = Date.now();
+  if (!force && _manifestCache.list && now - _manifestCache.at < MANIFEST_TTL_MS) {
+    return _manifestCache.list;
+  }
   let entries = [];
   try { entries = fs.readdirSync(PLUGIN_DIR, { withFileTypes: true }); } catch { return []; }
   const out = [];
@@ -52,7 +65,9 @@ function scan() {
     const m = readManifest(path.join(PLUGIN_DIR, e.name));
     if (m) out.push(m);
   }
-  return out.sort((a, b) => a.id.localeCompare(b.id));
+  out.sort((a, b) => a.id.localeCompare(b.id));
+  _manifestCache = { at: now, list: out };
+  return out;
 }
 
 /* ─────────────── 插件状态持久化 ─────────────── */
@@ -89,9 +104,10 @@ function makeContext(manifest) {
 }
 
 function activate(id) {
-  const manifest = scan().find((m) => m.id === id);
-  if (!manifest) { const e = new Error(`插件不存在：${id}`); e.code = 404; throw e; }
   if (active.has(id)) return active.get(id);
+  let manifest = scan().find((m) => m.id === id);
+  if (!manifest) manifest = scan(true).find((m) => m.id === id);
+  if (!manifest) { const e = new Error(`插件不存在：${id}`); e.code = 404; throw e; }
 
   let api = { commands: {} };
   const mainFile = path.join(PLUGIN_DIR, manifest.dir, manifest.main || 'main.js');
@@ -124,4 +140,4 @@ async function invoke(id, command, args) {
   return fn(args || {});
 }
 
-module.exports = { list, activate, invoke, bus, scan, PLUGIN_DIR };
+module.exports = { list, activate, invoke, bus, scan, invalidateManifests, PLUGIN_DIR };
