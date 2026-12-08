@@ -76,8 +76,8 @@ async function callWs(op, params, cacheKey) {
   }
   const run = async () => {
     const r = adapter.mode === 'service'
-      ? await adapter.serviceCall(op, params)
-      : await svc.call(op, params);
+      ? await adapter.serviceCall(op, params, { timeoutMs: 25000 })
+      : await svc.call(op, params, { timeoutMs: 25000 });
     if (!r || !r.ok) { const e = new Error((r && r.err) || op + ' 失败'); e.code = 502; throw e; }
     if (cacheKey) _wsCache.set(cacheKey, { at: Date.now(), value: r.payload });
     return r.payload;

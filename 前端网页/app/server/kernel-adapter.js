@@ -243,9 +243,10 @@ async function kbSnapshot() {
       const names = {};
       const descs = {};   // 全库 SI → 手册描述（跨库 ghost 节点兜底显示）
       const bases = new Array(rows.length);
-      // 分批并发：daemon 串行处理总量不变，并发只省客户端排队等待
-      for (let i = 0; i < rows.length; i += 6) {
-        await Promise.all(rows.slice(i, i + 6).map(async (b, j) => {
+      // 分批小并发+批间让步：daemon 串行认领请求，每批 3 个并在批间让步 10ms，
+      // 避免后台快照在 3s 预热期一次性积压 6 个 .req 把前台 ws.sol.list / ping 挤到超时
+      for (let i = 0; i < rows.length; i += 3) {
+        await Promise.all(rows.slice(i, i + 3).map(async (b, j) => {
           const idx = i + j;
           const entries = [];
           const dir = dirByEntry.get(Number(b.id)) ||
@@ -273,6 +274,7 @@ async function kbSnapshot() {
           }
           bases[idx] = { row: b, entries };
         }));
+        if (i + 3 < rows.length) await new Promise((r) => setTimeout(r, 10));
       }
       const snap = { bases, names, descs, at: Date.now() };
       KB_SNAP.snap = snap; KB_SNAP.at = snap.at;
@@ -1402,7 +1404,7 @@ const adapter = {
   mode: MODE === 'kernel' ? 'kernel' : (serviceExchange ? 'service' : 'mock'),
 
   /** 通用服务调用：service 模式下直接走交换目录协议 */
-  async serviceCall(op, params) {
+  async serviceCall(op, params, opts) {
     if (!serviceExchange) {
       const e = new Error('service 模式未启用：set KERNEL_MODE=service 或 SERVICE_EXCHANGE_DIR');
       e.code = 503; throw e;
@@ -1414,8 +1416,8 @@ const adapter = {
       return callKbaseList(params || {}, 8000);
     }
     // kbase.object 的 bytes 质料须零损失：raw 模式取回 Buffer 再转 base64
-    const r = await serviceExchange.call(op, params || {},
-      op === 'kbase.object' ? { raw: true } : {});
+    const callOpts = Object.assign({}, opts || {}, op === 'kbase.object' ? { raw: true } : {});
+    const r = await serviceExchange.call(op, params || {}, callOpts);
     if (r && op === 'kbase.object' && r.payload) {
       r.payload = require('./service-exchange').kbaseObjectToWire(r.payload);
     }
