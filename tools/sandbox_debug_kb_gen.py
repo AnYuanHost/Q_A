@@ -14,7 +14,7 @@
 本库把「调试任务」本身作为一等对象入库，让调试链可以被声明、被列举、
 被审计：
 
-  - **op 目录**：11 个已实现的 sandbox.* op，逐条登记参数、载荷与前置条件；
+  - **op 目录**：13 个已实现的 sandbox.* op，逐条登记参数、载荷与前置条件；
   - **阶段对象**：装载 → 投递 → 泵进 → 观测 → 收场，五个阶段各自的对象；
   - **故障分层**：L1 映射函数 / L2 脚本绑定 / L3 引擎调度，三层各有判据，
     防止把某一层的症状误记到另一层；
@@ -152,6 +152,10 @@ OPS = [
      'step=0 时只装配不泵帧——引擎既有缺陷下泵可能很久不收敛，但"装配是否成功"仍可独立判定。',
      'name, stem?, attach?, count?, step?', 'code,name,step[,stepSkipped]',
      '内核已装载', 'Op == "sandbox.loadTask"（宿主顺序调用四个映射函数）', '仅沙盒模式'),
+    ('dbg.case', '案例断言跑', '无界面闭环断言：一次交换内顺序完成启发布防、任务登记、参数注入投递、多轮泵进与期望槽读值比对。',
+     'name, stem?, rounds?, attach?, stopOnExpect?, args?, expect?',
+     'passed,failed,rounds,finished,expectSeen,ok,reports',
+     '内核已装载', 'Op == "sandbox.dbg.case"（ServiceDaemon.cpp 宿主闭环驱动）', '仅沙盒模式'),
 ]
 
 # ── 五个阶段 ──

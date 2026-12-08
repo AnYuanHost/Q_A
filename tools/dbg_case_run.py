@@ -79,25 +79,47 @@ def find_dll_dir():
     raise SystemExit('找不到 dll 目录')
 
 
+def _same_file(a, b):
+    try:
+        sa, sb = os.stat(a), os.stat(b)
+        return sa.st_size == sb.st_size and abs(sa.st_mtime - sb.st_mtime) < 1.0
+    except OSError:
+        return False
+
+
+def _sync_flat_dir(src_dir, dst_dir, exts=None):
+    if not os.path.isdir(src_dir):
+        return 0
+    os.makedirs(dst_dir, exist_ok=True)
+    n = 0
+    for name in os.listdir(src_dir):
+        if exts and not any(name.lower().endswith(e) for e in exts):
+            continue
+        sp = os.path.join(src_dir, name)
+        if not os.path.isfile(sp):
+            continue
+        dp = os.path.join(dst_dir, name)
+        if not _same_file(sp, dp):
+            shutil.copy2(sp, dp)
+            n += 1
+    return n
+
+
 def stage(reset=False):
     """布置沙盒：exe + dll + KRS 子集 + 空交换目录。"""
     exe = find_exe()
     dlls = find_dll_dir()
     out_exe = os.path.join(SANDBOX, 'x64', 'Release', 'Service_Base.exe')
-    need = reset or not os.path.exists(out_exe)
-    if need:
-        os.makedirs(os.path.dirname(out_exe), exist_ok=True)
-        shutil.copyfile(exe, out_exe)
-        for n in os.listdir(dlls):
-            if n.lower().endswith('.dll'):
-                shutil.copyfile(os.path.join(dlls, n),
-                                os.path.join(os.path.dirname(out_exe), n))
+    os.makedirs(os.path.dirname(out_exe), exist_ok=True)
+    if reset or not _same_file(exe, out_exe):
+        shutil.copy2(exe, out_exe)
         log('  exe -> %s' % out_exe)
+    _sync_flat_dir(dlls, os.path.dirname(out_exe), exts=('.dll',))
     # KRS：逐个库复制，跳过大的界面库；方案源必须完整（调试要编译它们）
     src_krs = os.path.join(ROOT, 'KRS')
     dst_krs = os.path.join(SANDBOX, 'KRS')
     os.makedirs(dst_krs, exist_ok=True)
-    if need or not os.path.isdir(os.path.join(dst_krs, 'Service_KRS')):
+    if reset or not os.path.isdir(os.path.join(dst_krs, 'Service_KRS')):
         n = 0
         for name in os.listdir(src_krs):
             if name in KRS_SKIP:
@@ -107,10 +129,20 @@ def stage(reset=False):
             if not os.path.isdir(s):
                 continue
             if os.path.isdir(d):
-                continue
+                if reset:
+                    shutil.rmtree(d, ignore_errors=True)
+                else:
+                    continue
             shutil.copytree(s, d)
             n += 1
         log('  KRS: 复制 %d 个库' % n)
+    else:
+        nsol = _sync_flat_dir(
+            os.path.join(src_krs, 'Data', 'KRS_Solution'),
+            os.path.join(dst_krs, 'Data', 'KRS_Solution'),
+            exts=('.lan', '.pi'))
+        if nsol:
+            log('  KRS_Solution: 增量同步 %d 个脚本' % nsol)
     for sub in ('requests', 'responses'):
         os.makedirs(os.path.join(EXCHANGE, sub), exist_ok=True)
     # owner.txt 是运行时产物；带上会让存活判定认错宿主

@@ -58,31 +58,67 @@ def find_dll_dir():
     raise SystemExit('找不到 dll 目录')
 
 
+def _same_file(a, b):
+    try:
+        sa, sb = os.stat(a), os.stat(b)
+        return sa.st_size == sb.st_size and abs(sa.st_mtime - sb.st_mtime) < 1.0
+    except OSError:
+        return False
+
+
+def _sync_flat_dir(src_dir, dst_dir, exts=None):
+    import shutil
+    if not os.path.isdir(src_dir):
+        return 0
+    os.makedirs(dst_dir, exist_ok=True)
+    n = 0
+    for name in os.listdir(src_dir):
+        if exts and not any(name.lower().endswith(e) for e in exts):
+            continue
+        sp = os.path.join(src_dir, name)
+        if not os.path.isfile(sp):
+            continue
+        dp = os.path.join(dst_dir, name)
+        if not _same_file(sp, dp):
+            shutil.copy2(sp, dp)
+            n += 1
+    return n
+
+
 def stage(reset=False):
+    import shutil
     exe, dlls = find_exe(), find_dll_dir()
     out = os.path.join(SANDBOX, 'x64', 'Release', 'Service_Base.exe')
-    need = reset or not os.path.exists(out)
-    if need:
-        os.makedirs(os.path.dirname(out), exist_ok=True)
-        import shutil
-        shutil.copyfile(exe, out)
-        for n in os.listdir(dlls):
-            if n.lower().endswith('.dll'):
-                shutil.copyfile(os.path.join(dlls, n),
-                                os.path.join(os.path.dirname(out), n))
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    if reset or not _same_file(exe, out):
+        shutil.copy2(exe, out)
+        log('  exe -> %s' % out)
+    _sync_flat_dir(dlls, os.path.dirname(out), exts=('.dll',))
     src_krs, dst_krs = os.path.join(ROOT, 'KRS'), os.path.join(SANDBOX, 'KRS')
     os.makedirs(dst_krs, exist_ok=True)
     if reset or not os.path.isdir(os.path.join(dst_krs, 'Service_KRS')):
-        import shutil
         n = 0
         for name in os.listdir(src_krs):
             if name in KRS_SKIP:
                 continue
             s, d = os.path.join(src_krs, name), os.path.join(dst_krs, name)
-            if os.path.isdir(s) and not os.path.isdir(d):
-                shutil.copytree(s, d)
-                n += 1
+            if not os.path.isdir(s):
+                continue
+            if os.path.isdir(d):
+                if reset:
+                    shutil.rmtree(d, ignore_errors=True)
+                else:
+                    continue
+            shutil.copytree(s, d)
+            n += 1
         log('  KRS: 复制 %d 个库' % n)
+    else:
+        nsol = _sync_flat_dir(
+            os.path.join(src_krs, 'Data', 'KRS_Solution'),
+            os.path.join(dst_krs, 'Data', 'KRS_Solution'),
+            exts=('.lan', '.pi'))
+        if nsol:
+            log('  KRS_Solution: 增量同步 %d 个脚本' % nsol)
     for sub in ('requests', 'responses'):
         os.makedirs(os.path.join(EXCHANGE, sub), exist_ok=True)
     own = os.path.join(EXCHANGE, 'owner.txt')
@@ -94,13 +130,13 @@ def stage(reset=False):
     return out
 
 
-def start_daemon():
+def start_daemon(diag=False):
     exe = os.path.join(SANDBOX, 'x64', 'Release', 'Service_Base.exe')
     logf = open(os.path.join(SANDBOX, 'probe.out'), 'wb')
-    # QA_DIAG=1 打开 SvcDiagF 通道：泵/播种的逐项诊断（[CVM]/[ALOT]/[RAP]…）
-    # 默认关，不开就只剩少量常开指纹，极易误判成"这段代码没执行"。
+    # --diag 时打开 QA_DIAG=1（逐项诊断）；默认关闭以反映真实运行耗时与收敛速度。
     env = dict(os.environ)
-    env.setdefault('QA_DIAG', '1')
+    if diag:
+        env['QA_DIAG'] = '1'
     p = subprocess.Popen([exe, '--daemon', '--sandbox'],
                          cwd=os.path.dirname(exe), stdout=logf,
                          stderr=subprocess.STDOUT, env=env)
@@ -149,6 +185,7 @@ def main():
     ap.add_argument('--rounds', type=int, default=8)
     ap.add_argument('--slow', type=float, default=10.0, help='单轮慢阈值（秒）')
     ap.add_argument('--reset', action='store_true')
+    ap.add_argument('--diag', action='store_true', help='打开 QA_DIAG=1 逐项诊断日志')
     a = ap.parse_args()
 
     args = {}
@@ -159,7 +196,7 @@ def main():
     log('== 布置沙盒 ==')
     stage(reset=a.reset)
     log('== 启动 daemon（--sandbox）==')
-    p, svc = start_daemon()
+    p, svc = start_daemon(diag=a.diag)
     log('  pid=%d' % p.pid)
     try:
         r = svc.call('sandbox.dbg.case', {

@@ -147,6 +147,10 @@
    "name": "p08:c:op-loadTask"
   },
   {
+   "id": "op-dbg.case",
+   "name": "p08:c:op-dbg.case"
+  },
+  {
    "id": "stage-status",
    "name": "p08:c:stage-status"
   },
@@ -1253,6 +1257,56 @@
   },
   {
    "obj": "p08:c:op-loadTask",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": 786464,
+   "data": "案例断言跑"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": 786466,
+   "data": "无界面闭环断言：一次交换内顺序完成启发布防、任务登记、参数注入投递、多轮泵进与期望槽读值比对。"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": 786463,
+   "data": "p08:c:op-dbg.case"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-name",
+   "data": "sandbox.dbg.case"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-params",
+   "data": "name, stem?, rounds?, attach?, stopOnExpect?, args?, expect?"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-payload",
+   "data": "passed,failed,rounds,finished,expectSeen,ok,reports"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-pre",
+   "data": "内核已装载"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-impl",
+   "data": "Op == \"sandbox.dbg.case\"（ServiceDaemon.cpp 宿主闭环驱动）"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
    "q": "p08:q:op-gate",
    "data": "仅沙盒模式"
   },
