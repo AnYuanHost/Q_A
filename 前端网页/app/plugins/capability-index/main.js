@@ -12,91 +12,97 @@
 
 const fs = require('fs');
 const path = require('path');
+const docIndex = require('../../server/doc-index.js');
+const pluginHost = require('../../server/plugin-host.js');
 
 const APP = path.join(__dirname, '..', '..');
 const ROOT = path.join(APP, '..');
 const REPO = path.join(ROOT, '..'); // dev: 仓库根；dist: 包根
-const PLUGINS = path.join(APP, 'plugins');
 const dirExists = (p) => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
-const SKILLS = [path.join(REPO, '.devin', 'skills'), path.join(REPO, '.opencode', 'skill'), path.join(ROOT, '.opencode', 'skill')].find(dirExists) || path.join(REPO, '.devin', 'skills');
-const DOC = [path.join(REPO, 'Doc', 'MD'), path.join(ROOT, 'Q_A_Test-master', 'Doc', 'MD'), path.join(ROOT, 'Doc', 'MD')].find(dirExists) || path.join(REPO, 'Doc', 'MD');
+const SKILL_ROOTS = [
+  path.join(REPO, '.devin', 'skills'),
+  path.join(REPO, '.agents', 'skills'),
+  path.join(REPO, '.opencode', 'skill'),
+  path.join(ROOT, '.opencode', 'skill'),
+].filter(dirExists);
+const DOC = docIndex.DOC;
 
+const CACHE_TTL_MS = 30000;
 let _cache = null;
+let _cacheAt = 0;
 
 function readPlugins() {
-  const out = [];
-  let dirs = [];
-  try { dirs = fs.readdirSync(PLUGINS, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('_')).map((e) => e.name); } catch { return out; }
-  for (const d of dirs) {
-    try {
-      const m = JSON.parse(fs.readFileSync(path.join(PLUGINS, d, 'plugin.json'), 'utf8'));
-      out.push({
-        type: '插件', id: m.id || d, title: m.name || d,
-        desc: m.description || '', where: 'app/plugins/' + d,
-        commands: ((m.contributes && m.contributes.commands) || []).map((c) => c.title || c.id),
-      });
-    } catch { /* ignore */ }
+  return pluginHost.scan().map((m) => ({
+    type: '插件', id: m.id || m.dir, title: m.name || m.id || m.dir,
+    desc: m.description || '', where: 'app/plugins/' + (m.dir || m.id),
+    commands: ((m.contributes && m.contributes.commands) || []).map((c) => c.title || c.id),
+  }));
+}
+
+function parseSkillFrontmatter(text, fallbackName) {
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  const block = fm ? fm[1] : text;
+  const name = (/^name:\s*(.+)$/m.exec(block) || [])[1] || fallbackName;
+  let desc = '';
+  const dm = /^description:\s*(.*)$/m.exec(block);
+  if (dm) {
+    const first = dm[1].trim();
+    if (first && first !== '>' && first !== '|' && first !== '>-' && first !== '|-') {
+      desc = first.replace(/^['"]|['"]$/g, '');
+    } else {
+      const after = block.slice(dm.index + dm[0].length).split(/\r?\n/);
+      const lines = [];
+      for (const l of after) {
+        if (!l) continue;
+        if (/^\s+/.test(l)) lines.push(l.trim());
+        else break;
+      }
+      desc = lines.join(' ');
+    }
   }
-  return out.sort((a, b) => a.id.localeCompare(b.id));
+  return { name: name.trim(), desc: desc.trim() };
 }
 
 function readSkills() {
   const out = [];
-  let dirs = [];
-  try { dirs = fs.readdirSync(SKILLS, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { return out; }
-  for (const d of dirs) {
-    try {
-      const text = fs.readFileSync(path.join(SKILLS, d, 'SKILL.md'), 'utf8');
-      const name = (/^name:\s*(.+)$/m.exec(text) || [])[1] || d;
-      const desc = (/^description:\s*(.+)$/m.exec(text) || [])[1] || '';
-      out.push({ type: '技能', id: name.trim(), title: name.trim(), desc: desc.trim(), where: path.relative(REPO, path.join(SKILLS, d)).replace(/\\/g, '/') });
-    } catch { /* ignore */ }
-  }
-  return out;
-}
-
-function readDocs() {
-  const out = [];
-  let entries = [];
-  try { entries = fs.readdirSync(DOC, { withFileTypes: true }); } catch { return out; }
-  const lib = entries.find((e) => e.name === 'Lib_Introduce');
-  if (lib) {
-    let projects = [];
-    try { projects = fs.readdirSync(path.join(DOC, 'Lib_Introduce'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { /* ignore */ }
-    for (const p of projects) {
-      let n = 0;
-      try { n = fs.readdirSync(path.join(DOC, 'Lib_Introduce', p), { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith('.md')).length; } catch { /* ignore */ }
-      out.push({ type: '文档', id: p, title: p, desc: `${n} 篇手册`, where: 'Doc/MD/Lib_Introduce/' + p });
-    }
-  }
-  return out;
-}
-
-function countMaps() {
-  let n = 0;
-  const walk = (dir) => {
-    let entries = [];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const e of entries) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) { walk(p); continue; }
-      if (!e.name.endsWith('.md')) continue;
+  const seen = new Set();
+  for (const sroot of SKILL_ROOTS) {
+    let dirs = [];
+    try { dirs = fs.readdirSync(sroot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name); } catch { continue; }
+    for (const d of dirs) {
       try {
-        const t = fs.readFileSync(p, 'utf8');
-        n += (t.match(/^\s*Map\s+[A-Za-z_]\w*\s*\(/gm) || []).length;
+        const text = fs.readFileSync(path.join(sroot, d, 'SKILL.md'), 'utf8');
+        const { name, desc } = parseSkillFrontmatter(text, d);
+        if (seen.has(name)) continue;
+        seen.add(name);
+        out.push({ type: '技能', id: name, title: name, desc, where: path.relative(REPO, path.join(sroot, d)).replace(/\\/g, '/') });
       } catch { /* ignore */ }
     }
-  };
-  walk(DOC);
-  return n;
+  }
+  return out;
 }
 
-function catalog() {
-  if (_cache) return _cache;
+function readDocsAndMaps() {
+  const idx = docIndex.index();
+  const docs = (idx.projects || []).map((pr) => ({
+    type: '文档',
+    id: pr.name,
+    title: pr.name,
+    desc: `${pr.docs + pr.maps} 篇手册（映射 ${pr.maps}）`,
+    where: pr.name === 'Other' ? 'Doc/MD' : 'Doc/MD/Lib_Introduce/' + pr.name,
+  }));
+  return { docs, maps: idx.totals ? idx.totals.maps : (idx.maps || []).length };
+}
+
+function catalog(force) {
+  const now = Date.now();
+  const curPlugins = pluginHost.scan().length;
+  if (!force && _cache && now - _cacheAt < CACHE_TTL_MS && _cache.plugins.length === curPlugins) {
+    return _cache;
+  }
   const plugins = readPlugins();
   const skills = readSkills();
-  const docs = readDocs();
-  const maps = countMaps();
+  const { docs, maps } = readDocsAndMaps();
   _cache = {
     plugins, skills, docs,
     summary: {
@@ -107,6 +113,7 @@ function catalog() {
       generatedAt: new Date().toISOString(),
     },
   };
+  _cacheAt = now;
   return _cache;
 }
 
@@ -114,7 +121,8 @@ module.exports = {
   activate() {
     return {
       commands: {
-        async catalog() { return catalog(); },
+        async catalog({ refresh } = {}) { return catalog(!!refresh); },
+        async refresh() { return catalog(true); },
         async search({ q, limit } = {}) {
           const c = catalog();
           const entries = [...c.plugins, ...c.skills, ...c.docs];
