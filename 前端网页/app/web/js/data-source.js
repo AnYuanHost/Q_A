@@ -164,12 +164,35 @@ const DataSource = (() => {
       }
       return hit; // 快照不含文件头 HEX（需读盘），字段缺失由渲染层兼容
     },
-    '/solutions': () => snap().solutions,
-    '/domains': () => snap().domains,
+    '/solutions': () => snap().solutions || [],
+    '/solutions/graphs': () => snap().solutionGraphs || { items: [], edges: [] },
+    '/solutions/owners': () => snap().solutionOwners || { total: 0, owned: 0, missing: [], conflictCount: 0, conflicts: [], orphanOwners: [], rows: [] },
+    '/domains': () => snap().domains || [],
     '/polling': () => snap().polling,
     '/inspect': () => snap().inspect,
-    '/cases': () => snap().kernelCases,
+    '/cases': () => snap().kernelCases || [],
+    '/issues': () => snap().issues || { sections: [], items: [] },
+    '/names': () => snap().names || { names: {}, count: 0 },
     '/kbases': () => snap().kbases || [],
+    '/kbases/depend': () => snap().kbDepend || {
+      available: false,
+      kinds: [
+        { key: 'intent', label: '意向性依赖', desc: '意向性对象引用了其他库的对象' },
+        { key: 'script', label: '脚本语言依赖', desc: '解决方案使用了其他库提供的映射' },
+      ],
+      items: [], edges: [],
+      stats: { libs: 0, judged: 0, intent: 0, script: 0, both: 0, bothEdges: 0, edges: 0, unmatched: [] },
+    },
+    '/kbases/object': (query) => {
+      const q = new URLSearchParams(query || '');
+      const si = Number(q.get('si'));
+      const kd = snap().kbasesData || {};
+      for (const base of Object.values(kd)) {
+        const e = (base.entries || []).find((x) => Number(x.si) === si);
+        if (e && e.pairs) return { source: 'offline', si, name: e.name || e.label || null, size: e.size || 0, pairs: e.pairs };
+      }
+      throw new Error(`对象 SI ${si} 详情未收录于离线快照`);
+    },
     '/kbases/:id': (query, id) => {
       const d = snap().kbasesData && snap().kbasesData[id];
       if (!d) throw new Error(`知识库 ${id} 不存在（离线快照内）`);
@@ -177,22 +200,25 @@ const DataSource = (() => {
     },
   };
 
-  /** 离线路由：把 pathname 匹配到 OFFLINE_GETTERS 的键 */
+  /** 离线路由：把 pathname 匹配到 OFFLINE_GETTERS 的键（精确路由优先于动态段） */
   function offlineGet(pathnameWithQuery) {
     const [pathname, search = ''] = pathnameWithQuery.split('?');
     const data = snap();
     if (!data) throw new Error('离线快照未加载（offline-data.js 缺失）');
 
+    if (Object.prototype.hasOwnProperty.call(OFFLINE_GETTERS, pathname)) {
+      return OFFLINE_GETTERS[pathname](search);
+    }
+
     // /superindex/123 形式的动态段
     const m = /^\/superindex\/(\d+)$/.exec(pathname);
     if (m) return OFFLINE_GETTERS['/superindex/:id'](search, m[1]);
 
-    // /kbases/<id> 动态段
-    const km = /^\/kbases\/(.+)$/.exec(pathname);
+    // /kbases/<id> 动态段（已排除 /kbases/depend 与 /kbases/object）
+    const km = /^\/kbases\/([^/]+)$/.exec(pathname);
     if (km) return OFFLINE_GETTERS['/kbases/:id'](search, decodeURIComponent(km[1]));
 
-    const getter = OFFLINE_GETTERS[pathname] || OFFLINE_GETTERS['/status'];
-    return getter(search);
+    throw new Error(`离线模式暂不支持接口 ${pathname}`);
   }
 
   /** ---------- 对外 API（与 REST 契约同形） ---------- */

@@ -4,7 +4,8 @@
 (function () {
   'use strict';
 
-  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   window.QAPluginHost.registerUI('script-composer', (host) => {
     const el = document.createElement('div');
@@ -26,7 +27,7 @@
         current = r;
         el.querySelector('#sc-stat').textContent = `索引映射 ${r.candidates.length ? (await host.call('script-composer', 'stats', {})).totals.maps : 0} 个 · 匹配 ${r.candidates.length} 个`;
         el.querySelector('#sc-cands').innerHTML = r.candidates.map((c, i) =>
-          `<div class="plug-item" data-name="${c.name}"><b>${i === 0 ? '★ ' : ''}${esc(c.name)}</b><span>${esc(c.domain)} → ${esc(c.range)} · 分数 ${c.score}</span></div>`
+          `<div class="plug-item" data-name="${esc(c.name)}"><b>${i === 0 ? '★ ' : ''}${esc(c.name)}</b><span>${esc(c.domain)} → ${esc(c.range)} · 分数 ${c.score}</span></div>`
         ).join('');
         el.querySelectorAll('#sc-cands [data-name]').forEach((d) => d.addEventListener('click', async () => {
           const c = await host.call('script-composer', 'compose', { name: d.dataset.name });

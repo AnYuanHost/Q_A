@@ -117,10 +117,13 @@
     const r = await fetch('/api/v1/plugins');
     const j = await r.json();
     manifests = (j && j.data) || [];
-    for (const m of manifests) {
-      if (!m.ui) continue;
-      try { await loadScript('/api/v1/plugins/assets/' + encodeURIComponent(m.id) + '/' + m.ui); }
-      catch (e) { console.warn('[plugin-host]', e.message); }
+    const uiResults = await Promise.allSettled(
+      manifests
+        .filter((m) => m.ui)
+        .map((m) => loadScript('/api/v1/plugins/assets/' + encodeURIComponent(m.id) + '/' + m.ui))
+    );
+    for (const r2 of uiResults) {
+      if (r2.status === 'rejected') console.warn('[plugin-host]', r2.reason && r2.reason.message);
     }
     for (const m of manifests) {
       const f = uiFactories.get(m.id);

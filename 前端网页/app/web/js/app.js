@@ -1271,7 +1271,11 @@ async function solSourceOf(g, ext) {
   if (!part) return null;
   if (part.source != null) return part.source;
   const dir = part.dir && part.dir !== '.' ? String(part.dir).replace(/\\/g, '/') + '/' : '';
-  const rel = 'Data/KRS_Solution/' + dir + part.file;
+  const rel = part.krsRel
+    ? String(part.krsRel).replace(/\\/g, '/')
+    : ((dir && !dir.startsWith('cases') && dir.includes('/'))
+      ? dir + part.file
+      : 'Data/KRS_Solution/' + dir + part.file);
   try {
     const d = await DataSource.get('/files/read?scope=krs&path=' + encodeURIComponent(rel));
     if (d && d.text != null) { part.source = d.text; return part.source; }
@@ -1538,7 +1542,9 @@ async function drawSolFlow(stem, lan) {
   const stat = $('#sol-flow-stat');
   stat.textContent = '解析中…';
   try {
-    const g = await QAPluginHost.call('flow-preview', 'graph', { lan });
+    const g = (window.LanToolkit && typeof LanToolkit.buildFlow === 'function')
+      ? LanToolkit.buildFlow(lan)
+      : await QAPluginHost.call('flow-preview', 'graph', { lan });
     const canvas = $('#sol-flow-canvas');
     const layers = g.graphs.reduce((s, x) => s + x.layers.length, 0);
     canvas.height = Math.max(300, 60 + layers * 58);

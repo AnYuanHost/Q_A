@@ -12,6 +12,8 @@
   'use strict';
 
   const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const cmds = [];
   let filtered = [];
   let index = 0;
@@ -26,7 +28,7 @@
     const list = $('#palette-list');
     if (!list) return;
     list.innerHTML = filtered.length
-      ? filtered.map((c, i) => `<div class="palette-item${i === index ? ' is-active' : ''}" data-i="${i}"><b>${c.title}</b>${c.hint ? `<span>${c.hint}</span>` : ''}</div>`).join('')
+      ? filtered.map((c, i) => `<div class="palette-item${i === index ? ' is-active' : ''}" data-i="${i}"><b>${esc(c.title)}</b>${c.hint ? `<span>${esc(c.hint)}</span>` : ''}</div>`).join('')
       : '<div class="palette-empty">无匹配命令</div>';
     list.querySelectorAll('[data-i]').forEach((el) => {
       el.addEventListener('mouseenter', () => { index = Number(el.dataset.i); paint(); });

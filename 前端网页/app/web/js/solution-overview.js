@@ -727,8 +727,21 @@
       sceneW = Math.max(sceneW, perRow * colW + (perRow - 1) * ALONE_GAP_X);
     }
 
+    // 预构建邻接表：避免在 60fps draw() 悬停/平移重绘里每帧全量遍历 edges
+    const byFrom = new Map();
+    const byTo = new Map();
+    const hasIn = new Set();
+    for (const e of edges) {
+      if (!byFrom.has(e.from)) byFrom.set(e.from, []);
+      byFrom.get(e.from).push(e);
+      if (!byTo.has(e.to)) byTo.set(e.to, []);
+      byTo.get(e.to).push(e);
+      hasIn.add(e.to);
+    }
+
     return {
       items, cells: items.concat(dummies), edges, segs, backSegs, selfSegs, byStem,
+      byFrom, byTo, hasIn,
       w: sceneW, h: Math.max(120, aloneBottom + 20),
       // 初始适配范围：只框住依赖图（层行）；孤岛带在下方，不参与 fit
       rows,
@@ -1128,21 +1141,15 @@
       const hiBoxes = new Set();
       const hiEdges = new Set();
       if (focusStems.size) {
-        const byFrom = new Map();
-        const hasIn = new Set();
-        for (const e of scene.edges) {
-          if (!byFrom.has(e.from)) byFrom.set(e.from, []);
-          byFrom.get(e.from).push(e);
-          hasIn.add(e.to);
-        }
+        const byFrom = scene.byFrom;
+        const byTo = scene.byTo;
+        const hasIn = scene.hasIn;
         focusStems.forEach((st) => {
           hiBoxes.add(st);
           if (hasIn.has(st)) {
             // 中间层：只点亮这一圈直连关系（父 / 子 / 直连边）
-            for (const e of scene.edges) {
-              if (e.from === st) { hiEdges.add(e); hiBoxes.add(e.to); }
-              else if (e.to === st) { hiEdges.add(e); hiBoxes.add(e.from); }
-            }
+            for (const e of (byFrom.get(st) || [])) { hiEdges.add(e); hiBoxes.add(e.to); }
+            for (const e of (byTo.get(st) || [])) { hiEdges.add(e); hiBoxes.add(e.from); }
             return;
           }
           // 顶层：向下整棵子树（BFS，任意深度）
@@ -1159,7 +1166,7 @@
       }
       // 焦点是否为顶层（无入边）：顶层时整棵树额外加底衬，便于识别范围
       const focusIsRoot = focusStems.size > 0 &&
-        [...focusStems].every((st) => !scene.edges.some((e) => e.to === st));
+        [...focusStems].every((st) => !scene.hasIn.has(st));
 
       // ── 跨方案走线（逐层段）──
       // 绘制层次（强制口径）：

@@ -10,7 +10,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const scriptEl = () => $('#ws-lan');
   const piEl = () => $('#ws-pi');
-  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   function insertTo(el, text) {
     if (!el) { QAPluginHost.status('请先打开「工作区」'); return; }
@@ -49,7 +50,7 @@
         const r = await safe(() => QAPluginHost.call('outline', 'outline', { lan: scriptEl() ? scriptEl().value : '' }), null);
         if (!r) { box.innerHTML = '<div class="ide-item ide-empty">插件不可用（需实时后端）</div>'; return; }
         box.innerHTML = r.nodes.length
-          ? r.nodes.map((n) => `<div class="ide-item" data-line="${n.line}"><b>${n.name || '—'}</b><span>${n.state} · L${n.line}</span></div>`).join('')
+          ? r.nodes.map((n) => `<div class="ide-item" data-line="${Number(n.line) || 0}"><b>${esc(n.name || '—')}</b><span>${esc(n.state)} · L${Number(n.line) || 0}</span></div>`).join('')
           : '<div class="ide-item ide-empty">无节点</div>';
         box.querySelectorAll('[data-line]').forEach((d) => d.addEventListener('click', () => {
           const line = Number(d.dataset.line);
@@ -81,8 +82,8 @@
         const r = await safe(() => QAPluginHost.call('pi-helper', 'check', { lan: scriptEl() ? scriptEl().value : '', pi: piEl() ? piEl().value : '' }), null);
         if (!r) { box.innerHTML = '<div class="ide-item ide-empty">插件不可用</div>'; return; }
         const rows = [
-          ...r.missing.map((p) => `<div class="ide-item"><b>${p}</b><span>缺失</span></div>`),
-          ...r.unused.map((p) => `<div class="ide-item"><b>${p}</b><span>未使用</span></div>`),
+          ...r.missing.map((p) => `<div class="ide-item"><b>${esc(p)}</b><span>缺失</span></div>`),
+          ...r.unused.map((p) => `<div class="ide-item"><b>${esc(p)}</b><span>未使用</span></div>`),
         ];
         box.innerHTML = rows.length ? rows.join('') : '<div class="ide-item ide-empty">全部匹配 ✓</div>';
       };
@@ -115,7 +116,7 @@
       const box = el.querySelector('#ide-snips');
       safe(() => QAPluginHost.call('snippets', 'list', {}), null).then(async (r) => {
         if (!r) { box.innerHTML = '<div class="ide-item ide-empty">插件不可用</div>'; return; }
-        box.innerHTML = r.snippets.map((s) => `<div class="ide-item" data-id="${s.id}"><b>${s.title}</b><span>${s.desc}</span></div>`).join('');
+        box.innerHTML = r.snippets.map((s) => `<div class="ide-item" data-id="${esc(s.id)}"><b>${esc(s.title)}</b><span>${esc(s.desc)}</span></div>`).join('');
         box.querySelectorAll('[data-id]').forEach((d) => d.addEventListener('click', async () => {
           const s = await safe(() => QAPluginHost.call('snippets', 'get', { id: d.dataset.id }), null);
           if (s) { insertTo(scriptEl(), s.lan); QAPluginHost.status('已插入：' + s.title); }
@@ -139,7 +140,7 @@
         const r = await safe(() => QAPluginHost.call('script-diff', 'list', {}), null);
         if (!r) { list.innerHTML = '<div class="ide-item ide-empty">插件不可用</div>'; return; }
         list.innerHTML = r.snapshots.length
-          ? r.snapshots.map((s) => `<div class="ide-item" data-id="${s.id}"><b>${esc(s.name)}</b><span>${s.lanLines} 行</span></div>`).join('')
+          ? r.snapshots.map((s) => `<div class="ide-item" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${s.lanLines} 行</span></div>`).join('')
           : '<div class="ide-item ide-empty">尚无快照</div>';
         list.querySelectorAll('[data-id]').forEach((d) => d.addEventListener('click', () => showDiff(d.dataset.id)));
       };
@@ -176,7 +177,7 @@
         const r = await safe(() => QAPluginHost.call('maplib', 'search', { q, limit: 60 }), null);
         if (!r) { box.innerHTML = '<div class="ide-item ide-empty">插件不可用</div>'; return; }
         box.innerHTML = r.results.length
-          ? r.results.map((x) => `<div class="ide-item" data-name="${x.name}"><b>${x.name}</b><span>${x.domain} → ${x.range}</span></div>`).join('')
+          ? r.results.map((x) => `<div class="ide-item" data-name="${esc(x.name)}"><b>${esc(x.name)}</b><span>${esc(x.domain)} → ${esc(x.range)}</span></div>`).join('')
           : '<div class="ide-item ide-empty">无匹配</div>';
         box.querySelectorAll('[data-name]').forEach((d) => d.addEventListener('click', async () => {
           const n = await safe(() => QAPluginHost.call('maplib', 'node', { name: d.dataset.name }), null);
@@ -205,7 +206,7 @@
         const r = await safe(() => QAPluginHost.call('kbase-manager', 'search', { q }), null);
         if (!r) { list.innerHTML = '<div class="ide-item ide-empty">插件不可用</div>'; return; }
         list.innerHTML = r.results.length
-          ? r.results.map((x) => `<div class="ide-item"><b>${x.title}</b><span>${x.snippet || x.file}</span></div>`).join('')
+          ? r.results.map((x) => `<div class="ide-item"><b>${esc(x.title)}</b><span>${esc(x.snippet || x.file)}</span></div>`).join('')
           : '<div class="ide-item ide-empty">无匹配</div>';
       };
       el.querySelector('#ide-kb-go').addEventListener('click', run);
@@ -1477,7 +1478,7 @@
           list.forEach((m) => {
             const it = document.createElement('div');
             it.className = 'ide-item';
-            it.innerHTML = '<b>' + (m.name || m.id) + '</b>';
+            it.innerHTML = '<b>' + esc(m.name || m.id) + '</b>';
             it.addEventListener('click', () => openPluginOverlay(m.id, m.name));
             lb.appendChild(it);
           });
