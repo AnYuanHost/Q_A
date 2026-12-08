@@ -24,7 +24,7 @@ namespace Q_A {
 		if (On < 0) {
 			char* E = nullptr; size_t L = 0;
 			_dupenv_s(&E, &L, "QA_DIAG");
-			On = (E != nullptr) ? 1 : 0;
+			On = (E != nullptr && E[0] != '0') ? 1 : 0;
 			free(E);
 		}
 		return On != 0;
@@ -114,14 +114,32 @@ namespace Q_A {
 	// 安全释放：遗留坏槽（描述符完好但 KeySpace 野）的节点被摘除时，
 	// 对野 KeySpace 的 delete[] 会 AV/堆损坏——SEH 截获后置空描述符，
 	// 摘除路径不再致命。[REL] av 为遗留坏槽现形指纹，常态应保持静默。
-	// 堆块起点校验：KeySpace 仅当为 GetProcessHeap 块起点时才可
-	// delete[]——数据字节伪描述符（Size%16==0 歧义）/借址/野指针
-	// 一律拒绝，delete[] 在非法指针上是堆 fastfail，SEH 不可截获。
+	// 堆块起点校验：
+	// 1) Service_Base.exe 覆盖全局 operator new/new[]，在返回指针前加 32B MemProbeHeader
+	//    并导出权威活跃表查询 MemProbeLiveQuery(P)；此时 P 不是 Win32 HeapAlloc 块首，
+	//    直接调 HeapValidate(P) 会 100% 返回 0，导致 DeepCopyElementFunction 全部退化为浅拷贝、
+	//    SafeReleaseEle 全部漏释放。故优先走宿主导出的 MemProbeLiveQuery。
+	// 2) 未安装魔数分配器的进程（如 Bootstrap_Base.exe）回退 HeapValidate 块首校验。
 	__declspec(noinline) static bool SafeIsHeapBlockStart(const void* P)
 	{
+		if (P == nullptr || (((uintptr_t)P & (sizeof(void*) - 1)) != 0)) {
+			return false;
+		}
+		typedef int (*MemProbeQueryFn)(void*);
+		static int s_Resolved = 0;
+		static MemProbeQueryFn s_Query = nullptr;
+		if (s_Resolved == 0) {
+			HMODULE Mod = GetModuleHandleA(nullptr);
+			if (Mod != nullptr) {
+				s_Query = (MemProbeQueryFn)GetProcAddress(Mod, "MemProbeLiveQuery");
+			}
+			s_Resolved = 1;
+		}
+		if (s_Query != nullptr) {
+			return s_Query(const_cast<void*>(P)) != 0;
+		}
 		__try {
-			return P != nullptr &&
-				HeapValidate(GetProcessHeap(), 0, (LPCVOID)P) != 0;
+			return HeapValidate(GetProcessHeap(), 0, (LPCVOID)P) != 0;
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 	}
@@ -756,23 +774,21 @@ namespace Q_A {
 	// （流/UInt64）会被误判为指针，故本函数不做指针识别，Size==8 元素
 	// 一律按扁平字节拷贝（与修复前语义一致）；真指针叶仅在参数树约定
 	// 域由 RecursionCopyQuestionNodeTreeFunction 单独处理。
-	// 序的子项是否可安全递归：空放行；有子项则要求子项自身也通过校验；
-	// 无子项则必须是可读的裸缓冲（起点为堆块）。
+	// 序的子项是否可安全交给 DeepCopyElementFunction：
+	// 空描述符放行；非空描述符只要求 Size 有界且 KeySpace 为有效堆分配起点。
+	// 注意：此处不得要求 SafeOrderChildrenPlausible(S)——16/32/48 字节的字符串或
+	// Map 表同样满足 Size%16==0，但它们是合法扁平字节叶；递归进入 DeepCopyElementFunction
+	// 后会在第 822 行判定非序并回落 CopyElementFunction 按字节完整拷贝。
+	// 若在此处返回 false，16 字节整数倍的字符串/表会被静默丢成 {0, nullptr}。
 	static bool OrderChildCopyable(Element& S)
 	{
 		if (S.KeySpace == nullptr) {
-			return true;
+			return S.Size == 0;
 		}
-		if (!SafeIsHeapBlockStart(S.KeySpace)) {
+		if (S.Size > 0x4000000) {
 			return false;
 		}
-		if (S.Size == 0) {
-			return true;
-		}
-		if (S.Size % sizeof(Element) == 0 && GetEleOrderSize(S) > 0) {
-			return SafeOrderChildrenPlausible(S);
-		}
-		return true;
+		return SafeIsHeapBlockStart(S.KeySpace);
 	}
 
 	// 叶槽是否可安全交给递归：空槽直接放行；有键空间时要求它指向一个
@@ -1751,7 +1767,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			// 地址复用（槽已回收）是正常的；若槽里还有别的活跃节点，
 			// 那就是覆盖 —— 会解释"捕获器只跑一次就再没出现"。
 			// 只读不写，不改变业务行为。
-			{
+			if (QN_DiagOn()) {
 				static unsigned int s_Ov = 0;
 				if (s_Ov < 60) {
 					s_Ov++;
@@ -1789,9 +1805,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				Slot.KeySpace = new char[Src.Size];
 				Slot.Size = Src.Size;
 				memcpy(Slot.KeySpace, Src.KeySpace, Src.Size);
-				// 写回侧配对指纹（与读回侧 `[QFR]` 成对）。
-				// `Slot` 刚 memcpy 完，这里看到的就是图里真正存下的内容。
-				{
+				if (QN_DiagOn()) {
 					static unsigned int s_Wq = 0;
 					if (s_Wq < 60) {
 						s_Wq++;
@@ -1888,7 +1902,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		// 工厂侧已证明树是好的（`[DTF] srcn=1 dstn=1`），运行时却是 0 项，
 		// 所以丢失必在"写回图 → 读回"之间。这里打读回侧实际拿到的项数，
 		// 与写回侧（`[QFP]`）成对即可定位是哪一次拷贝丢的。
-		{
+		if (QN_DiagOn()) {
 			static unsigned int s_Rd = 0;
 			if (s_Rd < 60) {
 				s_Rd++;
@@ -2065,13 +2079,12 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				GetUIntElement(GetEleOrder(FEOrd, QFM_ProcessedE)) = RmL;
 			}
 			if (GetUIntElement(GetEleOrder(FEOrd, QFM_TractableF)) == RmA) {
-				// Fingerprint: this is the only other place the tractable head
-				// is reseated. Without it, a head jump from 1 to 0 cannot be
-				// attributed to "removal" vs "dead-tail restart".
-				fprintf(stderr, "[RMHEAD] rm=%u head-now=%u next=%u last=%u%c", RmA, RmN,
-					GetUIntElement(GetEleOrder(Node, NextAddress)),
-					GetUIntElement(GetEleOrder(Node, LastAddress)), 10);
-				fflush(stderr);
+				if (QN_DiagOn()) {
+					fprintf(stderr, "[RMHEAD] rm=%u head-now=%u next=%u last=%u%c", RmA, RmN,
+						GetUIntElement(GetEleOrder(Node, NextAddress)),
+						GetUIntElement(GetEleOrder(Node, LastAddress)), 10);
+					fflush(stderr);
+				}
 				GetUIntElement(GetEleOrder(FEOrd, QFM_TractableF)) = RmN;
 			}
 			if (GetUIntElement(GetEleOrder(FEOrd, QFM_TractableE)) == RmA) {
@@ -2237,7 +2250,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		// (>= QFM_End) the read below walks past the page table and faults, and
 		// the SEH wrapper in SafeLinkOffChainNode reports only "ok=0" - the
 		// repair pass then silently gives up on a node that does exist.
-		{
+		if (QN_DiagOn()) {
 			Element& AP = GetEleOrder(Range, QFM_Parameter);
 			unsigned int AE = AP.KeySpace != nullptr ?
 				GetUIntElement(GetEleOrder(AP, QFM_End)) : 0xFFFFFFFFu;
@@ -2256,9 +2269,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		case QN_Untractable:
 
 			if (GetUIntElement(GetEleOrder(FE, QFM_UntractableF)) == UINT_MAX) {
-				// Trace the first-link path: a head that stays UINT_MAX after
-				// this branch ran means the write itself never took effect.
-				{
+				if (QN_DiagOn()) {
 					static unsigned int s_Link = 0;
 					if (s_Link < 8) {
 						s_Link++;
@@ -2272,7 +2283,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				}
 				GetUIntElement(GetEleOrder(FE, QFM_UntractableE)) = GetUIntElement(Domain);
 				GetUIntElement(GetEleOrder(FE, QFM_UntractableF)) = GetUIntElement(Domain);
-				{
+				if (QN_DiagOn()) {
 					static unsigned int s_Link2 = 0;
 					if (s_Link2 < 8) {
 						s_Link2++;
@@ -2287,12 +2298,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			}
 			else {
 				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(FE, QFM_UntractableE));
-				// FINGERPRINT: the tail address we are about to splice onto.
-				// A tail outside the arena makes the ReadQuestionFlowMap below
-				// walk past the page table and fault (0xC0000005), which the
-				// repair pass reports only as ok=0 - so a node that exists is
-				// silently dropped from the chain and freezes forever.
-				{
+				if (QN_DiagOn()) {
 					Element& PP0 = GetEleOrder(Range, QFM_Parameter);
 					unsigned int E0 = PP0.KeySpace != nullptr ?
 						GetUIntElement(GetEleOrder(PP0, QFM_End)) : 0u;
@@ -2773,9 +2779,11 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				if (T1 == p1b && T2 == p2b && T3 == p3b && T4 == p4b) goto heads_done;
 				pKs2 = ThisKs; p1b = T1; p2b = T2; p3b = T3; p4b = T4;
 			}
-			fprintf(stderr, "[HEADSX] ks=%p trF=%u trE=%u unF=%u unE=%u end=%u%c",
-				ThisKs, T1, T2, T3, T4, QFMEnd, 10);
-			fflush(stderr);
+			if (QN_DiagOn()) {
+				fprintf(stderr, "[HEADSX] ks=%p trF=%u trE=%u unF=%u unE=%u end=%u%c",
+					ThisKs, T1, T2, T3, T4, QFMEnd, 10);
+				fflush(stderr);
+			}
 			heads_done:;
 		}
 		if (PageSize == 0 || PageSize > 65536 || QFMEnd > 0x10000000) {
@@ -2858,8 +2866,10 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						NodeNextAddress;
 				}
 				else {
-					fprintf(stderr, "[SUCCHEAD] last=MAX next=%u%c", NodeNextAddress, 10);
-					fflush(stderr);
+					if (QN_DiagOn()) {
+						fprintf(stderr, "[SUCCHEAD] last=MAX next=%u%c", NodeNextAddress, 10);
+						fflush(stderr);
+					}
 					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) = NodeNextAddress;
 				}
 
@@ -2896,7 +2906,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
                 // direct evidence of a chain break.  Filter out the control
                 // plane (bootstrap / route / polling) so only business maps
                 // are reported.
-                {
+                if (QN_DiagOn()) {
                     static unsigned int s_NoPost = 0;
                     if (PostQuestionOrderSize == 0 && s_NoPost < 8) {
                         char NMI2[48] = { 0 };
@@ -3118,30 +3128,29 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 							// `[HEADSX] unF=1 unE=1` → 13 行后 `unF=MAX`，
 							// 随后才出现 `[PB] pend-keep-inspire a=1`）。
 							if ((GetUIntElement(GetEleOrder(PN2, MapActiveState)) & QN_Inspire) != 0) {
-								static unsigned int s_PendKeep = 0;
-								if (s_PendKeep < 12) {
-									s_PendKeep++;
-									fprintf(stderr, "[PB] pend-keep-inspire a=%u%c", ai2, 10);
-									fflush(stderr);
+								if (QN_DiagOn()) {
+									static unsigned int s_PendKeep = 0;
+									if (s_PendKeep < 12) {
+										s_PendKeep++;
+										fprintf(stderr, "[PB] pend-keep-inspire a=%u%c", ai2, 10);
+										fflush(stderr);
+									}
 								}
 								continue;
 							}
-							// ★ 只改基础态：这里可能是 Pending|Inspire(0x103) 的
-							// 投递占位。整体覆盖成纯 Tractable 之后，捕获器按
-							// "Pending|Inspire" 判据再也认不出它——节点看着被
-							// 正常晋升/执行了，替换链却永远等不到它
-							// （实证 [ADDQ] st=0x103 之后 [ALOTH] raw=0x2）。
 							GetUIntElement(GetEleOrder(PN2, MapActiveState)) =
 								(GetUIntElement(GetEleOrder(PN2, MapActiveState)) & ~0x7u)
 								| QN_Tractable;
 							bool RelinkedP = SafeRepairLinkNode(ai2,
 								QFM_TractableF, QFM_TractableE, Range);
-							static unsigned int s_Pend = 0;
-							if (s_Pend < 12) {
-								s_Pend++;
-								fprintf(stderr, "[PB] pend-promote a=%u ok=%d%c",
-									ai2, (int)RelinkedP, 10);
-								fflush(stderr);
+							if (QN_DiagOn()) {
+								static unsigned int s_Pend = 0;
+								if (s_Pend < 12) {
+									s_Pend++;
+									fprintf(stderr, "[PB] pend-promote a=%u ok=%d%c",
+										ai2, (int)RelinkedP, 10);
+									fflush(stderr);
+								}
 							}
 						}
 						continue;
@@ -3151,12 +3160,8 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						ST2 == QN_Tractable ? QFM_TractableF : QFM_UntractableF,
 						ST2 == QN_Tractable ? QFM_TractableE : QFM_UntractableE,
 						Range);
-					if (s_Repair < 12) {
+					if (QN_DiagOn() && s_Repair < 12) {
 						s_Repair++;
-						// Report BOTH outcomes: a silent failure here means the
-						// repair pass walks the arena, sees the node, and still
-						// leaves it off-chain - the node then freezes forever
-						// with no fingerprint at all.
 						fprintf(stderr, "[PB] relink a=%u st=0x%X ok=%d%c",
 							ai2, ST2, (int)Relinked, 10);
 						fflush(stderr);
@@ -3225,27 +3230,25 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			// 占位的职责是**等人来替换**，不是等前驱就绪后执行。
 			if ((GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState))
 				& QuestionNode_StateCode::QN_Inspire) != 0) {
-				static unsigned int s_UntKeep = 0;
-				if (s_UntKeep < 12) {
-					s_UntKeep++;
-					// 打印**完整状态字 + MI**：只打地址无法区分"真占位"与
-					// "编排节点"——两者都带 Inspire 位，而它们对该不该搬链的
-					// 需求相反。判据需要基础态（4=Untractable 待替换，
-					// 7=TraUntractable 待激活）加 MI 才能定。
-					char KMI[40] = { 0 };
-					try {
-						Element& KM = GetEleOrder(*UntractableEle, MapInformation);
-						if (KM.KeySpace != nullptr && KM.Size > 0) {
-							unsigned int KL = KM.Size < 39 ? KM.Size : 39;
-							memcpy(KMI, KM.KeySpace, KL);
+				if (QN_DiagOn()) {
+					static unsigned int s_UntKeep = 0;
+					if (s_UntKeep < 12) {
+						s_UntKeep++;
+						char KMI[40] = { 0 };
+						try {
+							Element& KM = GetEleOrder(*UntractableEle, MapInformation);
+							if (KM.KeySpace != nullptr && KM.Size > 0) {
+								unsigned int KL = KM.Size < 39 ? KM.Size : 39;
+								memcpy(KMI, KM.KeySpace, KL);
+							}
 						}
+						catch (...) {}
+						fprintf(stderr, "[PB] unt-keep-inspire a=%u st=0x%X mi=%s%c",
+							UntractableAddress,
+							GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)),
+							KMI, 10);
+						fflush(stderr);
 					}
-					catch (...) {}
-					fprintf(stderr, "[PB] unt-keep-inspire a=%u st=0x%X mi=%s%c",
-						UntractableAddress,
-						GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)),
-						KMI, 10);
-					fflush(stderr);
 				}
 				continue;
 			}
@@ -3308,7 +3311,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 					PendingState = false;
 					// [PROM] blk: ante not satisfied -> node cannot promote.
 					// rate-limited; shows which ante addr blocks and its raw state.
-					{
+					if (QN_DiagOn()) {
 						static unsigned int s_PromBlk = 0;
 						s_PromBlk++;
 						if (s_PromBlk <= 128 || (s_PromBlk % 4096) == 0) {
@@ -3322,8 +3325,6 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 								}
 							}
 							catch (...) {}
-							// 前驱自身身份：区分「等真前驱」与「前驱地址被复用成
-							// 别的链的节点」（后者是地址复用踩踏的指纹）。
 							try {
 								Element& AM = GetEleOrder(AntNode, MapInformation);
 								if (AM.KeySpace != nullptr && AM.Size > 0) {

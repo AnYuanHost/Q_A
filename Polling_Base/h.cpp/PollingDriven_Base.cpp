@@ -64,8 +64,14 @@
 		if (On < 0) {
 			char* E = nullptr; size_t L = 0;
 			_dupenv_s(&E, &L, "QA_DIAG_PD");
-			On = (E != nullptr) ? 1 : 0;
+			On = (E != nullptr && E[0] != '0') ? 1 : 0;
 			free(E);
+			if (!On) {
+				E = nullptr; L = 0;
+				_dupenv_s(&E, &L, "QA_DIAG");
+				On = (E != nullptr && E[0] != '0') ? 1 : 0;
+				free(E);
+			}
 		}
 		return On != 0;
 	}
@@ -437,26 +443,23 @@ namespace Q_A {
 						// —— cst=53 就是这个诊断块内部，**崩溃是诊断自己造成的**，
 						// 不是业务路径。这解释了为什么之前在外围加的所有守卫
 						// 都不命中（它们根本没被执行到）。
-						unsigned int _l0 = 0, _l1 = 0;
-						if (_It.KeySpace != nullptr && GetEleOrderSize(_It) > 1) {
-							_l0 = GetEleOrder(_It, 0).Size;
-							_l1 = GetEleOrder(_It, 1).Size;
+						if (PDProbeOn()) {
+							unsigned int _l0 = 0, _l1 = 0;
+							if (_It.KeySpace != nullptr && GetEleOrderSize(_It) > 1) {
+								_l0 = GetEleOrder(_It, 0).Size;
+								_l1 = GetEleOrder(_It, 1).Size;
+							}
+							fprintf(stderr, "[PDLS] tree node=%u mi=%s i=%u it(%uB) l0(%uB) l1(%uB) qf=%p tn=%u%c",
+								PDZDiagLastAllotNode(), PDZDiagLastAllotMI(), midI,
+								_It.Size, _l0, _l1,
+								(void*)GetEleOrder(Domain, QuestionTreeNode).KeySpace,
+								ElementOrderSetTest(GetEleOrder(Domain, QuestionTreeNode),
+									ElementOrderSet) ?
+									(unsigned)GetEleOrderSize(
+										GetEleOrder(Domain, QuestionTreeNode)) : 0u,
+								10);
+							fflush(stderr);
 						}
-						fprintf(stderr, "[PDLS] tree node=%u mi=%s i=%u it(%uB) l0(%uB) l1(%uB) qf=%p tn=%u%c",
-							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(), midI,
-							_It.Size, _l0, _l1,
-							// QFM 基址 + 参数树项数：两张 QFM 的地址空间重叠
-							// （`end=6` 与 `end=8/10` 里都有 a=2），
-							// 只按地址比对会把不同图的节点当成同一个，
-							// 进而得出"同一节点前后项数不同"这种不成立的结论。
-							// 带上 `qf=` 才能确认是不是同一张图。
-							(void*)GetEleOrder(Domain, QuestionTreeNode).KeySpace,
-							ElementOrderSetTest(GetEleOrder(Domain, QuestionTreeNode),
-								ElementOrderSet) ?
-								(unsigned)GetEleOrderSize(
-									GetEleOrder(Domain, QuestionTreeNode)) : 0u,
-							10);
-						fflush(stderr);
 					}
 					gPDConstructStep = 54;
 				}
@@ -555,17 +558,7 @@ namespace Q_A {
 					// is what makes a primitive read an element instead of its
 					// content - so the leaf identity, not just the result size,
 					// has to be on the record.
-					{
-						// ★ 配额耗尽必须**显式说出来**。
-						//
-						// 旧写法只有 `if (s_Pdg < 60)`，配额用完后静默停止打印。
-						// 后果是读数看起来像"某轮只解析出 7 个参数"，
-						// 而实际是诊断不再打印了 —— 我据此把"第 3 轮起
-						// 取不到第 8 项之后"当成真因排查了一整轮，
-						// 把配额从 60 提到 400 后每轮都是完整的 10 项。
-						//
-						// 带计数上限的诊断**必须**在触顶时打一条墓碑，
-						// 否则"数据不全"与"数据本就没有"无法区分。
+					if (PDProbeOn()) {
 						static unsigned int s_Pdg = 0;
 						if (s_Pdg < 2000) {
 							s_Pdg++;
@@ -670,34 +663,31 @@ namespace Q_A {
 				// opened exclusively by the kernel and cannot be read from
 				// outside, so a fingerprint only written there is unreadable
 				// when it matters.
-				{
+				if (PDProbeOn()) {
 					static unsigned int s_Pdl = 0;
 					if (s_Pdl < 30) {
 						s_Pdl++;
-						// 叶子内字节：l0 是语境段、l1 是绑定信息名。只报"空/非空"
-						// 无法区分"l1 根本没建"与"l1 建了但内容是空的"——后者在
-						// 每个节点上都复现，指向工厂赋值而不是某个方案。
 						fprintf(stderr, "[PDLS] unbound node=%u mi=%s l0(%uB) l1(%uB) leafsz=%u h0=%u%c",
 							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
 							_s0sz, _s1sz, _t.Size,
 							(_s0sz >= 4 && _s0.KeySpace != nullptr) ? *(unsigned int*)_s0.KeySpace : 0u, 10);
 						fflush(stderr);
 					}
-				}
-				FILE* LF = nullptr; fopen_s(&LF, "svc_engine_crash.log", "a");
-				if (LF) {
-					fprintf(LF, "[PDL] unbound-leaf node=%u mi=%s l0null=%d l1null=%d l1sz=%u l1=",
-						PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
-						(int)(_s0sz == 0),
-						(int)(_s1sz == 0),
-						_s1sz);
-					if (_s1sz != 0 && _s1.KeySpace != nullptr) {
-						for (unsigned int bi = 0; bi < _s1sz && bi < 16; bi++) {
-							fprintf(LF, "%02X", (unsigned char)_s1.KeySpace[bi]);
+					FILE* LF = nullptr; fopen_s(&LF, "svc_engine_crash.log", "a");
+					if (LF) {
+						fprintf(LF, "[PDL] unbound-leaf node=%u mi=%s l0null=%d l1null=%d l1sz=%u l1=",
+							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
+							(int)(_s0sz == 0),
+							(int)(_s1sz == 0),
+							_s1sz);
+						if (_s1sz != 0 && _s1.KeySpace != nullptr) {
+							for (unsigned int bi = 0; bi < _s1sz && bi < 16; bi++) {
+								fprintf(LF, "%02X", (unsigned char)_s1.KeySpace[bi]);
+							}
 						}
+						fputc('\n', LF);
+						fclose(LF);
 					}
-					fputc('\n', LF);
-					fclose(LF);
 				}
 				// 注：{0,{null,null}} 与 EmptyElement 字面量物理同构，
 				// 此处不可抛异常——EmptyElement 参数本就经此路解析为空元素。
@@ -850,7 +840,7 @@ namespace Q_A {
 				}
 
 				// Placeholder-clobber guard: a reader that checked out a
-				// name-as-value placeholder ("InitResult " etc.) before a
+				// name-as-value placeholder ("InitResult\0" etc.) before a
 				// producer Put the real value would clobber it on Put-back.
 				// Drop the stale placeholder ONLY when the slot already
 				// holds a newer value; otherwise keep the normal write-back
@@ -884,17 +874,12 @@ namespace Q_A {
 					}
 				}
 
-				{
-					// 写回指纹：把叶键与写回值空/非空记入崩溃日志——
-					// 空写回是共享槽砖化（BCR stall）的唯一通道。
-					// 归因取持有登记里的真实节点 {addr,MI}。
+				if (PDProbeOn()) {
 					Element& _lk1 = GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1);
 					static std::mutex PDFpMtx;
 					std::lock_guard<std::mutex> _plk(PDFpMtx);
 					static FILE* WF = []() { FILE* T = nullptr; fopen_s(&T, "svc_engine_crash.log", "a"); return T; }();
 					if (WF) {
-						// 同时落到 stderr：崩溃日志每叶一行 fopen/fclose，
-						// 与 [RTD]/[PDT] 的时间顺序需要同一路输出来对齐。
 						fprintf(stderr, "[RETS] node=%u mi=%s rsz=%u ord=%d k1=",
 							Held.Node, Held.MI, (unsigned)Range.Size,
 							(int)ElementOrderSetTest(Range, ElementOrderSet));
@@ -914,17 +899,15 @@ namespace Q_A {
 								fprintf(WF, "%02X", (unsigned char)_lk1.KeySpace[bi]);
 							}
 						}
-if (Range.KeySpace != nullptr && Range.Size > 0) {
+						if (Range.KeySpace != nullptr && Range.Size > 0) {
 							fprintf(WF, " v=");
 							for (unsigned int bi = 0; bi < Range.Size && bi < 8; bi++) {
 								fprintf(WF, "%02X", (unsigned char)Range.KeySpace[bi]);
 							}
 						}
-												fputc('\n', WF);
+						fputc('\n', WF);
 						fflush(WF);
 					}
-				}
-				{
 					static unsigned int s_WbIn = 0;
 					if (s_WbIn < 40) {
 						s_WbIn++;
@@ -968,13 +951,12 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 					extern void PdZRoundMarkKeyReady(unsigned int Addr);
 					extern bool PdZRoundKeyReady(unsigned int PreAddr);
 					try { PdZRoundMarkKeyReady(Held.Node); } catch (...) {}
-					// 标记后立即读回：标记明明调了而门控仍读到 rdy=0，
-					// 说明两者看的不是同一张表（不同翻译单元各有一份
-					// static），这正是本轮必须区分的一件事。
-					bool Back = false;
-					try { Back = PdZRoundKeyReady(Held.Node); } catch (...) {}
-					fprintf(stderr, "[MKRDY] a=%u back=%d%c", Held.Node, (int)Back, 10);
-					fflush(stderr);
+					if (PDProbeOn()) {
+						bool Back = false;
+						try { Back = PdZRoundKeyReady(Held.Node); } catch (...) {}
+						fprintf(stderr, "[MKRDY] a=%u back=%d%c", Held.Node, (int)Back, 10);
+						fflush(stderr);
+					}
 				}
 			}
 		}
@@ -1033,7 +1015,7 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 			PollingDrivenMainStageSet(3);
 			if (PDProbeOn()) { printf("[PDM] construct-ok\n"); fflush(stdout); }
 			// 构造落地形状：`PD_MapElement` 三槽（操作数域 / 算子输出 / Map）。
-			{
+			if (PDProbeOn()) {
 				Element& ME0 = GetEleOrder(Range, PD_MapElement);
 				fprintf(stderr, "[PDT0] node=%u mi=%s mesz=%u nm=%u:",
 					PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
@@ -1105,7 +1087,7 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 			// 必须同时打印三槽，否则「算子的 Range 到底是不是这一格」
 			// 这件事根本无从判断——之前的打印只取一格，读数是
 			// `thsz=1 n=0` 而写回却有 128B，两者无法对齐。
-			{
+			if (PDProbeOn()) {
 				Element& ME = GetEleOrder(Range, PD_MapElement);
 				fprintf(stderr, "[PDT] node=%u mi=%s mesz=%u nm=%u:",
 					PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),

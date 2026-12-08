@@ -1,8 +1,21 @@
 ﻿#include <cstdio>
+#include <cstdlib>
 #include"ESM_Base.h"
 #include"Exception.h"
 
 namespace Q_A {
+	static bool ESM_DiagOn()
+	{
+		static int On = -1;
+		if (On < 0) {
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_DIAG");
+			On = (E != nullptr && E[0] != '0') ? 1 : 0;
+			free(E);
+		}
+		return On != 0;
+	}
+
 	Element EmptyElement(0, 0);
 
 	bool SetSetTest(Element& Ele, Set& S)
@@ -189,7 +202,7 @@ namespace Q_A {
 		// Mid=UInt(2) 4 字节 → Cp 得 Size 字段=4 → Out 得 Size 字段=16。
 		// 这与链/调度无关，是语义：CopyElement 复制元素本身，取值该用
 		// UIntCopy 或先物化成 UInt。
-		{
+		if (ESM_DiagOn()) {
 			static unsigned int s_CopyProbe = 0;
 			if (s_CopyProbe < 200) {
 				s_CopyProbe++;

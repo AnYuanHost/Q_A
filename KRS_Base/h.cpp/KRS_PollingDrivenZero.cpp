@@ -37,11 +37,22 @@ namespace Q_A {
 		static int Dbg = -1;
 		if (Dbg < 0) {
 			char* E = nullptr; size_t EL = 0;
-			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr && E[0] != '0') ? 1 : 0;
 			if (E) free(E);
 		}
 		if (!Dbg) return;
 		va_list A; va_start(A, Fmt); vfprintf(stderr, Fmt, A); va_end(A); fflush(stderr);
+	}
+
+	static bool PDZ_DiagOn()
+	{
+		static int Dbg = -1;
+		if (Dbg < 0) {
+			char* E = nullptr; size_t EL = 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr && E[0] != '0') ? 1 : 0;
+			if (E) free(E);
+		}
+		return Dbg != 0;
 	}
 
 	using namespace KRSPDZ_MS_Parameter;
@@ -913,7 +924,7 @@ namespace Q_A {
 		__except (EXCEPTION_EXECUTE_HANDLER) { E.Label[0] = 0; }
 	}
 	// 跨 TU 读取：seq > AfterSeq 的条目按序拷贝到 Addrs/Labels（label 以
-	// ' ' 结尾，越界截断），返回条数。volatile 读竞态只可能丢最新一
+	// '\0' 结尾，越界截断），返回条数。volatile 读竞态只可能丢最新一
 	// 条——调用方（沙盒 step）读取时派单已停于本轮，无实际竞态。
 	unsigned int PDZAllotLogRead(unsigned long long AfterSeq,
 		unsigned int* Addrs, unsigned long long* Seqs,
@@ -1577,10 +1588,7 @@ static unsigned int SLMSlotBorn[8192];
 			ReadKRSSolutionManagerFunction(Para, Sol);
 			if (NullElementSetTest(Sol, NullElementSet)) { RPLStage = 0; return 2; }
 			RPLStage = 2;
-			{
-				// 状态与形状同时打印：只看到 return 3 无法区分
-				// "被别的流程改成 Replacing" 与 "读到的根本不是解法"。
-				// __try 内不允许 C++ 异常处理，这里只做形状读取。
+			if (PDZ_DiagOn()) {
 				unsigned int St9 = GetUIntElement(GetEleOrder(Sol, SolutionState));
 				unsigned int RN9 = NullElementSetTest(GetEleOrder(Sol, Solution_RemoveNode), NullElementSet)
 					? 0xDEADu : GetEleOrderSize(GetEleOrder(Sol, Solution_RemoveNode));
@@ -2038,7 +2046,7 @@ static unsigned int SLMSlotBorn[8192];
 			}
 			catch (...) {}
 		}
-		{
+		if (PDZ_DiagOn()) {
 			static unsigned int s_VaLog = 0;
 			if (s_VaLog < 12) {
 				s_VaLog++;
@@ -2055,7 +2063,7 @@ static unsigned int SLMSlotBorn[8192];
 		FirstTractableQuestionFlowMapFunction(*PDZQFMMap, CycleAddress);
 		// 派单用的是哪张图：两张图（业务 / 递归）end 不同且地址空间重叠，
 		// "节点在链头却零派单"最常见的原因就是派单选错了图。
-		{
+		if (PDZ_DiagOn()) {
 			static void* s_LastKs = nullptr;
 			void* CurKs = PDZQFMMap->KeySpace;
 			static unsigned int s_AqLog = 0;
@@ -2079,17 +2087,19 @@ static unsigned int SLMSlotBorn[8192];
 		SvcDiagF("[ALOT] eng=%p qfm=%p head=%u\n",
 			(void*)Range.KeySpace, (void*)PDZQFMMap->KeySpace,
 			GetUIntElement(CycleAddress));
-		fflush(stdout);
-		// 链头指纹：head 恒定且零派单时，唯一能区分"链头空槽/状态不符/
-		// 派发后回退"的信息就是链头节点的原始状态字与 MI。
 		static int ALotHeadDiag = -1;
-		// 沙盒插件 spawn daemon 时会删掉 QA_DIAG，链头指纹改用独立开关，
-		// 否则"业务图有可执行节点却零派单"这件事在沙盒里永远看不见。
 		if (ALotHeadDiag < 0) {
 			char* DE = nullptr; size_t DL = 0;
-			ALotHeadDiag = ((_dupenv_s(&DE, &DL, "QA_DIAG") == 0 && DE != nullptr) ||
-				(_dupenv_s(&DE, &DL, "QA_QFMDIAG") == 0 && DE != nullptr)) ? 1 : 0;
+			_dupenv_s(&DE, &DL, "QA_DIAG");
+			int H = (DE != nullptr && DE[0] != '0') ? 1 : 0;
 			free(DE);
+			if (!H) {
+				DE = nullptr; DL = 0;
+				_dupenv_s(&DE, &DL, "QA_QFMDIAG");
+				H = (DE != nullptr && DE[0] != '0') ? 1 : 0;
+				free(DE);
+			}
+			ALotHeadDiag = H;
 		}
 		if (ALotHeadDiag && GetUIntElement(CycleAddress) != UINT_MAX) {
 			Element HNode;
@@ -2174,7 +2184,7 @@ static unsigned int SLMSlotBorn[8192];
 			}
 			// 链头节点若"存在但状态读不出来"，外观与"节点不存在"完全一样，
 			// 而两者要修的位置完全不同。这一行是唯一的区分点。
-			{
+			if (PDZ_DiagOn()) {
 				static unsigned int s_StLog = 0;
 				if (s_StLog < 20) {
 					s_StLog++;
@@ -2187,9 +2197,6 @@ static unsigned int SLMSlotBorn[8192];
 					fflush(stderr);
 				}
 			}
-			// [ALOV] chain-walk fingerprint: nodes actually visited this allot pass.
-			// A Tractable business node that "exists but never dispatches" can only
-			// be told apart (not-in-chain / broken link / unreadable state) by this.
 			if (ALotHeadDiag) {
 				char VMI[48] = { 0 };
 				try {
@@ -2205,7 +2212,7 @@ static unsigned int SLMSlotBorn[8192];
 					GetUIntElement(CycleNextAddress), VMI);
 				fflush(stderr);
 			}
-			{
+			if (PDZ_DiagOn()) {
 				static unsigned int s_Pre = 0;
 				if (ANStateOk && ANState == QN_Tractable && s_Pre < 40) {
 					s_Pre++;
@@ -2231,8 +2238,6 @@ static unsigned int SLMSlotBorn[8192];
 						GetUIntElement(CycleAddress), ANState, (int)HasAnte, PMZ, 10);
 					fflush(stderr);
 				}
-			}
-			{
 				static unsigned int s_D1 = 0;
 				if (s_D1 < 30) {
 					s_D1++;
@@ -2240,20 +2245,18 @@ static unsigned int SLMSlotBorn[8192];
 						GetUIntElement(CycleAddress), (int)ANStateOk, ANState,
 						(int)((ANState & QN_Inspire) != 0), 10);
 					fflush(stderr);
-					{
-						char CB[24] = { 0 };
-						try {
-							Element& C0 = GetEleOrder(TractableNode, MapInformation);
-							if (C0.KeySpace != nullptr && C0.Size > 8) {
-								unsigned int CL = C0.Size - 1 < 23 ? C0.Size - 1 : 23;
-								memcpy(CB, C0.KeySpace, CL);
-							}
+					char CB[24] = { 0 };
+					try {
+						Element& C0 = GetEleOrder(TractableNode, MapInformation);
+						if (C0.KeySpace != nullptr && C0.Size > 8) {
+							unsigned int CL = C0.Size - 1 < 23 ? C0.Size - 1 : 23;
+							memcpy(CB, C0.KeySpace, CL);
 						}
-						catch (...) {}
-						fprintf(stderr, "[DISP1M] a=%u mi=%s%c",
-							GetUIntElement(CycleAddress), CB, 10);
-						fflush(stderr);
 					}
+					catch (...) {}
+					fprintf(stderr, "[DISP1M] a=%u mi=%s%c",
+						GetUIntElement(CycleAddress), CB, 10);
+					fflush(stderr);
 				}
 			}
 			// ★ 这里必须比**基础态**，不能比整字。
@@ -2268,7 +2271,7 @@ static unsigned int SLMSlotBorn[8192];
 			// `cst=9` 抛 → `ok=0` → 捕获器也认领不到它
 			//（实测 `[DRIFT] mi=ParadigmArithStep old=0x102 want=0x5`）。
 			if (ANStateOk && (ANState & 0x7u) == QN_Tractable) {
-				{
+				if (PDZ_DiagOn()) {
 					static unsigned int s_E0 = 0;
 					if (s_E0 < 24) {
 						s_E0++;
@@ -2276,36 +2279,31 @@ static unsigned int SLMSlotBorn[8192];
 						fflush(stderr);
 					}
 				}
-				// ★ 带 Inspire 位的节点**不是业务工作节点**：它是"等人来替换"
-				// 的占位，该由捕获链认领，不该被派单执行。旧口径只比基础态，
-				// 于是 0x102(Tractable|Inspire) 的占位被 AllotPD 当成普通节点
-				// 派单、改成 Wait(0x105)、再写 Success —— 捕获器按
-				// "Pending|Inspire" 等号比较再也认不出它，整条替换链静止，
-				// 而表现是"节点执行了、成功了、却什么都不发生"。
-				// 跳过派单即可：它留在 Tractable 链上等捕获/替换。
 				if (ANState & QN_Inspire) {
-					static unsigned int s_SkipInsp = 0;
-					bool IsC2 = false;
-					try {
-						Element& I0 = GetEleOrder(TractableNode, MapInformation);
-						if (I0.KeySpace != nullptr && I0.Size > 8 &&
-							memcmp(I0.KeySpace, "DbgCatch", 8) == 0) IsC2 = true;
-					}
-					catch (...) {}
-					if (s_SkipInsp < 8 || IsC2) {
-						s_SkipInsp++;
-						char IMI[48] = { 0 };
+					if (PDZ_DiagOn()) {
+						static unsigned int s_SkipInsp = 0;
+						bool IsC2 = false;
 						try {
-							Element& IM = GetEleOrder(TractableNode, MapInformation);
-							if (IM.KeySpace != nullptr && IM.Size > 0) {
-								unsigned int IL = IM.Size - 1 < 47 ? IM.Size - 1 : 47;
-								memcpy(IMI, IM.KeySpace, IL);
-							}
+							Element& I0 = GetEleOrder(TractableNode, MapInformation);
+							if (I0.KeySpace != nullptr && I0.Size > 8 &&
+								memcmp(I0.KeySpace, "DbgCatch", 8) == 0) IsC2 = true;
 						}
 						catch (...) {}
-						fprintf(stderr, "[ALOI] skip-inspire a=%u st=0x%X mi=%s%c",
-							GetUIntElement(CycleAddress), ANState, IMI, 10);
-						fflush(stderr);
+						if (s_SkipInsp < 8 || IsC2) {
+							s_SkipInsp++;
+							char IMI[48] = { 0 };
+							try {
+								Element& IM = GetEleOrder(TractableNode, MapInformation);
+								if (IM.KeySpace != nullptr && IM.Size > 0) {
+									unsigned int IL = IM.Size - 1 < 47 ? IM.Size - 1 : 47;
+									memcpy(IMI, IM.KeySpace, IL);
+								}
+							}
+							catch (...) {}
+							fprintf(stderr, "[ALOI] skip-inspire a=%u st=0x%X mi=%s%c",
+								GetUIntElement(CycleAddress), ANState, IMI, 10);
+							fflush(stderr);
+						}
 					}
 					ZeroElementFunction(EmptyElement, TractableNode);
 					GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
@@ -2361,11 +2359,8 @@ static unsigned int SLMSlotBorn[8192];
 					}
 					if (HasRealAnte) {
 						Element& RAnte = GetEleOrder(TractableNode, AntecedentQuestionOrder);
-						// 无条件前驱明细：`[GATE] hold` 只在"被拦"时打印，
-						// 于是"没人拦它"和"它根本没有图内前驱"看起来一样。
-						// 这里对每个进入门控的节点打一次前驱表（限 10 条）。
 						static unsigned int s_AnteLog = 0;
-						if (s_AnteLog < 24) {
+						if (PDZ_DiagOn() && s_AnteLog < 24) {
 							s_AnteLog++;
 							char AMI[40] = { 0 };
 							try {
@@ -2382,14 +2377,6 @@ static unsigned int SLMSlotBorn[8192];
 							fprintf(stderr, "[ANTE] a=%u mi=%s n=%u cap=%u sz=%u",
 								GetUIntElement(CycleAddress), AMI, AN0, AC0,
 								(unsigned)RAnte.Size);
-							// 逐槽读取必须整体护住：前驱序里可能残留指向
-							// 已释放页的描述符（实测紧跟本行之后就是
-							// `[GV] av=addr=0x28`，即 KeySpace=nullptr 加
-							// `sizeof(Element)*2+8` 的偏移）。
-							// 只打描述符，不解引用 KeySpace：前驱槽里的 KeySpace
-							// 可能指向已释放的页（`Size` 仍是旧值、`KeySpace`
-							// 非空），`GetUIntElement` 就是 `[GV] av=addr=0x28`
-							// 的来源，而 try/catch 接不住 SEH。
 							for (unsigned int AA = 0; AA + 1 < AN0 && AA < 20; AA += 2) {
 								try {
 									Element& AAE = GetEleOrder(RAnte, AA);
@@ -2477,7 +2464,7 @@ static unsigned int SLMSlotBorn[8192];
 							// `[RTD] bcr-in sz=0` 就是它造成的。
 							{
 								unsigned int PreAddr2 = PreAddrProbe;
-								{
+								if (PDZ_DiagOn()) {
 									static unsigned int s_Pp = 0;
 									if (s_Pp < 30) {
 										s_Pp++;
@@ -2520,7 +2507,7 @@ static unsigned int SLMSlotBorn[8192];
 								if (PdZRoundWasHeld(PreAddr2)) { RBlocked = true; break; }
 							}
 							if (PdZRoundHit(PreAddr2)) { RBlocked = true; break; }
-								{
+								if (PDZ_DiagOn()) {
 									static unsigned int s_Pp2 = 0;
 									if (s_Pp2 < 30) {
 										s_Pp2++;
@@ -2544,11 +2531,9 @@ static unsigned int SLMSlotBorn[8192];
 								PdZRoundMarkHeld(GetUIntElement(CycleAddress));
 							}
 							gPDZRoundHeld.fetch_add(1);
-							{	// 拦截指纹：前驱门控是否真的生效同样需要读数。
-								// 只打前 8 条，避免热路径刷屏。
+							if (PDZ_DiagOn()) {
 								static unsigned int s_GateLog = 0;
 								bool IsC3 = (memcmp(PDZCurMI, "DbgCatch", 8) == 0);
-								(void)IsC3;
 								if (s_GateLog < 40) {
 									s_GateLog++;
 									char GMI[40] = { 0 };
@@ -2563,9 +2548,6 @@ static unsigned int SLMSlotBorn[8192];
 									fprintf(stderr, "[GATE] hold a=%u mi=%s c=%d doneN=%u:",
 										GetUIntElement(CycleAddress), GMI, (int)IsC3,
 										gPDZRoundDoneN.load());
-									// 逐前驱明细：光有"被拦"读数不足以判断
-									// 到底在等谁——前驱可能是输入叶（永远不会
-									// 被标记就绪），也可能是真正的生产者。
 									for (unsigned int RD = 0; RD + 1 < GetEleOrderSize(RAnte) && RD < 12; RD += 2) {
 										Element& RDE = GetEleOrder(RAnte, RD);
 										if (NullElementSetTest(RDE, NullElementSet)) continue;
@@ -2626,24 +2608,15 @@ static unsigned int SLMSlotBorn[8192];
 					}
 					catch (...) {}
 				}
-				{
-					bool IsC4 = false;
-					try {
-						Element& D0m = GetEleOrder(TractableNode, MapInformation);
-						if (D0m.KeySpace != nullptr && D0m.Size > 8 &&
-							memcmp(D0m.KeySpace, "DbgCatch", 8) == 0) IsC4 = true;
-					}
-					catch (...) {}
+				if (PDZ_DiagOn()) {
 					static unsigned int s_D2 = 0;
 					bool IsC5 = (memcmp(PDZCurMI, "DbgCatch", 8) == 0);
-					{
-						static unsigned int s_Z = 0;
-						if (s_Z < 24) {
-							s_Z++;
-							fprintf(stderr, "[DISP3] a=%u curmi=%s%c",
-								GetUIntElement(CycleAddress), PDZCurMI, 10);
-							fflush(stderr);
-						}
+					static unsigned int s_Z = 0;
+					if (s_Z < 24) {
+						s_Z++;
+						fprintf(stderr, "[DISP3] a=%u curmi=%s%c",
+							GetUIntElement(CycleAddress), PDZCurMI, 10);
+						fflush(stderr);
 					}
 					if (s_D2 < 24 || IsC5) {
 						if (s_D2 < 24) s_D2++;
@@ -2654,9 +2627,7 @@ static unsigned int SLMSlotBorn[8192];
 				}
 				PDZLastActiveStage = 10;
 				PDZLastActiveNode = GetUIntElement(CycleAddress);
-				// 派单入口指纹：`[GV] av` 若紧跟在 `[ALOE]` 之后，说明崩在
-				// 本次派单体内（算子/构造），而不是派单前的链遍历。
-				{
+				if (PDZ_DiagOn()) {
 					static unsigned int s_AloE = 0;
 					bool IsCatch = false;
 					try {
@@ -2739,7 +2710,7 @@ static unsigned int SLMSlotBorn[8192];
 				PDZLastActiveStage = 17;
 				try {
 					PDMOk = PDMainGuarded(PDElement);
-					{
+					if (PDZ_DiagOn()) {
 						static unsigned int s_Pd = 0;
 						bool IsC6 = (memcmp(PDZCurMI, "DbgCatch", 8) == 0);
 						if (s_Pd < 24 || IsC6) {

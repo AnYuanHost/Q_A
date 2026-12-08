@@ -12,8 +12,21 @@
 #include<iostream>
 #include<vector>
 #include<string>
+#include<cstdlib>
 
 namespace Q_A {
+
+	static bool SL_DiagOn()
+	{
+		static int On = -1;
+		if (On < 0) {
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_DIAG");
+			On = (E != nullptr && E[0] != '0') ? 1 : 0;
+			free(E);
+		}
+		return On != 0;
+	}
 
 	using namespace Serial_Parallel_State;
 
@@ -102,7 +115,7 @@ namespace Q_A {
 
 		switch (InChar) {
 		case '{':
-			std::cout << "{\n";
+			if (SL_DiagOn()) std::cout << "{\n";
 
 			break;
 		default:
@@ -163,7 +176,7 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == '}') {
-			std::cout << "}\n";
+			if (SL_DiagOn()) std::cout << "}\n";
 
 			InChar = GetFstreamElement(Domain).get();
 			GetBoolElement(Range) = true;
@@ -184,7 +197,7 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == '[') {
-			std::cout << "[\n";
+			if (SL_DiagOn()) std::cout << "[\n";
 
 			GetBoolElement(Range) = Parallel_State;
 		}
@@ -204,7 +217,7 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == '(') {
-			std::cout << "(\n";
+			if (SL_DiagOn()) std::cout << "(\n";
 
 			InChar = GetFstreamElement(Domain).get();
 
@@ -232,7 +245,7 @@ namespace Q_A {
 					}
 				}
 				else if (InChar == ')') {
-					std::cout << ")\n";
+					if (SL_DiagOn()) std::cout << ")\n";
 
 					InChar = GetFstreamElement(Domain).get();
 					GetBoolElement(Range) = true;
@@ -437,7 +450,7 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == ']') {
-			std::cout << "]\n";
+			if (SL_DiagOn()) std::cout << "]\n";
 
 			InChar = GetFstreamElement(Domain).get();
 			GetBoolElement(Range) = true;
@@ -1332,7 +1345,7 @@ namespace Q_A {
 
 				if (GetUIntElement(Depth) != 0) {
 					GetUIntElement(UIntElement) = (GetUIntElement(Depth) + 1) * sizeof(unsigned int);
-				{
+				if (SL_DiagOn()) {
 					Element& NmE2 = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range,  SLPD_Order),  midI / PageSize), (midI % PageSize) * SLPD_OrderSize), SLPD_ParameterName);
 					char Nm2[40] = { 0 };
@@ -1632,7 +1645,7 @@ namespace Q_A {
 		
 		InChar = GetFstreamElement(GetEleOrder(Domain,  0)).get();
 
-		std::cout << '{' << std::endl;
+		if (SL_DiagOn()) std::cout << '{' << std::endl;
 
 		bool WhileState = true;
 
@@ -1724,7 +1737,7 @@ namespace Q_A {
 
 		if (InChar == '(') {
 
-			std::cout << '(' << std::endl;
+			if (SL_DiagOn()) std::cout << '(' << std::endl;
 
 			InChar = GetFstreamElement(GetEleOrder(Domain,  0)).get();
 
@@ -1738,7 +1751,7 @@ namespace Q_A {
 				InChar = GetFstreamElement(GetEleOrder(Domain,  0)).peek();
 
 				if (InChar == ')') {
-					std::cout << ')' << std::endl;
+					if (SL_DiagOn()) std::cout << ')' << std::endl;
 
 					InChar = GetFstreamElement(GetEleOrder(Domain,  0)).get();
 					break;
@@ -1936,7 +1949,7 @@ namespace Q_A {
 
 		GetFstreamElement(GetEleOrder(Domain,  0)) >> GetStringElement(StringElement);
 
-		std::cout << GetStringElement(StringElement) << std::endl;
+		if (SL_DiagOn()) std::cout << GetStringElement(StringElement) << std::endl;
 
 		StringToStreamFunction(StringElement, GetEleOrder(NewNode,  MapInformation));
 
@@ -2134,7 +2147,7 @@ namespace Q_A {
 
 			if (InChar == ']') {
 
-				std::cout << "]\n";
+				if (SL_DiagOn()) std::cout << "]\n";
 
 				FirstState = true;
 
@@ -2181,7 +2194,7 @@ namespace Q_A {
 					}
 					else {
 
-						std::cout << "[\n";
+						if (SL_DiagOn()) std::cout << "[\n";
 
 						GetEleOrder(ParaOrder,  0) |= GetEleOrder(Domain,  0);
 						GetEleOrder(ParaOrder,  1) |= GetEleOrder(Domain,  1);
@@ -2926,10 +2939,12 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 					GetEleOrder(ParaPair,  1) |= Information;
 					PutBaseInformationSolutionLanguageParameterDictionariesFunction(
 						ParaPair, GetEleOrder(Range,  SL_MapParameter));
-					fprintf(stderr, "[PISLOT] name=%.*s slot=%u%c",
-						(int)(LoginStream.Size > 24 ? 24 : LoginStream.Size),
-						LoginStream.KeySpace != nullptr ? LoginStream.KeySpace : "", SlotNumber, 10);
-					fflush(stderr);
+					if (SL_DiagOn()) {
+						fprintf(stderr, "[PISLOT] name=%.*s slot=%u%c",
+							(int)(LoginStream.Size > 24 ? 24 : LoginStream.Size),
+							LoginStream.KeySpace != nullptr ? LoginStream.KeySpace : "", SlotNumber, 10);
+						fflush(stderr);
+					}
 				}
 			}
 
@@ -4530,7 +4545,7 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			// 随 `Sort` 整行搬移，不需要在这里按行号回填。
 			LoginSolutionLanguageContextDictionariesFunction(Picks[pi].Name, Range);
 
-			{
+			if (SL_DiagOn()) {
 				Element& NmE = GetEleOrder(GetEleOrder(Row, Off), SLPD_ParameterName);
 				unsigned int NL = (NmE.KeySpace != nullptr && NmE.Size > 0)
 					? ((unsigned)NmE.Size < 40u ? (unsigned)NmE.Size : 40u) : 0u;
@@ -4541,7 +4556,6 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 					(int)CL, Picks[pi].Name.KeySpace != nullptr ? Picks[pi].Name.KeySpace : "", 10);
 				fflush(stderr);
 			}
-			fflush(stderr);
 		}
 
 		for (size_t pi = 0; pi < Picks.size(); pi++) {
@@ -4581,11 +4595,7 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			Element& Rw = GetEleOrder(Pg, (Address % PageSize) * SLCD_OrderSize);
 			Range |= GetEleOrder(Rw, SLCD_SuperIndex);
 		}
-		{
-			// 读侧路径指纹。所有派生量**先落局部再打印**：
-			// `GetEleOrderSize` 是宏，与 `.Size` 混在同一个实参列表里
-			// 会因求值顺序打出"子项数对而字节数是天文数字"这种
-			// 不可能的组合（据此误判过一次）。
+		if (SL_DiagOn()) {
 			Element& D1 = GetEleOrder(Domain, 1);
 			size_t D1Sz = D1.Size;
 			int D1Ks = D1.KeySpace != nullptr ? 1 : 0;
