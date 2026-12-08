@@ -5090,3 +5090,64 @@ fprintf(stderr, "... it(%uB) l0(%uB) l1(%uB)", _It.Size,
 python -X utf8 .agents/skills/qa-project-atlas/scripts/qa_docs.py overview
 ```
 6 个 `SKILL.md` 全部输出 `OK`（`frontmatter=True, nuls=0`），且 `read_file` 可直接分段读取 `kernel-service-protocol/SKILL.md`。
+
+---
+
+## 案例：沙盒调试知识库（`SandboxDebug_KRS`）收敛失真、16B 键静默丢弃、坐标越界与热路径慢轮根治（2026-12-08）
+
+### 症状
+
+1. **多跳算术沙盒用例计算结果恒为 0 或超时卡死**：`tools/dbg_case_run.py --case tools/dbg_cases.default.json`（`ParadigmArithStep: 3+4=7, 12+5=17`）在 15s–34.5s 内无法写回 `OperandResult`，或 `OperandResult` 停在初值 `0`；`Bootstrap_Base.exe filter` 报 `[SRT!] null-row` 或退出码 `0xC0000409`（Stack Buffer Overrun）。
+2. **`Service_Base.exe` 中堆块起点校验 100% 误判**：`SafeIsHeapBlockStart` 对所有由全局重载 `operator new` 分配的 `Element.KeySpace` 返回 `false`，导致 `OrderChildCopyable` 误判 16B/32B/48B 扁平字节缓冲区为悬空序结构而拒绝深拷贝。
+3. **沙盒单步与守护进程启动极慢**：单轮 `ParadigmArithStep` 耗时长达 34.5s+，`verify-conn` 等待内核就绪需 10–40s，`sandbox.dbg.starved` 饥饿诊断始终读不到业务问答流图节点。
+4. **沙盒调试知识库审计缺口**：`tools/sandbox_debug_audit.py` 发现第 13 个调试算子 `sandbox.dbg.case` 已在 `ServiceDaemon.cpp` 实现但未登记到 `SandboxDebug_KRS` 规格与归档（12 vs 13），且 `manifest.json` 含嵌套 `{"si": ...}` 字典导致生成器二次运行时报类型错误。
+
+### 定位手法
+
+1. **先跑静态对齐闸门与最小单测隔离容器层**：先执行 `python -X utf8 tools/align_check.py` 与 `Bootstrap_Base.exe filter`，将 `BEPD_Order` / `SLPD_Order` 容器层越界与业务流图执行拆开定位。
+2. **`QA_DIAG=1` 生命周期探针抓叶绑定现场**：开启 `QA_DIAG=1` 跑 2 轮最小用例，从日志抓到两条决定性指纹：
+   - `[PDLS] mi=UIntAdd Range leaf unbound: l0(0B) l1(4B)`——证明输入参数绑定成功，唯独输出参数 `"OperandResult#0\0"`（恰为 **16 字节**）的语境键在深拷贝后变成了 `0B`！
+   - `[SCN] cmp r=16 misz=17 rsz=18 hit=0`——证明 `BEPD_KeyInformation` 写入了无结尾 `\0` 的 17B 名字，而 `DbgRoutes` 存的是带 `\0` 的 18B C 串，差 1 字节导致启发占位匹配恒 miss。
+3. **审查全局 `operator new` 与 Win32 `HeapValidate` 指针偏移**：对照 `ServiceTestMain.cpp` 的 `MemProbeAlloc` 实现，确认每次分配在返回给调用方的指针前加了 32 字节 `MemProbeHeader`——传用户指针给 `HeapValidate(GetProcessHeap(), 0, p)` 必然因不是堆块首地址而返回 `0`。
+4. **统计热路径 I/O 频次**：统计单次沙盒用例的 `stderr`/`stdout` 行数，发现热路径无门控的 `fprintf`/`fflush`/`std::cout` 单轮高达 ~40,000 行，且 `ServiceRouteDomainFunction` 每次路由都对活 `Engine` 单例做深拷贝。
+
+### 根因
+
+1. **`MemProbeHeader` 偏移与表墓碑退化**：`Service_Base.exe` 重载 `operator new` 前置 32B `MemProbeHeader`，使 `Polling_Base` 的 `HeapValidate` 恒失败；同时 `MemProbeLive` 开放寻址哈希表只置墓碑不重哈希，长跑后探测链退化为 $O(N)$ 且缺少并发锁。
+2. **`CopyOwned` 的 16 字节整数倍误杀雷区（`SolutionFactory.cpp`）**：`if (Src.Size % sizeof(Element) == 0 && GetEleOrderSize(Src) > 0) return;` 把一切长度恰好是 `sizeof(Element)`（16B）整数倍的扁平字节串（如 `"OperandResult#0\0"` = 16B）当成非空 `Element` 序直接丢弃，导致 `UIntAdd` 的 `RangeTree` 输出叶变成 `{l0=0B, l1=4B}`，计算完成后跳过写回。
+3. **两级行容器（`SLPD_Order` 7 槽 / `BEPD_Order` 4 槽）扁平下标混用与所有权错误**：
+   - `SLPD`（`Page[(I % PageSize) * 7]` 下挂 7 槽 `Row`）和 `BEPD`（`Page[(I % Stride) * 4]` 下挂 4 槽 `Row`）多处读写端混用了扁平 `+ Field` 与两级 `GetEleOrder(Row, Field)`，读到行间空槽；
+   - `BepdRow` 使用 `Row |= Shape`（浅覆盖后 `Shape` 析构立即释放 `Row.KeySpace` 造成 UAF），`SortBootstrapEmptyParentDictionariesFunction` 用 `std::vector<SortEntry>` 持有裸 `Element` 触发扩容双重释放，且用 2 槽 `NewOrderedPair` 考入 4 槽行引发栈缓冲区越界（`0xC0000409`）；
+   - `BootstrapPostInspireQuestionFunction` 未校验 `CandidateSLM` 是否为源头/海报模板（`FEnd1 == 0 && SEnd2 == 1`），误拿普通消费型方案当模板投递，且 `ServiceSandboxTaskPostFunction` 未初始化 `Addr = UINT_MAX`（误删地址 0 节点）；`SvcRegisterPostKeyAsCandidate` 少写末尾 `\0`（17B vs 18B）且 `DbgFetchBSDM` 缺少 `ElementViewGuard` 导致释放 `0xFF00` 活 `BSDM`。
+4. **饥饿探针看错流图 & 热路径无门控日志/深拷贝**：`SandboxDbgStarved` 检查了机件图 `KRSPDZ_RecursionMap` 而非业务图 `KRSPDZ_QuestionMap`；`ESM_Base` / `Solution_Language` / `PollingDriven_Base` / `KRS_PollingDrivenZero` / `Service.cpp` 热路径大量无门控日志与 `Engine` 深拷贝拖慢单步与启动数十倍。
+
+### 修复
+
+1. **内存探针线程安全与真实堆块识别**：
+   - `ServiceTestMain.cpp`：为 `MemProbeLive` 加 `SRWLOCK` 与 `MemProbeLiveRehashLocked()` 墓碑压缩重哈希，并导出 `extern "C" __declspec(dllexport) int MemProbeLiveQuery(const void*)`；
+   - `QuestionNode_Base.cpp`：`SafeIsHeapBlockStart` 通过 `GetProcAddress(GetModuleHandleA(nullptr), "MemProbeLiveQuery")` 动态识别带探针头的活跃块，修复 `OrderChildCopyable` 对 16B/32B/48B 扁平缓冲区的拷贝判定。
+2. **修复 16B 键拷贝与多跳参数继承**：
+   - `SolutionFactory.cpp`：移除 `CopyOwned` 中误杀 16B 倍数字节串的早退分支，`CopyTreeOwning` 叶对分支统一走 `CopyOwned`；
+   - `SolutionBootstrap.cpp` & `ServiceEngine.cpp`：统一 `SLPD_Order` 两级行访问，新增 `BsBindParentNodeParameters` / `BsBindTreeLeavesToParamDict` 支持多跳 `!UseSMRP` 参数绑定，并在 `BootstrapFillUnboundParameterInformation` 同步 `SLPD_Information -> SLPD_BaseInformation`。
+3. **统一 `BEPD` 坐标/所有权/海报门控与生命周期守卫**：
+   - `SolutionBootstrap.h/.cpp`、`BootstrapTestMain.cpp`、`ServiceEngine.cpp`：`BepdRow` 改为 `Row &= Shape`；排序改用 `std::string KeyBytes` + 4 槽 POD 描述符置换；全部 `BEPD_Order` 读写统一走 `BepdSlot`/`BepdEntrySlot`；
+   - `BootstrapPostInspireQuestionFunction` 仅接受 `FEnd1 == 0 && SEnd2 == 1` 的源头/海报模板，守护 `Range != UINT_MAX`；`SvcRegisterPostKeyAsCandidate` 写入 `Nm.size() + 1`（含 `\0`）；`DbgFetchBSDM` 调用方统一加 `ElementViewGuard`；修复 `BsSemSweepCore` 先读 `MapInformation` 后 `ZeroElementFunction(Node)`。
+4. **性能热路径瘦身与 `SandboxDebug_KRS` 补全**：
+   - `SandboxDbgStarved` 改为检查 `KRSPDZ_QuestionMap`；`SvcAutoRegisterRouteKey` 增加 256 槽去重/负缓存；`ServiceRouteDomainFunction` 改为浅视图传递活 `Engine`；热路径日志统一收口至 `QA_DIAG` / `SvcRouteDiagOn()`；
+   - `tools/epi_lib.py` 兼容解包嵌套 `{"si": ...}` manifest；在 `tools/sandbox_debug_kb.spec.json` 登记第 13 个算子 `sandbox.dbg.case`（`SI=5570618`，`'案例断言跑'`），写入 `KRS/SandboxDebug_KRS/merged.txt` 并重生成 `KRS/SandboxDebug_KRS/意向性对象手册.md`。
+
+### 验证
+
+```powershell
+python -X utf8 tools/align_check.py                                     # 退出码 0（WARN 0）
+x64\Release\Bootstrap_Base.exe filter                                   # FilterAllowLoad(9/9) / BranchCandidateSelect(7/7) / CandidateJudge(5/5) 全 PASS
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.default.json # RESULT: PASS (2/2 用例通过: 3+4=7 1.1s, 12+5=17 0.8s, rounds=1)
+python -X utf8 tools/dbg_converge_probe.py --stem ParadigmArithStep --arg OperandA=3 --arg OperandB=4 --rounds 8 # 轮数=8 慢轮=0 空转轮=0 最慢=0.9s
+python -X utf8 tools/sandbox_debug_audit.py --verbose                   # RESULT: PASS 实现 == 声明 == 调用（13 条）
+```
+双环境（开发树与 `dist\Q_A_Service_W6.32`）均经 `start-all.ps1 -NoBrowser` + `verify-conn.ps1` 验证 `PASS`（连通耗时由 10–40s 降至 **0.2s–0.3s**）且 `sandbox_debug_audit.py --verbose` 13/13 全绿；`KRS/SandboxDebug_KRS/merged.txt` 字节数由 `15555` 增至 `16115`（零 `LOST` 截断）。
+
+### 残留/风险
+
+- 任何新增 C++ 侧自定义分配器包装若改变用户指针偏移，必须同步维护 `MemProbeLiveQuery` 或同等堆起点谓词，严禁直接对偏移后指针裸调 `HeapValidate`。
+- 凡长度为 16B 倍数的 C 字符串（含末尾 `\0` 为 16/32/48 字节的参数名或任务键）都是检验「扁平字节流 vs `Element` 序」判据的边界样本，回归用例中应始终保留 15B（16B 含 `\0`）参数名覆盖。
