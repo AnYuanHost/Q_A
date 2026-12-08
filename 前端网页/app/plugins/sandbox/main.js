@@ -74,63 +74,102 @@ function refsDone(epoch) {
   return s;
 }
 
-const KRS_EXCLUDE = new Set(['Obsidian', 'KRS_Base_Adam', 'KRS_Base_Eve', 'Test_KRS']);
-const COPY_ITEMS = [
-  { src: ['x64', 'Release', 'Service_Base.exe'], dst: ['x64', 'Release', 'Service_Base.exe'] },
-  // cpSync filter 对根目录也生效：目录必须放行，只对文件名过滤 .dll
+const KRS_EXCLUDE = new Set(['Obsidian', 'KRS_Base_Adam', 'KRS_Base_Eve', 'Test_KRS', '_snapshots', 'Service_Exchange_Test']);
+// 注意：Service_Base.exe 必须放在最后原子落盘——warmSandbox/startSandbox 以 exe 是否存在作为布局完整判据
+const COPY_DIRS = [
   { src: ['x64', 'Debug'], dst: ['x64', 'Debug'], filter: (n, isDir) => isDir || n.endsWith('.dll') },
-  { src: ['KRS'], dst: ['KRS'], filter: (n, isDir, rel) => isDir && rel.split(/[\\/]/).length === 1 ? !KRS_EXCLUDE.has(n) : true },
+  { src: ['KRS'], dst: ['KRS'], filter: (n, isDir, rel) => (isDir && rel && !rel.includes('/') && !rel.includes('\\')) ? !KRS_EXCLUDE.has(n) : true },
 ];
+const COPY_EXE = { src: ['x64', 'Release', 'Service_Base.exe'], dst: ['x64', 'Release', 'Service_Base.exe'] };
 
-function copyLayout(repo, dst) {
-  fs.mkdirSync(dst, { recursive: true });
-  for (const it of COPY_ITEMS) {
-    const s = path.join(repo, ...it.src);
-    const d = path.join(dst, ...it.dst);
-    if (!fs.existsSync(s)) continue;
-    const stat = fs.statSync(s);
-    if (stat.isDirectory()) {
-      fs.mkdirSync(d, { recursive: true });
-      const base = it.src.join('/');
-      fs.cpSync(s, d, {
-        recursive: true,
-        // 增量同步：目标已存在且**大小相同**的文件跳过不拷。
-        // 全量枚举+复制 1.3GB 的 KRS 一次要 60s 量级（实测 sandbox.reset
-        // 69523ms），而其中 99% 的档案文件在两次 reset 之间根本没变。
-        // 只比大小不比 mtime：KRS 档案是"写一次不再改"的段文件，
-        // 大小相同即内容相同；用 mtime 反而会因为复制保留时间戳而永远命中。
-        // 需要强制全量时先删目标目录（reset 的语义若要求彻底干净，调用方
-        // 应显式 rmSync 而不是依赖这里）。
-        filter: (src) => {
-          const n = path.basename(src);
-          const isDir = fs.statSync(src).isDirectory();
-          const rel = path.relative(s, src);
-          if (it.filter && !it.filter(n, isDir, rel === '' ? n : rel)) return false;
-          if (isDir) return true;
-          try {
-            const tgt = path.join(d, rel);
-            const ts = fs.statSync(tgt);
-            const ss = fs.statSync(src);
-            if (ts.size === ss.size) return false;   // 已同步，跳过
-          } catch { /* 目标不存在 -> 复制 */ }
-          return true;
-        },
-      });
-    } else {
-      fs.mkdirSync(path.dirname(d), { recursive: true });
-      fs.copyFileSync(s, d);
+const layoutInflight = new Map();
+
+async function copyDirIncrementalAsync(srcRoot, dstRoot, filterFn) {
+  const fsp = fs.promises;
+  await fsp.mkdir(dstRoot, { recursive: true });
+  const fileJobs = [];
+  const walk = async (curSrc, curDst, relPrefix) => {
+    let entries = [];
+    try { entries = await fsp.readdir(curSrc, { withFileTypes: true }); } catch { return; }
+    let mkdirDone = false;
+    for (const e of entries) {
+      const rel = relPrefix ? `${relPrefix}/${e.name}` : e.name;
+      const isDir = e.isDirectory();
+      if (filterFn && !filterFn(e.name, isDir, rel)) continue;
+      const sp = path.join(curSrc, e.name);
+      const dp = path.join(curDst, e.name);
+      if (isDir) {
+        await fsp.mkdir(dp, { recursive: true });
+        await walk(sp, dp, rel);
+      } else if (e.isFile()) {
+        if (!mkdirDone) { await fsp.mkdir(curDst, { recursive: true }); mkdirDone = true; }
+        fileJobs.push({ sp, dp });
+      }
     }
-  }
-  // 沙盒独立交换目录保持空
-  for (const sub of ['requests', 'responses']) {
-    const ex = path.join(dst, 'KRS', 'Service_Exchange', sub);
-    fs.mkdirSync(ex, { recursive: true });
-    for (const n of fs.readdirSync(ex)) { try { fs.unlinkSync(path.join(ex, n)); } catch { } }
-  }
-  // 归属公告是运行时产物：整份复制 KRS 会把源树的 owner.txt 带进来，
-  // 于是沙盒的交换目录"公告"着另一棵树的内核，存活判定与 verify-conn
-  // 都会认错宿主。必须删掉，让沙盒 daemon 自己重写。
-  try { fs.unlinkSync(path.join(dst, 'KRS', 'Service_Exchange', 'owner.txt')); } catch { }
+  };
+  await walk(srcRoot, dstRoot, '');
+
+  let idx = 0;
+  const CONCURRENCY = 8;
+  const worker = async () => {
+    let batch = 0;
+    while (idx < fileJobs.length) {
+      const { sp, dp } = fileJobs[idx++];
+      try {
+        const ss = await fsp.stat(sp);
+        let same = false;
+        try {
+          const ts = await fsp.stat(dp);
+          same = ts.size === ss.size;
+        } catch { /* 目标不存在 -> 复制 */ }
+        if (!same) await fsp.copyFile(sp, dp);
+      } catch { /* 单文件跳过 */ }
+      if ((++batch % 32) === 0) await new Promise((r) => setImmediate(r));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, fileJobs.length || 1) }, worker));
+}
+
+function copyLayoutAsync(repo, dst) {
+  const key = path.normalize(dst);
+  if (layoutInflight.has(key)) return layoutInflight.get(key);
+  const fsp = fs.promises;
+  const p = (async () => {
+    await fsp.mkdir(dst, { recursive: true });
+    for (const it of COPY_DIRS) {
+      const s = path.join(repo, ...it.src);
+      const d = path.join(dst, ...it.dst);
+      let st = null;
+      try { st = await fsp.stat(s); } catch { continue; }
+      if (st.isDirectory()) {
+        await copyDirIncrementalAsync(s, d, it.filter);
+      }
+    }
+    // 沙盒独立交换目录保持空，并移除源树带入的 owner.txt
+    for (const sub of ['requests', 'responses']) {
+      const ex = path.join(dst, 'KRS', 'Service_Exchange', sub);
+      await fsp.mkdir(ex, { recursive: true });
+      let names = [];
+      try { names = await fsp.readdir(ex); } catch { }
+      for (const n of names) { try { await fsp.unlink(path.join(ex, n)); } catch { } }
+    }
+    try { await fsp.unlink(path.join(dst, 'KRS', 'Service_Exchange', 'owner.txt')); } catch { }
+
+    // 最后原子写入 Service_Base.exe 作为布局完整标志
+    const exeSrc = path.join(repo, ...COPY_EXE.src);
+    const exeDst = path.join(dst, ...COPY_EXE.dst);
+    try {
+      await fsp.stat(exeSrc);
+      await fsp.mkdir(path.dirname(exeDst), { recursive: true });
+      const tmpExe = exeDst + '.' + process.pid + '.tmp';
+      await fsp.copyFile(exeSrc, tmpExe);
+      await fsp.rename(tmpExe, exeDst);
+    } catch { }
+  })().finally(() => {
+    layoutInflight.delete(key);
+  });
+  layoutInflight.set(key, p);
+  return p;
 }
 
 function mkClient(dir) {
@@ -315,6 +354,8 @@ module.exports = {
 
     async function startSandbox(id) {
       const dir = sandDir(appDir, id);
+      const inf = layoutInflight.get(path.normalize(dir));
+      if (inf) await inf;
       if (!fs.existsSync(path.join(dir, 'x64', 'Release', 'Service_Base.exe'))) {
         const e = new Error('沙盒不存在：' + id); e.code = 404; throw e;
       }
@@ -514,12 +555,12 @@ module.exports = {
       st.engaged = true;
       st.inspired = true;
     }
-    const warmSandbox = (id) => {
+    const warmSandbox = async (id) => {
       try {
         const dir = sandDir(appDir, id);
         const exe = path.join(dir, 'x64', 'Release', 'Service_Base.exe');
         if (!fs.existsSync(exe)) {
-          try { copyLayout(repoRoot(appDir), dir); } catch { }
+          try { await copyLayoutAsync(repoRoot(appDir), dir); } catch { }
         }
         if (!fs.existsSync(metaPath(dir))) {
           writeMeta(dir, { id, createdAt: new Date().toISOString(), status: 'created' });
@@ -563,9 +604,18 @@ module.exports = {
         }
       } catch { }
     };
-    const warmAll = () => { for (const id of warmTargets) warmSandbox(id); };
-    setTimeout(warmAll, 3000);
-    setInterval(warmAll, 10000).unref();
+    let _warmRunning = false;
+    const warmAll = async () => {
+      if (_warmRunning) return;
+      _warmRunning = true;
+      try {
+        for (const id of warmTargets) await warmSandbox(id);
+      } finally {
+        _warmRunning = false;
+      }
+    };
+    setTimeout(() => { warmAll().catch(() => { }); }, 3000);
+    setInterval(() => { warmAll().catch(() => { }); }, 10000).unref();
 
     return {
       commands: {
@@ -582,7 +632,7 @@ module.exports = {
             throw new Error('找不到内核产物：' + path.join(repo, 'x64', 'Release'));
           }
           ctx.emit('sandbox-state', { id: sid, status: 'copying' });
-          copyLayout(repo, dir);
+          await copyLayoutAsync(repo, dir);
           writeMeta(dir, { id: sid, createdAt: new Date().toISOString(), status: 'created' });
           ctx.emit('sandbox-state', { id: sid, status: 'created' });
           return { ok: true, id: sid, dir };
@@ -615,8 +665,8 @@ module.exports = {
               }
             }
           }
-          // 与 copyLayout 同规则的 KRS 过滤复制（增量）
-          copyLayout(repo, dir);
+          // 与 copyLayoutAsync 同规则的 KRS 异步过滤复制（增量，不阻塞 HTTP 事件循环）
+          await copyLayoutAsync(repo, dir);
           return startSandbox(id);
         },
 
