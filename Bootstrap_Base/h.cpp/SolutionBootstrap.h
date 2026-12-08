@@ -170,6 +170,7 @@ namespace Q_A {
 	// 而不是把 nullptr+偏移 交给调用方解引用。3.6 段的候选页注册用它
 	// 取代手写的 `GetEleOrder(GetEleOrder(Dict, Order), page)`。
 	Element* BepdSafeSlotAt(Element& Dict, unsigned int PageIdx, unsigned int Slot);
+	Element* BepdEntrySlot(Element& Dict, unsigned int EntryIdx, unsigned int Field);
 
 	// Login 的 SEH 壳：单次登记访问违例时返回 false 而不是让调用方崩掉。
 	bool LoginBepdGuarded(Element& Domain, Element& Range);

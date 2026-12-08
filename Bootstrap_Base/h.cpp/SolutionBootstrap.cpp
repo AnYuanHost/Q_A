@@ -59,7 +59,7 @@ namespace Q_A {
 		static int Dbg = -1;
 		if (Dbg < 0) {
 			char* E = nullptr; size_t EL = 0;
-			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr && E[0] != '0') ? 1 : 0;
 			if (E) free(E);
 		}
 		if (!Dbg) return;
@@ -71,7 +71,7 @@ namespace Q_A {
 		static int Dbg = -1;
 		if (Dbg < 0) {
 			char* E = nullptr; size_t EL = 0;
-			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr && E[0] != '0') ? 1 : 0;
 			if (E) free(E);
 		}
 		return Dbg != 0;
@@ -93,7 +93,7 @@ namespace Q_A {
 		static std::set<unsigned int> S;
 		return S;
 	}
-	void BootstrapResetHealDone() { HealDoneSet().clear(); }
+	void BootstrapResetHealDone();
 
 	// 挂起构建短期去重：主通道/自愈通道已构建的挂起地址 → MI 指纹。
 	// 挂起在 SolutionReplace 的 RemoveNode 消费前仍留在 Pending 链上，
@@ -215,6 +215,15 @@ namespace Q_A {
 	{
 		std::lock_guard<std::recursive_mutex> G(HealBuiltMutex());
 		BuiltBlacklist().erase(A);
+	}
+
+	void BootstrapResetHealDone()
+	{
+		HealDoneSet().clear();
+		std::lock_guard<std::recursive_mutex> G(HealBuiltMutex());
+		BuiltBlacklist().clear();
+		HealBuiltFp().clear();
+		HealSkipCnt().clear();
 	}
 
 	// 同上，但指纹已由调用方算好：节点可能刚被 RemoveQuestionFlowMapNode
@@ -748,7 +757,7 @@ namespace Q_A {
 		unsigned int midAddress;
 		unsigned int Start = 0;
 
-		{
+		if (SvcDiagFOn()) {
 			Element& O = GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Order);
 			Element& O0 = GetEleOrder(O,  0);
 			fprintf(stderr, "[BSDMsel] d0ks=%p d1ks=%p ordn=%u pg0=%p pg0sz=%u end=%u page=%u%c",
@@ -766,11 +775,6 @@ namespace Q_A {
 
 			midAddress = (Start + End) / 2;
 
-			// 页/页内偏移都要先验形状：BSDM_End 与实际页容量不一致时
-			// （压实/截断后的旧字典）偏移会越界，取到空 KeySpace 再比较即 AV。
-			// 注意 GetEleOrderSize 返回的已经是**元素数**（= Size/sizeof(Element)），
-			// 不能再除 sizeof(Element)——那会把容量算成 0，让判据永远成立而
-			// 在 "GetEleOrder(OrdC,  巨大下标)" 处直接 AV（实测 chk-a 后就没了）。
 			{
 				Element& OrdC = GetEleOrder(GetEleOrder(Domain,  1),  BSDM_Order);
 				unsigned int PageCount = GetEleOrderSize(OrdC);
@@ -786,32 +790,37 @@ namespace Q_A {
 					return true;
 				}
 			}
-			fprintf(stderr, "[BSDMsel] chk-c d0ks=%p%c",
-				(void*)GetEleOrder(Domain,  0).KeySpace, 10); fflush(stderr);
-			// `ParaPair` 在二分循环里被反复复用，而 `|=` 只在空槽上才真的赋值：
-			// 上一轮残留的描述符会让下一轮静默沿用旧值，比较结果随上一轮漂移
-			// （实测同一 key 一轮 eq=1、下一轮 eq=0）。
+			if (SvcDiagFOn()) {
+				fprintf(stderr, "[BSDMsel] chk-c d0ks=%p%c",
+					(void*)GetEleOrder(Domain,  0).KeySpace, 10); fflush(stderr);
+			}
 			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
 			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
 			GetEleOrder(ParaPair,  0) |= GetEleOrder(Domain,  0);
 			GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 				Domain,  1),  BSDM_Order),  midAddress / PageSize),  (midAddress % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
-			fprintf(stderr, "[BSDMsel] loop mid=%u p0ks=%p p1ks=%p dsz=%u%c", midAddress,
-				(void*)GetEleOrder(ParaPair,  0).KeySpace,
-				(void*)GetEleOrder(ParaPair,  1).KeySpace,
-				GetEleOrder(ParaPair,  0).Size, 10);
-			fflush(stderr);
+			if (SvcDiagFOn()) {
+				fprintf(stderr, "[BSDMsel] loop mid=%u p0ks=%p p1ks=%p dsz=%u%c", midAddress,
+					(void*)GetEleOrder(ParaPair,  0).KeySpace,
+					(void*)GetEleOrder(ParaPair,  1).KeySpace,
+					GetEleOrder(ParaPair,  0).Size, 10);
+				fflush(stderr);
+			}
 			ElementEqualFunction(ParaPair, BoolElement);
-			fprintf(stderr, "[BSDMsel] eq mid=%u r=%d%c", midAddress,
-				(int)GetBoolElement(BoolElement), 10); fflush(stderr);
+			if (SvcDiagFOn()) {
+				fprintf(stderr, "[BSDMsel] eq mid=%u r=%d%c", midAddress,
+					(int)GetBoolElement(BoolElement), 10); fflush(stderr);
+			}
 			if (GetBoolElement(BoolElement)) {
 				GetUIntElement(Range) = midAddress;
 				return true;
 			}
 
 			SuperIndexLessFunction(ParaPair, BoolElement);
-			fprintf(stderr, "[BSDMsel] lt mid=%u r=%d%c", midAddress,
-				(int)GetBoolElement(BoolElement), 10); fflush(stderr);
+			if (SvcDiagFOn()) {
+				fprintf(stderr, "[BSDMsel] lt mid=%u r=%d%c", midAddress,
+					(int)GetBoolElement(BoolElement), 10); fflush(stderr);
+			}
 			if (GetBoolElement(BoolElement)) {
 				End = midAddress;
 			}
@@ -896,8 +905,10 @@ namespace Q_A {
 				UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder,  midI));
 			}
 
-			fprintf(stderr, "[BSDMw] login-rebuild oldN=%u newN=%u end=%u page=%u%c",
-				PageEnd, TgtPages, End, PageSize, 10); fflush(stderr);
+			if (SvcDiagFOn()) {
+				fprintf(stderr, "[BSDMw] login-rebuild oldN=%u newN=%u end=%u page=%u%c",
+					PageEnd, TgtPages, End, PageSize, 10); fflush(stderr);
+			}
 			ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BSDM_Order));
 			GetEleOrder(Range,  BSDM_Order) &= NewOrder;
 		}
@@ -921,7 +932,7 @@ namespace Q_A {
 				fflush(stderr);
 				ShapeOk = false;
 			}
-			if (ShapeOk) {
+			if (ShapeOk && SvcDiagFOn()) {
 				Element& Pg = GetEleOrder(GetEleOrder(Range, BSDM_Order), PgIdx);
 				fprintf(stderr, "[BSDMw] end=%u pg=%u ordn=%u pgn=%u slot=%u pgks=%p ordks=%p%c",
 					End, PgIdx, OrdN, PgN, Slot, (void*)Pg.KeySpace,
@@ -1033,9 +1044,7 @@ namespace Q_A {
 			}
 		}
 
-		{
-			// 目标槽写入前的形状：非空时 `&=` 会先 Release，若该槽是别的
-			// 形状（例如 Map 字节流）就会按 Element 解释并 AV。
+		if (SvcDiagFOn()) {
 			Element& Tgt = GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order),
 				Address / PageSize), (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries);
 			Element& Src = GetEleOrder(Domain, 1);
@@ -1048,7 +1057,7 @@ namespace Q_A {
 		GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_Dictionaries)
 			&= GetEleOrder(Domain,  1);
 
-		fprintf(stderr, "[BSDMs] after addr=%u done%c", Address, 10); fflush(stderr);
+		if (SvcDiagFOn()) { fprintf(stderr, "[BSDMs] after addr=%u done%c", Address, 10); fflush(stderr); }
 
 		return true;
 	}
@@ -1153,18 +1162,20 @@ namespace Q_A {
 				Element ExcElement;
 				throw ExcElement;
 			}
-			Element& Tgt = GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), PgIdx), Slot);
-			Element& Src = GetEleOrder(Domain, 1);
-			fprintf(stderr, "[BSDMM] addr=%u slot=%u tgtks=%p tgtsz=%u srcks=%p srcsz=%u srcn=%u%c",
-				Address, Slot, (void*)Tgt.KeySpace, Tgt.Size, (void*)Src.KeySpace, Src.Size,
-				(unsigned int)GetEleOrderSize(Src), 10);
-			fflush(stderr);
+			if (SvcDiagFOn()) {
+				Element& Tgt = GetEleOrder(GetEleOrder(GetEleOrder(Range, BSDM_Order), PgIdx), Slot);
+				Element& Src = GetEleOrder(Domain, 1);
+				fprintf(stderr, "[BSDMM] addr=%u slot=%u tgtks=%p tgtsz=%u srcks=%p srcsz=%u srcn=%u%c",
+					Address, Slot, (void*)Tgt.KeySpace, Tgt.Size, (void*)Src.KeySpace, Src.Size,
+					(unsigned int)GetEleOrderSize(Src), 10);
+				fflush(stderr);
+			}
 		}
 
 		GetEleOrder(GetEleOrder(GetEleOrder(Range,  BSDM_Order),  Address / PageSize),  (Address % PageSize) * BSDM_OrderSize + BSDM_DictionariesMap)
 			&= GetEleOrder(Domain,  1);
 
-		fprintf(stderr, "[BSDMM] after addr=%u%c", Address, 10); fflush(stderr);
+		if (SvcDiagFOn()) { fprintf(stderr, "[BSDMM] after addr=%u%c", Address, 10); fflush(stderr); }
 
 		return true;
 	}
@@ -1583,16 +1594,12 @@ namespace Q_A {
 		if (Stride == 0) return nullptr;
 		Element& Order = GetEleOrder(Dict, BEPD_Order);
 		if (Order.KeySpace == nullptr) return nullptr;
-		{
-			// 页数组自身的指纹：Order 的缓冲地址 + 元素数，以及第 0 页的描述符。
-			// 目的：区分"页被换过"（Order.KeySpace 变）与"页内容被改"（同缓冲、槽变）。
+		if (SvcDiagFOn()) {
 			fprintf(stderr, "[BRo] N=%u oks=%p ordn=%u o0ks=%p o0sz=%u tid=%lu%c",
 				N, (void*)Order.KeySpace, (unsigned int)GetEleOrderSize(Order),
 				(void*)GetEleOrder(Order, 0).KeySpace, GetEleOrder(Order, 0).Size,
 				(unsigned long)GetCurrentThreadId(), 10);
 			if (GetEleOrder(Order, 0).Size < Stride * sizeof(Element)) {
-				// 页已被换/损坏：把三页的描述符全打出来，连同字典本身，
-				// 用于区分"页槽被写成别的元素"和"页数组被整体替换"。
 				for (unsigned int PI = 0; PI < 3 && PI < GetEleOrderSize(Order); PI++) {
 					Element& P = GetEleOrder(Order, PI);
 					fprintf(stderr, "[BRo!] pg%u ks=%p sz=%u ordtest=%d dic=%p dsz=%u prmks=%p%c",
@@ -1601,17 +1608,13 @@ namespace Q_A {
 						(void*)Dict.KeySpace, Dict.Size,
 						(void*)GetEleOrder(Dict, BEPD_Parameter).KeySpace, 10);
 				}
-				// 数组头 16 字节原始快照：判"整块被复用" vs "只有第 0 槽被改"。
-				{
-					unsigned int W[8] = {0,0,0,0,0,0,0,0};
-					if (Order.KeySpace != nullptr) {
-						unsigned int NW = Order.Size / 4 < 8 ? Order.Size / 4 : 8;
-						memcpy(W, Order.KeySpace, NW * 4);
-					}
-					fprintf(stderr, "[BRo#] raw=%08X %08X %08X %08X %08X %08X ordsz=%u%c",
-						W[0], W[1], W[2], W[3], W[4], W[5], Order.Size, 10);
+				unsigned int W[8] = {0,0,0,0,0,0,0,0};
+				if (Order.KeySpace != nullptr) {
+					unsigned int NW = Order.Size / 4 < 8 ? Order.Size / 4 : 8;
+					memcpy(W, Order.KeySpace, NW * 4);
 				}
-				fflush(stderr);
+				fprintf(stderr, "[BRo#] raw=%08X %08X %08X %08X %08X %08X ordsz=%u%c",
+					W[0], W[1], W[2], W[3], W[4], W[5], Order.Size, 10);
 			}
 			fflush(stderr);
 		}
@@ -1623,9 +1626,7 @@ namespace Q_A {
 			return nullptr;
 		}
 		Element& Page = GetEleOrder(Order, PageIdx);
-		{
-			// 页槽内容与"刚写进去时"是否一致：扩容后应立即是 PageSize*OrderSize。
-			// 若这里是 0 而 ordn 正常，说明页缓冲被别处释放/搬走。
+		if (SvcDiagFOn()) {
 			static unsigned int sPgDbg = 0;
 			if (sPgDbg < 12) {
 				sPgDbg++;
@@ -1641,9 +1642,7 @@ namespace Q_A {
 			fflush(stderr);
 			return nullptr;
 		}
-		// 全量指纹：每次读页都记一笔（页号/大小/指针），用于和"写完时"
-		// 的记录比对，定位到底在哪一次调用之间被改写。
-		{
+		if (SvcDiagFOn()) {
 			fprintf(stderr, "[BRs] N=%u pg=%u pgsz=%u pgn=%u pgks=%p ctx=%u%c",
 				N, PageIdx, Page.Size, (unsigned int)GetEleOrderSize(Page),
 				(void*)Page.KeySpace, s_BepdCtx, 10);
@@ -1688,10 +1687,12 @@ namespace Q_A {
 			// 这里只是不再引用它。
 			Row.Size = 0;
 			Row.KeySpace = nullptr;
-			Row |= Shape;
-			fprintf(stderr, "[BRr] rebuild N=%u pg=%u off=%u rowsz=%u tid=%lu%c",
-				N, PageIdx, Off, Row.Size, (unsigned long)GetCurrentThreadId(), 10);
-			fflush(stderr);
+			Row &= Shape;
+			if (SvcDiagFOn()) {
+				fprintf(stderr, "[BRr] rebuild N=%u pg=%u off=%u rowsz=%u tid=%lu%c",
+					N, PageIdx, Off, Row.Size, (unsigned long)GetCurrentThreadId(), 10);
+				fflush(stderr);
+			}
 		}
 		return &Row;
 	}
@@ -1706,6 +1707,11 @@ namespace Q_A {
 		if (Row == nullptr) return nullptr;
 		if (Slot >= GetEleOrderSize(*Row)) return nullptr;
 		return &GetEleOrder(*Row, Slot);
+	}
+
+	Element* BepdEntrySlot(Element& Dict, unsigned int EntryIdx, unsigned int Field)
+	{
+		return BepdSlot(Dict, EntryIdx, Field);
 	}
 
 	// 安全版槽访问：给外部（ServiceEngine 的候选页段等）用。
@@ -1821,113 +1827,63 @@ namespace Q_A {
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End));
 		if (End < 2) return true;
 
-		struct SortEntry { unsigned int Ord; unsigned int Src; Element Key; };
+		struct SortEntry { unsigned int Ord; unsigned int Src; std::string KeyBytes; };
 		std::vector<SortEntry> Entries;
 		Entries.reserve(End);
 
 		for (unsigned int I = 0; I < End; I++) {
 			Element* SlotSI = BepdSlot(Range, I, BEPD_SuperIndex);
-			if (SlotSI == nullptr) continue;
 			SortEntry E;
 			E.Src = I;
-			E.Ord = 0;
-			ZeroElementFunction(EmptyElement, E.Key);
-			if (!NullElementSetTest(*SlotSI, NullElementSet)) {
-				CopyElementFunction(*SlotSI, E.Key);
+			if (SlotSI != nullptr && !NullElementSetTest(*SlotSI, NullElementSet) &&
+				SlotSI->KeySpace != nullptr && SlotSI->Size > 0) {
+				E.Ord = 0u;
+				E.KeyBytes.assign(SlotSI->KeySpace, SlotSI->Size);
 			}
-			// 空条目排在最后（它们只是"未用槽"，不是有效候选）。
-			E.Ord = NullElementSetTest(*SlotSI, NullElementSet) ? UINT_MAX : 0u;
-			Entries.push_back(E);
+			else {
+				// 空条目排在最后（它们只是"未用槽"，不是有效候选）。
+				E.Ord = UINT_MAX;
+			}
+			Entries.push_back(std::move(E));
 		}
 
-		// 稳定排序：先按"是否为空"分组（空在后），再按超索引字节序。
-		// 比较用 `SuperIndexLessFunction`，与筛选段同口径。
-		{
-			Element Pair, BoolE;
-			NewOrderedPairFunction(EmptyElement, Pair);
-			NewBoolElementFunction(EmptyElement, BoolE);
-			std::stable_sort(Entries.begin(), Entries.end(),
-				[&](const SortEntry& A, const SortEntry& B) -> bool {
-					if (A.Ord != B.Ord) return A.Ord < B.Ord;
-					if (A.Ord == UINT_MAX) return false;
-					// `SuperIndexLessFunction` 直接解引用两个键的 KeySpace，
-					// 键为空就是空指针解引用（实测 AV 在本函数 +0x715）。
-					// 空键统一排到末尾，不再参与比较。
-					if (A.Key.KeySpace == nullptr || A.Key.Size == 0) return false;
-					if (B.Key.KeySpace == nullptr || B.Key.Size == 0) return true;
-					// 直接按字节比较，不再经过 `SuperIndexLessFunction`：
-					// 它按"长度优先、再比字节"处理 SuperIndex，语义正是我们要的，
-					// 但内部没有空指针防护。
-					if (A.Key.Size != B.Key.Size) return A.Key.Size < B.Key.Size;
-					if (A.Key.Size == 0) return false;
-					return memcmp(A.Key.KeySpace, B.Key.KeySpace, A.Key.Size) < 0;
-				});
-			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
-			ReleaseElementFunction(EmptyElement, Pair);
-			ReleaseElementFunction(EmptyElement, BoolE);
-		}
+		// 稳定排序：先按"是否为空"分组（空在后），再按超索引字节序（长度优先、再比字节）。
+		std::stable_sort(Entries.begin(), Entries.end(),
+			[](const SortEntry& A, const SortEntry& B) -> bool {
+				if (A.Ord != B.Ord) return A.Ord < B.Ord;
+				if (A.Ord == UINT_MAX) return false;
+				if (A.KeyBytes.size() != B.KeyBytes.size()) return A.KeyBytes.size() < B.KeyBytes.size();
+				if (A.KeyBytes.empty()) return false;
+				return memcmp(A.KeyBytes.data(), B.KeyBytes.data(), A.KeyBytes.size()) < 0;
+			});
 
-		// 按最终次序整行搬回。
-		//
-		// 两步都必须是"深拷贝"，不能用 `&=` / `|=`：
-		//   · 影子行若只搬描述符，写回后释放影子会把页内槽位的缓冲一起
-		//     释放，页里只剩空描述符；
-		//   · 影子行自身的槽位若不是独占缓冲，析构时也会二次释放
-		//     （实测 AV 在 `MemProbeFree`，栈顶是 `Sort...+0x787`）。
-		// 因此：影子行 → 独立深拷；写回 → 独立深拷；清影子 → 逐槽 Release。
+		// 按排列置换 0..End-1 的行内 4 槽描述符（POD 快照，不触发 Element 析构，不破坏子序树）。
 		{
-			std::vector<Element> Shadow(Entries.size());
+			struct PodDesc { unsigned int Size; char* KeySpace; };
+			struct PodRow { PodDesc Slots[BEPD_OrderSize]; };
+			std::vector<PodRow> Shadow(Entries.size());
 			for (size_t I = 0; I < Entries.size(); I++) {
-				ZeroElementFunction(EmptyElement, Shadow[I]);
+				for (unsigned int S = 0; S < BEPD_OrderSize; S++) {
+					Shadow[I].Slots[S].Size = 0;
+					Shadow[I].Slots[S].KeySpace = nullptr;
+				}
 				Element* Row = BepdRowReadOnly(Range, Entries[I].Src);
 				if (Row == nullptr) continue;
-				NewOrderedPairFunction(EmptyElement, Shadow[I]);
 				for (unsigned int S = 0; S < BEPD_OrderSize; S++) {
 					Element& Src = GetEleOrder(*Row, S);
-					Element& Dst = GetEleOrder(Shadow[I], S);
-					if (Src.KeySpace == nullptr || Src.Size == 0) continue;
-					Dst.Size = Src.Size;
-					Dst.KeySpace = new char[Src.Size];
-					memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
+					Shadow[I].Slots[S].Size = Src.Size;
+					Shadow[I].Slots[S].KeySpace = Src.KeySpace;
 				}
 			}
 			for (size_t I = 0; I < Entries.size(); I++) {
-				Element* Row = BepdRowReadOnly(Range, static_cast<unsigned int>(I));
-				if (Row == nullptr) {
-					static unsigned int sNullRow = 0;
-					if (sNullRow < 10) {
-						sNullRow++;
-						fprintf(stderr, "[SRT!] null-row I=%u end=%u n=%u src=%u%c",
-							(unsigned int)I, End, (unsigned int)Entries.size(),
-							Entries[I].Src, 10);
-						fflush(stderr);
-					}
-					continue;
-				}
+				Element* Row = BepdRow(Range, static_cast<unsigned int>(I));
+				if (Row == nullptr) continue;
 				for (unsigned int S = 0; S < BEPD_OrderSize; S++) {
-					Element& Src = GetEleOrder(Shadow[I], S);
 					Element& Dst = GetEleOrder(*Row, S);
-					if (Dst.KeySpace != nullptr && Dst.Size != 0) {
-						delete[] Dst.KeySpace;
-					}
-					Dst.Size = Src.Size;
-					Dst.KeySpace = nullptr;
-					if (Src.KeySpace == nullptr || Src.Size == 0) continue;
-					Dst.KeySpace = new char[Src.Size];
-					memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
+					Dst.Size = Shadow[I].Slots[S].Size;
+					Dst.KeySpace = Shadow[I].Slots[S].KeySpace;
 				}
 			}
-			for (size_t I = 0; I < Entries.size(); I++) {
-				for (unsigned int S = 0; S < BEPD_OrderSize; S++) {
-					ReleaseElementFunction(EmptyElement, GetEleOrder(Shadow[I], S));
-				}
-				ReleaseElementFunction(EmptyElement, Shadow[I]);
-			}
-		}
-
-		for (size_t I = 0; I < Entries.size(); I++) {
-			ReleaseElementFunction(EmptyElement, Entries[I].Key);
 		}
 		return true;
 	}
@@ -1971,16 +1927,18 @@ namespace Q_A {
 		{
 			unsigned int Found = UINT_MAX;
 			bool Dup = BepdFindKey(Range, GetEleOrder(Domain,  0), &Found);
-			fprintf(stderr, "[BEPDlg-dup] dup=%d found=%u end=%u%c", Dup ? 1 : 0, Found,
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End)), 10);
-			fflush(stderr);
+			if (SvcDiagFOn()) {
+				fprintf(stderr, "[BEPDlg-dup] dup=%d found=%u end=%u%c", Dup ? 1 : 0, Found,
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End)), 10);
+				fflush(stderr);
+			}
 			if (Dup) {
 				Element ExcElement;
 				throw ExcElement;
 			}
 		}
 
-		{
+		if (SvcDiagFOn()) {
 			Element& PrmI = GetEleOrder(Range, BEPD_Parameter);
 			fprintf(stderr, "[BEPDlg-in] rsz=%u rks=%d rn=%u prmsz=%u prmks=%d prmn=%u dsz=%u dks=%d tid=%lu%c",
 				Range.Size, Range.KeySpace != nullptr ? 1 : 0, (unsigned int)GetEleOrderSize(Range),
@@ -2026,8 +1984,10 @@ namespace Q_A {
 			Element ExcElement;
 			throw ExcElement;
 		}
-		fprintf(stderr, "[BEPDlg-s1] ps=%u end=%u exp=%u ordn=%u%c", PageSize, End, ExpandSize,
-			(unsigned int)GetEleOrderSize(GetEleOrder(Range, BEPD_Order)), 10); fflush(stderr);
+		if (SvcDiagFOn()) {
+			fprintf(stderr, "[BEPDlg-s1] ps=%u end=%u exp=%u ordn=%u%c", PageSize, End, ExpandSize,
+				(unsigned int)GetEleOrderSize(GetEleOrder(Range, BEPD_Order)), 10); fflush(stderr);
+		}
 		// 页数按**扁平布局**判断：条目 N 落在第 N/(PageSize*OrderSize) 页。
 		// 旧判据 `End/PageSize == 页数` 是按"每页一条"算的，扁平化后
 		// 第 2 条就往不存在的页写。
@@ -2057,8 +2017,9 @@ namespace Q_A {
 					DstPage.KeySpace = new char[SrcPage.Size];
 					memcpy(DstPage.KeySpace, SrcPage.KeySpace, SrcPage.Size);
 				}
-				// 新增页整页建满
-				GetUIntElement(UIntElement) = Stride;
+				// 新增页整页建满：BepdRow 页内偏移为 `(N % Stride) * BEPD_OrderSize`，
+				// 故单页容量必须为 `Stride * BEPD_OrderSize` 个槽。
+				GetUIntElement(UIntElement) = Stride * BEPD_OrderSize;
 				for (; midI < TgtPages; midI++) {
 					UIntNewElementOrderFunction(UIntElement, GetEleOrder(NewOrder,  midI));
 				}
@@ -2067,31 +2028,32 @@ namespace Q_A {
 				// 旧页缓冲已经被上面逐页搬到 NewOrder 里，此处若先
 				// `Release(旧页数组)`，NewOrder 的页槽就会指向已释放内存
 				//（实测扩容后下一层读页 raw[0..3]=0）。
-				fprintf(stderr, "[BEPDlg-g] grow oldN=%u tgt=%u new0sz=%u%c", OldPages, TgtPages,
-					GetEleOrder(NewOrder, 0).Size, 10); fflush(stderr);
+				if (SvcDiagFOn()) {
+					fprintf(stderr, "[BEPDlg-g] grow oldN=%u tgt=%u new0sz=%u%c", OldPages, TgtPages,
+						GetEleOrder(NewOrder, 0).Size, 10); fflush(stderr);
+				}
 				ReplaceOrderOwning(GetEleOrder(Range,  BEPD_Order), NewOrder);
-				fprintf(stderr, "[BEPDlg-g] after ordn=%u p0sz=%u p0n=%u%c",
-					(unsigned int)GetEleOrderSize(GetEleOrder(Range, BEPD_Order)),
-					GetEleOrder(GetEleOrder(Range, BEPD_Order), 0).Size,
-					(unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, BEPD_Order), 0)), 10);
-				fflush(stderr);
+				if (SvcDiagFOn()) {
+					fprintf(stderr, "[BEPDlg-g] after ordn=%u p0sz=%u p0n=%u%c",
+						(unsigned int)GetEleOrderSize(GetEleOrder(Range, BEPD_Order)),
+						GetEleOrder(GetEleOrder(Range, BEPD_Order), 0).Size,
+						(unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, BEPD_Order), 0)), 10);
+					fflush(stderr);
+				}
 			}
 		}
 
 
 
 		{
-			fprintf(stderr, "[BEPDlg-r] calling BepdRow end=%u%c", End, 10); fflush(stderr);
+			if (SvcDiagFOn()) { fprintf(stderr, "[BEPDlg-r] calling BepdRow end=%u%c", End, 10); fflush(stderr); }
 			Element* Row = BepdRow(Range, End);
-			fprintf(stderr, "[BEPDlg-r] row=%p%c", (void*)Row, 10); fflush(stderr);
-			// 页槽缺失/形状不足：这是**字典状态问题**，不是调用方参数问题。
-			// 直接抛出（由上层捕获并跳过该条），不要拿空指针继续 `|=`——
-			// 那会在 `CopyElementFunction` 里 AV，整条 prepare 静默失败。
+			if (SvcDiagFOn()) { fprintf(stderr, "[BEPDlg-r] row=%p%c", (void*)Row, 10); fflush(stderr); }
 			if (Row == nullptr) {
 				Element ExcElement;
 				throw ExcElement;
 			}
-			{
+			if (SvcDiagFOn()) {
 				Element& D0 = GetEleOrder(Domain,  0);
 				Element& T0 = GetEleOrder(*Row, BEPD_SuperIndex);
 				fprintf(stderr, "[BEPDx] dsz=%u dks=%d dcap=%u rowsz=%u rown=%u tsz=%u%c",
@@ -2099,22 +2061,18 @@ namespace Q_A {
 					(D0.KeySpace != nullptr && D0.Size >= 12 && ((unsigned char*)D0.KeySpace)[0] == 1 &&
 					 ((unsigned char*)D0.KeySpace)[1] == 0x80) ? 12u : 0u,
 					Row->Size, (unsigned int)GetEleOrderSize(*Row), T0.Size, 10);
+				fprintf(stderr, "[BEPDlg-s2] rowsz=%u rown=%u%c", Row->Size,
+					(unsigned int)GetEleOrderSize(*Row), 10);
+				fprintf(stderr, "[BEPDlg-w] before write%c", 10);
 				fflush(stderr);
 			}
-			fprintf(stderr, "[BEPDlg-s2] rowsz=%u rown=%u%c", Row->Size,
-				(unsigned int)GetEleOrderSize(*Row), 10); fflush(stderr);
-			fprintf(stderr, "[BEPDlg-w] before write%c", 10); fflush(stderr);
 			CopyElementFunction(GetEleOrder(Domain,  0), GetEleOrder(*Row, BEPD_SuperIndex));
-			fprintf(stderr, "[BEPDlg-w] si ok%c", 10); fflush(stderr);
+			if (SvcDiagFOn()) { fprintf(stderr, "[BEPDlg-w] si ok%c", 10); fflush(stderr); }
 			NewBoolElementFunction(EmptyElement, GetEleOrder(*Row, BEPD_AllowLoad));
 			GetBoolElement(GetEleOrder(*Row, BEPD_AllowLoad)) = false;
-			fprintf(stderr, "[BEPDlg-w] allow ok%c", 10); fflush(stderr);
-			// 这一句必须用**取所有权**的写法：`&=` 会把 `Domain[1]` 搬空，
-			// 而调用方（候选条目）随后还要用同一个 SLM —— 更要命的是
-			// 搬进来的是描述符，条目和引擎项共用同一块 SLM 缓冲，任一侧
-			// 释放后另一侧悬空（实测 [MF] bad-free FOREIGN）。
+			if (SvcDiagFOn()) { fprintf(stderr, "[BEPDlg-w] allow ok%c", 10); fflush(stderr); }
 			GetEleOrder(*Row, BEPD_SolutionInformation) &= GetEleOrder(Domain,  1);
-			fprintf(stderr, "[BEPDlg-w] solinfo ok%c", 10); fflush(stderr);
+			if (SvcDiagFOn()) { fprintf(stderr, "[BEPDlg-w] solinfo ok%c", 10); fflush(stderr); }
 		}
 
 		// Domain[2]（可选）= 该候选的父问题签名（写进 BEPD_KeyInformation）。
@@ -2142,19 +2100,16 @@ namespace Q_A {
 		SortBepdGuarded(EmptyElement, Range);
 
 		{
-			// Login 出口指纹：排序之后再读一次页数组，确认页没有被排序搬走/换掉。
 			Element& Ord = GetEleOrder(Range, BEPD_Order);
-			unsigned int OrdN = (unsigned int)GetEleOrderSize(Ord);
-			Element* Ord0 = (Ord.KeySpace != nullptr && OrdN > 0) ? &GetEleOrder(Ord, 0) : nullptr;
-			fprintf(stderr, "[BEPDlg-o] out end=%u oks=%p ordn=%u o0ks=%p o0sz=%u dic=%p dsz=%u%c",
-				GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End)),
-				(void*)Ord.KeySpace, OrdN,
-				(void*)(Ord0 != nullptr ? Ord0->KeySpace : nullptr),
-				Ord0 != nullptr ? Ord0->Size : 0u,
-				(void*)Range.KeySpace, Range.Size, 10);
-			fflush(stderr);
-			{
-				// 出口原始快照：与 [BRo#] 同口径，用于定位"数组何时被覆盖"。
+			if (SvcDiagFOn()) {
+				unsigned int OrdN = (unsigned int)GetEleOrderSize(Ord);
+				Element* Ord0 = (Ord.KeySpace != nullptr && OrdN > 0) ? &GetEleOrder(Ord, 0) : nullptr;
+				fprintf(stderr, "[BEPDlg-o] out end=%u oks=%p ordn=%u o0ks=%p o0sz=%u dic=%p dsz=%u%c",
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, BEPD_Parameter), BEPD_End)),
+					(void*)Ord.KeySpace, OrdN,
+					(void*)(Ord0 != nullptr ? Ord0->KeySpace : nullptr),
+					Ord0 != nullptr ? Ord0->Size : 0u,
+					(void*)Range.KeySpace, Range.Size, 10);
 				unsigned int W[8] = {0,0,0,0,0,0,0,0};
 				if (Ord.KeySpace != nullptr) {
 					unsigned int NW = Ord.Size / 4 < 8 ? Ord.Size / 4 : 8;
@@ -2163,17 +2118,14 @@ namespace Q_A {
 				fprintf(stderr, "[BEPDlg-o#] raw=%08X %08X %08X %08X %08X %08X ordsz=%u%c",
 					W[0], W[1], W[2], W[3], W[4], W[5], Ord.Size, 10);
 				fflush(stderr);
-				// 留下只读哨兵：下一次对这 48 字节页数组的写入会立刻 AV，
-				// [GV] 的栈帧就是"谁改的"的唯一直接证据（此前的对比只能证明
-				// 值变了，证明不了谁写的）。
-				if (GetEnvironmentVariableA("QA_BEPD_GUARD", nullptr, 0) != 0 &&
-					Ord.KeySpace != nullptr && Ord.Size != 0) {
-					DWORD OldProt = 0;
-					VirtualProtect(Ord.KeySpace, Ord.Size, PAGE_READONLY, &OldProt);
-					fprintf(stderr, "[BEPDlg-o^] guard ks=%p sz=%u%c",
-						(void*)Ord.KeySpace, Ord.Size, 10);
-					fflush(stderr);
-				}
+			}
+			if (GetEnvironmentVariableA("QA_BEPD_GUARD", nullptr, 0) != 0 &&
+				Ord.KeySpace != nullptr && Ord.Size != 0) {
+				DWORD OldProt = 0;
+				VirtualProtect(Ord.KeySpace, Ord.Size, PAGE_READONLY, &OldProt);
+				fprintf(stderr, "[BEPDlg-o^] guard ks=%p sz=%u%c",
+					(void*)Ord.KeySpace, Ord.Size, 10);
+				fflush(stderr);
 			}
 		}
 
@@ -2223,15 +2175,20 @@ namespace Q_A {
 			throw ExcElement;
 		}
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
 		unsigned int Address = GetUIntElement(UIntElement);
 
 		for (unsigned int midI = 0; midI < BEPD_OrderSize; midI++) {
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(
-				Range,  BEPD_Order),  Address / (PageSize * BEPD_OrderSize)),  (Address % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize + midI));
+			Element* SlotP = BepdSlot(Range, Address, midI);
+			if (SlotP != nullptr) {
+				ReleaseElementFunction(EmptyElement, *SlotP);
+			}
 		}
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_EmptyNumber))++;
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, UIntElement);
 
 		return true;
 	}
@@ -2243,18 +2200,19 @@ namespace Q_A {
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  BEPD_Parameter),  BEPD_PageSize));
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 		GetUIntElement(UIntElement) = BEPD_OrderSize;
 		UIntNewElementOrderFunction(UIntElement, Range);
+		ReleaseElementFunction(EmptyElement, UIntElement);
 
 		for (unsigned int midI = 0; midI < BEPD_OrderSize; midI++) {
-			CopyElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-				Domain,  1),  BEPD_Order),  Address / (PageSize * BEPD_OrderSize)),  (Address % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize + midI),
-				GetEleOrder(Range,  midI));
+			Element* SlotP = BepdSlot(GetEleOrder(Domain,  1), Address, midI);
+			if (SlotP != nullptr) {
+				CopyElementFunction(*SlotP, GetEleOrder(Range,  midI));
+			}
 		}
 
 		return true;
@@ -2267,12 +2225,11 @@ namespace Q_A {
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
-
-		GetBoolElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  BEPD_Order),  Address / (PageSize * BEPD_OrderSize)), (Address % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_AllowLoad))
-			= GetBoolElement(GetEleOrder(Domain,  1));
+		Element* SlotP = BepdSlot(Range, Address, BEPD_AllowLoad);
+		if (SlotP != nullptr && SlotP->KeySpace != nullptr && SlotP->Size >= sizeof(bool)) {
+			GetBoolElement((*SlotP)) = GetBoolElement(GetEleOrder(Domain,  1));
+		}
 
 		return true;
 	}
@@ -2286,13 +2243,12 @@ namespace Q_A {
 	{
 		using namespace BootstrapEmptyParentDictionaries_Struct;
 
-		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  BEPD_Parameter),  BEPD_PageSize));
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
-
-		Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  BEPD_Order),  Address / (PageSize * BEPD_OrderSize)), (Address % (PageSize * BEPD_OrderSize)) * BEPD_OrderSize), BEPD_KeyInformation);
-		ReleaseElementFunction(EmptyElement, Slot);
-		CopyElementFunction(GetEleOrder(Domain,  1), Slot);
+		Element* SlotP = BepdSlot(Range, Address, BEPD_KeyInformation);
+		if (SlotP != nullptr) {
+			ReleaseElementFunction(EmptyElement, *SlotP);
+			DeepCopyElementFunction(GetEleOrder(Domain,  1), *SlotP);
+		}
 
 		return true;
 	}
@@ -2389,24 +2345,14 @@ namespace Q_A {
 			catch (...) { IgnoreAllow = false; }
 		}
 
-		unsigned int PageN = GetEleOrderSize(GetEleOrder(BEPD,  BEPD_Order));
-		unsigned int Stride = EPg * BEPD_OrderSize;
 		for (unsigned int I = 0; I < EEnd; I++) {
-			// 页号与行内偏移都要先验：`BEPD_End` 与实际页容量不一致时
-			// （压实/截断后的旧字典）这里会直接越界解引用，
-			// 而调用方是投递路径——一次 AV 就让整个 post 返回 ok=False。
-			if (Stride == 0 || I / Stride >= PageN) break;
-			Element& Page = GetEleOrder(GetEleOrder(BEPD,  BEPD_Order),  I / Stride);
-			if (Page.KeySpace == nullptr ||
-				(I % Stride) * BEPD_OrderSize + BEPD_KeyInformation >= GetEleOrderSize(Page)) {
-				continue;
-			}
-			Element& Flag = GetEleOrder(Page, 
-				(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
+			Element* FlagP = BepdSlot(BEPD, I, BEPD_AllowLoad);
+			Element* KIP = BepdSlot(BEPD, I, BEPD_KeyInformation);
+			if (FlagP == nullptr || KIP == nullptr) continue;
+			Element& Flag = *FlagP;
 			if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) continue;
 			if (!IgnoreAllow && !GetBoolElement(Flag)) continue;
-			Element& KI = GetEleOrder(Page, 
-				(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_KeyInformation);
+			Element& KI = *KIP;
 			if (NullElementSetTest(KI, NullElementSet) || KI.KeySpace == nullptr) continue;
 			if (ElementOrderSetTest(KI, ElementOrderSet) && GetEleOrderSize(KI) == 0) continue;
 
@@ -2440,10 +2386,17 @@ namespace Q_A {
 
 		unsigned int midI, midJ;
 		for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range,  BEPD_Order)); midI++) {
-			for (midJ = 0; midJ < GetEleOrderSize(GetEleOrder(GetEleOrder(Range,  BEPD_Order),  midI)); midJ++) {
-				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(GetEleOrder(Range,  BEPD_Order),  midI),  midJ));
+			Element& Page = GetEleOrder(GetEleOrder(Range,  BEPD_Order),  midI);
+			for (midJ = 0; midJ < GetEleOrderSize(Page); midJ++) {
+				Element& Row = GetEleOrder(Page,  midJ);
+				if (Row.KeySpace != nullptr && Row.Size == sizeof(Element) * BEPD_OrderSize) {
+					for (unsigned int S = 0; S < BEPD_OrderSize; S++) {
+						ReleaseElementFunction(EmptyElement, GetEleOrder(Row,  S));
+					}
+				}
+				ReleaseElementFunction(EmptyElement, Row);
 			}
-			ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Range,  BEPD_Order),  midI));
+			ReleaseElementFunction(EmptyElement, Page);
 		}
 		ReleaseElementFunction(EmptyElement, GetEleOrder(Range,  BEPD_Order));
 
@@ -5614,15 +5567,12 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				if (EPg == 0) EEnd = 0;
 				unsigned int Declared = 0, Fallbacks = 0, Best = UINT_MAX;
 				for (unsigned int I = 0; I < EEnd; I++) {
-					Element& Flag = GetEleOrder(GetEleOrder(
-						GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
-						(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
-					if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
+					Element* FlagP = BepdSlot(*BEPD, I, BEPD_AllowLoad);
+					Element* KIP = BepdSlot(*BEPD, I, BEPD_KeyInformation);
+					if (FlagP == nullptr || NullElementSetTest(*FlagP, NullElementSet) || FlagP->Size == 0) {
 						continue;
 					}
-					int V = Verdict(GetEleOrder(GetEleOrder(
-						GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
-						(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_KeyInformation));
+					int V = (KIP != nullptr) ? Verdict(*KIP) : 0;
 					if (V == 1) {
 						Declared++;
 						if (Best == UINT_MAX) Best = I;
@@ -5633,35 +5583,29 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				}
 				if (Best == UINT_MAX && Fallbacks > 0) {
 					for (unsigned int I = 0; I < EEnd && Best == UINT_MAX; I++) {
-						Element& Flag = GetEleOrder(GetEleOrder(
-							GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
-							(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
-						if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
+						Element* FlagP = BepdSlot(*BEPD, I, BEPD_AllowLoad);
+						Element* KIP = BepdSlot(*BEPD, I, BEPD_KeyInformation);
+						if (FlagP == nullptr || NullElementSetTest(*FlagP, NullElementSet) || FlagP->Size == 0) {
 							continue;
 						}
-						if (Verdict(GetEleOrder(GetEleOrder(
-							GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
-							(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_KeyInformation)) == 0) {
+						if (((KIP != nullptr) ? Verdict(*KIP) : 0) == 0) {
 							Best = I;
 						}
 					}
 				}
 				for (unsigned int I = 0; I < EEnd; I++) {
-					Element& Flag = GetEleOrder(GetEleOrder(
-						GetEleOrder(*BEPD,  BEPD_Order),  I / EPg), 
-						(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
-					if (NullElementSetTest(Flag, NullElementSet) || Flag.Size == 0) {
+					Element* FlagP = BepdSlot(*BEPD, I, BEPD_AllowLoad);
+					if (FlagP == nullptr || NullElementSetTest(*FlagP, NullElementSet) || FlagP->Size == 0) {
 						continue;
 					}
-					GetBoolElement(Flag) = (I == Best);
+					GetBoolElement((*FlagP)) = (I == Best);
 				}
 				if (Best != UINT_MAX) {
 					Touched = 1;
 					if (Chosen != nullptr) {
-						Element& SEL = GetEleOrder(GetEleOrder(
-							GetEleOrder(*BEPD,  BEPD_Order),  Best / EPg), 
-							(Best % EPg) * BEPD_OrderSize + BEPD_SuperIndex);
-						if (!NullElementSetTest(SEL, NullElementSet)) {
+						Element* SELP = BepdSlot(*BEPD, Best, BEPD_SuperIndex);
+						if (SELP != nullptr && !NullElementSetTest(*SELP, NullElementSet)) {
+							Element& SEL = *SELP;
 							// 超索引元素的物理尺寸不保证等于 sizeof(unsigned
 							// int)（有序映射/打包形态都可能），统一经
 							// SuperIndexToUInt 解，否则选中的 SI 永远写不出去。
@@ -5719,23 +5663,22 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			unsigned int EPg = GetUIntElement(GetEleOrder(GetEleOrder(
 				PgDict,  BEPD_Parameter),  BEPD_PageSize));
 			for (unsigned int I = 0; I < EEnd; I++) {
-				Element& EPage = GetEleOrder(GetEleOrder(
-					PgDict,  BEPD_Order),  I / (EPg * BEPD_OrderSize));
-				Element& Flag = GetEleOrder(EPage, 
-					(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_AllowLoad);
-				if (NullElementSetTest(Flag, NullElementSet) ||
-					Flag.Size == 0) {
+				Element* FlagP = BepdSlot(PgDict, I, BEPD_AllowLoad);
+				if (FlagP == nullptr || NullElementSetTest(*FlagP, NullElementSet) ||
+					FlagP->Size == 0) {
 					continue;
 				}
+				Element& Flag = *FlagP;
 				if (MatchTarget != nullptr) {
-					Element& KI = GetEleOrder(EPage, 
-						(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_KeyInformation);
-					bool KIEmpty = NullElementSetTest(KI, NullElementSet) ||
-						KI.KeySpace == nullptr ||
-						(ElementOrderSetTest(KI, ElementOrderSet) &&
-							GetEleOrderSize(KI) == 0);
+					Element* KIP = BepdSlot(PgDict, I, BEPD_KeyInformation);
+					bool KIEmpty = (KIP == nullptr) ||
+						NullElementSetTest(*KIP, NullElementSet) ||
+						KIP->KeySpace == nullptr ||
+						(ElementOrderSetTest(*KIP, ElementOrderSet) &&
+							GetEleOrderSize(*KIP) == 0);
 					bool Same = true;
 					if (!KIEmpty) {
+						Element& KI = *KIP;
 						// KI 非空（序或单值都算非空）：要求与目标同构
 						Same = false;
 						try {
@@ -5762,11 +5705,26 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					Picked = true;
 					Touched++;
 					if (MatchChosen != nullptr) {
-						Element& SEL = GetEleOrder(EPage, 
-							(I % (EPg * BEPD_OrderSize)) * BEPD_OrderSize + BEPD_SuperIndex);
-						if (!NullElementSetTest(SEL, NullElementSet) &&
-							SEL.Size == sizeof(unsigned int)) {
-							GetUIntElement(*MatchChosen) = GetUIntElement(SEL);
+						Element* SELP = BepdSlot(PgDict, I, BEPD_SuperIndex);
+						if (SELP != nullptr && !NullElementSetTest(*SELP, NullElementSet)) {
+							Element& SEL = *SELP;
+							unsigned int SIU = 0;
+							bool Got = false;
+							try {
+								Element UU;
+								NewUIntElementFunction(EmptyElement, UU);
+								if (SuperIndexToUIntFunction(SEL, UU)) {
+									SIU = GetUIntElement(UU);
+									Got = true;
+								}
+								ReleaseElementFunction(EmptyElement, UU);
+							}
+							catch (...) { Got = false; }
+							if (!Got && SEL.Size == sizeof(unsigned int)) {
+								SIU = GetUIntElement(SEL);
+								Got = true;
+							}
+							if (Got) GetUIntElement(*MatchChosen) = SIU;
 						}
 					}
 					continue;
@@ -6133,6 +6091,23 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				CopyElementFunction(GetEleOrder(Entry,  SLPD_BaseInformation),
 					GetEleOrder(Entry,  SLPD_Information));
 			}
+			else {
+				// SolutionFactory.cpp:ReadParamBaseInformation 从 SLPD_BaseInformation 取运行期项键；
+				// SMRP 匹配期绑定的父槽键落在 SLPD_Information，必须同步回 SLPD_BaseInformation，
+				// 并改为 Common_Type 防止子解法退出时 Logout 删除父调用方的共享槽。
+				Element& InfoE = GetEleOrder(Entry,  SLPD_Information);
+				Element& BaseSlot = GetEleOrder(Entry,  SLPD_BaseInformation);
+				if (InfoE.KeySpace != nullptr && InfoE.Size > 0) {
+					ReleaseElementFunction(EmptyElement, BaseSlot);
+					BaseSlot.Size = InfoE.Size;
+					BaseSlot.KeySpace = new char[InfoE.Size];
+					memcpy(BaseSlot.KeySpace, InfoE.KeySpace, InfoE.Size);
+					Element& StSlot = GetEleOrder(Entry,  SLPD_LoginOutState);
+					if (StSlot.KeySpace != nullptr && StSlot.Size >= sizeof(unsigned int)) {
+						GetUIntElement(StSlot) = DomainInformationLoginoutTypeName::Common_Type;
+					}
+				}
+			}
 		}
 	}
 
@@ -6168,10 +6143,33 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		unsigned int PDEnd = GetUIntElement(GetEleOrder(GetEleOrder(
 			ParameterDictionaries,  SLPD_Parameter),  SLPD_End));
 
+		if (PageSize == 0) {
+			ReleaseElementFunction(EmptyElement, InspireContextSI);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return;
+		}
+		Element& PDOrder = GetEleOrder(ParameterDictionaries, SLPD_Order);
+		if (PDOrder.KeySpace == nullptr || !ElementOrderSetTest(PDOrder, ElementOrderSet)) {
+			ReleaseElementFunction(EmptyElement, InspireContextSI);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, ParaOrder);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return;
+		}
+		unsigned int PDPages = GetEleOrderSize(PDOrder);
+
 		for (unsigned int midI = 0; midI < PDEnd; midI++) {
-			Element& ContextInformation = GetEleOrder(GetEleOrder(GetEleOrder(
-				ParameterDictionaries,  SLPD_Order),  midI / PageSize), 
-				(midI % PageSize) * SLPD_OrderSize + SLPD_ContextInformation);
+			if (midI / PageSize >= PDPages) break;
+			Element& Page = GetEleOrder(PDOrder, midI / PageSize);
+			unsigned int RowOff = (midI % PageSize) * SLPD_OrderSize;
+			if (Page.KeySpace == nullptr || !ElementOrderSetTest(Page, ElementOrderSet) ||
+				GetEleOrderSize(Page) <= RowOff) continue;
+			Element& Row = GetEleOrder(Page, RowOff);
+			if (Row.KeySpace == nullptr || !ElementOrderSetTest(Row, ElementOrderSet) ||
+				GetEleOrderSize(Row) <= SLPD_ContextInformation) continue;
+			Element& ContextInformation = GetEleOrder(Row, SLPD_ContextInformation);
 
 			if (NullElementSetTest(ContextInformation, NullElementSet)) {
 				continue;
@@ -6334,20 +6332,35 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		using namespace DomainInformationLoginoutTypeName;
 		using namespace DomainInformationTypeName;
 		try {
+			if (SLM.KeySpace == nullptr || !ElementOrderSetTest(SLM, ElementOrderSet) ||
+				GetEleOrderSize(SLM) <= SL_MapParameter) return;
 			Element& MP = GetEleOrder(SLM,  SL_MapParameter);
+			if (MP.KeySpace == nullptr || !ElementOrderSetTest(MP, ElementOrderSet) ||
+				GetEleOrderSize(MP) <= SLPD_Parameter) return;
 			Element& PD = GetEleOrder(MP,  SLPD_Parameter);
-			if (!ElementOrderSetTest(GetEleOrder(MP,  SLPD_Order),
-				ElementOrderSet)) return;
+			if (PD.KeySpace == nullptr || !ElementOrderSetTest(PD, ElementOrderSet) ||
+				GetEleOrderSize(PD) <= SLPD_End) return;
+			Element& OrdE = GetEleOrder(MP,  SLPD_Order);
+			if (OrdE.KeySpace == nullptr || !ElementOrderSetTest(OrdE, ElementOrderSet)) return;
+			if (GetEleOrder(PD, SLPD_End).KeySpace == nullptr ||
+				GetEleOrder(PD, SLPD_PageSize).KeySpace == nullptr) return;
 			unsigned int End = GetUIntElement(GetEleOrder(PD,  SLPD_End));
 			unsigned int Page = GetUIntElement(GetEleOrder(PD,  SLPD_PageSize));
 			if (Page == 0 || End == 0) return;
+			unsigned int OrdPages = GetEleOrderSize(OrdE);
 			for (unsigned int I = 0; I < End; I++) {
-				Element& E = GetEleOrder(GetEleOrder(MP,  SLPD_Order),  I / Page);
+				if (I / Page >= OrdPages) break;
+				Element& E = GetEleOrder(OrdE,  I / Page);
 				unsigned int O = (I % Page) * SLPD_OrderSize;
-				Element& StateE = GetEleOrder(E,  O + SLPD_LoginOutState);
-				Element& NameE = GetEleOrder(E,  O + SLPD_ParameterName);
-				Element& BITypeE = GetEleOrder(E,  O + SLPD_BIType);
-				Element& BaseE = GetEleOrder(E,  O + SLPD_BaseInformation);
+				if (E.KeySpace == nullptr || !ElementOrderSetTest(E, ElementOrderSet) ||
+					GetEleOrderSize(E) <= O) continue;
+				Element& Row = GetEleOrder(E,  O);
+				if (Row.KeySpace == nullptr || !ElementOrderSetTest(Row, ElementOrderSet) ||
+					GetEleOrderSize(Row) <= SLPD_LoginOutState) continue;
+				Element& StateE = GetEleOrder(Row,  SLPD_LoginOutState);
+				Element& NameE = GetEleOrder(Row,  SLPD_ParameterName);
+				Element& BITypeE = GetEleOrder(Row,  SLPD_BIType);
+				Element& BaseE = GetEleOrder(Row,  SLPD_BaseInformation);
 				{
 					char NM[64] = { 0 };
 					if (NameE.KeySpace != nullptr && NameE.Size > 0) {
@@ -6355,8 +6368,10 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 						memcpy(NM, NameE.KeySpace, NL);
 					}
 					unsigned int ST9 = 0, TY9 = 0;
-					try { ST9 = GetUIntElement(StateE); } catch (...) {}
-					try { TY9 = GetUIntElement(BITypeE); } catch (...) {}
+					if (StateE.KeySpace != nullptr && StateE.Size >= sizeof(unsigned int))
+						ST9 = GetUIntElement(StateE);
+					if (BITypeE.KeySpace != nullptr && BITypeE.Size >= sizeof(unsigned int))
+						TY9 = GetUIntElement(BITypeE);
 					SvcDiagF("[SCL] i=%u n=%s st=%u ty=%u bsz=%u\n",
 						I, NM, ST9, TY9, BaseE.Size);
 					fflush(stderr);
@@ -6366,9 +6381,9 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					GetUIntElement(StateE) != Common_Type) continue;
 				if (NameE.KeySpace == nullptr || NameE.Size == 0) continue;
 				if (BaseE.KeySpace == nullptr || BaseE.Size == 0) continue;
-				bool IsSI = false;
-				try { IsSI = GetUIntElement(BITypeE) == SuperIndex_Type; }
-				catch (...) {}
+				bool IsSI = (BITypeE.KeySpace != nullptr &&
+					BITypeE.Size >= sizeof(unsigned int) &&
+					GetUIntElement(BITypeE) == SuperIndex_Type);
 				if (IsSI) continue;
 				unsigned int KU = 0;
 				try {
@@ -6412,6 +6427,186 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		__except (EXCEPTION_EXECUTE_HANDLER) {}
 	}
 
+	// 路由构建路径（!UseSMRP）父子节点参数继承：
+	// 父占位节点（NodeAddress）的 DomainTree/RangeTree 携带调用方已绑定的运行期语境键：
+	//   · 图2 部署形态（SolutionFactory 产出）：{ CtxSI(0xFE,0x01), EES_Key }
+	//   · 顶层投递 spec 形态（PostInspire 写回）：{ EES_Key, ParamName }
+	// 子方案图1（SL_FirstMap）对应节点的参数树叶携带子方案参数名 { *, ParamName }。
+	// 逐叶同构对齐后，将子方案 SF_ParameterDictionaries 对应参数行的 SLPD_BaseInformation
+	// 与 SLPD_Information 重绑到父节点 EES_Key，并置 Common_Type（由调用方持有生命周期，
+	// 避免子方案 Login 重置或 Logout 销毁调用方输出槽）。
+	static void BsBindTreeLeavesToParamDict(Element& SpecTree, Element& ActTree,
+		Element& ParamDict)
+	{
+		using namespace SolutionLanguageParameterDictionaries_Struct;
+		const bool SpecLeaf = (SpecTree.KeySpace != nullptr && SpecTree.Size == 0 &&
+			BsReadable(SpecTree.KeySpace, 2 * sizeof(Element)));
+		const bool ActLeaf = (ActTree.KeySpace != nullptr && ActTree.Size == 0 &&
+			BsReadable(ActTree.KeySpace, 2 * sizeof(Element)));
+		if (SpecLeaf && ActLeaf) {
+			Element* SL = (Element*)SpecTree.KeySpace;
+			Element* AL = (Element*)ActTree.KeySpace;
+			Element& ParamName = SL[1];
+			if (ParamName.KeySpace == nullptr || ParamName.Size == 0) return;
+			const bool IsDeployedCtxLeaf = (AL[0].KeySpace != nullptr &&
+				AL[0].Size == 2 &&
+				(unsigned char)AL[0].KeySpace[0] == 0xFE &&
+				(unsigned char)AL[0].KeySpace[1] == 0x01 &&
+				AL[1].KeySpace != nullptr && AL[1].Size > 0);
+			Element& BoundKey = IsDeployedCtxLeaf ? AL[1]
+				: ((AL[0].KeySpace != nullptr && AL[0].Size > 0) ? AL[0] : AL[1]);
+			if (BoundKey.KeySpace == nullptr || BoundKey.Size == 0 ||
+				!BsReadable(BoundKey.KeySpace, BoundKey.Size)) return;
+
+			Element Pair, IdxE;
+			NewOrderedPairFunction(EmptyElement, Pair);
+			NewUIntElementFunction(EmptyElement, IdxE);
+			GetUIntElement(IdxE) = UINT_MAX;
+			GetEleOrder(Pair, 0) |= ParamName;
+			GetEleOrder(Pair, 1) |= ParamDict;
+			try { SelectSolutionLanguageParameterDictionariesFunction(Pair, IdxE); }
+			catch (...) { GetUIntElement(IdxE) = UINT_MAX; }
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+			ReleaseElementFunction(EmptyElement, Pair);
+
+			unsigned int Idx = GetUIntElement(IdxE);
+			ReleaseElementFunction(EmptyElement, IdxE);
+			if (Idx == UINT_MAX) return;
+
+			Element& PD = GetEleOrder(ParamDict, SLPD_Parameter);
+			unsigned int PageSize = GetUIntElement(GetEleOrder(PD, SLPD_PageSize));
+			unsigned int End = GetUIntElement(GetEleOrder(PD, SLPD_End));
+			if (PageSize == 0 || Idx >= End) return;
+			Element& Page = GetEleOrder(GetEleOrder(ParamDict, SLPD_Order), Idx / PageSize);
+			if (Page.KeySpace == nullptr || !ElementOrderSetTest(Page, ElementOrderSet)) return;
+			unsigned int RowOff = (Idx % PageSize) * SLPD_OrderSize;
+			if (GetEleOrderSize(Page) <= RowOff) return;
+			Element& Row = GetEleOrder(Page, RowOff);
+			if (Row.KeySpace == nullptr || !ElementOrderSetTest(Row, ElementOrderSet) ||
+				GetEleOrderSize(Row) <= SLPD_Information) return;
+
+			Element& BaseSlot = GetEleOrder(Row, SLPD_BaseInformation);
+			ReleaseElementFunction(EmptyElement, BaseSlot);
+			BaseSlot.Size = BoundKey.Size;
+			BaseSlot.KeySpace = new char[BoundKey.Size];
+			memcpy(BaseSlot.KeySpace, BoundKey.KeySpace, BoundKey.Size);
+
+			Element& InfoSlot = GetEleOrder(Row, SLPD_Information);
+			ReleaseElementFunction(EmptyElement, InfoSlot);
+			InfoSlot.Size = BoundKey.Size;
+			InfoSlot.KeySpace = new char[BoundKey.Size];
+			memcpy(InfoSlot.KeySpace, BoundKey.KeySpace, BoundKey.Size);
+
+			Element& StateSlot = GetEleOrder(Row, SLPD_LoginOutState);
+			if (StateSlot.KeySpace != nullptr && StateSlot.Size >= sizeof(unsigned int)) {
+				GetUIntElement(StateSlot) = DomainInformationLoginoutTypeName::Common_Type;
+			}
+			return;
+		}
+		if (!SpecLeaf && !ActLeaf &&
+			SpecTree.KeySpace != nullptr && ActTree.KeySpace != nullptr &&
+			ElementOrderSetTest(SpecTree, ElementOrderSet) &&
+			ElementOrderSetTest(ActTree, ElementOrderSet)) {
+			unsigned int SN = GetEleOrderSize(SpecTree);
+			unsigned int AN = GetEleOrderSize(ActTree);
+			unsigned int N = SN < AN ? SN : AN;
+			for (unsigned int I = 0; I < N; I++) {
+				BsBindTreeLeavesToParamDict(
+					GetEleOrder(SpecTree, I), GetEleOrder(ActTree, I), ParamDict);
+			}
+		}
+	}
+
+	static void BsBindParentNodeParameters(Element& NodeAddress,
+		Element& QuestionFlowMap, Element& SLMView, Element& ParamDict)
+	{
+		using namespace SolutionLanguageExplainManager_Struct;
+		using namespace SolutionLanguageNodeOrder_Struct;
+		using namespace QuestionNode_Struct;
+		if (NullElementSetTest(NodeAddress, NullElementSet) ||
+			NodeAddress.KeySpace == nullptr || NodeAddress.Size < sizeof(unsigned int))
+			return;
+		if (NullElementSetTest(QuestionFlowMap, NullElementSet) ||
+			QuestionFlowMap.KeySpace == nullptr) return;
+		if (SLMView.KeySpace == nullptr || !ElementOrderSetTest(SLMView, ElementOrderSet) ||
+			GetEleOrderSize(SLMView) <= SL_FirstMap) return;
+		Element& FMap = GetEleOrder(SLMView, SL_FirstMap);
+		if (NullElementSetTest(FMap, NullElementSet) || FMap.KeySpace == nullptr) return;
+
+		Element Pair, ParentNode;
+		ElementViewGuard GParent(ParentNode);
+		NewOrderedPairFunction(EmptyElement, Pair);
+		GetEleOrder(Pair, 0) |= NodeAddress;
+		GetEleOrder(Pair, 1) |= QuestionFlowMap;
+		try { ReadQuestionFlowMapFunction(Pair, ParentNode); }
+		catch (...) { ZeroElementFunction(EmptyElement, ParentNode); }
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+		if (NullElementSetTest(ParentNode, NullElementSet) || ParentNode.KeySpace == nullptr) {
+			ReleaseElementFunction(EmptyElement, Pair);
+			return;
+		}
+
+		unsigned int FEnd = 0;
+		try {
+			Element& P1 = GetEleOrder(FMap, SLNO_Parameter);
+			if (P1.KeySpace != nullptr && ElementOrderSetTest(P1, ElementOrderSet) &&
+				GetEleOrderSize(P1) > SLNO_End &&
+				GetEleOrder(P1, SLNO_End).KeySpace != nullptr)
+				FEnd = GetUIntElement(GetEleOrder(P1, SLNO_End));
+		}
+		catch (...) { FEnd = 0; }
+		if (FEnd == 0) {
+			ReleaseElementFunction(EmptyElement, Pair);
+			return;
+		}
+
+		Element IdxE, BoolE;
+		NewUIntElementFunction(EmptyElement, IdxE);
+		NewBoolElementFunction(EmptyElement, BoolE);
+		for (unsigned int FI = 0; FI < FEnd; FI++) {
+			Element FNode;
+			ElementViewGuard GFNode(FNode);
+			GetUIntElement(IdxE) = FI;
+			GetEleOrder(Pair, 0) |= IdxE;
+			GetEleOrder(Pair, 1) |= FMap;
+			try { ReadSolutionLanguageNodeOrderFunction(Pair, FNode); }
+			catch (...) { ZeroElementFunction(EmptyElement, FNode); }
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+			if (NullElementSetTest(FNode, NullElementSet) || FNode.KeySpace == nullptr)
+				continue;
+			bool MatchMI = (FEnd == 1);
+			if (!MatchMI) {
+				GetEleOrder(Pair, 0) |= GetEleOrder(FNode, MapInformation);
+				GetEleOrder(Pair, 1) |= GetEleOrder(ParentNode, MapInformation);
+				try {
+					ElementEqualFunction(Pair, BoolE);
+					MatchMI = GetBoolElement(BoolE);
+				}
+				catch (...) { MatchMI = false; }
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+			}
+			if (MatchMI) {
+				try {
+					BsBindTreeLeavesToParamDict(
+						GetEleOrder(FNode, DomainTree),
+						GetEleOrder(ParentNode, DomainTree), ParamDict);
+					BsBindTreeLeavesToParamDict(
+						GetEleOrder(FNode, RangeTree),
+						GetEleOrder(ParentNode, RangeTree), ParamDict);
+				}
+				catch (...) {}
+				break;
+			}
+		}
+		ReleaseElementFunction(EmptyElement, BoolE);
+		ReleaseElementFunction(EmptyElement, IdxE);
+		ReleaseElementFunction(EmptyElement, Pair);
+	}
+
 	static void BsDeepCopySolutionGuarded(Element& Src, Element& Dst);
 	__declspec(noinline) static bool BsDeepCopySlotGuarded(Element& Src, Element& Dst);
 	static bool BootstrapBuildInspireSolution(Element& NodeAddress, Element& SolutionSI,
@@ -6430,23 +6625,20 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
 
-		fprintf(stderr, "[BBS] t0-entry%c", 10); fflush(stderr);
+		if (SvcDiagFOn()) { fprintf(stderr, "[BBS] t0-entry%c", 10); fflush(stderr); }
 		bool UseSMRP = SolutionMatchResultPackageTest(MatchPackage, SolutionMatchResultPackage);
 
 		// 1. 解释管理器。
 		Element ExplainManager;
-		fprintf(stderr, "[BBS] t1-newmgr%c", 10); fflush(stderr);
+		if (SvcDiagFOn()) { fprintf(stderr, "[BBS] t1-newmgr%c", 10); fflush(stderr); }
 		NewSolutionLanguageExplainManagerFunction(EmptyElement, ExplainManager);
 		Element SLMView;
 		bool OwnSLM = false;
 
 		if (!UseSMRP && SolutionLanguageExplainManagerSetTest(MatchPackage, SolutionLanguageExplainManager)) {
-			fprintf(stderr, "[BBS] t2-direct%c", 10); fflush(stderr);
+			if (SvcDiagFOn()) { fprintf(stderr, "[BBS] t2-direct%c", 10); fflush(stderr); }
 			SLMView |= MatchPackage;
-			{
-				// 直挂路径用的是路由表里的 SLM 副本。它与 MaterializeSandboxSLM
-				// 物化出的第二图节点数可能不一致：构建只产出 1 个节点
-				// （[BBI] add=1）且 [C2ND] end=1 时，这里就是唯一判据。
+			if (SvcDiagFOn()) {
 				Element& F1 = GetEleOrder(SLMView,  SolutionLanguageExplainManager_Struct::SL_FirstMap);
 				Element& S2 = GetEleOrder(SLMView,  SolutionLanguageExplainManager_Struct::SL_SecoundMap);
 				Element& P1 = GetEleOrder(F1,  SolutionLanguageNodeOrder_Struct::SLNO_Parameter);
@@ -6456,35 +6648,27 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					(unsigned int)GetUIntElement(GetEleOrder(P2,  SolutionLanguageNodeOrder_Struct::SLNO_End)), 10);
 				fflush(stderr);
 			}
-			SvcDiagF("[BBI] slm-direct\n"); fflush(stderr);
+			SvcDiagF("[BBI] slm-direct\n");
 		}
 		else {
 			Element ContextSI;
-			SvcDiagF("[BBI] slm-load path smrp=%d\n", (int)UseSMRP); fflush(stderr);
-			fprintf(stderr, "[BBS] t3-loadpath%c", 10); fflush(stderr);
+			SvcDiagF("[BBI] slm-load path smrp=%d\n", (int)UseSMRP);
+			if (SvcDiagFOn()) { fprintf(stderr, "[BBS] t3-loadpath%c", 10); fflush(stderr); }
 			if (!BootstrapProbeContextForSI(SolutionSI, EES, ContextSI) ||
 				!BootstrapLoadInspireSolutionSLM(ContextSI, SolutionSI, EES, ExplainManager)) {
-				SvcDiagF("[BBI] load-fail\n"); fflush(stderr);
-				fprintf(stderr, "[BBS] t4-loaded%c", 10); fflush(stderr);
+				SvcDiagF("[BBI] load-fail\n");
 				ReleaseElementFunction(EmptyElement, ContextSI);
 				ReleaseElementFunction(EmptyElement, ExplainManager);
 				ReleaseElementFunction(EmptyElement, UIntElement);
 				return false;
 			}
-			fprintf(stderr, "[BBS] t4-loaded%c", 10); fflush(stderr);
+			if (SvcDiagFOn()) { fprintf(stderr, "[BBS] t4-loaded%c", 10); fflush(stderr); }
 			ReleaseElementFunction(EmptyElement, ContextSI);
 			SLMView |= ExplainManager;
 			OwnSLM = true;
 		}
 
-		// 匹配路径：构造 A/P 边界序（替换时摘除父节点并重连外部链接）。
-		// ★ SL_APNode 必须**无条件**构造，ConstructAP 只决定它是否可被就地改写。
-		// 边界序是 SolutionReplace 找到"新增节点是哪些"的唯一入口：
-		// `[RPLS] san=0` → `aadd=0` → 构建了一个节点却永远没人接收。
-		// 海报路径（根级挂载、无父节点可摘）传的是 ConstructAP=false，
-		// 旧代码因此整段跳过，产出的 Solution 里 APNode 恒为空——
-		// 表现为"工厂建出 1 个节点、AddNode 有内容，但 Replace 收集到 0"。
-		fprintf(stderr, "[BBS] cap=%d%c", (int)ConstructAP, 10); fflush(stderr);
+		if (SvcDiagFOn()) { fprintf(stderr, "[BBS] cap=%d%c", (int)ConstructAP, 10); fflush(stderr); }
 		{
 			Element& APView = GetEleOrder(SLMView, 
 				SolutionLanguageExplainManager_Struct::SL_APNode);
@@ -6493,44 +6677,24 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 				DeepCopyElement(APView, APOwned);
 				APView &= APOwned;
 			}
-			fprintf(stderr, "[BBS] t5-constructap%c", 10); fflush(stderr);
+			if (SvcDiagFOn()) { fprintf(stderr, "[BBS] t5-constructap%c", 10); fflush(stderr); }
 			SolutionLanguageExplainManagerConstructAPNodeOrderFunction(EmptyElement, SLMView);
 		}
-		if (false) {
-			// AP orders are the only SLM slots ConstructAP rewrites;
-			// deep-copy that subtree alone so caller views of the
-			// stored SLM keep their original boundary tables.
-			{
-				Element& APView = GetEleOrder(SLMView, 
-					SolutionLanguageExplainManager_Struct::SL_APNode);
-				if (!NullElementSetTest(APView, NullElementSet)) {
-					Element APOwned;
-					DeepCopyElement(APView, APOwned);
-					APView &= APOwned;
-				}
-			}
-			fprintf(stderr, "[BBS] t5-constructap%c", 10); fflush(stderr);
-			SolutionLanguageExplainManagerConstructAPNodeOrderFunction(EmptyElement, SLMView);
-		}
-		fprintf(stderr, "[BBS] lit%c", 10); fflush(stderr);
-		fprintf(stderr, "[BBS] t6-lit%c", 10); fflush(stderr);
 		BsSeedCommonLitGuarded(Engine, SLMView);
 
-		fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
+		if (SvcDiagFOn()) { fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr); }
 		bool Built = false;
 		try {
-			fprintf(stderr, "[BBS] t7-factory%c", 10); fflush(stderr);
+			if (SvcDiagFOn()) { fprintf(stderr, "[BBS] t7-factory%c", 10); fflush(stderr); }
 			Element Factory;
 			NewSolutionFactoryFunction(EmptyElement, Factory);
 
-			fprintf(stderr, "[BBS] si%c", 10); fflush(stderr);
+			if (SvcDiagFOn()) { fprintf(stderr, "[BBS] si%c", 10); fflush(stderr); }
 			SetSolutionFactorySolutionInformationFunction(SLMView, Factory);
-			fprintf(stderr, "[BBS] qfm%c", 10); fflush(stderr);
+			if (SvcDiagFOn()) { fprintf(stderr, "[BBS] qfm%c", 10); fflush(stderr); }
 			SetSolutionFactoryQuestionFlowMapFunction(QuestionFlowMap, Factory);
 
 			if (UseSMRP) {
-				// 绑定包并入参数字典（Information 已含匹配期绑定值——
-				// 专属工厂路径不再调 NormalInformation 二次加工）。
 				Element& SMPP = GetEleOrder(MatchPackage,  SMRP_ParameterPackage);
 				CopySolutionLanguageParameterDictionariesFunction(
 					GetEleOrder(SMPP,  SMPP_Dictionaries),
@@ -6540,10 +6704,12 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					GetEleOrder(SMPP,  SMPP_ParameterNumber));
 			}
 			else {
-				fprintf(stderr, "[BBS] parm%c", 10); fflush(stderr);
+				if (SvcDiagFOn()) { fprintf(stderr, "[BBS] parm%c", 10); fflush(stderr); }
 				SolutionFactoryCopyParameterInformationFunction(EmptyElement, Factory);
 				SolutionLanguageParameterDictionariesNormalInformationFunction(
 					EmptyElement, GetEleOrder(Factory,  SF_ParameterDictionaries));
+				BsBindParentNodeParameters(NodeAddress, QuestionFlowMap, SLMView,
+					GetEleOrder(Factory,  SF_ParameterDictionaries));
 			}
 
 			SvcDiagF("[BBI] params-ok\n"); fflush(stderr);
@@ -6900,15 +7066,36 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 	// (CopyElementFunction is a shallow KeySpace memcpy -- shared
 	// children let ConstructAPNodeOrder mutate the route-table SLM
 	// on the first build, producing torn solutions afterwards.)
+	static bool BsLooksLikeElementOrder(Element& Src)
+	{
+		if (Src.KeySpace == nullptr || Src.Size == 0 ||
+			(Src.Size % sizeof(Element)) != 0)
+			return false;
+		if (!BsReadable(Src.KeySpace, Src.Size)) return false;
+		unsigned int N = GetEleOrderSize(Src);
+		if (N == 0 || N > (1u << 20)) return false;
+		for (unsigned int I = 0; I < N; I++) {
+			Element& S = GetEleOrder(Src, I);
+			if (S.KeySpace == nullptr) {
+				if (S.Size != 0) return false;
+				continue;
+			}
+			if (((uintptr_t)S.KeySpace & (sizeof(void*) - 1)) != 0) return false;
+			if (S.Size == 0) {
+				if (!BsReadable(S.KeySpace, 2 * sizeof(Element))) return false;
+			}
+			else {
+				if (S.Size > (64u << 20) || !BsReadable(S.KeySpace, S.Size)) return false;
+			}
+		}
+		return true;
+	}
+
 	static void DeepCopyElement(Element& Src, Element& Dst)
 	{
 		// 只有真正的 {ctx,key} 叶才走这条：Size==0 且 KeySpace 恰好是两个 Element。
 		if (Src.KeySpace != nullptr && Src.Size == 0 &&
-			!ElementOrderSetTest(Src, ElementOrderSet)) {
-			// leaf descriptor: Size==0 marks the leaf while KeySpace
-			// carries the {ctx, key} slot pair. Order-copying it as an
-			// empty order drops the pair -> deployed nodes get
-			// {null,null} leaves and can never bind parameters.
+			BsReadable(Src.KeySpace, 2 * sizeof(Element))) {
 			Dst.Size = 0;
 			Dst.KeySpace = new char[2 * sizeof(Element)];
 			Element* DP = (Element*)Dst.KeySpace;
@@ -6918,44 +7105,31 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			DeepCopyElement(((Element*)Src.KeySpace)[1], DP[1]);
 			return;
 		}
-		if (ElementOrderSetTest(Src, ElementOrderSet) && GetEleOrderSize(Src) > 0) {
+		if (Src.KeySpace == nullptr || (Src.Size > 0 && !BsReadable(Src.KeySpace, Src.Size))) {
+			Dst.Size = 0;
+			Dst.KeySpace = nullptr;
+			return;
+		}
+		if (ElementOrderSetTest(Src, ElementOrderSet) && BsLooksLikeElementOrder(Src)) {
 			Element UIntE;
 			NewUIntElementFunction(EmptyElement, UIntE);
 			GetUIntElement(UIntE) = GetEleOrderSize(Src);
 			UIntNewElementOrderFunction(UIntE, Dst);
 			ReleaseElementFunction(EmptyElement, UIntE);
 			for (unsigned int midI = 0; midI < GetEleOrderSize(Src); midI++) {
-				// 子项形态必须先验：只看"Size % 16 == 0"会把流型名字缓冲或
-				// 指向结构体的裸指针当成序继续下钻，几层后解引用野描述符
-				//（实测 DeepCopyElement+0x144 连续 6 帧后 AV 在 task.post）。
 				Element& S = GetEleOrder(Src,  midI);
-				if (S.KeySpace != nullptr && !BsReadable(S.KeySpace, S.Size)) {
-					continue;
-				}
 				DeepCopyElement(S, GetEleOrder(Dst,  midI));
 			}
 		}
 		else {
-			// 叶子按"值"复制，不能只 CopyElementFunction：后者复制的是元素头
-			// {Size, KeySpace}，KeySpace 指针与源共享，源被 Zero/Release 之后
-			// 副本读到 -1（症状 [GV] av=addr=FFFFFFFFFFFFFFFF）。
-			//
-			// 但**不能**用 UIntSetTest/BoolSetTest 判类型：UIntSetTest 只是
-			// "Size==4"，会把任意 4 字节叶子（包括 {ctx,key} 描述符里的
-			// 引用块）误当 UInt 并用 NewUIntElementFunction 覆盖掉原内容，
-			// 结果是结构错乱、深拷贝整体失败（实测 [PQcand] dc=0，
-			// 候选 SLM 拿不到，退回 InspireTaskPost 模板 (0,1)）。
-			//
-			// 安全做法：只要源有独立缓冲就**按原 Size 新开同长缓冲并逐字节
-			// 复制**。这保留了所有约定的形状（含 {ctx,key} 对、字符串、
-			// 二进制叶），只是把缓冲变成自己所有。
 			if (Src.KeySpace != nullptr && Src.Size > 0) {
 				Dst.Size = Src.Size;
 				Dst.KeySpace = new char[Src.Size];
 				memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
 			}
 			else {
-				CopyElementFunction(Src, Dst);
+				Dst.Size = 0;
+				Dst.KeySpace = nullptr;
 			}
 		}
 	}
@@ -7152,30 +7326,28 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		{
 			using namespace SolutionLanguageExplainManager_Struct;
 			using namespace SolutionLanguageNodeOrder_Struct;
-			unsigned int DS = GetEleOrderSize(Domain);
-			fprintf(stderr, "[BKA] enter domsz=%u%c", DS, 10); fflush(stderr);
-			for (unsigned int DI = 0; DI + 1 < DS && DI < 12; DI += 2) {
-				Element& KE = GetEleOrder(Domain,  DI);
-				Element& SE = GetEleOrder(Domain,  DI + 1);
-				unsigned int S = 0;
-				try {
-					if (ElementOrderSetTest(SE, ElementOrderSet) && GetEleOrderSize(SE) > SL_SecoundMap) {
-						Element& S2 = GetEleOrder(SE,  SL_SecoundMap);
-						if (ElementOrderSetTest(S2, ElementOrderSet) && GetEleOrderSize(S2) > SLNO_Parameter) {
-							Element& P2 = GetEleOrder(S2,  SLNO_Parameter);
-							if (ElementOrderSetTest(P2, ElementOrderSet) && GetEleOrderSize(P2) > SLNO_End)
-								S = GetUIntElement(GetEleOrder(P2,  SLNO_End));
+			if (SvcDiagFOn()) {
+				unsigned int DS = GetEleOrderSize(Domain);
+				fprintf(stderr, "[BKA] enter domsz=%u%c", DS, 10); fflush(stderr);
+				for (unsigned int DI = 0; DI + 1 < DS && DI < 12; DI += 2) {
+					Element& KE = GetEleOrder(Domain,  DI);
+					Element& SE = GetEleOrder(Domain,  DI + 1);
+					unsigned int S = 0;
+					try {
+						if (ElementOrderSetTest(SE, ElementOrderSet) && GetEleOrderSize(SE) > SL_SecoundMap) {
+							Element& S2 = GetEleOrder(SE,  SL_SecoundMap);
+							if (ElementOrderSetTest(S2, ElementOrderSet) && GetEleOrderSize(S2) > SLNO_Parameter) {
+								Element& P2 = GetEleOrder(S2,  SLNO_Parameter);
+								if (ElementOrderSetTest(P2, ElementOrderSet) && GetEleOrderSize(P2) > SLNO_End)
+									S = GetUIntElement(GetEleOrder(P2,  SLNO_End));
+							}
 						}
 					}
+					catch (...) {}
+					fprintf(stderr, "[BKA] i=%u key=\"%s\" kl=%u slmsz=%u mapn=%u%c", DI,
+						BsKeyText(KE).c_str(), (unsigned)KE.Size, SE.Size, S, 10);
+					fflush(stderr);
 				}
-				catch (...) {}
-				// `key=` 走 BsKeyText 而不是直接 `%.16s` 打 KeySpace：
-				// 键字节以 %s 打会停在第一个 0，紧接着的 SLM 键/短串会
-				// 串到同一行，读起来像"键确实是空的"。空键与"键里有 0 前缀"
-				// 必须能分开。
-				fprintf(stderr, "[BKA] i=%u key=\"%s\" kl=%u slmsz=%u mapn=%u%c", DI,
-					BsKeyText(KE).c_str(), (unsigned)KE.Size, SE.Size, S, 10);
-				fflush(stderr);
 			}
 		}
 		if (gBootstrapBuildBlock.load()) {
@@ -7201,10 +7373,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 展开形态的 `[0]` 是 BCR（短序），但 Domain 自身 >= 5 项，
 		// 不会误判。
 		bool CompactDomain = false;
-		{
-			// 形状普查：紧凑判定失配时，唯一能判读的就是 `[0]` 的真实
-			// 描述符。`ElementOrderSetTest` 对"3 项裸描述符"也成立，
-			// 所以必须同时看项数与 `[0][0]` 是否仍是序。
+		if (SvcDiagFOn()) {
 			unsigned int DSz = GetEleOrderSize(Domain);
 			if (DSz >= 1 && DSz <= 3 && Domain.KeySpace != nullptr) {
 				Element& D0 = GetEleOrder(Domain, 0);
@@ -7317,10 +7486,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			}
 			Element& CompactSource = CompactDomain ? GetEleOrder(Domain, 0) :
 			(OldCompactDomain ? OldCompact : Domain);
-		fprintf(stderr, "[BKC3] compact=%d old=%d domsz=%u%c",
-			(int)CompactDomain, (int)OldCompactDomain,
-			(unsigned)GetEleOrderSize(Domain), 10);
-		fflush(stderr);
+		if (SvcDiagFOn()) {
+			fprintf(stderr, "[BKC3] compact=%d old=%d domsz=%u%c",
+				(int)CompactDomain, (int)OldCompactDomain,
+				(unsigned)GetEleOrderSize(Domain), 10);
+			fflush(stderr);
+		}
 		// ★ 交付形状校验 + 上抛重试。
 		//
 		// `BKDom` 是 `Common` 共享槽，按槽键匹配而不建立图内前驱边——
@@ -7352,7 +7523,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		if (CompactDomain || OldCompactDomain) {
 			Element& Pk = CompactSource;
 			unsigned int PkSz = GetEleOrderSize(Pk);
-			{
+			if (SvcDiagFOn()) {
 				Element& P0 = GetEleOrder(Pk, 0);
 				fprintf(stderr, "[BKC4] pk0 sz=%u ks=%p ord=%d pksz=%u n=%u%c",
 					(unsigned)P0.Size, (void*)P0.KeySpace,
@@ -7387,24 +7558,32 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			GetUIntElement(EU) = 1 + PairN * 2 + 2;
 			UIntNewElementOrderFunction(EU, EO);
 			ReleaseElementFunction(EmptyElement, EU);
-			// [0] BCR
-			try { DeepCopyElement(GetEleOrder(Pk, 0), GetEleOrder(EO, 0)); }
-			catch (...) { GetEleOrder(EO, 0) |= GetEleOrder(Pk, 0); }
-			// [1..2n] 键对
+			// ExpandedDomain.~Element() 仅释放外层 char[] 缓冲而不析构子槽，
+			// 因此子槽全部用浅视图 |=：既避免在全部路由 SLM/ACM 上做危险深拷贝，
+			// 也避免子缓冲泄漏；实际选中的那一条 SLM 在构建前会单独 CopyElement。
+			GetEleOrder(EO, 0) |= GetEleOrder(Pk, 0);
 			for (unsigned int PI = 0; PI < PairN * 2; PI++) {
 				Element& Src = GetEleOrder(Pk, 1 + PI);
 				if (Src.KeySpace == nullptr) continue;
-				try { DeepCopyElement(Src, GetEleOrder(EO, 1 + PI)); }
-				catch (...) { GetEleOrder(EO, 1 + PI) |= Src; }
+				GetEleOrder(EO, 1 + PI) |= Src;
 			}
-			// [1+2n] Engine：视图即可（异构树）
-			if (HasEng) GetEleOrder(EO, 1 + PairN * 2) |= GetEleOrder(Pk, EngAt);
-			// [Size-1] ACM：压缩域携带时一并搬过去；不带时留空
-			// （构建器的"无分配器"分支会接手，但那条路在 `askaddr`
-			// 之后会 AV，所以生产侧现在总是带 ACM）。
+			// [1+2n] Engine：两参域 `{BKDom, Engine}` 时优先取 Domain[1] 实时引擎本体
+			bool LiveDomEng = false;
+			if (CompactDomain && GetEleOrderSize(Domain) == 2) {
+				try {
+					Element& DE1 = GetEleOrder(Domain, 1);
+					LiveDomEng = DE1.KeySpace != nullptr &&
+						ElementOrderSetTest(DE1, ElementOrderSet) &&
+						GetEleOrderSize(DE1) > KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap &&
+						GetEleOrder(DE1, KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap).KeySpace != nullptr;
+				}
+				catch (...) { LiveDomEng = false; }
+			}
+			if (LiveDomEng) GetEleOrder(EO, 1 + PairN * 2) |= GetEleOrder(Domain, 1);
+			else if (HasEng) GetEleOrder(EO, 1 + PairN * 2) |= GetEleOrder(Pk, EngAt);
+			// [Size-1] ACM：浅视图即可（下游立即重绑到实时 QuestionFlowMap）
 			if (HasAcm) {
-				try { DeepCopyElement(GetEleOrder(Pk, EngAt + 1), GetEleOrder(EO, 1 + PairN * 2 + 1)); }
-				catch (...) { GetEleOrder(EO, 1 + PairN * 2 + 1) |= GetEleOrder(Pk, EngAt + 1); }
+				GetEleOrder(EO, 1 + PairN * 2 + 1) |= GetEleOrder(Pk, EngAt + 1);
 			}
 			ExpandedDomain &= EO;
 			// 读数分层：PairN 是容量，realN 是真正搬过去的组数。
@@ -7412,10 +7591,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			for (unsigned int PI = 0; PI < PairN * 2; PI += 2) {
 				if (GetEleOrder(ExpandedDomain, 1 + PI).KeySpace != nullptr) RealN++;
 			}
-			fprintf(stderr, "[BKE] expand compact pksz=%u n=%u real=%u eng=%d -> domsz=%u%c",
-				PkSz, PairN, RealN, (int)HasEng,
-				(unsigned)GetEleOrderSize(ExpandedDomain), 10);
-			fflush(stderr);
+			if (SvcDiagFOn()) {
+				fprintf(stderr, "[BKE] expand compact pksz=%u n=%u real=%u eng=%d -> domsz=%u%c",
+					PkSz, PairN, RealN, (int)HasEng,
+					(unsigned)GetEleOrderSize(ExpandedDomain), 10);
+				fflush(stderr);
+			}
 		}
 		// 单序包装域：脚本以单一序元素传整体域
 		// （RouteDomain 组装的 {BCR, 键,SLM ×N, Engine, ACM}）时解包一层。
@@ -7447,9 +7628,9 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 			return R;
 		}
 		// 压缩域展开结果由下面的 WorkDomain 接管（后续按展开形态取槽）。
-		fprintf(stderr, "[BKA] s1 domsz=%u%c", GetEleOrderSize(Domain), 10); fflush(stderr);
+		if (SvcDiagFOn()) { fprintf(stderr, "[BKA] s1 domsz=%u%c", GetEleOrderSize(Domain), 10); fflush(stderr); }
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
-		fprintf(stderr, "[BKA] s2%c", 10); fflush(stderr);
+		if (SvcDiagFOn()) { fprintf(stderr, "[BKA] s2%c", 10); fflush(stderr); }
 		using namespace BootstrapCatchResult_Struct;
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionNode_Struct;
@@ -7481,7 +7662,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 只打 Domain 全部槽的 Size/KeySpace/首字节：判断"参数绑定是否错位"
 		// 不需要任何猜测——错位的表现是某个槽的尺寸恰好等于**别的**参数的
 		// 尺寸，且位置整体偏移。
-		{
+		if (SvcDiagFOn()) {
 			unsigned int DN = GetEleOrderSize(Domain);
 			fprintf(stderr, "[DOMX] n=%u dks=%p dsz=%u:", DN, (void*)Domain.KeySpace,
 				(unsigned)Domain.Size);
@@ -7526,7 +7707,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		}
 		unsigned int PairNumber = (DomainSize - 2 - FlagCount - 1) / 2;
 		// 入口检查：按展开域的取法列出每组键
-		{
+		if (SvcDiagFOn()) {
 			fprintf(stderr, "[BKP] n=%u:", PairNumber);
 			for (unsigned int mk = 0; mk < PairNumber && mk < 4; mk++) {
 				Element& KE = GetEleOrder(WorkDomain, 1 + mk * 2);
@@ -7585,9 +7766,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		{
 			bool A = LooksLikeEngine(EngIdx);
 			bool B = LooksLikeEngine(DomainSize - 1);
-			fprintf(stderr, "[DOMG] domsz=%u flags=%u A(%u)=%d B(%u)=%d%c",
-				DomainSize, FlagCount, EngIdx, (int)A, DomainSize - 1, (int)B, 10);
-			fflush(stderr);
+			if (SvcDiagFOn()) {
+				fprintf(stderr, "[DOMG] domsz=%u flags=%u A(%u)=%d B(%u)=%d%c",
+					DomainSize, FlagCount, EngIdx, (int)A, DomainSize - 1, (int)B, 10);
+				fflush(stderr);
+			}
 			if (!A && B) EngIdx = DomainSize - 1;   // B 形态：Engine 在最后一槽
 		}
 		Element& Engine = GetEleOrder(WorkDomain,  EngIdx);
@@ -7616,10 +7799,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// SolutionReplace drops every new node on its Addr >= QFEnd guard, leaving
 		// the built solution with an undeployed graph (nodes=[a,a)).
 		// Rebind before each build so allocation and replacement share one map.
-		{
-			// 进重绑段前的形状指纹：AddressCreater 槽若为空/野，
-			// `GetEleOrder(AddressCreater, ACM_QuestionFlowMap)` 就是野偏移，
-			// 崩在这里时 s6 及之后所有读数都不会出现。
+		if (SvcDiagFOn()) {
 			fprintf(stderr, "[BKW] acmks=%p acmsz=%u acmn=%u%c",
 				(void*)AddressCreater.KeySpace, (unsigned)AddressCreater.Size,
 				(unsigned)GetEleOrderSize(AddressCreater), 10);
@@ -7663,10 +7843,12 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 两趟：先构建其余键控解法，最后构建下一轮循环（键对 0）——
 		// 下一轮循环一经登记即可能并发运行并重写 BCR。
 		unsigned int BCRCount = GetEleOrderSize(CatchResult);
-		fprintf(stderr, "[BK] enter domsz=%u flags=%u pairs=%u bcr=%u crks=%p crsz=%u%c",
-			DomainSize, FlagCount, PairNumber, BCRCount,
-			(void*)CatchResult.KeySpace, (unsigned)CatchResult.Size, 10);
-		fflush(stderr);
+		if (SvcDiagFOn()) {
+			fprintf(stderr, "[BK] enter domsz=%u flags=%u pairs=%u bcr=%u crks=%p crsz=%u%c",
+				DomainSize, FlagCount, PairNumber, BCRCount,
+				(void*)CatchResult.KeySpace, (unsigned)CatchResult.Size, 10);
+			fflush(stderr);
+		}
 		SvcDiagF("[BK] dmn ks=%p sz=%u\n", (void*)Domain.KeySpace, Domain.Size);
 		fflush(stderr);
 		fflush(stderr);
@@ -7749,27 +7931,27 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					(void*)GetEleOrder(Node,  MapInformation).KeySpace,
 					GetEleOrderSize(GetEleOrder(WorkDomain,  1 + midK * 2)),
 					(void*)GetEleOrder(WorkDomain,  1 + midK * 2).KeySpace); fflush(stderr);
-				fprintf(stderr, "[BKT] it=%u k=%u pre nk=%d dk=%d%c", midI, midK,
-					GetEleOrder(Node,  MapInformation).KeySpace != nullptr,
-					GetEleOrder(WorkDomain,  1 + midK * 2).KeySpace != nullptr, 10);
-				fflush(stderr);
+				if (SvcDiagFOn()) {
+					fprintf(stderr, "[BKT] it=%u k=%u pre nk=%d dk=%d%c", midI, midK,
+						GetEleOrder(Node,  MapInformation).KeySpace != nullptr,
+						GetEleOrder(WorkDomain,  1 + midK * 2).KeySpace != nullptr, 10);
+					fflush(stderr);
+				}
 				CopyElementFunction( GetEleOrder(Node,  MapInformation), GetEleOrder(ParaPair,  0));
-				fprintf(stderr, "[BKT] it=%u k=%u copied%c", midI, midK, 10); fflush(stderr);
-				SvcDiagF("[BK] it=%u cmp k=%u copied\n", midI, midK); fflush(stderr);
+				if (SvcDiagFOn()) {
+					fprintf(stderr, "[BKT] it=%u k=%u copied%c", midI, midK, 10); fflush(stderr);
+				}
+				SvcDiagF("[BK] it=%u cmp k=%u copied\n", midI, midK);
 				GetEleOrder(ParaPair,  1) |= GetEleOrder(WorkDomain,  1 + midK * 2);
-				SvcDiagF("[BK] it=%u cmp k=%u eq\n", midI, midK); fflush(stderr);
+				SvcDiagF("[BK] it=%u cmp k=%u eq\n", midI, midK);
 				ElementEqualFunction(ParaPair, BoolElement);
-				SvcDiagF("[BK] it=%u cmp k=%u eqdone\n", midI, midK); fflush(stderr);
+				SvcDiagF("[BK] it=%u cmp k=%u eqdone\n", midI, midK);
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
-				SvcDiagF("[BK] it=%u cmp k=%u zdone\n", midI, midK); fflush(stderr);
+				SvcDiagF("[BK] it=%u cmp k=%u zdone\n", midI, midK);
 
 				if (!GetBoolElement(BoolElement)) {
-					// Which pair did NOT match, and what did each side look
-					// like? Without this the only visible trace is "the loop
-					// ran and nothing got built", which is indistinguishable
-					// from "the key was never in the domain".
-					{
+					if (SvcDiagFOn()) {
 						std::string NK, DK;
 						try { NK = BsKeyText(GetEleOrder(Node,  MapInformation)); } catch (...) {}
 						try { DK = BsKeyText(GetEleOrder(WorkDomain,  1 + midK * 2)); } catch (...) {}
@@ -7780,7 +7962,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					continue;
 				}
 				MatchedAny = true;
-				{
+				if (SvcDiagFOn()) {
 					std::string MK;
 					try { MK = BsKeyText(GetEleOrder(Node,  MapInformation)); } catch (...) {}
 					fprintf(stderr, "[BKD] matched it=%u k=%u key=%s%c",
@@ -7791,11 +7973,7 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				
 				// 解法槽参数经叶子 {语境,键} 已被 PD 解析为 SLM 元素本体。
 				Element& SLM = GetEleOrder(WorkDomain,  2 + midK * 2);
-				{
-					// 取槽本身就可能越界：Domain 的形状（键对个数）与
-					// PairNumber 一旦不一致，2+midK*2 会落到位序之外，
-					// GetEleOrder 直接解引用野 KeySpace —— 崩在这里时
-					// 后续指纹一条都打不出来，只能看到 [AMD] AV。
+				if (SvcDiagFOn()) {
 					fprintf(stderr, "[BKY] k=%u dn=%u slmks=%p slmsz=%u%c",
 						midK, (unsigned)GetEleOrderSize(Domain),
 						(void*)SLM.KeySpace, (unsigned)SLM.Size, 10);
@@ -7811,18 +7989,27 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					try {
 						// 只有**至少 3 项**的 SLM 才可能是 SLM：2 项的 {} 是
 						// 合法空序，其子槽是 nullptr，读 SLNO_End 即 AV。
-						if (ElementOrderSetTest(SLM, ElementOrderSet) && GetEleOrderSize(SLM) >= 3 &&
+						if (SLM.KeySpace != nullptr &&
+							ElementOrderSetTest(SLM, ElementOrderSet) && GetEleOrderSize(SLM) >= 3 &&
 							GetEleOrderSize(SLM) > SL_SecoundMap) {
 							Element& F2 = GetEleOrder(SLM,  SL_FirstMap);
-							if (ElementOrderSetTest(F2, ElementOrderSet) && GetEleOrderSize(F2) > SLNO_Parameter) {
+							if (F2.KeySpace != nullptr &&
+								ElementOrderSetTest(F2, ElementOrderSet) && GetEleOrderSize(F2) > SLNO_Parameter) {
 								Element& PF = GetEleOrder(F2,  SLNO_Parameter);
-								if (ElementOrderSetTest(PF, ElementOrderSet) && GetEleOrderSize(PF) > SLNO_End)
+								if (PF.KeySpace != nullptr &&
+									ElementOrderSetTest(PF, ElementOrderSet) && GetEleOrderSize(PF) > SLNO_End &&
+									GetEleOrder(PF, SLNO_End).KeySpace != nullptr &&
+									GetEleOrder(PF, SLNO_End).Size >= sizeof(unsigned int))
 									SF = GetUIntElement(GetEleOrder(PF,  SLNO_End));
 							}
 							Element& S3 = GetEleOrder(SLM,  SL_SecoundMap);
-							if (ElementOrderSetTest(S3, ElementOrderSet) && GetEleOrderSize(S3) > SLNO_Parameter) {
+							if (S3.KeySpace != nullptr &&
+								ElementOrderSetTest(S3, ElementOrderSet) && GetEleOrderSize(S3) > SLNO_Parameter) {
 								Element& PS = GetEleOrder(S3,  SLNO_Parameter);
-								if (ElementOrderSetTest(PS, ElementOrderSet) && GetEleOrderSize(PS) > SLNO_End)
+								if (PS.KeySpace != nullptr &&
+									ElementOrderSetTest(PS, ElementOrderSet) && GetEleOrderSize(PS) > SLNO_End &&
+									GetEleOrder(PS, SLNO_End).KeySpace != nullptr &&
+									GetEleOrder(PS, SLNO_End).Size >= sizeof(unsigned int))
 									SS = GetUIntElement(GetEleOrder(PS,  SLNO_End));
 							}
 						}
@@ -7953,6 +8140,13 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 					std::vector<unsigned int> Added1;
 					if (Built) {
 						BsDbgCollectAddedAddrs(SolV1, Added1);
+						unsigned int ParentA1 = GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress));
+						for (unsigned int AA1 : Added1) {
+							if (AA1 != ParentA1) {
+								BootstrapBuiltBlacklistForget(AA1);
+								BootstrapHealBuiltForget(AA1);
+							}
+						}
 						// 地址收集失败 = 解法"建了但一个节点都没落地"，
 						// 这是后继全部 TraUntractable 的最隐蔽来源（构建返回
 						// 成功、占位被消费、子图却空）。两种情况必须分辨：
@@ -8354,7 +8548,16 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 						SvcDiagF("[BK] item=%u dbuilt=%d\n", midI, (int)Built);
 						fflush(stderr);
 						std::vector<unsigned int> Added2;
-						if (Built) BsDbgCollectAddedAddrs(SolV2, Added2);
+						if (Built) {
+							BsDbgCollectAddedAddrs(SolV2, Added2);
+							unsigned int ParentA2 = GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress));
+							for (unsigned int AA2 : Added2) {
+								if (AA2 != ParentA2) {
+									BootstrapBuiltBlacklistForget(AA2);
+									BootstrapHealBuiltForget(AA2);
+								}
+							}
+						}
 						ZeroElementFunction(EmptyElement, SolV2);
 						if (Built) {
 							BootstrapDbgScopeNoteBuild(
@@ -9404,12 +9607,11 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							Page,  BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter), 
 							BootstrapEmptyParentDictionaries_Struct::BEPD_PageSize));
 						unsigned int I2 = GetUIntElement(SelIdx);
-						if (EPg != 0) {
-							Element& SolSlot = GetEleOrder(GetEleOrder(
-								GetEleOrder(Page,  BootstrapEmptyParentDictionaries_Struct::BEPD_Order), 
-								I2 / EPg),  (I2 % EPg) *
-								BootstrapEmptyParentDictionaries_Struct::BEPD_OrderSize +
-								BootstrapEmptyParentDictionaries_Struct::BEPD_SolutionInformation);
+						Element* SolSlotP = (EPg != 0)
+							? BepdSlot(Page, I2, BootstrapEmptyParentDictionaries_Struct::BEPD_SolutionInformation)
+							: nullptr;
+						if (SolSlotP != nullptr) {
+							Element& SolSlot = *SolSlotP;
 							if (!NullElementSetTest(SolSlot, NullElementSet)) {
 								// SLM 是 {FirstMap, SecoundMap, MapParameter...}
 								// 的异构树，必须走带 SEH 的深拷贝：裸
@@ -9418,25 +9620,34 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 								// 里的 TailPopElementOrder 解引用即
 								// [GV] av=addr=FFFFFFFFFFFFFFFF。
 								bool DcOk = BsSlmDeepCopy(SolSlot, CandidateSLM);
-								{
+								bool IsPosterTemplate = false;
+								if (DcOk && !NullElementSetTest(CandidateSLM, NullElementSet)) {
 									using namespace SolutionLanguageExplainManager_Struct;
 									using namespace SolutionLanguageNodeOrder_Struct;
-									fprintf(stderr, "[PQcand] dc=%d slotks=%p slotsz=%u%c",
-										(int)DcOk, (void*)SolSlot.KeySpace, SolSlot.Size, 10);
-									fflush(stderr);
-									if (!NullElementSetTest(CandidateSLM, NullElementSet)) {
-										Element& F1 = GetEleOrder(CandidateSLM,  SL_FirstMap);
-										Element& S2 = GetEleOrder(CandidateSLM,  SL_SecoundMap);
-										fprintf(stderr, "[PQcand] slm first=%u second=%u%c",
-											(unsigned int)GetUIntElement(GetEleOrder(GetEleOrder(F1,  SLNO_Parameter),  SLNO_End)),
-											(unsigned int)GetUIntElement(GetEleOrder(GetEleOrder(S2,  SLNO_Parameter),  SLNO_End)), 10);
+									Element& F1 = GetEleOrder(CandidateSLM,  SL_FirstMap);
+									Element& S2 = GetEleOrder(CandidateSLM,  SL_SecoundMap);
+									unsigned int FEnd1 = (!NullElementSetTest(F1, NullElementSet) &&
+										F1.KeySpace != nullptr &&
+										GetEleOrder(F1, SLNO_Parameter).KeySpace != nullptr)
+										? (unsigned int)GetUIntElement(GetEleOrder(GetEleOrder(F1,  SLNO_Parameter),  SLNO_End))
+										: 0u;
+									unsigned int SEnd2 = (!NullElementSetTest(S2, NullElementSet) &&
+										S2.KeySpace != nullptr &&
+										GetEleOrder(S2, SLNO_Parameter).KeySpace != nullptr)
+										? (unsigned int)GetUIntElement(GetEleOrder(GetEleOrder(S2,  SLNO_Parameter),  SLNO_End))
+										: 0u;
+									IsPosterTemplate = (FEnd1 == 0u && SEnd2 == 1u);
+									if (SvcDiagFOn()) {
+										fprintf(stderr, "[PQcand] dc=%d slotks=%p slotsz=%u first=%u second=%u poster=%d%c",
+											(int)DcOk, (void*)SolSlot.KeySpace, SolSlot.Size,
+											FEnd1, SEnd2, (int)IsPosterTemplate, 10);
 										fflush(stderr);
 									}
 								}
-								if (!DcOk) {
+								if (!DcOk || !IsPosterTemplate) {
 									ZeroElementFunction(EmptyElement, CandidateSLM);
 								}
-								if (!NullElementSetTest(CandidateSLM, NullElementSet)) {
+								if (IsPosterTemplate && !NullElementSetTest(CandidateSLM, NullElementSet)) {
 									ChosenSLM = &CandidateSLM;
 								}
 							}
@@ -9554,22 +9765,21 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 		// 下一轮捕获又把它认领一次，链原地打转。
 		Element EmptyNodeAddress, EmptySI, SolView;
 		if (!NullElementSetTest(Range, NullElementSet) &&
-			Range.KeySpace != nullptr && Range.Size >= sizeof(unsigned int)) {
+			Range.KeySpace != nullptr && Range.Size >= sizeof(unsigned int) &&
+			GetUIntElement(Range) != UINT_MAX) {
+			unsigned int RVal = GetUIntElement(Range);
 			Element RAddr;
 			NewUIntElementFunction(EmptyElement, RAddr);
-			GetUIntElement(RAddr) = GetUIntElement(Range);
-			EmptyNodeAddress |= RAddr;
-			fprintf(stderr, "[PQR] remove-placeholder addr=%u%c",
-				GetUIntElement(RAddr), 10);
-			// 登记为"已消费"：这个占位地址之后不再代表任何节点，
-			// 但它会残留在替换出来的子图节点的前驱表里。
-			// 门控/派单若拿它去解析节点就会 AV。
+			GetUIntElement(RAddr) = RVal;
+			EmptyNodeAddress &= RAddr;
+			if (SvcDiagFOn()) {
+				fprintf(stderr, "[PQR] remove-placeholder addr=%u%c", RVal, 10);
+				fflush(stderr);
+			}
 			{
 				extern void PdZMarkConsumed(unsigned int Addr);
-				try { PdZMarkConsumed(GetUIntElement(RAddr)); } catch (...) {}
+				try { PdZMarkConsumed(RVal); } catch (...) {}
 			}
-			fflush(stderr);
-			ReleaseElementFunction(EmptyElement, RAddr);
 		}
 		fprintf(stderr, "[BBS] pre-factory%c", 10); fflush(stderr);
 		bool Built = false;
@@ -11072,21 +11282,26 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 							St = GetUIntElement(SE) & 0x7;
 					}
 					catch (...) { St = 0xFFFF; }
-					ZeroElementFunction(EmptyElement, Node);
 					// 占位节点（MI 不是宿主原生算子）永远停在 Untractable/Pending，
-					// 不会进入终态；把它算进"未完成"会让该键的信号量永不释放，
-					// 同键后续构建被 `bk-skip busy` 挡住 —— 表现就是"链走到某个
-					// 占位就不动了"（实测 CaseView→Query 之后 Run 再也建不起来）。
-					{
-						Element& MI3 = GetEleOrder(Node, 
+					// 不会进入终态；把它算进"未完成"会让该键的信号量永不释放。
+					// 注意：必须在 ZeroElementFunction(Node) 之前读取 MapInformation，
+					// 否则 Node.KeySpace 已置空，GetEleOrder(Node, MapInformation) 必在 0x28 处 AV。
+					bool SkipNonNative = false;
+					if (Node.KeySpace != nullptr &&
+						ElementOrderSetTest(Node, ElementOrderSet) &&
+						GetEleOrderSize(Node) > QuestionNode_Struct::MapInformation) {
+						Element& MI3 = GetEleOrder(Node,
 							QuestionNode_Struct::MapInformation);
 						if (MI3.KeySpace != nullptr && MI3.Size > 0) {
 							std::string Mn(MI3.KeySpace, MI3.Size);
 							while (!Mn.empty() && Mn.back() == 0) Mn.pop_back();
-							if (Mn == "BootstrapSemRelease" || Mn.empty()) continue;
-							if (!BsSemIsNativeOp(Mn)) continue;   // 占位：不计入
+							if (Mn == "BootstrapSemRelease" || Mn.empty() || !BsSemIsNativeOp(Mn)) {
+								SkipNonNative = true;
+							}
 						}
 					}
+					ZeroElementFunction(EmptyElement, Node);
+					if (SkipNonNative) continue;
 					// 终态：Zero/Processed/Success。
 					// 惰性态（Untractable/TraUntractable）：本链里"上游没产出、
 					// 永远轮不到执行"的下游节点就是这种状态——把它算成"未完成"

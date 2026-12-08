@@ -865,8 +865,8 @@ namespace Q_A {
 		unsigned int EEnd = GetUIntElement(GetEleOrder(
 			GetEleOrder(BEPD, BEPD_Parameter), BEPD_End));
 		auto Slot = [&](unsigned int I, unsigned int F) -> Element& {
-			return GetEleOrder(GetEleOrder(GetEleOrder(BEPD, BEPD_Order), I / EPg),
-				(I % EPg) * BEPD_OrderSize + F);
+			Element* P = BepdEntrySlot(BEPD, I, F);
+			return (P != nullptr) ? *P : EmptyElement;
 		};
 
 		// 键域与放行位直接铺进条目槽（登录对序形态键域是浅持有）。
@@ -1023,8 +1023,8 @@ namespace Q_A {
 			GetEleOrder(BEPD, BEPD_Parameter), BEPD_End));
 
 		auto Slot = [&](unsigned int I, unsigned int Field) -> Element& {
-			return GetEleOrder(GetEleOrder(GetEleOrder(BEPD, BEPD_Order), I / EPg),
-				(I % EPg) * BEPD_OrderSize + Field);
+			Element* P = BepdEntrySlot(BEPD, I, Field);
+			return (P != nullptr) ? *P : EmptyElement;
 		};
 
 		// 登录对键域是浅持有：这里把键域重铺成字典自有的对象。

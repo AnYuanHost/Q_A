@@ -7,7 +7,9 @@ extern "C" void MemProbeLiveStats(unsigned long long* Count, unsigned long long*
 extern "C" unsigned int MemProbeBadFreeCount();
 extern "C" int MemProbeLiveQuery(void* P);
 namespace Q_A {
- void BootstrapDbgScopeAddKeyEl(Element& KeyEl); }
+ void BootstrapDbgScopeAddKeyEl(Element& KeyEl);
+ void BootstrapInspireSemResetAll();
+}
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
@@ -9092,14 +9094,16 @@ else if (Op == "imgui.runscript") {
 						(unsigned)ArgName.size(), (unsigned)ExpName.size(), 10);
 					fflush(stderr);
 
-					// 1) 布防
+					// 1) 布防（Domain={Env, AttachUInt}：默认 attach=0 走按需路由，不扫全库）
 					std::string Fail;
 					if (Fail.empty()) {
-						Element IDom, IOut, IU;
-						MakeUIntE(1, IU);
+						Element IDom, IOut, IU, AttU;
+						MakeUIntE(2, IU);
 						UIntNewElementOrderFunction(IU, IDom);
 						ReleaseElementFunction(EmptyElement, IU);
 						GetEleOrder(IDom, 0) |= Environment;
+						MakeUIntE(Attach, AttU);
+						GetEleOrder(IDom, 1) &= AttU;
 						NewUIntElementFunction(EmptyElement, IOut);
 						bool IOk = false;
 						try { IOk = ServiceSandboxInspireStartFunction(IDom, IOut); }
@@ -9158,6 +9162,7 @@ else if (Op == "imgui.runscript") {
 						Element AnyB; MakeBoolE(true, AnyB);
 						GetEleOrder(PD, 5) &= AnyB;
 						{
+							BootstrapInspireSemResetAll();
 							Element KeyE;
 							MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, KeyE);
 							try { BootstrapDbgScopeAddKeyEl(KeyE); } catch (...) {}
@@ -9214,35 +9219,20 @@ else if (Op == "imgui.runscript") {
 							ReleaseElementFunction(EmptyElement, SO);
 							if (!SOk) break;
 							if (Finished) break;
-							// 期望槽已全部出现 → 提前收工。
+							// 期望槽已全部写出真实值（非空序对占位）→ 提前收工。
 							if (StopOnExpect && !ExpName.empty()) {
-								Element VD, VU2, VO;
-								MakeUIntE(1, VU2);
-								UIntNewElementOrderFunction(VU2, VD);
-								ReleaseElementFunction(EmptyElement, VU2);
-								GetEleOrder(VD, 0) |= Environment;
-								try { ServiceSandboxVarsFunction(VD, VO); }
-								catch (...) { ZeroElementFunction(EmptyElement, VO); }
-								ZeroElementFunction(EmptyElement, GetEleOrder(VD, 0));
-								ReleaseElementFunction(EmptyElement, VD);
+								extern bool SvcSandboxReadVarUInt(Element&, const std::string&, int, unsigned int&);
 								unsigned int Got2 = 0;
-								unsigned int VN2 = ElementOrderSetTest(VO, ElementOrderSet)
-									? GetEleOrderSize(VO) : 0;
 								for (unsigned int I = 0; I < ExpName.size(); I++) {
+									unsigned int VTmp = 0;
 									bool HitIt = false;
-									for (unsigned int J = 0; J < VN2 && !HitIt; J++) {
-										Element& It2 = GetEleOrder(VO, J);
-										if (!ElementOrderSetTest(It2, ElementOrderSet) ||
-											GetEleOrderSize(It2) < 1) continue;
-										Element& NE3 = GetEleOrder(It2, 0);
-										if (NE3.KeySpace == nullptr || NE3.Size == 0) continue;
-										std::string Kn3((const char*)NE3.KeySpace, NE3.Size);
-										while (!Kn3.empty() && Kn3.back() == '\0') Kn3.pop_back();
-										if (Kn3 == ExpName[I].first) HitIt = true;
+									try {
+										HitIt = SvcSandboxReadVarUInt(Environment,
+											ExpName[I].first, (int)I, VTmp);
 									}
+									catch (...) { HitIt = false; }
 									if (HitIt) Got2++;
 								}
-								ReleaseElementFunction(EmptyElement, VO);
 								if (Got2 >= ExpName.size()) { ExpectSeen = true; break; }
 							}
 						}
@@ -9314,9 +9304,12 @@ else if (Op == "imgui.runscript") {
 						Err = Fail == "inspire_start_failed" ? "inspire_start_failed"
 							: Fail == "task_register_failed" ? "task_register_failed"
 							: "task_post_failed";
-						Element CP; UIntPkg(0, CP);
-						ObjPkg({ {"passed",&CP},{"failed",&CP} }, PayPkg);
-						ReleaseElementFunction(EmptyElement, CP);
+						Element PassZ, FailZ;
+						UIntPkg(0, PassZ);
+						UIntPkg(0, FailZ);
+						ObjPkg({ {"passed",&PassZ},{"failed",&FailZ} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, PassZ);
+						ReleaseElementFunction(EmptyElement, FailZ);
 					}
 					else {
 						for (unsigned int I = 0; I < RepStore.size(); I++)

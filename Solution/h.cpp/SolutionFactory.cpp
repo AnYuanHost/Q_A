@@ -7,7 +7,21 @@
 #include"Math/h.cpp/All_Math.h"
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 
+#include<cstdlib>
+
 namespace Q_A {
+
+    static bool SF_DiagOn()
+    {
+        static int On = -1;
+        if (On < 0) {
+            char* E = nullptr; size_t L = 0;
+            _dupenv_s(&E, &L, "QA_DIAG");
+            On = (E != nullptr && E[0] != '0') ? 1 : 0;
+            free(E);
+        }
+        return On != 0;
+    }
 
     bool SolutionFactoryTest(Element& Ele, Set& S)
     {
@@ -182,7 +196,7 @@ namespace Q_A {
         using namespace SolutionLanguageExplainManager_Struct;
         using namespace SolutionLanguageParameterDictionaries_Struct;
 
-        {
+        if (SF_DiagOn()) {
             Element& SrcD = GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_MapParameter);
             unsigned int SO = GetEleOrderSize(GetEleOrder(SrcD, SLPD_Order));
             unsigned int SE = GetUIntElement(GetEleOrder(GetEleOrder(SrcD, SLPD_Parameter), SLPD_End));
@@ -207,7 +221,7 @@ namespace Q_A {
         CopySolutionLanguageParameterDictionariesFunction(GetEleOrder(GetEleOrder(
             Range, SF_SolutionInformation), SL_MapParameter), GetEleOrder(
                 Range, SF_ParameterDictionaries));
-        {
+        if (SF_DiagOn()) {
             Element& DstD = GetEleOrder(Range, SF_ParameterDictionaries);
             unsigned int DO = GetEleOrderSize(GetEleOrder(DstD, SLPD_Order));
             fprintf(stderr, "[CPD2] dst pages=%u", DO);
@@ -276,6 +290,23 @@ namespace Q_A {
         return Ele.Size == 0 && Ele.KeySpace != nullptr;
     }
 
+    // 单个裸缓冲元素的深拷（接收方自己持有缓冲）。
+    //
+    // `CopyElementFunction` 只复制 {Size, KeySpace} 描述符，两个位置共用
+    // 同一块缓冲；任一侧被 ZeroElementFunction 清理，另一侧内容立刻变空。
+    // 凡是"把内容交给活得更久的对象"都必须走这里。
+    // ★ 禁止按 `Src.Size % sizeof(Element) == 0` 早退：15/31/47 字符的参数名或
+    // 语境加工名（如 `"OperandResult#0\0"` 恰好 16B）正是 `sizeof(Element)` 的
+    // 整数倍，早退会把它们的语境键/参数名静默丢成空元素，导致输出叶 `l0(0B)` 未绑定。
+    static void CopyOwned(Element& Src, Element& Dst)
+    {
+        ZeroElementFunction(EmptyElement, Dst);
+        if (Src.KeySpace == nullptr || Src.Size == 0) return;
+        Dst.KeySpace = new char[Src.Size];
+        Dst.Size = Src.Size;
+        memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
+    }
+
     static void CopyTreeOwning(Element& Src, Element& Dst)
     {
         ZeroElementFunction(EmptyElement, Dst);
@@ -296,8 +327,10 @@ namespace Q_A {
             // 判错（实测：拷贝后 IsLeafPair=0）。叶子的 `Size` 恒为 0 是
             // 定义的一部分，不是可选项。
             Dst.Size = 0;
+            // 叶子对偶的两槽 `{绑定/语境SI, 参数名/项键}` 恒为裸字节缓冲（或空槽），
+            // 必须走 CopyOwned 逐字节深拷，避免 16B/32B 字符串名落入下方序分支被解引用。
             for (unsigned int I = 0; I < LeafPairSlots; I++) {
-                CopyTreeOwning(((Element*)Src.KeySpace)[I], ((Element*)Dst.KeySpace)[I]);
+                CopyOwned(((Element*)Src.KeySpace)[I], ((Element*)Dst.KeySpace)[I]);
             }
             return;
         }
@@ -317,24 +350,6 @@ namespace Q_A {
         }
 
         // ③ 裸缓冲元素：逐字节拷。
-        Dst.KeySpace = new char[Src.Size];
-        Dst.Size = Src.Size;
-        memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
-    }
-
-    // 单个元素的深拷（接收方自己持有缓冲）。
-    //
-    // `CopyElementFunction` 只复制 {Size, KeySpace} 描述符，两个位置共用
-    // 同一块缓冲；任一侧被 ZeroElementFunction 清理，另一侧内容立刻变空。
-    // 凡是"把内容交给活得更久的对象"都必须走这里。
-    static void CopyOwned(Element& Src, Element& Dst)
-    {
-        ZeroElementFunction(EmptyElement, Dst);
-        // 只把"确实是裸缓冲"当可拷内容。Size==0 且 KeySpace!=nullptr 是
-        // **叶子对偶**（内容在两个槽里，不在这个缓冲里），拿它逐字节拷正好
-        // 拷 0 字节、却把接收方留在"KeySpace 非空、Size 0"的非法形态上。
-        if (Src.KeySpace == nullptr || Src.Size == 0) return;
-        if (Src.Size % sizeof(Element) == 0 && GetEleOrderSize(Src) > 0) return;
         Dst.KeySpace = new char[Src.Size];
         Dst.Size = Src.Size;
         memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
@@ -443,7 +458,7 @@ namespace Q_A {
         // 一律以空元素起头，`( EmptyElement )` 于是产出 {空, 参数名}。
         Element& NodeParameter = GetEleOrder(Domain, Domain_NodeParameter);
         unsigned int NodeParameterN = GetEleOrderSize(NodeParameter);
-        {
+        if (SF_DiagOn()) {
             static unsigned int s_En = 0;
             if (s_En < 60) {
                 s_En++;
@@ -454,12 +469,10 @@ namespace Q_A {
                 fflush(stderr);
             }
         }
-        {
+        if (SF_DiagOn()) {
             static unsigned int sBt = 0;
             if (sBt < 60) {
                 sBt++;
-                // A leaf pair holds exactly two slots; an order holds
-                // N. Never index past what the descriptor supports.
                 unsigned int Slots = 0;
                 if (NodeParameter.KeySpace != nullptr) {
                     Slots = (NodeParameter.Size == 0) ? 2 : NodeParameterN;
@@ -510,16 +523,18 @@ namespace Q_A {
             // 非法描述符。上层看到"KeySpace 非空"就以为有内容，实际一项都没有
             // （实测 [PO] rgN=0 rgsz=0 rgks=1）。真空叶子的正确形态是
             // `{Size=0, KeySpace=nullptr}`。
-            fprintf(stderr, "[DTNul] sz=%u ks=%d take-null-return%c",
-                (unsigned)NodeParameter.Size,
-                NodeParameter.KeySpace != nullptr ? 1 : 0, 10);
-            fflush(stderr);
+            if (SF_DiagOn()) {
+                fprintf(stderr, "[DTNul] sz=%u ks=%d take-null-return%c",
+                    (unsigned)NodeParameter.Size,
+                    NodeParameter.KeySpace != nullptr ? 1 : 0, 10);
+                fflush(stderr);
+            }
             ZeroElementFunction(EmptyElement, Range);
             return true;
         }
         // 非叶子的 `NodeParameter` 必定是一个序，它的子项数才是 `NodeParameterN`；
         // 叶子对偶的 `NodeParameterN` 恒为 0，**不能**参与这里的判断。
-        {
+        if (SF_DiagOn()) {
             static unsigned int s_Sp = 0;
             if (s_Sp < 500) {
                 s_Sp++;
@@ -734,7 +749,7 @@ namespace Q_A {
                         CtxKey.Size > 1 && (memcmp(CtxKey.KeySpace, "DbgRoutes", 9) == 0 ||
                         memcmp(CtxKey.KeySpace, "Engine", 6) == 0));
                     }
-                    {
+                    if (SF_DiagOn()) {
                         static unsigned int sCk = 0;
                         if (WantCk || sCk < 3) {
                             sCk++;
@@ -781,12 +796,10 @@ namespace Q_A {
                         Element CtxRow;
                         NewUIntElementFunction(EmptyElement, CtxRow);
                         SelectSolutionLanguageContextDictionariesFunction(ParaPair, CtxRow);
-                        {
+                        if (SF_DiagOn()) {
                             static unsigned int sCd = 0;
                             bool Want2 = WantCk;
                             if (!Want2 && CtxKey.KeySpace != nullptr) {
-                                // Engine 走的是 Unlimited 加工名（Engine#0），
-                                // 只盯 DbgRoutes 会漏掉它，这里一并纳入。
                                 if (memcmp(CtxKey.KeySpace, "Engine", 6) == 0) Want2 = true;
                             }
                             if (Want2 || sCd < 3) {
@@ -829,7 +842,7 @@ namespace Q_A {
                 // 写前先清槽：`|=` 会把 Size/KeySpace 直接覆盖成源描述符，
                 // 不清的话旧内容既不释放也不再可达。
                 ZeroElementFunction(EmptyElement, GetEleOrder(Range, 0));
-                {
+                if (SF_DiagOn()) {
                     static unsigned int sCe = 0;
                     if (sCe < 20) {
                         sCe++;
@@ -842,7 +855,7 @@ namespace Q_A {
                     }
                 }
                 CopyOwned(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 0));
-                {
+                if (SF_DiagOn()) {
                     static unsigned int sCe2 = 0;
                     if (sCe2 < 20) {
                         sCe2++;
@@ -901,7 +914,7 @@ namespace Q_A {
 
                 ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
 
-                {
+                if (SF_DiagOn()) {
                     static unsigned int sLf = 0;
                     if (sLf < 40) {
                         sLf++;
@@ -925,7 +938,7 @@ namespace Q_A {
         // 指纹：进入"普通参数序"分支时的计数值与建序后的实际大小。
         // `[DTG] inn=1 outn=0 outsz=0 odks=0` 说明有 1 个输入项但产出为空，
         // 而这条分支本应建出同长子序——先确认 NewOrder 用的计数值对不对。
-        {
+        if (SF_DiagOn()) {
             static unsigned int s_Or = 0;
             if (s_Or < 400) {
                 s_Or++;
@@ -937,7 +950,7 @@ namespace Q_A {
             }
         }
         UIntNewElementOrderFunction(GetEleOrder(Domain, Domain_UInt), Range);
-        {
+        if (SF_DiagOn()) {
             static unsigned int s_Or2 = 0;
             if (s_Or2 < 400) {
                 s_Or2++;
@@ -1042,12 +1055,14 @@ namespace Q_A {
                     ? (unsigned)GetEleOrderSize(SrcDT) : 0u;
                 CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), DomainTree),
                     GetEleOrder(ParaOrder, Domain_NodeParameter));
-                Element& DstDT = GetEleOrder(ParaOrder, Domain_NodeParameter);
-                unsigned int DN2 = ElementOrderSetTest(DstDT, ElementOrderSet)
-                    ? (unsigned)GetEleOrderSize(DstDT) : 0u;
-                fprintf(stderr, "[DTF] srcsz=%u srcn=%u dstn=%u%c",
-                    (unsigned)SrcDT.Size, SN, DN2, 10);
-                fflush(stderr);
+                if (SF_DiagOn()) {
+                    Element& DstDT = GetEleOrder(ParaOrder, Domain_NodeParameter);
+                    unsigned int DN2 = ElementOrderSetTest(DstDT, ElementOrderSet)
+                        ? (unsigned)GetEleOrderSize(DstDT) : 0u;
+                    fprintf(stderr, "[DTF] srcsz=%u srcn=%u dstn=%u%c",
+                        (unsigned)SrcDT.Size, SN, DN2, 10);
+                    fflush(stderr);
+                }
             }
             catch (...) {
                 CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), DomainTree),
@@ -1068,7 +1083,7 @@ namespace Q_A {
         // 递归构造在"有输入、无产出"上出了问题——
         // 实测 `UIntSuccessor ( One One )` 写回图时 `DomainTree` 已是 0 项
         //（`[QFP] addr=4 dtn=0`），而输入侧是 1 项（`[DTF] srcn=1`）。
-        {
+        if (SF_DiagOn()) {
             try {
                 Element& OD = GetEleOrder(Range, DomainTree);
                 unsigned int ON = ElementOrderSetTest(OD, ElementOrderSet)
@@ -1076,8 +1091,6 @@ namespace Q_A {
                 Element& ID = GetEleOrder(ParaOrder, Domain_NodeParameter);
                 unsigned int IN2 = ElementOrderSetTest(ID, ElementOrderSet)
                     ? (unsigned)GetEleOrderSize(ID) : 0u;
-                // `GetEleOrderSize` 对叶子对偶也返回 0（Size==0），
-                // 所以必须打出 KeySpace 才能区分"真空"与"单个叶子对偶"。
                 fprintf(stderr, "[DTG] inn=%u outn=%u outsz=%u odks=%d%c",
                     IN2, ON, (unsigned)OD.Size, OD.KeySpace != nullptr ? 1 : 0, 10);
                 fflush(stderr);
@@ -1126,8 +1139,10 @@ namespace Q_A {
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap), SLNO_Parameter), SLNO_PageSize));
         // 第二图节点数指纹：构建只产出 1 个节点（[BBI] add=1）而脚本写着 4 个时，
         // 唯一能区分"解析未读到"与"工厂循环提前退出"的就是这里的 End/PageSize。
-        fprintf(stderr, "[C2ND] end=%u page=%u addn=%u%c", End, PageSize,
-            (unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)), 10);
+        if (SF_DiagOn()) {
+            fprintf(stderr, "[C2ND] end=%u page=%u addn=%u%c", End, PageSize,
+                (unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)), 10);
+        }
 
         GetUIntElement(UIntElement) = End;
         UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode));
@@ -1152,12 +1167,12 @@ namespace Q_A {
             GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SF_QuestionFlowMap);
             ReadQuestionFlowMapFunction(ParaOrder, AimNode);
 
-            fprintf(stderr, "[C2ND] it=%u%c", midI, 10); fflush(stderr);
+            if (SF_DiagOn()) { fprintf(stderr, "[C2ND] it=%u%c", midI, 10); fflush(stderr); }
             GetUIntElement(UIntElement) = midI;
             GetEleOrder(ParaOrder, 0) |= UIntElement;
             GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap);
             ReadSolutionLanguageNodeOrderFunction(ParaOrder, OneNode);
-            fprintf(stderr, "[C2ND] it=%u read-ok%c", midI, 10); fflush(stderr);
+            if (SF_DiagOn()) { fprintf(stderr, "[C2ND] it=%u read-ok%c", midI, 10); fflush(stderr); }
 
             SolutionFactoryConstructRealityMapInformationFunction(OneNode, AimNode);
 
