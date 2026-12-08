@@ -108,7 +108,8 @@ function invalidateKbaseList() { KBASE_LIST_CACHE.at = 0; KBASE_LIST_CACHE.value
 /** 统一 kbase.list 降频入口：所有内部与外部调用共享同一份 TTL 缓存与在飞 Promise，
  *  避免绕过缓存导致 daemon 每次调用净增 ~4535 个堆对象。 */
 async function callKbaseList(params = {}, timeoutMs = 8000) {
-  const svc = serviceExchange || require('./service-exchange');
+  if (!serviceExchange) return null;
+  const svc = serviceExchange;
   if (KBASE_LIST_OFF) return svc.call('kbase.list', params || {}, { timeoutMs });
   const now = Date.now();
   const hit = KBASE_LIST_CACHE.value;
@@ -130,6 +131,7 @@ async function callKbaseList(params = {}, timeoutMs = 8000) {
  *  避免单轮打两次交换目录请求及超时时双倍累加 hungStrikes。 */
 const INSPECT_SNAP_CACHE = { at: 0, value: null, inflight: null };
 async function callInspectSnapshot() {
+  if (!serviceExchange) return null;
   const now = Date.now();
   if (!CACHE_OFF && INSPECT_SNAP_CACHE.value && now - INSPECT_SNAP_CACHE.at < 120) {
     return INSPECT_SNAP_CACHE.value;
@@ -137,7 +139,7 @@ async function callInspectSnapshot() {
   if (INSPECT_SNAP_CACHE.inflight) return INSPECT_SNAP_CACHE.inflight;
   INSPECT_SNAP_CACHE.inflight = (async () => {
     try {
-      const svc = serviceExchange || require('./service-exchange');
+      const svc = serviceExchange;
       const r = await svc.call('inspect.snapshot', {}, { timeoutMs: 1500 });
       if (r && r.ok) {
         const pl = (r.payload && typeof r.payload === 'object' && !Array.isArray(r.payload))
@@ -222,11 +224,12 @@ function readManualDescs(dir) {
 }
 
 async function kbSnapshot() {
+  if (!serviceExchange) throw new Error('service mode disabled');
   if (KB_SNAP.snap && Date.now() - KB_SNAP.at < 60000) return KB_SNAP.snap;
   if (KB_SNAP.inflight) return KB_SNAP.inflight;
   KB_SNAP.inflight = (async () => {
     try {
-      const svc = require('./service-exchange');
+      const svc = serviceExchange;
       const lr = await callKbaseList({}, 8000);
       const rows = (lr && lr.ok ? lr.payload : []);
       if (!rows.length) throw new Error('empty kbase.list');
@@ -627,11 +630,10 @@ function buildKnowledgeBases() {
   const KIND_ORDER = { units: 0, solution: 1, obsidian: 2, files: 3 };
   const bases = [];
   for (const [dirRel, fs_] of groups) {
-    // `KRS/Data` 是数据根，不是知识库：它下面的子目录是各库的数据副本
-    // （`KRS/Data/KRS_Base` 与 `KRS/KRS_Base` 装的是同一批对象）。当成独立
-    // 知识库会让归属表出现 "krs-base / data-krs-base" 这种同名双份，
-    // 方案的归属就会在两个同号库里摇摆。
-    if (dirRel === 'Data' || dirRel.startsWith('Data/')) continue;
+    // `KRS/Data`、交换目录、`_snapshots` 快照备份目录等不是知识库：
+    // 纳入会导致离线清单虚增数十个备份库、且污染 solutionOwnerHits 归属裁决与拖慢扫描。
+    const topSeg = dirRel.split('/')[0];
+    if (topSeg === 'Data' || topSeg === 'Service_Exchange' || topSeg === 'Service_Exchange_Test' || topSeg === 'Test_KRS' || topSeg.startsWith('_')) continue;
     // units 判定看"是否存在对象单元"（数值 SI 名单元或 merged.txt 合并存储），
     // 不能用 every(.txt)——库目录的附属文件（意向性对象手册.md 等）会把整个库误判为 files
     const kind = /obsidian/i.test(dirRel) ? 'obsidian'
@@ -720,9 +722,9 @@ function parseUnitPairs(buf) {
   return pairs;
 }
 
-/** 单元的 ShowStream 质料（显示名）；无该质性或质料为空返回 null */
-function unitShowName(buf) {
-  for (const p of parseUnitPairs(buf)) {
+/** 从已解析序偶数组中取 ShowStream 显示名 */
+function pairsShowName(pairs) {
+  for (const p of pairs) {
     const qsi = decodeSIBytes(p.q);
     if (qsi !== null && (qsi & 0xffff) === 4) {
       const t = decodeText(p.m).replace(/\0+$/, '').trim();
@@ -732,7 +734,12 @@ function unitShowName(buf) {
   return null;
 }
 
-/** 全部单元的 SI → 显示名（解析各自 ShowStream 质性，供质性/质料引用解名） */
+/** 单元的 ShowStream 质料（显示名）；无该质性或质料为空返回 null */
+function unitShowName(buf) {
+  return pairsShowName(parseUnitPairs(buf));
+}
+
+/** 全部单元的 SI → 显示名（含 <SI>.txt 与 merged.txt；长 TTL 缓存，由 invalidate() 主动失效） */
 function unitNameMap() {
   return ttlCache('unitNames', () => {
     const map = new Map();
@@ -742,8 +749,21 @@ function unitNameMap() {
         if (n && !map.has(u.superIndex)) map.set(u.superIndex, n);
       } catch { /* 读取失败的单元跳过 */ }
     }
+    for (const f of scanKrs(KRS_DIR)) {
+      if (f.name !== 'merged.txt') continue;
+      const topSeg = f.rel.split('/')[0];
+      if (topSeg === 'Data' || topSeg === 'Service_Exchange' || topSeg === 'Service_Exchange_Test' || topSeg === 'Test_KRS' || topSeg.startsWith('_')) continue;
+      try {
+        const objs = parseObjectFile('merged.txt', fs.readFileSync(path.join(KRS_DIR, f.rel)));
+        for (const o of objs) {
+          if (o.si == null || map.has(o.si)) continue;
+          const n = pairsShowName(o.pairs);
+          if (n) map.set(o.si, n);
+        }
+      } catch { /* ignore */ }
+    }
     return map;
-  });
+  }, SCAN_TTL_MS);
 }
 
 /** 质料元素 → 展示结构：SI 引用 / GBK 文本 / 复合结构 / 原始字节 */
@@ -1259,27 +1279,46 @@ function buildKbEntries(base) {
   const abs = (rel) => path.join(KRS_DIR, rel);
 
   if (base.kind === 'units') {
-    const idset = new Set(listTxtUnits().map((u) => u.superIndex));
     const names = unitNameMap();
+    const manualDescs = readManualDescs(base.dirRel);
     const nameOf = (si) => names.get(si) || (KNOWN_SUPER_INDEX[si] && KNOWN_SUPER_INDEX[si].label) || null;
-    const entries = files.map((f) => {
-      const si = Number(path.basename(f.name, '.txt'));
-      const known = KNOWN_SUPER_INDEX[si];
+    const bySi = new Map();
+    const objFiles = files.filter((f) => /^\d+\.txt$/i.test(f.name) || f.name === 'merged.txt');
+    for (const f of objFiles) {
       let buf = null;
-      try { buf = fs.readFileSync(abs(f.rel)); } catch { /* 按无解析处理 */ }
-      const name = buf ? unitShowName(buf) : null;
-      return {
-        id: String(si), si,
-        kind: known ? 'known' : 'unit',
-        name: name || (known && known.label) || null,
-        label: `${si} · ${name || (known ? known.label : '未命名对象')}`,
-        sub: buf ? `${parseUnitPairs(buf).length} 意向性序偶` : 'KRS 序列化对象',
-        path: f.rel, size: f.size, modified: f.mtime,
-        pairs: buf ? parseUnitDetail(buf, nameOf) : [],
-        refs: Number.isFinite(si) && buf ? inferUnitRefsFromBuf(buf, si, idset) : [],
-      };
-    });
-    return entries.sort((a, b) => a.si - b.si);
+      try { buf = fs.readFileSync(abs(f.rel)); } catch { continue; }
+      for (const o of parseObjectFile(f.name, buf)) {
+        const si = o.si;
+        if (si == null || !Number.isFinite(si) || bySi.has(si)) continue;
+        const known = KNOWN_SUPER_INDEX[si];
+        const name = pairsShowName(o.pairs) || names.get(si) || (known && known.label) || null;
+        const desc = manualDescs.get(si) || null;
+        const refs = new Set();
+        const pairs = o.pairs.map((p) => {
+          const qsi = decodeSIBytes(p.q);
+          const m = decodeMaterial(p.m, nameOf);
+          if (m.type === 'si' && m.si !== si) refs.add(String(m.si));
+          return {
+            qHex: p.q.toString('hex'),
+            qSI: qsi,
+            qName: qsi !== null ? nameOf(qsi) || null : null,
+            m,
+          };
+        });
+        bySi.set(si, {
+          id: String(si), si,
+          kind: known ? 'known' : 'unit',
+          name,
+          desc,
+          label: `${si} · ${name || desc || '未命名对象'}`,
+          sub: `${o.pairs.length} 意向性序偶`,
+          path: f.rel, size: f.name === 'merged.txt' ? 0 : f.size, modified: f.mtime,
+          pairs,
+          refs: [...refs],
+        });
+      }
+    }
+    return [...bySi.values()].sort((a, b) => a.si - b.si);
   }
 
   if (base.kind === 'obsidian') {

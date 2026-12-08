@@ -196,6 +196,9 @@ const DataSource = (() => {
     '/kbases/:id': (query, id) => {
       const d = snap().kbasesData && snap().kbasesData[id];
       if (!d) throw new Error(`知识库 ${id} 不存在（离线快照内）`);
+      if (!d.names && snap().names && snap().names.names) {
+        return Object.assign({ names: snap().names.names }, d);
+      }
       return d;
     },
   };

@@ -9,6 +9,9 @@
  */
 'use strict';
 
+// 离线快照生成固定走静态 KRS 扫描，禁止触发 service-exchange 拉起内核 daemon
+process.env.KERNEL_MODE = 'mock';
+
 const fs = require('fs');
 const path = require('path');
 
@@ -44,11 +47,11 @@ const KNOWN_SUPER_INDEX = {
   65540: { label: 'CMD 显示信息', note: '序列化对象内含 "CMD显示信息" 中文标签（实测）' },
 };
 
-/** 递归收集目录下所有文件（相对路径 + 元数据） */
+/** 递归收集目录下所有文件（相对路径 + 元数据，深度与 kernel-adapter._walkAsync 对齐为 8） */
 function scanDir(baseDir) {
   const out = [];
   const walk = (dir, rel, depth) => {
-    if (depth > 4) return;
+    if (depth > 8) return;
     let entries = [];
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     for (const e of entries) {
@@ -64,8 +67,8 @@ function scanDir(baseDir) {
   return out;
 }
 
-// ---- 超索引单元 ----
-const superIndex = scanDir(KRS_DIR)
+// ---- 超索引单元（全量计数与 live 对齐；离线嵌入前 500 条 + 关键已知超索引，防快照膨胀到数十 MB） ----
+const allSuperIndex = scanDir(KRS_DIR)
   .filter((f) => f.name.endsWith('.txt'))
   .map((f) => {
     const id = Number(path.basename(f.name, '.txt'));
@@ -81,6 +84,19 @@ const superIndex = scanDir(KRS_DIR)
   })
   .filter((x) => x.superIndex !== null)
   .sort((a, b) => a.superIndex - b.superIndex);
+
+const MAX_OFFLINE_SI = 500;
+const superIndex = (() => {
+  const top = allSuperIndex.slice(0, MAX_OFFLINE_SI);
+  const have = new Set(top.map((x) => x.superIndex));
+  for (const x of allSuperIndex) {
+    if (KNOWN_SUPER_INDEX[x.superIndex] && !have.has(x.superIndex)) {
+      top.push(x);
+      have.add(x.superIndex);
+    }
+  }
+  return top.sort((a, b) => a.superIndex - b.superIndex);
+})();
 
 // ---- 解决方案（与 live 同源：复用 kernel-adapter 的全 KRS .lan/.pi 扫描 + dir 分组字段） ----
 let solutions = [];
@@ -127,38 +143,65 @@ try {
   issues = ledger.readLedger(path.join(ROOT, '项目手册.md'), '项目手册.md（快照）');
 } catch { /* 台账缺失时为空 */ }
 
-// ---- 知识库分组 + 引用边（与 live 同源：直接复用 kernel-adapter 的扫描/推断逻辑） ----
+// ---- 知识库分组 + 引用边 + 方案归属/流图（与 live 同源：直接复用 kernel-adapter） ----
 (async () => {
 const adapter = require(path.join(APP_DIR, 'server', 'kernel-adapter.js'));
+await adapter.listSuperIndex(1);
+try { await adapter.auditSolutionOwners(); } catch { /* 归属预热失败不阻塞 */ }
 solutions = await adapter.listSolutions();
+// 补齐离线方案源码，使离线模式下点击任意方案均可高亮展示与绘制流图
+for (const s of solutions) {
+  if (s.source == null && s.krsRel) {
+    try { s.source = fs.readFileSync(path.join(KRS_DIR, s.krsRel), 'utf8'); } catch { }
+  }
+}
+let solutionGraphs = { items: [], edges: [] };
+try { solutionGraphs = await adapter.listSolutionGraphs(); } catch { }
 let inspect = null;
 try { inspect = await adapter.getInspect(); } catch { /* 检视快照缺失不阻塞 */ }
 const kbases = await adapter.listKnowledgeBases();
+let kbDepend = null;
+try { kbDepend = await adapter.kbDependGraph(); } catch { }
 const kbasesData = {};
+let sharedNames = {};
+const MAX_KB_ENTRIES = 120;
 for (const b of kbases) {
-  try { kbasesData[b.id] = await adapter.getKnowledgeBase(b.id); }
-  catch { /* 单库失败不阻塞整体 */ }
+  try {
+    const detail = await adapter.getKnowledgeBase(b.id);
+    if (detail.names && Object.keys(detail.names).length > Object.keys(sharedNames).length) {
+      sharedNames = detail.names;
+    }
+    const slimEntries = (detail.entries || []).slice(0, MAX_KB_ENTRIES).map((e, idx) => {
+      const copy = { ...e };
+      if (idx >= 12) delete copy.pairs;
+      else if (Array.isArray(copy.pairs) && copy.pairs.length > 16) copy.pairs = copy.pairs.slice(0, 16);
+      return copy;
+    });
+    const { names: _omitNames, ...rest } = detail;
+    kbasesData[b.id] = { ...rest, entries: slimEntries };
+  } catch { /* 单库失败不阻塞整体 */ }
 }
 
 const snapshot = {
   generatedAt: new Date().toISOString(),
-  source: `${path.relative(ROOT, KRS_DIR)} + 运行快照/Deubg_Test/KRS + case-results.json`,
+  source: `${path.relative(ROOT, KRS_DIR).replace(/\\/g, '/')} + case-results.json`,
   status: {
     mode: 'offline',
     system: '庞杂系统 Q_A 内核',
     snapshot: krsSnapshotLabel(),
     uptimeSec: 0,
-    superIndexCount: superIndex.length,
+    superIndexCount: allSuperIndex.length,
     solutionEntrypoint: 65576,
     runtimeData: { present: runtimeFiles.length > 0, lastWrite: runtimeLastWrite, fileCount: runtimeFiles.length },
     kernelLink: null,
     notes: [
       '离线快照模式：数据由 tools/gen-offline-data.js 从真实 KRS 目录生成',
-      '启动后端（node server/server.js）即可切换为实时扫描模式，页面零改动',
+      '启动后端（start-all.cmd）即可切换为实时服务模式，页面零改动',
     ],
   },
   superIndex,
   solutions,
+  solutionGraphs,
   domains,
   polling: {
     mode: 'offline',
@@ -173,11 +216,13 @@ const snapshot = {
       { state: '等待', count: 0 },
       { state: '执行完成', count: 0 },
     ],
-    note: '静态结构快照（真实轮次需内核插件接入后上报）',
+    note: '静态结构快照（真实轮次需内核服务接入后上报）',
   },
   kernelCases,
   issues,
   inspect,
+  names: { names: sharedNames, count: Object.keys(sharedNames).length },
+  kbDepend,
   kbases,
   kbasesData,
 };
@@ -185,15 +230,16 @@ const snapshot = {
 const banner = `/**
  * 庞杂系统 · 内核控制台 — 离线数据快照
  *
- * ⚠️ 本文件由 tools/gen-offline-data.js 自动生成，请勿手工编辑。
+ * 本文件由 tools/gen-offline-data.js 自动生成，请勿手工编辑。
  * 重新生成：node tools/gen-offline-data.js
  * 生成时间：${snapshot.generatedAt}
  *
  * 作用：前端在 file:// 直开或后端不可用时的完整降级数据源（见 data-source.js）。
  */
 `;
-fs.writeFileSync(OUT, banner + 'window.QA_OFFLINE_DATA = ' + JSON.stringify(snapshot, null, 2) + ';\n', 'utf8');
+fs.writeFileSync(OUT, banner + 'window.QA_OFFLINE_DATA = ' + JSON.stringify(snapshot) + ';\n', 'utf8');
 
-console.log(`[gen-offline-data] 已生成 ${OUT}`);
-console.log(`  超索引 ${superIndex.length} 条 | 解决方案 ${solutions.length} 个 | 知识域 ${domains.length} 个 | 知识库 ${kbases.length} 个 | 案例矩阵 ${kernelCases ? kernelCases.cases.length + ' 条' : '缺失'}`);
+console.log(`[gen-offline-data] 已生成 ${OUT} (${(fs.statSync(OUT).size / 1024).toFixed(1)} KB)`);
+console.log(`  超索引全量 ${allSuperIndex.length} 条（嵌入 ${superIndex.length} 条） | 解决方案 ${solutions.length} 个 | 知识域 ${domains.length} 个 | 知识库 ${kbases.length} 个 | 案例矩阵 ${kernelCases ? kernelCases.cases.length + ' 条' : '缺失'}`);
+process.exit(0);
 })().catch((e) => { console.error('[gen-offline-data] 失败：', e); process.exit(1); });
