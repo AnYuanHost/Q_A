@@ -47,14 +47,25 @@ def _root_pattern():
     """
     _, tail = os.path.splitdrive(ROOT)
     segs = [s for s in re.split(r"[\\/]+", tail) if s]
-    # 只锚前两段（如 AGI/Q_A）：文档里常把路径截断写成
-    # `D:\AGI\Q_A\AI0001\...`，要求匹配完整仓库根就会漏掉这类残留。
-    pre = r"[\\/]".join(re.escape(s) for s in segs[:2])
-    seg = r"[^\\/\s`\"'<>|]+"
-    rest = r"(?:[\\/]" + seg + r")*"
-    return re.compile(r"(?:[A-Za-z]:" + r"[\\/]" + pre + rest + r")"
-                      r"|(?:" + r"/[A-Za-z]/" + pre + rest + r")",
-                      re.IGNORECASE)
+    # 段不能是省略号本身，否则截断写法里的 `...` 会被当成子路径吞进来
+    seg = r"(?!\.\.\.)[^\\/\s`\"'<>|]+"
+    # 子路径单独成组：替换时只换根前缀，`<Q_A_ROOT>/x64/Release` 的后半段必须留下。
+    # 把整条路径一起换成占位符会让示例命令失效（`cd <Q_A_ROOT>` 丢掉目录）。
+    rest = r"(?P<rest>(?:[\\/]" + seg + r")*)"
+
+    def drive(pre):
+        return r"(?:[A-Za-z]:[\\/]" + pre + r"|/[A-Za-z]/" + pre + r")"
+
+    # 完整根优先（长匹配在前，正则分支按顺序尝试）；
+    # 文档里也常把路径截断写成 `D:\AGI\Q_A\AI0001\...`，
+    # 要求匹配完整根就会漏掉这类残留，所以再按段长递减补上"后面紧跟省略号"的分支。
+    alts = [drive(r"[\\/]".join(re.escape(s) for s in segs))]
+    for k in range(len(segs) - 1, 1, -1):
+        pre = r"[\\/]".join(re.escape(s) for s in segs[:k])
+        # 截断写法里的 `\...` 直接吃掉：留着会替换成 `<Q_A_ROOT>\...`
+        alts.append(drive(pre) + r"(?:[\\/]\.\.\.)")
+    # 终止符约束：根后面不能紧跟名字字符，否则 `...\Q_A_logs` 会被当成仓库根
+    return re.compile(r"(?:" + "|".join(alts) + r")(?!\w)" + rest, re.IGNORECASE)
 
 
 ROOT_RE = _root_pattern()
@@ -68,10 +79,9 @@ def _home_pattern():
     短名形式（`ANYUAN~1`）也属于同一用户目录，故用户名段用通用字符类。
     """
     seg = r"[^\\/\s`\"'<>|]+"
-    rest = r"(?:[\\/]" + seg + r")*"
-    return re.compile(r"(?:[A-Za-z]:" + r"[\\/]Users[\\/]" + seg + rest + r")"
-                      r"|(?:/[A-Za-z]/Users/" + seg + rest + r")",
-                      re.IGNORECASE)
+    rest = r"(?P<rest>(?:[\\/]" + seg + r")*)"
+    prefix = r"(?:[A-Za-z]:[\\/]Users[\\/]" + seg + r"|/[A-Za-z]/Users/" + seg + r")"
+    return re.compile(prefix + rest, re.IGNORECASE)
 
 
 HOME_RE = _home_pattern()
@@ -79,8 +89,9 @@ HOME_RE = _home_pattern()
 
 def _sub_text(txt):
     # 替换用函数：re.sub 的替换串会再解析一层反斜杠（曾产生非法 JSON 的 \x64）
-    txt = ROOT_RE.sub(lambda m: PLACEHOLDER, txt)
-    return HOME_RE.sub(lambda m: HOME_PLACEHOLDER, txt)
+    # 只换根前缀，rest 组（`/x64/Release`、`/logs` 等子路径）原样保留。
+    txt = ROOT_RE.sub(lambda m: PLACEHOLDER + m.group("rest"), txt)
+    return HOME_RE.sub(lambda m: HOME_PLACEHOLDER + m.group("rest"), txt)
 
 
 def sanitize_tlv(raw):
