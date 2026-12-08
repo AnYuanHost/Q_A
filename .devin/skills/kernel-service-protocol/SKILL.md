@@ -1168,8 +1168,8 @@ CopyElementFunction(GetEleOrder(GetEleOrder(*gSandboxVarBind, 0), 1), CtxSI);
 比日志更直接：
 
 ```
-AOutS si=917520 data='NwA=' -> "7 "   ← 输入侧正确
-BOutS si=917521 data='MwA=' -> "3 "   ← 输入侧正确
+AOutS si=917520 data='NwA=' -> "7\0"   ← 输入侧正确
+BOutS si=917521 data='MwA=' -> "3\0"   ← 输入侧正确
 ```
 
 据此排除了「表达式解析错」，把范围收敛到「`CalcIntInit` 从未执行」——

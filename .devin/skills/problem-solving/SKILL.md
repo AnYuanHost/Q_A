@@ -5057,3 +5057,36 @@ fprintf(stderr, "... it(%uB) l0(%uB) l1(%uB)", _It.Size,
 - **静默跳过 = 最坏的失败模式**。`except: return text` 让 GBK 文件、
   二进制文件全部"看起来处理过"。脱敏这类"不做也能跑"的逻辑，
   失败必须可见（计数），否则永远发现不了。
+
+---
+
+## 案例：Markdown Skill 含裸 `\x00` 被文本读取器拒读 & Antigravity 未挂载 `.devin/skills`（2026-12-08）
+
+### 症状
+
+1. 调用文本读取工具（`read_file`）读取 `.devin/skills/kernel-service-protocol/SKILL.md` 时报错：
+   `appears to be a binary file (text/plain; charset=utf-8, 176370 bytes) and cannot be read as text`。
+2. 在 Antigravity 会话中，仓库既有的 `.devin/skills/*` 五个领域 Skill 未出现在已发现的 `<skills>` 列表中。
+
+### 定位手法
+
+1. 按字节扫描 `SKILL.md` 中的控制字符（`b == 0 or b < 9 or 13 < b < 32`），直接定位到 L1171–L1172 两处 TLV 字符串解码示例写入了真实 NUL 字节（`"7\x00"`、`"3\x00"`，偏移 75700 与 75758），触发 MIME 二进制嗅探拦截。
+2. 对照 Antigravity 自定义发现规范（`.agents/skills/*/SKILL.md` 与 `.agents/skills.json`）逐一核查 `.devin/skills/*/SKILL.md` 的 YAML Frontmatter，发现：① `.devin/skills` 不在默认扫描目录 `.agents/` 下；② `plugin-development/SKILL.md` 缺少首部 `--- name / description ---` YAML 块。
+
+### 根因
+
+1. 记录 C 字符串带结尾零字节的日志示例时，脚本把转义符 `\0` 插值成了裸字节 `0x00` 落盘，污染了 UTF-8 Markdown。
+2. 不同智能体宿主目录约定不同（Devin 读 `.devin/`，Antigravity 读 `.agents/` 且强制要求 `SKILL.md` 含 `name` + `description` Frontmatter）。
+
+### 修复
+
+1. 将 `.devin/skills/kernel-service-protocol/SKILL.md` 中的 2 个裸 `0x00` 字节替换为字面量 `\0`。
+2. 为 `.devin/skills/plugin-development/SKILL.md` 补齐标准 YAML Frontmatter。
+3. 新增 `.agents/skills.json`（声明 `{"entries": [{"path": ".devin/skills"}]}`）桥接既有领域 Skill，并新建 `.agents/skills/qa-project-atlas/`（含全量资料路由表、台账 `references/catalog.md` 与跨格式直读脚本 `scripts/qa_docs.py`，覆盖超长 MD 目录定位、`.docx`/`.xlsx`/`.drawio` 免依赖解析及沙盒副本过滤）。
+
+### 验证
+
+```powershell
+python -X utf8 .agents/skills/qa-project-atlas/scripts/qa_docs.py overview
+```
+6 个 `SKILL.md` 全部输出 `OK`（`frontmatter=True, nuls=0`），且 `read_file` 可直接分段读取 `kernel-service-protocol/SKILL.md`。

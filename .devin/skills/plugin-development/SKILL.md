@@ -1,3 +1,14 @@
+---
+name: plugin-development
+description: 向 Q_A 内核注册插件知识库——质性/质料信息模型、私有偏移段分配、公开映射最小导出原则、意向性对象条目设计、方案归档对象结构与归属裁决（solutionOwnerTable）、依赖图构造及双环境验证
+triggers:
+  - user
+  - model
+allowed-tools:
+  - read
+  - grep
+  - glob
+---
 
 > **强制前置**：本 Skill 涉及结构槽位、坐标系、单位、赋值语义、命名、
 > 容器不变式、时序、验证判据中任意一类时，**先过
