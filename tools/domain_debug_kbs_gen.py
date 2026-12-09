@@ -31,6 +31,7 @@ sys.path.insert(0, HERE)
 KRS_DIR = os.path.join(ROOT, 'KRS')
 SOL_DIR = os.path.join(KRS_DIR, 'Data', 'KRS_Solution')
 CASES_OUT = os.path.join(HERE, 'dbg_cases.all.json')
+WEB_CASES_OUT = os.path.join(ROOT, '前端网页', 'app', 'server', 'data', 'dbg_cases.all.json')
 
 Q_OF_TYPE, Q_STABLE_ID, Q_DISPLAY_ZH, Q_DOC = 786462, 786463, 786464, 786466
 SANDBOX_DEBUG_ENTRY = 66206
@@ -1707,9 +1708,12 @@ def generate_offline():
             lib['dir'], lib['offset'], len(lib['generated_sols'])))
 
     cases = build_all_cases()
-    write_no_bom(CASES_OUT, json.dumps({'cases': cases}, ensure_ascii=False, indent=2) + '\n')
-    print('[GEN] Total debug solutions generated: %d | Total verification cases: %d -> %s' % (
-        total_sols, len(cases), CASES_OUT))
+    cases_json = json.dumps({'cases': cases}, ensure_ascii=False, indent=2) + '\n'
+    write_no_bom(CASES_OUT, cases_json)
+    os.makedirs(os.path.dirname(WEB_CASES_OUT), exist_ok=True)
+    write_no_bom(WEB_CASES_OUT, cases_json)
+    print('[GEN] Total debug solutions generated: %d | Total verification cases: %d -> %s & %s' % (
+        total_sols, len(cases), CASES_OUT, WEB_CASES_OUT))
     return cases
 
 

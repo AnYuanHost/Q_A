@@ -1,0 +1,1267 @@
+{
+  "cases": [
+    {
+      "id": "calc-decomp-add",
+      "owner": "Calc_Debug_KRS",
+      "name": "CalcIntAdd",
+      "stem": "CalcIntAdd",
+      "rounds": 32,
+      "args": {
+        "OperandA": 15,
+        "OperandB": 12
+      },
+      "stubs": {
+        "CalcResultForm": {
+          "stem": "CalcResultForm_DbgReplace"
+        }
+      },
+      "expect": {
+        "OperandResult": 27
+      },
+      "expectStubs": [
+        "CalcResultForm"
+      ]
+    },
+    {
+      "id": "calc-decomp-sub",
+      "owner": "Calc_Debug_KRS",
+      "name": "CalcIntSub",
+      "stem": "CalcIntSub",
+      "rounds": 32,
+      "args": {
+        "OperandA": 25,
+        "OperandB": 9
+      },
+      "stubs": {
+        "CalcResultForm": {
+          "stem": "CalcResultForm_DbgReplace"
+        }
+      },
+      "expect": {
+        "OperandResult": 16
+      },
+      "expectStubs": [
+        "CalcResultForm"
+      ]
+    },
+    {
+      "id": "calc-decomp-mul",
+      "owner": "Calc_Debug_KRS",
+      "name": "CalcIntMul",
+      "stem": "CalcIntMul",
+      "rounds": 32,
+      "args": {
+        "OperandA": 6,
+        "OperandB": 7
+      },
+      "stubs": {
+        "CalcResultForm": {
+          "stem": "CalcResultForm_DbgReplace"
+        }
+      },
+      "expect": {
+        "OperandResult": 42
+      },
+      "expectStubs": [
+        "CalcResultForm"
+      ]
+    },
+    {
+      "id": "calc-decomp-divbody",
+      "owner": "Calc_Debug_KRS",
+      "name": "CalcIntDivBody",
+      "stem": "CalcIntDivBody",
+      "rounds": 32,
+      "args": {
+        "OperandA": 28,
+        "OperandB": 7
+      },
+      "stubs": {
+        "CalcResultForm": {
+          "stem": "CalcResultForm_DbgReplace"
+        }
+      },
+      "expect": {
+        "OperandResult": 4
+      },
+      "expectStubs": [
+        "CalcResultForm"
+      ]
+    },
+    {
+      "id": "calc-decomp-modbody",
+      "owner": "Calc_Debug_KRS",
+      "name": "CalcIntModBody",
+      "stem": "CalcIntModBody",
+      "rounds": 32,
+      "args": {
+        "OperandA": 29,
+        "OperandB": 6
+      },
+      "stubs": {
+        "CalcResultForm": {
+          "stem": "CalcResultForm_DbgReplace"
+        }
+      },
+      "expect": {
+        "OperandResult": 5
+      },
+      "expectStubs": [
+        "CalcResultForm"
+      ]
+    },
+    {
+      "id": "calc-decomp-empty",
+      "owner": "Calc_Debug_KRS",
+      "name": "CalcIntEmpty",
+      "stem": "CalcIntEmpty",
+      "rounds": 32,
+      "stubs": {
+        "CalcResultError": {
+          "stem": "CalcResultError_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "CalcResultError"
+      ]
+    },
+    {
+      "id": "calc-decomp-compute",
+      "owner": "Calc_Debug_KRS",
+      "name": "CalcCompute",
+      "stem": "CalcCompute",
+      "rounds": 32,
+      "stubs": {
+        "RealCalc": {
+          "stem": "RealCalc_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "RealCalc"
+      ]
+    },
+    {
+      "id": "calc-decomp-real2add",
+      "owner": "Calc_Debug_KRS",
+      "name": "RealCalc",
+      "stem": "RealCalcToIntAdd",
+      "rounds": 32,
+      "stubs": {
+        "CalcIntAdd": {
+          "stem": "CalcIntAdd_DbgReplace",
+          "out": 88
+        }
+      },
+      "expect": {
+        "OperandResult": 88
+      },
+      "expectStubs": [
+        "CalcIntAdd"
+      ]
+    },
+    {
+      "id": "calc-decomp-real2sub",
+      "owner": "Calc_Debug_KRS",
+      "name": "RealCalc",
+      "stem": "RealCalcToIntSub",
+      "rounds": 32,
+      "stubs": {
+        "CalcIntSub": {
+          "stem": "CalcIntSub_DbgReplace",
+          "out": 77
+        }
+      },
+      "expect": {
+        "OperandResult": 77
+      },
+      "expectStubs": [
+        "CalcIntSub"
+      ]
+    },
+    {
+      "id": "calc-decomp-real2mul",
+      "owner": "Calc_Debug_KRS",
+      "name": "RealCalc",
+      "stem": "RealCalcToIntMul",
+      "rounds": 32,
+      "stubs": {
+        "CalcIntMul": {
+          "stem": "CalcIntMul_DbgReplace",
+          "out": 66
+        }
+      },
+      "expect": {
+        "OperandResult": 66
+      },
+      "expectStubs": [
+        "CalcIntMul"
+      ]
+    },
+    {
+      "id": "calc-decomp-real2div",
+      "owner": "Calc_Debug_KRS",
+      "name": "RealCalc",
+      "stem": "RealCalcToIntDiv",
+      "rounds": 32,
+      "stubs": {
+        "CalcIntDiv": {
+          "stem": "CalcIntDiv_DbgReplace",
+          "out": 55
+        }
+      },
+      "expect": {
+        "OperandResult": 55
+      },
+      "expectStubs": [
+        "CalcIntDiv"
+      ]
+    },
+    {
+      "id": "calc-decomp-real2mod",
+      "owner": "Calc_Debug_KRS",
+      "name": "RealCalc",
+      "stem": "RealCalcToIntMod",
+      "rounds": 32,
+      "stubs": {
+        "CalcIntMod": {
+          "stem": "CalcIntMod_DbgReplace",
+          "out": 44
+        }
+      },
+      "expect": {
+        "OperandResult": 44
+      },
+      "expectStubs": [
+        "CalcIntMod"
+      ]
+    },
+    {
+      "id": "math-prim-add",
+      "owner": "Math_Debug_KRS",
+      "name": "MathUIntAdd",
+      "stem": "MathUIntAdd",
+      "rounds": 24,
+      "args": {
+        "OperandA": 3,
+        "OperandB": 4
+      },
+      "expect": {
+        "OperandResult": 7
+      }
+    },
+    {
+      "id": "math-prim-sub",
+      "owner": "Math_Debug_KRS",
+      "name": "MathUIntSub",
+      "stem": "MathUIntSub",
+      "rounds": 24,
+      "args": {
+        "OperandA": 12,
+        "OperandB": 5
+      },
+      "expect": {
+        "OperandResult": 7
+      }
+    },
+    {
+      "id": "math-prim-mul",
+      "owner": "Math_Debug_KRS",
+      "name": "MathUIntMul",
+      "stem": "MathUIntMul",
+      "rounds": 24,
+      "args": {
+        "OperandA": 6,
+        "OperandB": 8
+      },
+      "expect": {
+        "OperandResult": 48
+      }
+    },
+    {
+      "id": "math-prim-div",
+      "owner": "Math_Debug_KRS",
+      "name": "MathUIntDiv",
+      "stem": "MathUIntDiv",
+      "rounds": 24,
+      "args": {
+        "OperandA": 12,
+        "OperandB": 3
+      },
+      "expect": {
+        "OperandResult": 4
+      }
+    },
+    {
+      "id": "math-prim-mod",
+      "owner": "Math_Debug_KRS",
+      "name": "MathUIntMod",
+      "stem": "MathUIntMod",
+      "rounds": 24,
+      "args": {
+        "OperandA": 7,
+        "OperandB": 4
+      },
+      "expect": {
+        "OperandResult": 3
+      }
+    },
+    {
+      "id": "math-decomp-arithstep-stub",
+      "owner": "Math_Debug_KRS",
+      "name": "ParadigmArithStep",
+      "stem": "ParadigmArithStep",
+      "rounds": 32,
+      "args": {
+        "OperandA": 3,
+        "OperandB": 4
+      },
+      "stubs": {
+        "MathUIntAdd": {
+          "stem": "MathUIntAdd_DbgReplace",
+          "out": 99
+        }
+      },
+      "expect": {
+        "OperandResult": 99
+      },
+      "expectStubs": [
+        "MathUIntAdd"
+      ]
+    },
+    {
+      "id": "logic-syllogism-decode",
+      "owner": "LogicSyllogism_Debug_KRS",
+      "name": "SyllogismDecode",
+      "stem": "SyllogismDecode",
+      "rounds": 32,
+      "args": {
+        "MoodCode": 0,
+        "FigureCode": 1
+      },
+      "expect": {
+        "DecC1": 0
+      }
+    },
+    {
+      "id": "logic-syllogism-stage1",
+      "owner": "LogicSyllogism_Debug_KRS",
+      "name": "SyllogismStage1",
+      "stem": "SyllogismStage1",
+      "rounds": 32,
+      "args": {
+        "MoodCode": 0,
+        "FigureCode": 1
+      },
+      "expect": {
+        "C1": 0
+      }
+    },
+    {
+      "id": "logic-syllogism-stage2-barbara",
+      "owner": "LogicSyllogism_Debug_KRS",
+      "name": "SyllogismStage2",
+      "stem": "SyllogismStage2",
+      "rounds": 48,
+      "args": {
+        "DistMSum": 1,
+        "Mid1Pos": 1,
+        "Mid2Pos": 1,
+        "Q1": 1,
+        "Q2": 1,
+        "Q3": 1,
+        "CoNeg1": 0,
+        "CoNeg2": 0,
+        "CoNeg3": 0
+      },
+      "expect": {
+        "RuleValid": 1
+      }
+    },
+    {
+      "id": "paradigm-decomp-inspire",
+      "owner": "Paradigm_Debug_KRS",
+      "name": "ParadigmInspire",
+      "stem": "ParadigmInspire",
+      "rounds": 32,
+      "args": {
+        "StepCount": 5
+      },
+      "stubs": {
+        "ParadigmEmptyTask": {
+          "stem": "ParadigmEmptyTask_DbgReplace",
+          "out": 5
+        }
+      },
+      "expect": {
+        "Ready": 1
+      },
+      "expectStubs": [
+        "ParadigmEmptyTask"
+      ]
+    },
+    {
+      "id": "paradigm-decomp-syllogism-run",
+      "owner": "Paradigm_Debug_KRS",
+      "name": "ParadigmSyllogismRun",
+      "stem": "ParadigmSyllogismRun",
+      "rounds": 48,
+      "args": {
+        "MoodCode": 0,
+        "FigureCode": 1
+      },
+      "stubs": {
+        "SyllogismDecode": {
+          "stem": "SyllogismDecode_DbgReplace",
+          "out": 0
+        },
+        "SyllogismStage1": {
+          "stem": "SyllogismStage1_DbgReplace",
+          "out": 0
+        },
+        "SyllogismStage2": {
+          "stem": "SyllogismStage2_DbgReplace",
+          "out": 1
+        },
+        "ParadigmConclusionDerive": {
+          "stem": "ParadigmConclusionDerive_DbgReplace",
+          "out": 1
+        },
+        "ParadigmConclusionTrace": {
+          "stem": "ParadigmConclusionTrace_DbgReplace",
+          "out": 1
+        },
+        "ParadigmStep": {
+          "stem": "ParadigmStep_DbgReplace",
+          "out": 2
+        },
+        "ParadigmTrace": {
+          "stem": "ParadigmTrace_DbgReplace",
+          "out": 1
+        }
+      },
+      "expect": {
+        "Verdict": 1
+      },
+      "expectStubs": [
+        "SyllogismDecode",
+        "SyllogismStage1",
+        "SyllogismStage2",
+        "ParadigmConclusionDerive",
+        "ParadigmConclusionTrace",
+        "ParadigmStep",
+        "ParadigmTrace"
+      ]
+    },
+    {
+      "id": "paradigm-decomp-caserun-inner",
+      "owner": "Paradigm_Debug_KRS",
+      "name": "ParadigmSyllogismCaseRun",
+      "stem": "ParadigmSyllogismCaseRun",
+      "rounds": 48,
+      "args": {
+        "Index": 0,
+        "ExpectedValid": 1
+      },
+      "stubs": {
+        "ParadigmSyllogismCaseGenerate": {
+          "stem": "ParadigmSyllogismCaseGenerate_DbgReplace",
+          "out": 1
+        },
+        "ParadigmSyllogismRun": {
+          "stem": "ParadigmSyllogismRun_DbgReplace",
+          "out": 1
+        },
+        "ParadigmSyllogismCaseCheck": {
+          "stem": "ParadigmSyllogismCaseCheck_DbgReplace",
+          "out": 1
+        }
+      },
+      "expect": {
+        "Match": 1
+      },
+      "expectStubs": [
+        "ParadigmSyllogismCaseGenerate",
+        "ParadigmSyllogismRun",
+        "ParadigmSyllogismCaseCheck"
+      ]
+    },
+    {
+      "id": "paradigm-decomp-caseview",
+      "owner": "Paradigm_Debug_KRS",
+      "name": "ParadigmSyllogismCaseView",
+      "stem": "ParadigmSyllogismCaseView",
+      "rounds": 48,
+      "args": {
+        "CaseIndex": 0,
+        "ExpectedValid": 1
+      },
+      "stubs": {
+        "ParadigmSyllogismCaseQuery": {
+          "stem": "ParadigmSyllogismCaseQuery_DbgReplace",
+          "out": 1
+        },
+        "ParadigmSyllogismCaseRun": {
+          "stem": "ParadigmSyllogismCaseRun_DbgReplace",
+          "out": 1
+        },
+        "ParadigmSyllogismCaseResultForm": {
+          "stem": "ParadigmSyllogismCaseResultForm_DbgReplace",
+          "out": 63
+        },
+        "ParadigmSyllogismCaseReport": {
+          "stem": "ParadigmSyllogismCaseReport_DbgReplace",
+          "out": 777
+        }
+      },
+      "expect": {
+        "Report": 777
+      },
+      "expectStubs": [
+        "ParadigmSyllogismCaseQuery",
+        "ParadigmSyllogismCaseRun",
+        "ParadigmSyllogismCaseResultForm",
+        "ParadigmSyllogismCaseReport"
+      ]
+    },
+    {
+      "id": "paradigm-decomp-caseflow",
+      "owner": "Paradigm_Debug_KRS",
+      "name": "ParadigmCaseFlow",
+      "stem": "ParadigmCaseFlow",
+      "rounds": 80,
+      "args": {
+        "CaseNo": 0
+      },
+      "stubs": {
+        "CaseFixtureCase": {
+          "stem": "CaseFixtureCase_DbgReplace",
+          "out": 0
+        },
+        "ParadigmSyllogismRun": {
+          "stem": "ParadigmSyllogismRun_DbgReplace",
+          "out": 1
+        }
+      },
+      "expect": {
+        "Verdict": 1
+      },
+      "expectStubs": [
+        "CaseFixtureCase",
+        "ParadigmSyllogismRun"
+      ]
+    },
+    {
+      "id": "paradigm-decomp-caserun-top",
+      "owner": "Paradigm_Debug_KRS",
+      "name": "ParadigmCaseRun",
+      "stem": "ParadigmCaseRun",
+      "rounds": 80,
+      "args": {
+        "CaseNo": 0
+      },
+      "stubs": {
+        "CaseFixtureCase": {
+          "stem": "CaseFixtureCase_DbgReplace",
+          "out": 0
+        },
+        "ParadigmCaseAnnounce": {
+          "stem": "ParadigmCaseAnnounce_DbgReplace",
+          "out": 10
+        },
+        "ParadigmSyllogismRun": {
+          "stem": "ParadigmSyllogismRun_DbgReplace",
+          "out": 1
+        },
+        "ParadigmCaseVerdict": {
+          "stem": "ParadigmCaseVerdict_DbgReplace",
+          "out": 1
+        }
+      },
+      "expect": {
+        "Done": 1
+      },
+      "expectStubs": [
+        "CaseFixtureCase",
+        "ParadigmCaseAnnounce",
+        "ParadigmSyllogismRun",
+        "ParadigmCaseVerdict"
+      ]
+    },
+    {
+      "id": "paradigm-decomp-resultform",
+      "owner": "Paradigm_Debug_KRS",
+      "name": "ParadigmSyllogismCaseResultForm",
+      "stem": "ParadigmSyllogismCaseResultForm",
+      "rounds": 96,
+      "stubs": {
+        "ParadigmCaseField": {
+          "stem": "ParadigmCaseField_DbgReplace"
+        }
+      },
+      "expect": {
+        "FormDone": 1
+      },
+      "expectStubs": [
+        {
+          "key": "ParadigmCaseField",
+          "minCalls": 6
+        }
+      ]
+    },
+    {
+      "id": "paradigm-decomp-announce",
+      "owner": "Paradigm_Debug_KRS",
+      "name": "ParadigmCaseAnnounce",
+      "stem": "ParadigmCaseAnnounce",
+      "rounds": 96,
+      "args": {
+        "CaseNo": 2,
+        "Expected": 1
+      },
+      "stubs": {
+        "ParadigmCaseField": {
+          "stem": "ParadigmCaseField_DbgReplace"
+        }
+      },
+      "expect": {
+        "CaseLabel": 128
+      },
+      "expectStubs": [
+        {
+          "key": "ParadigmCaseField",
+          "minCalls": 6
+        }
+      ]
+    },
+    {
+      "id": "paradigm-decomp-verdict",
+      "owner": "Paradigm_Debug_KRS",
+      "name": "ParadigmCaseVerdict",
+      "stem": "ParadigmCaseVerdict",
+      "rounds": 96,
+      "args": {
+        "CaseNo": 0,
+        "MoodCode": 0,
+        "FigureCode": 1,
+        "Verdict": 1,
+        "Expected": 1
+      },
+      "stubs": {
+        "ParadigmSyllogismCaseCheck": {
+          "stem": "ParadigmSyllogismCaseCheck_DbgReplace",
+          "out": 1
+        },
+        "ParadigmCaseField": {
+          "stem": "ParadigmCaseField_DbgReplace"
+        }
+      },
+      "expect": {
+        "Match": 1
+      },
+      "expectStubs": [
+        "ParadigmSyllogismCaseCheck",
+        {
+          "key": "ParadigmCaseField",
+          "minCalls": 6
+        }
+      ]
+    },
+    {
+      "id": "subagent-decomp-bootstrap",
+      "owner": "SubAgent_Debug_KRS",
+      "name": "SubAgentBootstrap",
+      "stem": "SubAgentBootstrap",
+      "rounds": 32,
+      "stubs": {
+        "SubAgentEnroll": {
+          "stem": "SubAgentEnroll_DbgReplace"
+        },
+        "SubAgentKick": {
+          "stem": "SubAgentKick_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "SubAgentEnroll",
+        "SubAgentKick"
+      ]
+    },
+    {
+      "id": "subagent-decomp-mailbox",
+      "owner": "SubAgent_Debug_KRS",
+      "name": "SubAgentMailbox",
+      "stem": "SubAgentMailbox",
+      "rounds": 32,
+      "stubs": {
+        "SubAgentProbe": {
+          "stem": "SubAgentProbe_DbgReplace"
+        },
+        "SubAgentFetch": {
+          "stem": "SubAgentFetch_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "SubAgentProbe",
+        "SubAgentFetch"
+      ]
+    },
+    {
+      "id": "subagent-decomp-collect",
+      "owner": "SubAgent_Debug_KRS",
+      "name": "SubAgentCollectResult",
+      "stem": "SubAgentCollectResult",
+      "rounds": 32,
+      "stubs": {
+        "SubAgentMailbox": {
+          "stem": "SubAgentMailbox_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "SubAgentMailbox"
+      ]
+    },
+    {
+      "id": "subagent-decomp-dispatch",
+      "owner": "SubAgent_Debug_KRS",
+      "name": "SubAgentDispatchTask",
+      "stem": "SubAgentDispatchTask",
+      "rounds": 32,
+      "stubs": {
+        "SubAgentBootstrap": {
+          "stem": "SubAgentBootstrap_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "SubAgentBootstrap"
+      ]
+    },
+    {
+      "id": "subagent-decomp-lifecycle",
+      "owner": "SubAgent_Debug_KRS",
+      "name": "SubAgentLifecycle",
+      "stem": "SubAgentLifecycle",
+      "rounds": 40,
+      "stubs": {
+        "SubAgentBootstrap": {
+          "stem": "SubAgentBootstrap_DbgReplace"
+        },
+        "SubAgentDispatchTask": {
+          "stem": "SubAgentDispatchTask_DbgReplace"
+        },
+        "SubAgentCollectResult": {
+          "stem": "SubAgentCollectResult_DbgReplace"
+        },
+        "SubAgentRetire": {
+          "stem": "SubAgentRetire_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "SubAgentBootstrap",
+        "SubAgentDispatchTask",
+        "SubAgentCollectResult",
+        "SubAgentRetire"
+      ]
+    },
+    {
+      "id": "imgui-decomp-shellframe",
+      "owner": "ImGui_Debug_KRS",
+      "name": "ImGuiShellFrame",
+      "stem": "ImGuiShellFrame",
+      "rounds": 32,
+      "stubs": {
+        "ImGuiStageInit": {
+          "stem": "ImGuiStageInit_DbgReplace"
+        },
+        "ImGuiStageFrame": {
+          "stem": "ImGuiStageFrame_DbgReplace"
+        },
+        "ImGuiStageTeardown": {
+          "stem": "ImGuiStageTeardown_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "ImGuiStageInit",
+        "ImGuiStageFrame",
+        "ImGuiStageTeardown"
+      ]
+    },
+    {
+      "id": "imgui-decomp-demotrio",
+      "owner": "ImGui_Debug_KRS",
+      "name": "ImGuiDemoTrio",
+      "stem": "ImGuiDemoTrio",
+      "rounds": 32,
+      "stubs": {
+        "CounterWindow": {
+          "stem": "CounterWindow_DbgReplace"
+        },
+        "FormInput": {
+          "stem": "FormInput_DbgReplace"
+        },
+        "ListPanel": {
+          "stem": "ListPanel_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "CounterWindow",
+        "FormInput",
+        "ListPanel"
+      ]
+    },
+    {
+      "id": "imgui-decomp-dashboard",
+      "owner": "ImGui_Debug_KRS",
+      "name": "ImGuiAppDashboard",
+      "stem": "ImGuiAppDashboard",
+      "rounds": 32,
+      "stubs": {
+        "ImGuiShellFrame": {
+          "stem": "ImGuiShellFrame_DbgReplace"
+        },
+        "ImGuiDemoTrio": {
+          "stem": "ImGuiDemoTrio_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "ImGuiShellFrame",
+        "ImGuiDemoTrio"
+      ]
+    },
+    {
+      "id": "uiframe-decomp-apprun",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "UiAppRun",
+      "stem": "UiAppRun",
+      "rounds": 64,
+      "stubs": {
+        "UiPageDash": {
+          "stem": "UiPageDash_DbgReplace"
+        },
+        "UiPageKbase": {
+          "stem": "UiPageKbase_DbgReplace"
+        },
+        "UiPageSols": {
+          "stem": "UiPageSols_DbgReplace"
+        },
+        "UiPageDashOne": {
+          "stem": "UiPageDashOne_DbgReplace"
+        },
+        "UiPageWork": {
+          "stem": "UiPageWork_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiPageDash",
+        "UiPageKbase",
+        "UiPageSols",
+        "UiPageDashOne",
+        "UiPageWork"
+      ]
+    },
+    {
+      "id": "uiframe-cycle-frame-a",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "UiFrameA",
+      "stem": "UiFrameA",
+      "rounds": 32,
+      "stubs": {
+        "UiFrameB": {
+          "stem": "UiFrameB_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiFrameB"
+      ]
+    },
+    {
+      "id": "uiframe-cycle-frameloop-a",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "UiFrameLoopA",
+      "stem": "UiFrameLoopA",
+      "rounds": 32,
+      "stubs": {
+        "UiFrameLoopB": {
+          "stem": "UiFrameLoopB_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiFrameLoopB"
+      ]
+    },
+    {
+      "id": "uiframe-cycle-frameself",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "UiFrameSelf",
+      "stem": "UiFrameSelf",
+      "rounds": 32,
+      "stubs": {
+        "UiFrameSelf2": {
+          "stem": "UiFrameSelf2_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiFrameSelf2"
+      ]
+    },
+    {
+      "id": "uiframe-cycle-loopgate",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "UiLoopGate",
+      "stem": "UiLoopGate",
+      "rounds": 32,
+      "stubs": {
+        "UiLoopGate2": {
+          "stem": "UiLoopGate2_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiLoopGate2"
+      ]
+    },
+    {
+      "id": "uiframe-cycle-loopq",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "UiLoopQ",
+      "stem": "UiLoopQ",
+      "rounds": 32,
+      "stubs": {
+        "UiLoopQ2": {
+          "stem": "UiLoopQ2_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiLoopQ2"
+      ]
+    },
+    {
+      "id": "uiframe-cycle-loopself",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "UiLoopSelf",
+      "stem": "UiLoopSelf",
+      "rounds": 32,
+      "stubs": {
+        "UiLoopSelf2": {
+          "stem": "UiLoopSelf2_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiLoopSelf2"
+      ]
+    },
+    {
+      "id": "uiframe-self-framepage",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "Test_UiFramePage",
+      "stem": "UiFramePage",
+      "rounds": 36,
+      "stubs": {
+        "UiFramePage": {
+          "stem": "UiFramePage_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiFramePage"
+      ]
+    },
+    {
+      "id": "uiframe-self-gatetick",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "Test_UiGateTick",
+      "stem": "UiGateTick",
+      "rounds": 24,
+      "stubs": {
+        "UiGateTick": {
+          "stem": "UiGateTick_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiGateTick"
+      ]
+    },
+    {
+      "id": "uiframe-self-looponce",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "Test_UiLoopOnce",
+      "stem": "UiLoopOnce",
+      "rounds": 32,
+      "stubs": {
+        "UiLoopOnce": {
+          "stem": "UiLoopOnce_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiLoopOnce"
+      ]
+    },
+    {
+      "id": "uiframe-self-looptest",
+      "owner": "UiFrame_Debug_KRS",
+      "name": "Test_UiLoopTest",
+      "stem": "UiLoopTest",
+      "rounds": 24,
+      "stubs": {
+        "UiLoopTest": {
+          "stem": "UiLoopTest_DbgReplace"
+        }
+      },
+      "expect": {},
+      "expectStubs": [
+        "UiLoopTest"
+      ]
+    },
+    {
+      "id": "monitor-formal-round",
+      "owner": "Monitor_Debug_KRS",
+      "name": "MonitorRound",
+      "stem": "MonitorRound",
+      "rounds": 24,
+      "expect": {
+        "Samples": 0
+      }
+    },
+    {
+      "id": "monitor-decomp-verify",
+      "owner": "Monitor_Debug_KRS",
+      "name": "MonitorVerifyParent",
+      "stem": "MonitorVerifyParent",
+      "rounds": 32,
+      "stubs": {
+        "MonitorVerifyChild": {
+          "stem": "MonitorVerifyChild_DbgReplace",
+          "out": 501
+        }
+      },
+      "expect": {
+        "VerifyDone": 501
+      },
+      "expectStubs": [
+        "MonitorVerifyChild"
+      ]
+    },
+    {
+      "id": "context-decomp-selftest",
+      "owner": "Context_Debug_KRS",
+      "name": "ContextMaintainSelfTest",
+      "stem": "ContextMaintainSelfTest",
+      "rounds": 36,
+      "args": {
+        "Value": 42
+      },
+      "stubs": {
+        "ContextMaintainEnsure": {
+          "stem": "ContextMaintainEnsure_DbgReplace",
+          "out": 1
+        },
+        "ContextMaintainPut": {
+          "stem": "ContextMaintainPut_DbgReplace",
+          "out": 1
+        },
+        "ContextMaintainGet": {
+          "stem": "ContextMaintainGet_DbgReplace",
+          "out": 42
+        }
+      },
+      "expect": {
+        "Verdict": 1
+      },
+      "expectStubs": [
+        "ContextMaintainEnsure",
+        "ContextMaintainPut",
+        "ContextMaintainGet"
+      ]
+    },
+    {
+      "id": "context-decomp-bootstrap",
+      "owner": "Context_Debug_KRS",
+      "name": "ContextMaintainBootstrap",
+      "stem": "ContextMaintainBootstrap",
+      "rounds": 36,
+      "stubs": {
+        "ContextMaintainEnsure": {
+          "stem": "ContextMaintainEnsure_DbgReplace",
+          "out": 1
+        },
+        "ContextMaintainPut": {
+          "stem": "ContextMaintainPut_DbgReplace",
+          "out": 1
+        },
+        "ContextMaintainGet": {
+          "stem": "ContextMaintainGet_DbgReplace",
+          "out": 77
+        }
+      },
+      "expect": {
+        "Report": 77
+      },
+      "expectStubs": [
+        "ContextMaintainEnsure",
+        "ContextMaintainPut",
+        "ContextMaintainGet"
+      ]
+    },
+    {
+      "id": "filter-decomp-verify",
+      "owner": "Filter_Debug_KRS",
+      "name": "FilterVerifyParent",
+      "stem": "FilterVerifyParent",
+      "rounds": 32,
+      "args": {
+        "SeedA": 10,
+        "SeedB": 20
+      },
+      "stubs": {
+        "FilterVerifyChild": {
+          "stem": "FilterVerifyChild_DbgReplace",
+          "out": 502
+        }
+      },
+      "expect": {
+        "VerifyDone": 502
+      },
+      "expectStubs": [
+        "FilterVerifyChild"
+      ]
+    },
+    {
+      "id": "assist-decomp-verify",
+      "owner": "Assist_Debug_KRS",
+      "name": "AssistVerifyParent",
+      "stem": "AssistVerifyParent",
+      "rounds": 32,
+      "stubs": {
+        "AssistVerifyChild": {
+          "stem": "AssistVerifyChild_DbgReplace",
+          "out": 503
+        }
+      },
+      "expect": {
+        "VerifyDone": 503
+      },
+      "expectStubs": [
+        "AssistVerifyChild"
+      ]
+    },
+    {
+      "id": "workshop-decomp-verify",
+      "owner": "Workshop_Debug_KRS",
+      "name": "WorkshopVerifyParent",
+      "stem": "WorkshopVerifyParent",
+      "rounds": 32,
+      "stubs": {
+        "WorkshopVerifyChild": {
+          "stem": "WorkshopVerifyChild_DbgReplace",
+          "out": 504
+        }
+      },
+      "expect": {
+        "VerifyDone": 504
+      },
+      "expectStubs": [
+        "WorkshopVerifyChild"
+      ]
+    },
+    {
+      "id": "service-decomp-verify",
+      "owner": "Service_Debug_KRS",
+      "name": "ServiceVerifyParent",
+      "stem": "ServiceVerifyParent",
+      "rounds": 36,
+      "stubs": {
+        "ServiceVerifyChild": {
+          "stem": "ServiceVerifyChild_DbgReplace",
+          "out": 505
+        }
+      },
+      "expect": {
+        "VerifyDone": 505
+      },
+      "expectStubs": [
+        "ServiceVerifyChild"
+      ]
+    },
+    {
+      "id": "zeropolling-decomp-verify",
+      "owner": "ZeroPolling_Debug_KRS",
+      "name": "ZeroPollingVerifyParent",
+      "stem": "ZeroPollingVerifyParent",
+      "rounds": 32,
+      "stubs": {
+        "ZeroPollingVerifyChild": {
+          "stem": "ZeroPollingVerifyChild_DbgReplace",
+          "out": 506
+        }
+      },
+      "expect": {
+        "VerifyDone": 506
+      },
+      "expectStubs": [
+        "ZeroPollingVerifyChild"
+      ]
+    },
+    {
+      "id": "qfm-formal-maintain",
+      "owner": "QuestionFlowMaintain_Debug_KRS",
+      "name": "QuestionFlowMaintain",
+      "stem": "QuestionFlowMaintain",
+      "rounds": 24,
+      "expect": {}
+    },
+    {
+      "id": "qfm-decomp-verify",
+      "owner": "QuestionFlowMaintain_Debug_KRS",
+      "name": "QfmVerifyParent",
+      "stem": "QfmVerifyParent",
+      "rounds": 32,
+      "stubs": {
+        "QfmVerifyChild": {
+          "stem": "QfmVerifyChild_DbgReplace",
+          "out": 507
+        }
+      },
+      "expect": {
+        "VerifyDone": 507
+      },
+      "expectStubs": [
+        "QfmVerifyChild"
+      ]
+    },
+    {
+      "id": "constant-decomp-verify",
+      "owner": "Constant_Debug_KRS",
+      "name": "ConstantVerifyParent",
+      "stem": "ConstantVerifyParent",
+      "rounds": 32,
+      "stubs": {
+        "ConstantVerifyChild": {
+          "stem": "ConstantVerifyChild_DbgReplace",
+          "out": 508
+        }
+      },
+      "expect": {
+        "VerifyDone": 508
+      },
+      "expectStubs": [
+        "ConstantVerifyChild"
+      ]
+    }
+  ]
+}
