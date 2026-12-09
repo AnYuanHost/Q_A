@@ -266,21 +266,20 @@ function kernelBinaryStale(repo, dir) {
  *  `DbgCatchKeyedPending (Engine DbgRoutes)`（路由驱动）。于是系统调试里
  *  投递任何键都 builds=0、链只有 1 个 pending 节点，看起来"投递成功但不显示、
  *  不步进"。只覆盖仓库里存在的同名文件，不删除沙盒侧的草稿（_debug_draft）。 */
-function syncSolutionSources(repo, dir) {
+function syncFlatScripts(src, dst) {
   let n = 0;
+  if (!fs.existsSync(src)) return 0;
   try {
-    const rel = ['KRS', 'Data', 'KRS_Solution'];
-    const src = path.join(repo, ...rel);
-    const dst = path.join(dir, ...rel);
-    if (!fs.existsSync(src) || !fs.existsSync(dst)) return 0;
+    fs.mkdirSync(dst, { recursive: true });
     for (const name of fs.readdirSync(src)) {
       if (!/\.(lan|pi)$/i.test(name)) continue;
       const s = path.join(src, name), d = path.join(dst, name);
       try {
         const ss = fs.statSync(s);
+        if (!ss.isFile()) continue;
         if (fs.existsSync(d)) {
           const ds = fs.statSync(d);
-          if (ds.size === ss.size && ds.mtimeMs === ss.mtimeMs) continue;
+          if (ds.size === ss.size && Math.abs(ds.mtimeMs - ss.mtimeMs) < 1) continue;
         }
         fs.copyFileSync(s, d);
         n++;
@@ -288,6 +287,382 @@ function syncSolutionSources(repo, dir) {
     }
   } catch { /* ignore */ }
   return n;
+}
+
+function syncSolutionSources(repo, dir) {
+  let n = 0;
+  try {
+    const dstKrs = path.join(dir, 'KRS');
+    if (!fs.existsSync(dstKrs)) return 0;
+    n += syncFlatScripts(
+      path.join(repo, 'KRS', 'Data', 'KRS_Solution'),
+      path.join(dir, 'KRS', 'Data', 'KRS_Solution'));
+    n += syncFlatScripts(
+      path.join(repo, 'KRS', 'Data', 'KRS_Solution', 'cases'),
+      path.join(dir, 'KRS', 'Data', 'KRS_Solution', 'cases'));
+    n += syncFlatScripts(
+      path.join(repo, 'KRS', 'ImGui_KRS', 'examples'),
+      path.join(dir, 'KRS', 'ImGui_KRS', 'examples'));
+    const repoKrs = path.join(repo, 'KRS');
+    if (fs.existsSync(repoKrs)) {
+      for (const kbName of fs.readdirSync(repoKrs)) {
+        if (!/_Debug_KRS$/i.test(kbName)) continue;
+        const solSrc = path.join(repoKrs, kbName, 'solutions');
+        if (fs.existsSync(solSrc)) {
+          n += syncFlatScripts(solSrc, path.join(dstKrs, kbName, 'solutions'));
+        }
+      }
+    }
+  } catch { /* ignore */ }
+  return n;
+}
+
+const DEBUG_KB_LIST = [
+  { dir: 'Calc_Debug_KRS', name: '计算调试知识库', simMap: 'CalcDebugSim', targetDirs: ['Calc_KRS', 'Calc_Service_KRS'] },
+  { dir: 'Math_Debug_KRS', name: '数学调试知识库', simMap: 'MathDebugSim', targetDirs: ['Math_KRS', 'MathInit_KRS'] },
+  { dir: 'LogicSyllogism_Debug_KRS', name: '三段论逻辑调试知识库', simMap: 'LogicDebugSim', targetDirs: ['Logic_Syllogism_KRS', 'Logic_Term_KRS', 'Logic_Categorical_KRS', 'Logic_Deduction_KRS'] },
+  { dir: 'Paradigm_Debug_KRS', name: '管理范式调试知识库', simMap: 'ParadigmDebugSim', targetDirs: ['Paradigm_Core_KRS', 'Paradigm_Registry_KRS', 'Paradigm_Dispatch_KRS', 'Paradigm_Syllogism_KRS', 'Paradigm_Conclusion_KRS', 'Paradigm_SyllogismCase_KRS', 'Paradigm_SyllogismView_KRS', 'CaseFixture_KRS'] },
+  { dir: 'SubAgent_Debug_KRS', name: '子智能体调试知识库', simMap: 'SubAgentDebugSim', targetDirs: ['SubAgent_KRS', 'ZeroPollingRun_KRS'] },
+  { dir: 'ImGui_Debug_KRS', name: 'ImGui调试知识库', simMap: 'ImGuiDebugSim', targetDirs: ['ImGuiCore_KRS', 'ImGuiWidget_KRS', 'ImGuiTheme_KRS'] },
+  { dir: 'UiFrame_Debug_KRS', name: '界面框架调试知识库', simMap: 'UiFrameDebugSim', targetDirs: ['UiFrame_KRS', 'UiRender_KRS', 'ImGuiCore_KRS'] },
+  { dir: 'Monitor_Debug_KRS', name: '监控调试知识库', simMap: 'MonitorDebugSim', targetDirs: ['Monitor_KRS'] },
+  { dir: 'Context_Debug_KRS', name: '语境调试知识库', simMap: 'ContextDebugSim', targetDirs: ['Context_KRS'] },
+  { dir: 'Filter_Debug_KRS', name: '筛选调试知识库', simMap: 'FilterDebugSim', targetDirs: ['Filter_KRS'] },
+  { dir: 'Assist_Debug_KRS', name: '辅助调试知识库', simMap: 'AssistDebugSim', targetDirs: ['Assist_KRS'] },
+  { dir: 'Workshop_Debug_KRS', name: '工作坊调试知识库', simMap: 'WorkshopDebugSim', targetDirs: ['Workshop_KRS'] },
+  { dir: 'Service_Debug_KRS', name: '服务调试知识库', simMap: 'ServiceDebugSim', targetDirs: ['Service_KRS'] },
+  { dir: 'ZeroPolling_Debug_KRS', name: '零轮询调试知识库', simMap: 'ZeroPollingDebugSim', targetDirs: ['ZeroPollingRun_KRS', 'ZeroPolling_KRS'] },
+  { dir: 'QuestionFlowMaintain_Debug_KRS', name: '流图维护调试知识库', simMap: 'QfmDebugSim', targetDirs: ['QuestionFlowMaintain_KRS'] },
+  { dir: 'Constant_Debug_KRS', name: '常量调试知识库', simMap: 'ConstantDebugSim', targetDirs: ['Constant_KRS'] },
+];
+
+const LAN_STATES = new Set(['Tractable', 'Pending', 'Untractable', 'TraUntractable', 'Wait']);
+
+function parsePiVars(piText) {
+  const out = {};
+  const lines = String(piText || '').replace(/^\uFEFF/, '').split(/\r?\n/);
+  for (const raw of lines) {
+    const s = raw.trim();
+    if (!s || s.startsWith('//') || s.startsWith('#')) continue;
+    const parts = s.split(/\s+/);
+    if (parts.length < 2) continue;
+    const name = parts[0];
+    const type = parts[1] || '';
+    const literal = parts[2] || '';
+    const scope = parts[3] || '';
+    const mode = parts[4] || '';
+    const isSystemHandle = name === 'EmptyElement' || name === 'Engine' ||
+      type === 'EmptyElement' || type === 'SuperIndex';
+    const isBool = /^bool$/i.test(type);
+    let defaultVal = 0;
+    if (isBool) defaultVal = /^(1|true)$/i.test(literal) ? 1 : 0;
+    else if (/^\d+$/.test(literal)) defaultVal = Number(literal) >>> 0;
+    out[name] = {
+      name, type, literal, scope, mode,
+      isSystemHandle,
+      paramKind: isBool ? 'bool' : 'uint',
+      defaultVal,
+    };
+  }
+  return out;
+}
+
+function tokenizeLanGraph(blockText) {
+  const s = String(blockText || '');
+  const tokens = [];
+  let i = 0;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (s[i] === '/' && s[i + 1] === '/') {
+      while (i < s.length && s[i] !== '\n') i++;
+      continue;
+    }
+    if (s[i] === ']' && s[i + 1] === '[') { tokens.push(']['); i += 2; continue; }
+    if (ch === '[' || ch === ']') { tokens.push(ch); i++; continue; }
+    if (ch === '(') {
+      let depth = 0, j = i;
+      while (j < s.length) {
+        if (s[j] === '(') depth++;
+        else if (s[j] === ')') {
+          depth--;
+          if (depth === 0) { j++; break; }
+        }
+        j++;
+      }
+      const inner = s.slice(i + 1, Math.max(i + 1, j - 1)).trim();
+      tokens.push({ tuple: inner ? inner.split(/\s+/).filter(Boolean) : [] });
+      i = j;
+      continue;
+    }
+    let j = i;
+    while (j < s.length && !/[\s()[\]{}]/.test(s[j])) j++;
+    if (j > i) { tokens.push(s.slice(i, j)); i = j; }
+    else i++;
+  }
+  const nodes = [];
+  let k = 0;
+  while (k < tokens.length) {
+    const t = tokens[k];
+    if (t === '[' || t === ']' || t === '][') { k++; continue; }
+    if (typeof t === 'string' && k + 3 < tokens.length &&
+        typeof tokens[k + 3] === 'string' && LAN_STATES.has(tokens[k + 3])) {
+      const dTok = tokens[k + 1];
+      const rTok = tokens[k + 2];
+      const domain = (dTok && typeof dTok === 'object' && Array.isArray(dTok.tuple))
+        ? dTok.tuple
+        : (typeof dTok === 'string' ? [dTok] : []);
+      const range = (rTok && typeof rTok === 'object' && Array.isArray(rTok.tuple))
+        ? rTok.tuple
+        : (typeof rTok === 'string' ? [rTok] : []);
+      nodes.push({ label: t, domain, range, state: tokens[k + 3] });
+      k += 4;
+      continue;
+    }
+    k++;
+  }
+  return nodes;
+}
+
+function splitLanTopBlocks(lanText) {
+  const s = String(lanText || '').replace(/^\uFEFF/, '');
+  const blocks = [];
+  let depth = 0, cur = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '{') {
+      depth++;
+      if (depth === 1) { cur = ''; continue; }
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) { blocks.push(cur); continue; }
+    }
+    if (depth > 0) cur += ch;
+  }
+  return [blocks[0] || '', blocks[1] || ''];
+}
+
+function buildRepoSolutionCatalog(repo, appDir) {
+  const solIndex = new Map();
+  const solLower = new Map();
+  const stubsByTask = {};
+  const dbgKbByDir = new Map(DEBUG_KB_LIST.map((d) => [d.dir, d]));
+
+  const addDir = (dirPath, ownerKind, ownerDir) => {
+    if (!fs.existsSync(dirPath)) return;
+    let names = [];
+    try { names = fs.readdirSync(dirPath); } catch { return; }
+    for (const fn of names) {
+      if (!/\.lan$/i.test(fn)) continue;
+      const stem = fn.slice(0, -4);
+      if (stem === '_debug_draft') continue;
+      const lanPath = path.join(dirPath, stem + '.lan');
+      const piPath = path.join(dirPath, stem + '.pi');
+      if (!solIndex.has(stem)) {
+        const entry = {
+          stem,
+          lanPath,
+          piPath: fs.existsSync(piPath) ? piPath : '',
+          ownerKind,
+          ownerDir,
+        };
+        solIndex.set(stem, entry);
+        solLower.set(stem.toLowerCase(), entry);
+      }
+      if (ownerKind === 'debug' && /_DbgReplace$/i.test(stem)) {
+        const taskKey = stem.slice(0, -'_DbgReplace'.length);
+        const kb = dbgKbByDir.get(ownerDir);
+        stubsByTask[taskKey] = {
+          taskKey,
+          stem,
+          debugKbDir: ownerDir,
+          debugKbName: (kb && kb.name) || ownerDir,
+          simMap: (kb && kb.simMap) || '',
+        };
+      }
+    }
+  };
+
+  addDir(path.join(repo, 'KRS', 'Data', 'KRS_Solution'), 'formal', 'KRS_Solution');
+  addDir(path.join(repo, 'KRS', 'ImGui_KRS', 'examples'), 'example', 'ImGui_KRS');
+  for (const kb of DEBUG_KB_LIST) {
+    addDir(path.join(repo, 'KRS', kb.dir, 'solutions'), 'debug', kb.dir);
+  }
+  addDir(path.join(repo, 'KRS', 'Data', 'KRS_Solution', 'cases'), 'case', 'KRS_Solution');
+
+  let cases = [];
+  const casePaths = [
+    path.join(appDir, 'server', 'data', 'dbg_cases.all.json'),
+    path.join(repo, 'tools', 'dbg_cases.all.json'),
+  ];
+  for (const cp of casePaths) {
+    if (fs.existsSync(cp)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(cp, 'utf8'));
+        if (parsed && Array.isArray(parsed.cases)) { cases = parsed.cases; break; }
+      } catch { /* fallback next */ }
+    }
+  }
+
+  return { solIndex, solLower, stubsByTask, cases };
+}
+
+function collectMultiRefs(cat, rootLanTextOrStem, stubbedKeysSet, maxDepth = 6) {
+  const out = [];
+  const visited = new Set();
+  const stubSet = stubbedKeysSet instanceof Set ? stubbedKeysSet : new Set(stubbedKeysSet || []);
+
+  const stepFromLan = (lanTxt, selfStem, depth) => {
+    if (depth > maxDepth || !lanTxt) return;
+    const [, b1] = splitLanTopBlocks(lanTxt);
+    const nodes1 = tokenizeLanGraph(b1);
+    for (const n of nodes1) {
+      const nm = n.label;
+      if (!nm || nm === selfStem || stubSet.has(nm) || visited.has(nm)) continue;
+      const hit = cat.solIndex.get(nm) || cat.solLower.get(nm.toLowerCase());
+      if (!hit) continue;
+      visited.add(nm);
+      out.push(hit.stem);
+      let childLan = '';
+      try { childLan = fs.readFileSync(hit.lanPath, 'utf8'); } catch { }
+      stepFromLan(childLan, hit.stem, depth + 1);
+    }
+  };
+
+  if (typeof rootLanTextOrStem === 'string' && rootLanTextOrStem.includes('{')) {
+    stepFromLan(rootLanTextOrStem, '', 0);
+  } else if (rootLanTextOrStem) {
+    const st = String(rootLanTextOrStem);
+    const hit = cat.solIndex.get(st) || cat.solLower.get(st.toLowerCase());
+    if (hit) {
+      visited.add(hit.stem);
+      let rootLan = '';
+      try { rootLan = fs.readFileSync(hit.lanPath, 'utf8'); } catch { }
+      stepFromLan(rootLan, hit.stem, 0);
+    }
+  }
+  return out;
+}
+
+function inspectSolutionData(cat, { stem, lan, pi } = {}) {
+  let effStem = stem ? String(stem) : '';
+  let lanTxt = lan != null ? String(lan) : '';
+  let piTxt = pi != null ? String(pi) : '';
+  let ownerKind = 'draft';
+  let ownerDir = '';
+
+  if (lan == null && effStem) {
+    const hit = cat.solIndex.get(effStem) || cat.solLower.get(effStem.toLowerCase());
+    if (hit) {
+      effStem = hit.stem;
+      ownerKind = hit.ownerKind;
+      ownerDir = hit.ownerDir;
+      try { lanTxt = fs.readFileSync(hit.lanPath, 'utf8'); } catch { }
+      if (pi == null && hit.piPath) {
+        try { piTxt = fs.readFileSync(hit.piPath, 'utf8'); } catch { }
+      }
+    }
+  }
+  if (!lanTxt.trim()) return null;
+
+  const [b0, b1] = splitLanTopBlocks(lanTxt);
+  const nodes0 = tokenizeLanGraph(b0);
+  const nodes1 = tokenizeLanGraph(b1);
+  const piVars = parsePiVars(piTxt);
+
+  const isSource = nodes0.length === 0 && nodes1.length === 1 && nodes1[0].state === 'Pending';
+  const sourceTarget = isSource ? nodes1[0].label : '';
+  let headNode = nodes0[0] || (isSource ? nodes1[0] : null);
+  let targetPiVars = piVars;
+  let graph2Nodes = nodes1;
+  let answerStem = effStem;
+
+  // 若当前查看的是源头方案（图1 空、图2 抛目标 Pending），同时透视目标真方案的输入参数与后置启发性子任务
+  if (isSource && sourceTarget) {
+    const tgt = cat.solIndex.get(sourceTarget) || cat.solLower.get(sourceTarget.toLowerCase());
+    if (tgt) {
+      answerStem = tgt.stem;
+      try {
+        const tLan = fs.readFileSync(tgt.lanPath, 'utf8');
+        const tPi = tgt.piPath ? fs.readFileSync(tgt.piPath, 'utf8') : '';
+        const [tb0, tb1] = splitLanTopBlocks(tLan);
+        const tn0 = tokenizeLanGraph(tb0);
+        const tn1 = tokenizeLanGraph(tb1);
+        if (tn0[0]) headNode = tn0[0];
+        targetPiVars = parsePiVars(tPi);
+        graph2Nodes = tn1;
+      } catch { }
+    }
+  }
+
+  const taskName = (headNode && headNode.label) || effStem || '_debug_draft';
+  const seenIn = new Set();
+  const inputParams = [];
+  for (const vName of (headNode ? headNode.domain : [])) {
+    if (!vName || seenIn.has(vName)) continue;
+    seenIn.add(vName);
+    const pv = targetPiVars[vName] || piVars[vName];
+    if (vName === 'EmptyElement' || vName === 'Engine' || (pv && pv.isSystemHandle)) continue;
+    inputParams.push({
+      name: vName,
+      paramKind: (pv && pv.paramKind) || 'uint',
+      piType: (pv && pv.type) || 'UInt',
+      defaultVal: pv ? pv.defaultVal : 0,
+      mode: (pv && pv.mode) || 'Login',
+    });
+  }
+
+  const outputVars = [];
+  const seenOut = new Set();
+  for (const vName of (headNode ? headNode.range : [])) {
+    if (!vName || vName === 'EmptyElement' || seenOut.has(vName)) continue;
+    seenOut.add(vName);
+    const pv = targetPiVars[vName] || piVars[vName];
+    outputVars.push({
+      name: vName,
+      piType: (pv && pv.type) || 'UInt',
+      defaultVal: pv ? pv.defaultVal : 0,
+    });
+  }
+
+  const seenChild = new Set();
+  const heuristicChildren = [];
+  for (const n of graph2Nodes) {
+    if (n.state !== 'Untractable' && n.state !== 'Pending') continue;
+    if (seenChild.has(n.label)) continue;
+    seenChild.add(n.label);
+    const st = cat.stubsByTask[n.label] || null;
+    const real = cat.solIndex.get(n.label) || cat.solLower.get(n.label.toLowerCase());
+    heuristicChildren.push({
+      taskKey: n.label,
+      state: n.state,
+      domain: n.domain,
+      range: n.range,
+      isSelfLoop: n.label === taskName,
+      hasStub: !!st,
+      stubStem: st ? st.stem : (n.label + '_DbgReplace'),
+      debugKbDir: st ? st.debugKbDir : '',
+      debugKbName: st ? st.debugKbName : '',
+      simMap: st ? st.simMap : '',
+      hasRealSolution: !!real,
+    });
+  }
+
+  const refs = collectMultiRefs(cat, (lan != null && !isSource) ? lanTxt : (answerStem || effStem), new Set());
+
+  return {
+    stem: effStem,
+    answerStem: answerStem || effStem,
+    ownerKind,
+    ownerDir,
+    taskName,
+    isSource,
+    sourceTarget,
+    inputParams,
+    outputVars,
+    heuristicChildren,
+    refs,
+  };
 }
 
 /** 读日志尾部（诊断信息随错误一起返回，避免"见 daemon.log"却无从下手） */
@@ -614,8 +989,11 @@ module.exports = {
         _warmRunning = false;
       }
     };
-    setTimeout(() => { warmAll().catch(() => { }); }, 3000);
+    setTimeout(() => { warmAll().catch(() => { }); }, 3000).unref();
     setInterval(() => { warmAll().catch(() => { }); }, 10000).unref();
+
+    // 记录每个沙盒最近一次 loadTask 会话配置，使不带 lan/pi 的重置调用沿用同一任务键、参数与替换桩
+    const lastLoadSession = new Map();
 
     return {
       commands: {
@@ -721,37 +1099,92 @@ module.exports = {
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
-        /** 调试载入（启发流水线）：草稿 .lan/.pi 写入沙盒 KRS_Solution →
-         *  inspire.start（重臂 DbgInspireLoop 引擎、清路由表与调试作用域）
-         *  → task.register（stem 物化 SLM 入 DbgRoutes）→ task.post 投递
-         *  Pending 父任务 → 首帧 step 快照。与系统调试同一条捕获-构建-
-         *  执行流水线，取代 sandbox.load 的专用步进引擎（该路径引擎形态
-         *  与启发循环不兼容，衍生启发链无法接续）。
-         *  重复调用幂等：inspire.start 每次完整重臂，等同重置。 */
-        async loadTask({ id, lan, pi, name, stem, attach } = {}) {
+        /** 调试载入（沙盒调试统一流水线）：草稿 .lan/.pi 写入沙盒 KRS_Solution →
+         *  重臂 DbgInspireLoop → 预注册 stubs 子图替换桩与未打桩 refs →
+         *  注册父方案并注入具名 args → 投递 Pending 父任务 → 返回扁平首帧快照。 */
+        async loadTask({ id, lan, pi, name, stem, attach, args, stubs, refs } = {}) {
           markUserEngaged(id);
-          const dir = sandDir(appDir, String(id));
-          const solName = name ? String(name) : '_debug_draft';
-          // stem 可与任务键不同：用"源头方案"当模板抛父问题
-          // （name=父问题键、stem=<Stem>Source，图1 空）。
-          const stemName = stem ? String(stem) : solName;
+          bumpRefEpoch(id);
+          const sid = String(id);
+          const dir = sandDir(appDir, sid);
+          const repo = repoRoot(appDir);
+          syncSolutionSources(repo, dir);
+          const cat = buildRepoSolutionCatalog(repo, appDir);
+          const prev = lastLoadSession.get(sid) || {};
+
+          let solName = name ? String(name) : '';
+          let stemName = stem ? String(stem) : '';
+
           if (lan != null || pi != null) {
+            const draftStem = stemName || '_debug_draft';
             const solDir = path.join(dir, 'KRS', 'Data', 'KRS_Solution');
             fs.mkdirSync(solDir, { recursive: true });
-            fs.writeFileSync(path.join(solDir, stemName + '.lan'), String(lan || ''), 'utf8');
-            fs.writeFileSync(path.join(solDir, stemName + '.pi'), String(pi || ''), 'utf8');
+            fs.writeFileSync(path.join(solDir, draftStem + '.lan'), String(lan || ''), 'utf8');
+            fs.writeFileSync(path.join(solDir, draftStem + '.pi'), String(pi || ''), 'utf8');
+
+            const insp = inspectSolutionData(cat, { stem: draftStem, lan, pi });
+            if (insp) {
+              if (insp.isSource && insp.sourceTarget && insp.answerStem && insp.answerStem !== draftStem) {
+                // 源头草稿（图1 空）：路由必须绑定能消费该问题的真方案，不能绑定图1为空的源头本身
+                solName = solName || insp.sourceTarget;
+                stemName = stem ? String(stem) : insp.answerStem;
+              } else {
+                solName = solName || insp.taskName || draftStem;
+                stemName = draftStem;
+              }
+            } else {
+              solName = solName || draftStem;
+              stemName = draftStem;
+            }
+          } else {
+            solName = solName || prev.solName || '_debug_draft';
+            stemName = stemName || prev.stemName || solName;
           }
+
+          const effArgs = args !== undefined ? args : prev.args;
+          const effStubs = stubs !== undefined ? stubs : prev.stubs;
+          const stubKeys = new Set(effStubs && typeof effStubs === 'object' ? Object.keys(effStubs) : []);
+          const effRefs = Array.isArray(refs)
+            ? refs
+            : (lan != null
+                ? collectMultiRefs(cat, String(lan), stubKeys)
+                : (prev.refs || collectMultiRefs(cat, stemName, stubKeys)));
+
+          lastLoadSession.set(sid, {
+            solName,
+            stemName,
+            args: effArgs,
+            stubs: effStubs,
+            refs: effRefs,
+          });
+
           const client = svcFor(id);
-          // attach=0：跳过解法档案字典挂接（每次重臂 ~2.8s → ~0.05s）。
-          // 脚本调试的 SLM 由 stem 物化、运算走 Math 运算字典，不依赖档案
-          // 解法；若脚本引用档案解法，调用方传 attach:1 走完整挂接。
           const AttachU = (attach === undefined || attach === null) ? 0 : Number(attach);
-          // 新内核单 op 合并（inspire.start+register+post+step 一次交换，
-          // ~290ms → ~160ms）。旧内核回 unknown_op → 回退下方四步序列。
-          const merged = await client.call('sandbox.loadTask',
-            { name: solName, stem: stemName, attach: AttachU, count: 1 }, { timeoutMs: 150000 });
+          const callParams = {
+            name: solName,
+            stem: stemName,
+            attach: AttachU,
+            count: 1,
+          };
+          if (effArgs && typeof effArgs === 'object' &&
+              (Array.isArray(effArgs) ? effArgs.length > 0 : Object.keys(effArgs).length > 0)) {
+            callParams.args = effArgs;
+          }
+          if (effStubs && typeof effStubs === 'object' && Object.keys(effStubs).length > 0) {
+            callParams.stubs = effStubs;
+          }
+          if (Array.isArray(effRefs) && effRefs.length > 0) {
+            callParams.refs = effRefs;
+          }
+
+          const merged = await client.call('sandbox.loadTask', callParams, { timeoutMs: 150000 });
           if (merged && merged.ok && merged.payload && Number(merged.payload.code) === 1) {
-            return { ok: true, payload: Object.assign({ name: solName }, merged.payload) };
+            // 兼容旧版内核嵌套 payload.step 与新版扁平快照载荷
+            const mp = merged.payload;
+            const flat = (mp.step && typeof mp.step === 'object' && !Array.isArray(mp.step))
+              ? Object.assign({ code: 1, name: mp.name || solName }, mp.step)
+              : Object.assign({ name: solName }, mp);
+            return { ok: true, payload: flat };
           }
           const mergedUnknown = !merged ||
             (!merged.ok && /unknown_op/i.test(String((merged && merged.err) || '')));
@@ -759,54 +1192,40 @@ module.exports = {
             return { ok: false, payload: merged && merged.payload,
               err: (merged && merged.err) || 'load_task_failed' };
           }
-          const insp = await client.call('sandbox.inspire.start', { attach: AttachU }, { timeoutMs: 30000 });
-          const icode = insp && insp.payload ? Number(insp.payload.code) : 0;
-          if (!insp.ok || icode !== 1) {
-            return { ok: false, payload: insp && insp.payload, err: (insp && insp.err) || ('inspire_start_failed code=' + icode) };
+          const inspR = await client.call('sandbox.inspire.start', { attach: AttachU }, { timeoutMs: 30000 });
+          const icode = inspR && inspR.payload ? Number(inspR.payload.code) : 0;
+          if (!inspR.ok || icode !== 1) {
+            return { ok: false, payload: inspR && inspR.payload, err: (inspR && inspR.err) || ('inspire_start_failed code=' + icode) };
           }
-          const reg = await client.call('sandbox.task.register',
-            { name: solName, stem: stemName }, { timeoutMs: 30000 });
-          const rcode = reg && reg.payload ? Number(reg.payload.code) : 0;
-          if (!reg.ok || rcode !== 1) {
-            return { ok: false, payload: reg && reg.payload, err: (reg && reg.err) || ('task_register_failed code=' + rcode) };
+          const postR = await client.call('sandbox.task.post',
+            Object.assign({ allowAny: true }, callParams), { timeoutMs: 30000 });
+          const pcode = postR && postR.payload ? Number(postR.payload.code) : 0;
+          if (!postR.ok || pcode !== 1) {
+            return { ok: false, payload: postR && postR.payload, err: (postR && postR.err) || ('task_post_failed code=' + pcode) };
           }
-          const post = await client.call('sandbox.task.post',
-            { name: solName, count: 1 }, { timeoutMs: 30000 });
-          const pcode = post && post.payload ? Number(post.payload.code) : 0;
-          if (!post.ok || pcode !== 1) {
-            return { ok: false, payload: post && post.payload, err: (post && post.err) || ('task_post_failed code=' + pcode) };
-          }
-          // 首帧快照：Pending 链头已挂出（挂起态）；vars/qflow 随捕获-
-          // 构建在后续 step 填充。step 失败同样回报——调用方按冻结处理。
           const snap = await client.call('sandbox.step', {}, { timeoutMs: 75000 });
           const payload = Object.assign({ code: 1, name: solName },
             snap && snap.payload ? snap.payload : {});
           return { ok: !!(snap && snap.ok), payload, err: snap && snap.err };
         },
 
-        /** 步进：sandbox.step → 驻留引擎泵一轮四相位 + 变量活值转储 */
+        /** 步进：sandbox.step → 驻留引擎泵一轮四相位 + 变量活值转储 + simTrace */
         async step({ id } = {}) {
           const client = svcFor(id);
           markUserEngaged(id);
-          // 顺带登记一条"被引用方案"（见 refQueue）：放在 step 前，链上占位
-          // 在下一轮就能被捕获；成本被摊薄到每次步进，不会堵满串行 op 队列。
           await drainOneRef(id);
-          // 表单回执等待是泵内长轮询（引擎常量 164195 = 60s）：
-          // step 超时必须大于该等待，否则等待表单时会被误报为超时失败。
           const r = await client.call('sandbox.step', {}, { timeoutMs: 75000 });
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
-        /** 系统调试：启动专用启发循环（DbgInspireLoop + DbgRoutes） */
-        async inspireStart({ id } = {}) {
+        /** 系统调试：启动专用启发循环（DbgInspireLoop + DbgRoutes，支持 attach=0 按需路由） */
+        async inspireStart({ id, attach } = {}) {
           const client = svcFor(id);
           markUserEngaged(id);
-          // Re-arm wipes the kernel-side route table: the client-side
-          // "already registered" set must be wiped with it.
           bumpRefEpoch(id);
-          // 冷启动（daemon 刚拉起来、KRS 1.1G 还在装字典）时重臂要几十秒：
-          // 30s 会让一次正常启动被报成 504，然后用户以为"沙盒起不来"。
-          const r = await client.call('sandbox.inspire.start', {}, { timeoutMs: 90000 });
+          const params = {};
+          if (attach !== undefined && attach !== null) params.attach = Number(attach);
+          const r = await client.call('sandbox.inspire.start', params, { timeoutMs: 90000 });
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
@@ -817,12 +1236,9 @@ module.exports = {
           if (archive != null && archive !== '') params.archive = Number(archive);
           if (stem != null && stem !== '') params.stem = String(stem);
           const r = await client.call('sandbox.task.register', params, { timeoutMs: 30000 });
-          // 被引用方案的路由登记**不阻塞**本次调用：每条 register 都要物化一次
-          // SLM（0.2~1.5s），放在同一次 HTTP 里必超时（实测 36s → 504）。
-          // 后台补齐即可——链上的占位在补到之前停在 pending，补齐后自动被捕获。
           if (r && r.ok && Number((r.payload || {}).code) === 1) {
-            const solDir = path.join(sandDir(appDir, String(id)), 'KRS', 'Data', 'KRS_Solution');
-            enqueueRefs(id, collectRefs(solDir, params.stem || params.name, 0, []));
+            const cat = buildRepoSolutionCatalog(repoRoot(appDir), appDir);
+            enqueueRefs(id, collectMultiRefs(cat, params.stem || params.name, new Set()));
           }
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
@@ -841,51 +1257,168 @@ module.exports = {
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
-        /** 系统调试：向启发循环投递 Pending 父任务
-         *
-         *  投递前必须先 register。两条原因，缺任一条链都走不下去：
-         *   1) register 才会把键物化进 DbgRoutes。仅靠 post，构建会回退到
-         *      BSDM 字典里的旧归档（实测 params=48、零个 CalcPostKeyedTask），
-         *      于是 CalculatorStart 建出没有投递节点的图，链在第一跳就停。
-         *   2) register 同时播种 .pi 的 Common 字面量、Login 槽与信号量项。
-         *      post 单独执行时这些都没有，下游 {ctxSI,name} 查项抛异常，
-         *      节点驻留 Tractable 反复重试，表现为"启发任务无法完成替换"。
-         *  注册幂等（同名 stem 重复注册只是重建条目），失败不阻断投递，
-         *  以便真正缺失的服务仍按原样报错。 */
-        async taskPost({ id, name, count, dup, stem, args } = {}) {
+        /** 系统调试：向启发循环投递 Pending 父任务（支持具名 args、stubs 子图替换布桩、refs 与 allowAny） */
+        async taskPost({ id, name, count, dup, stem, args, stubs, refs, allowAny } = {}) {
           const client = svcFor(id);
-          // 用户投递后，warm 不得再重臂（重臂 teardown 会清掉这条链）。
           markUserEngaged(id);
-          const key = String(name || '');
-          // stem：用哪个方案物化进 DbgRoutes（= 谁回答这个问题）。
-          // 注意不能用 `<key>Source` 当默认值：源头方案（图1 空、图2 单
-          // Pending 节点）只**声明问题**，它把问题键注册成自己的 SLM 后，
-          // 路由驱动捕获会把这条源码方案当成答案反复构建同一条单节点链
-          // （实测链停在 2 节点、vars 只有 4 项）。正确答案是**签名相同的
-          // 那条真方案**，所以默认用同名方案；需要显式改模板时再传 stem。
-          const template = String(stem || key);
-          if (key) {
-            const solDir = path.join(sandDir(appDir, String(id)), 'KRS', 'Data', 'KRS_Solution');
-            try {
-              await client.call('sandbox.task.register',
-                { name: key, stem: template }, { timeoutMs: 30000 });
-              enqueueRefs(id, collectRefs(solDir, template, 0, []));
-            } catch { /* 注册失败交给 post 的既有错误路径 */ }
+          const sid = String(id);
+          const dir = sandDir(appDir, sid);
+          const repo = repoRoot(appDir);
+          syncSolutionSources(repo, dir);
+          const cat = buildRepoSolutionCatalog(repo, appDir);
+
+          let key = String(name || '');
+          let template = String(stem || key);
+          // 若传入的是源头方案名（图1 空），自动解析为目标问题键与目标方案模板
+          const insp = inspectSolutionData(cat, { stem: template });
+          if (insp && insp.isSource && insp.sourceTarget && insp.answerStem) {
+            if (!stem || template === key) template = insp.answerStem;
+            if (key === insp.stem) key = insp.sourceTarget;
           }
-          const params = { name: key };
+
+          const stubKeys = new Set(stubs && typeof stubs === 'object' ? Object.keys(stubs) : []);
+          const effRefs = Array.isArray(refs) ? refs : collectMultiRefs(cat, template, stubKeys);
+
+          const params = {
+            name: key,
+            stem: template,
+            allowAny: allowAny === undefined ? true : !!allowAny,
+          };
           if (count != null && count !== '') params.count = Number(count);
           if (dup != null && dup !== '') params.dup = Number(dup);
-          // args: UInt sequence seeded into the sandbox context in .pi leaf
-          // order (Domain first, then Range). Without forwarding it, a posted
-          // task can only ever run with its Login literal defaults - which is
-          // exactly why a fixture sequence could never be selected from the
-          // outside. Array.isArray keeps a single arg from being read as a
-          // count-like scalar.
           if (Array.isArray(args) && args.length) {
             params.args = args.map((x) => Number(x) >>> 0);
+          } else if (args && typeof args === 'object' && Object.keys(args).length) {
+            const cleanArgs = {};
+            for (const [ak, av] of Object.entries(args)) {
+              if (!ak || av === '' || av == null) continue;
+              if (typeof av === 'boolean') cleanArgs[ak] = av;
+              else cleanArgs[ak] = Number(av) >>> 0;
+            }
+            if (Object.keys(cleanArgs).length) params.args = cleanArgs;
           }
-          const r = await client.call('sandbox.task.post', params, { timeoutMs: 30000 });
+          if (stubs && typeof stubs === 'object' && Object.keys(stubs).length) {
+            params.stubs = stubs;
+          }
+          if (Array.isArray(effRefs) && effRefs.length) {
+            params.refs = effRefs;
+          }
+          const r = await client.call('sandbox.task.post', params, { timeoutMs: 45000 });
           return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 案例闭环断言：调用内核 sandbox.dbg.case 执行「布防→布桩→登记→绑参→投递→泵进→断言」一体闭环 */
+        async dbgCase({ id, lan, pi, name, stem, rounds, attach, stopOnExpect, args, expect, stubs, expectStubs } = {}) {
+          const sid = String(id || 'dbg');
+          markUserEngaged(sid);
+          bumpRefEpoch(sid);
+          const dir = sandDir(appDir, sid);
+          const repo = repoRoot(appDir);
+          syncSolutionSources(repo, dir);
+          const cat = buildRepoSolutionCatalog(repo, appDir);
+
+          let effStem = stem ? String(stem) : '';
+          let effName = name ? String(name) : '';
+
+          if (lan != null || pi != null) {
+            const draftStem = effStem || '_debug_draft';
+            const solDir = path.join(dir, 'KRS', 'Data', 'KRS_Solution');
+            fs.mkdirSync(solDir, { recursive: true });
+            fs.writeFileSync(path.join(solDir, draftStem + '.lan'), String(lan || ''), 'utf8');
+            fs.writeFileSync(path.join(solDir, draftStem + '.pi'), String(pi || ''), 'utf8');
+            const insp = inspectSolutionData(cat, { stem: draftStem, lan, pi });
+            if (insp && insp.isSource && insp.sourceTarget && insp.answerStem && insp.answerStem !== draftStem) {
+              effName = effName || insp.sourceTarget;
+              effStem = stem ? String(stem) : insp.answerStem;
+            } else {
+              effName = effName || (insp && insp.taskName) || draftStem;
+              effStem = draftStem;
+            }
+          } else {
+            const insp = inspectSolutionData(cat, { stem: effStem || effName });
+            if (insp && insp.isSource && insp.sourceTarget && insp.answerStem) {
+              effName = effName || insp.sourceTarget;
+              effStem = effStem || insp.answerStem;
+            } else {
+              effStem = effStem || effName;
+              effName = effName || effStem;
+            }
+          }
+
+          const params = {
+            name: effName,
+            stem: effStem,
+            rounds: Number(rounds) > 0 ? Number(rounds) : 32,
+            attach: (attach === undefined || attach === null) ? 0 : Number(attach),
+            stopOnExpect: stopOnExpect === undefined ? 1 : Number(stopOnExpect),
+          };
+          if (args && typeof args === 'object' && Object.keys(args).length) {
+            const cleanArgs = {};
+            for (const [ak, av] of Object.entries(args)) {
+              if (!ak || av === '' || av == null) continue;
+              cleanArgs[ak] = typeof av === 'boolean' ? av : (Number(av) >>> 0);
+            }
+            if (Object.keys(cleanArgs).length) params.args = cleanArgs;
+          }
+          if (expect && typeof expect === 'object' && Object.keys(expect).length) {
+            const cleanExp = {};
+            for (const [ek, ev] of Object.entries(expect)) {
+              if (!ek || ev === '' || ev == null) continue;
+              cleanExp[ek] = typeof ev === 'boolean' ? (ev ? 1 : 0) : (Number(ev) >>> 0);
+            }
+            if (Object.keys(cleanExp).length) params.expect = cleanExp;
+          }
+          if (stubs && typeof stubs === 'object' && Object.keys(stubs).length) {
+            params.stubs = stubs;
+          }
+          if (Array.isArray(expectStubs) && expectStubs.length) {
+            params.expectStubs = expectStubs.map(String);
+          }
+
+          const client = svcFor(sid);
+          const r = await client.call('sandbox.dbg.case', params, { timeoutMs: 180000 });
+          return { ok: r.ok, payload: r.payload, err: r.err };
+        },
+
+        /** 调试目录与脚本静态分析：返回 16 个专属调试库、61 条拆分检验案例、全部替换桩与当前方案/草稿的参数及启发性子任务 */
+        async debugCatalog({ stem, lan, pi } = {}) {
+          const repo = repoRoot(appDir);
+          const cat = buildRepoSolutionCatalog(repo, appDir);
+          const caseCountByKb = {};
+          for (const c of cat.cases) {
+            const ow = c.owner || '';
+            caseCountByKb[ow] = (caseCountByKb[ow] || 0) + 1;
+          }
+          const stubCountByKb = {};
+          for (const s of Object.values(cat.stubsByTask)) {
+            stubCountByKb[s.debugKbDir] = (stubCountByKb[s.debugKbDir] || 0) + 1;
+          }
+          const debugLibs = DEBUG_KB_LIST.map((d) => ({
+            dir: d.dir,
+            name: d.name,
+            simMap: d.simMap,
+            targetDirs: d.targetDirs,
+            caseCount: caseCountByKb[d.dir] || 0,
+            stubCount: stubCountByKb[d.dir] || 0,
+          }));
+          const solutions = Array.from(cat.solIndex.values())
+            .map((e) => ({
+              stem: e.stem,
+              ownerKind: e.ownerKind,
+              ownerDir: e.ownerDir,
+            }))
+            .sort((a, b) => a.stem.localeCompare(b.stem, 'en'));
+          const inspection = (lan != null || stem)
+            ? inspectSolutionData(cat, { stem, lan, pi })
+            : null;
+          return {
+            ok: true,
+            debugLibs,
+            cases: cat.cases,
+            stubsByTask: cat.stubsByTask,
+            solutions,
+            inspection,
+          };
         },
 
         /** 退出调试：sandbox.exit → 拆解引擎 + 注销全部注册语境项 */
