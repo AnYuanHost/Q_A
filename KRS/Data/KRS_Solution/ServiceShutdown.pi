@@ -9,3 +9,4 @@ PayPkg String PayPkg Unlimited Common
 RespOrder String RespOrder Unlimited Common
 Done String Done Unlimited Common
 Exited String Exited Unlimited Common
+PkgCopy String PkgCopySlot Unlimited Login

@@ -5,10 +5,10 @@
 	Pending
 }
 {
-	CaseFixtureTable
+	CaseFixtureCase
 	( CaseNo )
 	Index
-	Tractable
+	Untractable
 
 	UIntDiv
 	( Index Code64 )

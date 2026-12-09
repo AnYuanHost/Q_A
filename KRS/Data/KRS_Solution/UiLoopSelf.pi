@@ -12,3 +12,4 @@ DoneS String LoopSelfDone Unlimited Common
 LoopSelfDone String LoopSelfDone Unlimited Login
 NextKeyS String UiLoopSelf2 Unlimited Common
 LsRepost UInt 0 Unlimited Login
+LoopSelf2Done String LoopSelf2DoneSlot Unlimited Login

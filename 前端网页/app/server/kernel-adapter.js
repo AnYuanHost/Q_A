@@ -941,6 +941,14 @@ const OWNER_LIB_RANK = {
   // 监控/示例库排在最后：ImGui 控件示例（CounterWindow/FormInput/ListPanel）
   // 同时归档在 ImGuiCore_KRS 与 Monitor_KRS，归属必须是控件库而不是监控示例。
   Monitor_KRS: 45,
+  // 调试库优先级排在业务库之后，确保正式方案归属恒归本体库，专属替换方案归 *_Debug_KRS。
+  SandboxDebug_KRS: 50,
+  Calc_Debug_KRS: 55, Math_Debug_KRS: 55, LogicSyllogism_Debug_KRS: 55,
+  Paradigm_Debug_KRS: 55, SubAgent_Debug_KRS: 55, ImGui_Debug_KRS: 55,
+  Monitor_Debug_KRS: 55, UiFrame_Debug_KRS: 55, Context_Debug_KRS: 55,
+  Filter_Debug_KRS: 55, Assist_Debug_KRS: 55, Workshop_Debug_KRS: 55,
+  Service_Debug_KRS: 55, ZeroPolling_Debug_KRS: 55,
+  QuestionFlowMaintain_Debug_KRS: 55, Constant_Debug_KRS: 55,
 };
 function ownerLibRank(dirRel) {
   const name = String(dirRel || '').split('/').pop();
@@ -1744,6 +1752,9 @@ const adapter = {
     for (const s of sols) {
       const m = /^(.*)\.(lan|pi)$/i.exec(s.file);
       const stem = m ? m[1] : s.file;
+      // 专属调试知识库的子图替换模拟桩（*_DbgReplace）仅供沙盒调试替换使用，
+      // 不进入正式「全部解决方案问答流图」以免与正式子方案形成重复替换边。
+      if (/_DbgReplace$/i.test(stem)) continue;
       const ext = m ? m[2].toLowerCase() : '';
       if (!stems.has(stem)) stems.set(stem, { stem, dir: s.dir, base: null, lan: false, pi: false, g: null });
       const it = stems.get(stem);

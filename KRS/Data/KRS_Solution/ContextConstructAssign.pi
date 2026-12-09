@@ -6,3 +6,5 @@ CurCtxDict String CurCtxDict Unlimited Common
 InhCount String InhCount Unlimited Common
 AsnCount String AsnCount Unlimited Common
 CCPosted String CCPosted Unlimited Common
+SvcPackage String SvcPackageSlot Unlimited Common
+PkgCopy String PkgCopySlot Unlimited Login

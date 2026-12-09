@@ -35,6 +35,18 @@
    "name": "p08:type:issue-type"
   },
   {
+   "id": "sim-primitive-type",
+   "name": "p08:type:sim-primitive-type"
+  },
+  {
+   "id": "replace-sol-type",
+   "name": "p08:type:replace-sol-type"
+  },
+  {
+   "id": "decomp-case-type",
+   "name": "p08:type:decomp-case-type"
+  },
+  {
    "id": "op-name",
    "name": "p08:q:op-name"
   },
@@ -99,6 +111,22 @@
    "name": "p08:q:issue-layer"
   },
   {
+   "id": "sim-map-name",
+   "name": "p08:q:sim-map-name"
+  },
+  {
+   "id": "sim-owner-kb",
+   "name": "p08:q:sim-owner-kb"
+  },
+  {
+   "id": "sim-target-kb",
+   "name": "p08:q:sim-target-kb"
+  },
+  {
+   "id": "stub-bind-rule",
+   "name": "p08:q:stub-bind-rule"
+  },
+  {
    "id": "op-status",
    "name": "p08:c:op-status"
   },
@@ -159,6 +187,10 @@
    "name": "p08:c:stage-arm"
   },
   {
+   "id": "stage-stub",
+   "name": "p08:c:stage-stub"
+  },
+  {
    "id": "stage-register",
    "name": "p08:c:stage-register"
   },
@@ -203,6 +235,10 @@
    "name": "p08:c:chain-run"
   },
   {
+   "id": "chain-stub-decomp",
+   "name": "p08:c:chain-stub-decomp"
+  },
+  {
    "id": "issue-op-missing",
    "name": "p08:c:issue-op-missing"
   },
@@ -217,6 +253,70 @@
   {
    "id": "issue-map-crash",
    "name": "p08:c:issue-map-crash"
+  },
+  {
+   "id": "sim-calc",
+   "name": "p08:c:sim-calc"
+  },
+  {
+   "id": "sim-math",
+   "name": "p08:c:sim-math"
+  },
+  {
+   "id": "sim-logic",
+   "name": "p08:c:sim-logic"
+  },
+  {
+   "id": "sim-paradigm",
+   "name": "p08:c:sim-paradigm"
+  },
+  {
+   "id": "sim-subagent",
+   "name": "p08:c:sim-subagent"
+  },
+  {
+   "id": "sim-imgui",
+   "name": "p08:c:sim-imgui"
+  },
+  {
+   "id": "sim-monitor",
+   "name": "p08:c:sim-monitor"
+  },
+  {
+   "id": "sim-uiframe",
+   "name": "p08:c:sim-uiframe"
+  },
+  {
+   "id": "sim-context",
+   "name": "p08:c:sim-context"
+  },
+  {
+   "id": "sim-filter",
+   "name": "p08:c:sim-filter"
+  },
+  {
+   "id": "sim-assist",
+   "name": "p08:c:sim-assist"
+  },
+  {
+   "id": "sim-workshop",
+   "name": "p08:c:sim-workshop"
+  },
+  {
+   "id": "sim-service",
+   "name": "p08:c:sim-service"
+  },
+  {
+   "id": "sim-zeropolling",
+   "name": "p08:c:sim-zeropolling"
+  },
+  {
+   "id": "sim-qfm",
+   "name": "p08:c:sim-qfm"
+  },
+  {
+   "id": "sim-constant",
+   "name": "p08:c:sim-constant"
   }
  ],
  "puts": [
@@ -339,6 +439,66 @@
    "obj": "p08:type:issue-type",
    "q": 786463,
    "data": "p08:type:issue-type"
+  },
+  {
+   "obj": "p08:type:sim-primitive-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:sim-primitive-type",
+   "q": 786464,
+   "data": "模拟原语类型"
+  },
+  {
+   "obj": "p08:type:sim-primitive-type",
+   "q": 786466,
+   "data": "由专属调试知识库（*_Debug_KRS）提供的确定性可执行模拟原语（*DebugSim），用于在替换解决方案后图中生成确定性输出并记录调用轨迹。"
+  },
+  {
+   "obj": "p08:type:sim-primitive-type",
+   "q": 786463,
+   "data": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:type:replace-sol-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:replace-sol-type",
+   "q": 786464,
+   "data": "替换解决方案类型"
+  },
+  {
+   "obj": "p08:type:replace-sol-type",
+   "q": 786466,
+   "data": "由专属调试知识库提供的子图替换解决方案（*_DbgReplace）：图 1 与父方案 Untractable 启发占位同构匹配，图 2 调用模拟原语完成确定性闭环。"
+  },
+  {
+   "obj": "p08:type:replace-sol-type",
+   "q": 786463,
+   "data": "p08:type:replace-sol-type"
+  },
+  {
+   "obj": "p08:type:decomp-case-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:decomp-case-type",
+   "q": 786464,
+   "data": "父子拆分检验案例类型"
+  },
+  {
+   "obj": "p08:type:decomp-case-type",
+   "q": 786466,
+   "data": "通过子图替换检验父解决方案拆分为子任务过程正确性的声明式检验案例。"
+  },
+  {
+   "obj": "p08:type:decomp-case-type",
+   "q": 786463,
+   "data": "p08:type:decomp-case-type"
   },
   {
    "obj": "p08:q:op-name",
@@ -659,6 +819,86 @@
    "obj": "p08:q:issue-layer",
    "q": 786463,
    "data": "p08:q:issue-layer"
+  },
+  {
+   "obj": "p08:q:sim-map-name",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:sim-map-name",
+   "q": 786464,
+   "data": "模拟映射名"
+  },
+  {
+   "obj": "p08:q:sim-map-name",
+   "q": 786466,
+   "data": "专属调试库对应的 C++ 模拟原语符号名（如 CalcDebugSim）。"
+  },
+  {
+   "obj": "p08:q:sim-map-name",
+   "q": 786463,
+   "data": "p08:q:sim-map-name"
+  },
+  {
+   "obj": "p08:q:sim-owner-kb",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:sim-owner-kb",
+   "q": 786464,
+   "data": "归属调试库"
+  },
+  {
+   "obj": "p08:q:sim-owner-kb",
+   "q": 786466,
+   "data": "提供该模拟原语与替换解决方案集的专属调试知识库目录名。"
+  },
+  {
+   "obj": "p08:q:sim-owner-kb",
+   "q": 786463,
+   "data": "p08:q:sim-owner-kb"
+  },
+  {
+   "obj": "p08:q:sim-target-kb",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:sim-target-kb",
+   "q": 786464,
+   "data": "被测本体库"
+  },
+  {
+   "obj": "p08:q:sim-target-kb",
+   "q": 786466,
+   "data": "该专属调试知识库所检验的本体功能知识库。"
+  },
+  {
+   "obj": "p08:q:sim-target-kb",
+   "q": 786463,
+   "data": "p08:q:sim-target-kb"
+  },
+  {
+   "obj": "p08:q:stub-bind-rule",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:stub-bind-rule",
+   "q": 786464,
+   "data": "子图替换绑定规则"
+  },
+  {
+   "obj": "p08:q:stub-bind-rule",
+   "q": 786466,
+   "data": "登记与恢复子任务键→替换方案 SLM 路由的协议规则。"
+  },
+  {
+   "obj": "p08:q:stub-bind-rule",
+   "q": 786463,
+   "data": "p08:q:stub-bind-rule"
   },
   {
    "obj": "p08:c:op-status",
@@ -1273,7 +1513,7 @@
   {
    "obj": "p08:c:op-dbg.case",
    "q": 786466,
-   "data": "无界面闭环断言：一次交换内顺序完成启发布防、任务登记、参数注入投递、多轮泵进与期望槽读值比对。"
+   "data": "无界面闭环断言与子图替换模拟驱动：一次交换内顺序完成启发布防、子任务替换桩预登记（stubs）、父任务登记、按名参数注入投递（args）、多轮泵进（经原生 SolutionReplace 完成 Untractable 子图替换）、期望槽比对（expect）与替换桩轨迹核验（expectStubs/simTrace），结束自动恢复路由隔离。"
   },
   {
    "obj": "p08:c:op-dbg.case",
@@ -1288,12 +1528,12 @@
   {
    "obj": "p08:c:op-dbg.case",
    "q": "p08:q:op-params",
-   "data": "name, stem?, rounds?, attach?, stopOnExpect?, args?, expect?"
+   "data": "name, stem?, rounds?, attach?, stopOnExpect?, args?, expect?, stubs?, expectStubs?"
   },
   {
    "obj": "p08:c:op-dbg.case",
    "q": "p08:q:op-payload",
-   "data": "passed,failed,rounds,finished,expectSeen,ok,reports"
+   "data": "passed,failed,stubPassed,stubFailed,rounds,finished,expectSeen,ok,reports,stubReports,simTrace"
   },
   {
    "obj": "p08:c:op-dbg.case",
@@ -1381,6 +1621,41 @@
    "data": "code == 1，且随后 task.list 可读"
   },
   {
+   "obj": "p08:c:stage-stub",
+   "q": 786462,
+   "dataSI": "p08:type:stage-type"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": 786464,
+   "data": "替换布桩阶段"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": 786466,
+   "data": "在被测父方案登记前，把父方案后图中的 Untractable 子任务键原地绑定至 *_Debug_KRS 提供的替换解决方案（*_DbgReplace），使后续捕获构建经 SolutionReplace 走模拟子图。"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": 786463,
+   "data": "p08:c:stage-stub"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": "p08:q:stage-order",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": "p08:q:stage-ops",
+   "data": "sandbox.task.register(name=ChildKey, stem=*_DbgReplace) 或 dbg.case.stubs"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": "p08:q:stage-pass",
+   "data": "DbgRoutes 中对应子任务键指向替换方案 SLM，且案例结束自动恢复原路由隔离"
+  },
+  {
    "obj": "p08:c:stage-register",
    "q": 786462,
    "dataSI": "p08:type:stage-type"
@@ -1403,7 +1678,7 @@
   {
    "obj": "p08:c:stage-register",
    "q": "p08:q:stage-order",
-   "dataUInt": 2
+   "dataUInt": 3
   },
   {
    "obj": "p08:c:stage-register",
@@ -1438,7 +1713,7 @@
   {
    "obj": "p08:c:stage-post",
    "q": "p08:q:stage-order",
-   "dataUInt": 3
+   "dataUInt": 4
   },
   {
    "obj": "p08:c:stage-post",
@@ -1473,7 +1748,7 @@
   {
    "obj": "p08:c:stage-pump",
    "q": "p08:q:stage-order",
-   "dataUInt": 4
+   "dataUInt": 5
   },
   {
    "obj": "p08:c:stage-pump",
@@ -1508,7 +1783,7 @@
   {
    "obj": "p08:c:stage-observe",
    "q": "p08:q:stage-order",
-   "dataUInt": 5
+   "dataUInt": 6
   },
   {
    "obj": "p08:c:stage-observe",
@@ -1543,7 +1818,7 @@
   {
    "obj": "p08:c:stage-exit",
    "q": "p08:q:stage-order",
-   "dataUInt": 6
+   "dataUInt": 7
   },
   {
    "obj": "p08:c:stage-exit",
@@ -1766,6 +2041,36 @@
    "data": "code == 1（收敛）且 trace 逐轮 ticks 递增"
   },
   {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": 786462,
+   "dataSI": "p08:type:chain-type"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": 786464,
+   "data": "子图替换父子拆分检验链"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": 786466,
+   "data": "由专属调试知识库（*_Debug_KRS）提供模拟原语与替换解决方案（*_DbgReplace），交由本调试库在沙盒中通过 SolutionReplace 子图替换驱动父方案完整执行，检验父→子任务分解、参数绑定与后续汇聚逻辑。"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": 786463,
+   "data": "p08:c:chain-stub-decomp"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": "p08:q:chain-stages",
+   "data": "stage-status -> stage-arm -> stage-stub -> stage-register -> stage-post -> stage-pump -> stage-observe -> stage-exit"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": "p08:q:chain-pass",
+   "data": "failed == 0（父方案输出槽全部命中期望）且 stubFailed == 0（全部被拆分启发性子任务均经子图替换命中模拟原语）"
+  },
+  {
    "obj": "p08:c:issue-op-missing",
    "q": 786462,
    "dataSI": "p08:type:issue-type"
@@ -1864,6 +2169,646 @@
    "obj": "p08:c:issue-map-crash",
    "q": "p08:q:issue-layer",
    "dataSI": "p08:c:layer-l1"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": 786464,
+   "data": "计算调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": 786466,
+   "data": "Calc_Debug_KRS 提供的子图替换模拟原语 CalcDebugSim，用于对 Calc_KRS / Calc_Service_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": 786463,
+   "data": "p08:c:sim-calc"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": "p08:q:sim-map-name",
+   "data": "CalcDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Calc_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": "p08:q:sim-target-kb",
+   "data": "Calc_KRS / Calc_Service_KRS"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Calc_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": 786464,
+   "data": "数学调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": 786466,
+   "data": "Math_Debug_KRS 提供的子图替换模拟原语 MathDebugSim，用于对 Math_KRS / MathInit_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": 786463,
+   "data": "p08:c:sim-math"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": "p08:q:sim-map-name",
+   "data": "MathDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Math_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": "p08:q:sim-target-kb",
+   "data": "Math_KRS / MathInit_KRS"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Math_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": 786464,
+   "data": "三段论调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": 786466,
+   "data": "LogicSyllogism_Debug_KRS 提供的子图替换模拟原语 LogicDebugSim，用于对 Logic_Syllogism_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": 786463,
+   "data": "p08:c:sim-logic"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": "p08:q:sim-map-name",
+   "data": "LogicDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": "p08:q:sim-owner-kb",
+   "data": "LogicSyllogism_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": "p08:q:sim-target-kb",
+   "data": "Logic_Syllogism_KRS"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=LogicSyllogism_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": 786464,
+   "data": "管理范式调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": 786466,
+   "data": "Paradigm_Debug_KRS 提供的子图替换模拟原语 ParadigmDebugSim，用于对 Paradigm_Core..View_KRS / CaseFixture_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": 786463,
+   "data": "p08:c:sim-paradigm"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": "p08:q:sim-map-name",
+   "data": "ParadigmDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Paradigm_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": "p08:q:sim-target-kb",
+   "data": "Paradigm_Core..View_KRS / CaseFixture_KRS"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Paradigm_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": 786464,
+   "data": "子智能体调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": 786466,
+   "data": "SubAgent_Debug_KRS 提供的子图替换模拟原语 SubAgentDebugSim，用于对 SubAgent_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": 786463,
+   "data": "p08:c:sim-subagent"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": "p08:q:sim-map-name",
+   "data": "SubAgentDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": "p08:q:sim-owner-kb",
+   "data": "SubAgent_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": "p08:q:sim-target-kb",
+   "data": "SubAgent_KRS"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=SubAgent_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": 786464,
+   "data": "ImGui调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": 786466,
+   "data": "ImGui_Debug_KRS 提供的子图替换模拟原语 ImGuiDebugSim，用于对 ImGuiCore_KRS / ImGuiWidget_KRS / ImGuiTheme_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": 786463,
+   "data": "p08:c:sim-imgui"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": "p08:q:sim-map-name",
+   "data": "ImGuiDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": "p08:q:sim-owner-kb",
+   "data": "ImGui_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": "p08:q:sim-target-kb",
+   "data": "ImGuiCore_KRS / ImGuiWidget_KRS / ImGuiTheme_KRS"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=ImGui_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": 786464,
+   "data": "监控调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": 786466,
+   "data": "Monitor_Debug_KRS 提供的子图替换模拟原语 MonitorDebugSim，用于对 Monitor_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": 786463,
+   "data": "p08:c:sim-monitor"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": "p08:q:sim-map-name",
+   "data": "MonitorDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Monitor_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": "p08:q:sim-target-kb",
+   "data": "Monitor_KRS"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Monitor_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": 786464,
+   "data": "界面框架调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": 786466,
+   "data": "UiFrame_Debug_KRS 提供的子图替换模拟原语 UiFrameDebugSim，用于对 UiFrame_KRS / UiRender_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": 786463,
+   "data": "p08:c:sim-uiframe"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": "p08:q:sim-map-name",
+   "data": "UiFrameDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": "p08:q:sim-owner-kb",
+   "data": "UiFrame_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": "p08:q:sim-target-kb",
+   "data": "UiFrame_KRS / UiRender_KRS"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=UiFrame_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": 786464,
+   "data": "语境调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": 786466,
+   "data": "Context_Debug_KRS 提供的子图替换模拟原语 ContextDebugSim，用于对 Context_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": 786463,
+   "data": "p08:c:sim-context"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": "p08:q:sim-map-name",
+   "data": "ContextDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Context_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": "p08:q:sim-target-kb",
+   "data": "Context_KRS"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Context_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": 786464,
+   "data": "筛选调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": 786466,
+   "data": "Filter_Debug_KRS 提供的子图替换模拟原语 FilterDebugSim，用于对 Filter_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": 786463,
+   "data": "p08:c:sim-filter"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": "p08:q:sim-map-name",
+   "data": "FilterDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Filter_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": "p08:q:sim-target-kb",
+   "data": "Filter_KRS"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Filter_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": 786464,
+   "data": "辅助库调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": 786466,
+   "data": "Assist_Debug_KRS 提供的子图替换模拟原语 AssistDebugSim，用于对 Assist_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": 786463,
+   "data": "p08:c:sim-assist"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": "p08:q:sim-map-name",
+   "data": "AssistDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Assist_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": "p08:q:sim-target-kb",
+   "data": "Assist_KRS"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Assist_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": 786464,
+   "data": "工作坊调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": 786466,
+   "data": "Workshop_Debug_KRS 提供的子图替换模拟原语 WorkshopDebugSim，用于对 Workshop_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": 786463,
+   "data": "p08:c:sim-workshop"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": "p08:q:sim-map-name",
+   "data": "WorkshopDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Workshop_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": "p08:q:sim-target-kb",
+   "data": "Workshop_KRS"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Workshop_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": 786464,
+   "data": "服务调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": 786466,
+   "data": "Service_Debug_KRS 提供的子图替换模拟原语 ServiceDebugSim，用于对 Service_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": 786463,
+   "data": "p08:c:sim-service"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": "p08:q:sim-map-name",
+   "data": "ServiceDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Service_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": "p08:q:sim-target-kb",
+   "data": "Service_KRS"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Service_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": 786464,
+   "data": "零轮询调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": 786466,
+   "data": "ZeroPolling_Debug_KRS 提供的子图替换模拟原语 ZeroPollingDebugSim，用于对 ZeroPollingRun_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": 786463,
+   "data": "p08:c:sim-zeropolling"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": "p08:q:sim-map-name",
+   "data": "ZeroPollingDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": "p08:q:sim-owner-kb",
+   "data": "ZeroPolling_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": "p08:q:sim-target-kb",
+   "data": "ZeroPollingRun_KRS"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=ZeroPolling_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": 786464,
+   "data": "流图维护调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": 786466,
+   "data": "QuestionFlowMaintain_Debug_KRS 提供的子图替换模拟原语 QfmDebugSim，用于对 QuestionFlowMaintain_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": 786463,
+   "data": "p08:c:sim-qfm"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": "p08:q:sim-map-name",
+   "data": "QfmDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": "p08:q:sim-owner-kb",
+   "data": "QuestionFlowMaintain_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": "p08:q:sim-target-kb",
+   "data": "QuestionFlowMaintain_KRS"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=QuestionFlowMaintain_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": 786464,
+   "data": "常量调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": 786466,
+   "data": "Constant_Debug_KRS 提供的子图替换模拟原语 ConstantDebugSim，用于对 Constant_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": 786463,
+   "data": "p08:c:sim-constant"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": "p08:q:sim-map-name",
+   "data": "ConstantDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Constant_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": "p08:q:sim-target-kb",
+   "data": "Constant_KRS"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Constant_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
   }
  ]
 }

@@ -9,3 +9,4 @@ SvcOp String SvcOp Unlimited Common
 PayPkg String PayPkg Unlimited Common
 RespOrder String RespOrder Unlimited Common
 Done String Done Unlimited Common
+PkgCopy String PkgCopySlot Unlimited Login

@@ -97,6 +97,9 @@ TYPES = [
     ('layer-type', '故障层级类型', '故障归属的层级：映射函数/脚本绑定/引擎调度。'),
     ('chain-type', '调试链类型', '把阶段串起来的一条完整调试流程。'),
     ('issue-type', '启发性问题类型', '把"为什么不推进"抛成可追溯的问答节点。'),
+    ('sim-primitive-type', '模拟原语类型', '由专属调试知识库（*_Debug_KRS）提供的确定性可执行模拟原语（*DebugSim），用于在替换解决方案后图中生成确定性输出并记录调用轨迹。'),
+    ('replace-sol-type', '替换解决方案类型', '由专属调试知识库提供的子图替换解决方案（*_DbgReplace）：图 1 与父方案 Untractable 启发占位同构匹配，图 2 调用模拟原语完成确定性闭环。'),
+    ('decomp-case-type', '父子拆分检验案例类型', '通过子图替换检验父解决方案拆分为子任务过程正确性的声明式检验案例。'),
 ]
 
 QUALS = [
@@ -116,6 +119,10 @@ QUALS = [
     ('chain-stages', '链阶段序', '本链包含的阶段对象，用 -> 连接。'),
     ('chain-pass', '链通过判据', '整条链跑通的事实判据。'),
     ('issue-layer', '问题层级', '该问题应按哪一层排查。'),
+    ('sim-map-name', '模拟映射名', '专属调试库对应的 C++ 模拟原语符号名（如 CalcDebugSim）。'),
+    ('sim-owner-kb', '归属调试库', '提供该模拟原语与替换解决方案集的专属调试知识库目录名。'),
+    ('sim-target-kb', '被测本体库', '该专属调试知识库所检验的本体功能知识库。'),
+    ('stub-bind-rule', '子图替换绑定规则', '登记与恢复子任务键→替换方案 SLM 路由的协议规则。'),
 ]
 
 # ── op 目录：与 ServiceDaemon.cpp 的 `Op == "sandbox.*"` 分支逐条对应 ──
@@ -152,9 +159,9 @@ OPS = [
      'step=0 时只装配不泵帧——引擎既有缺陷下泵可能很久不收敛，但"装配是否成功"仍可独立判定。',
      'name, stem?, attach?, count?, step?', 'code,name,step[,stepSkipped]',
      '内核已装载', 'Op == "sandbox.loadTask"（宿主顺序调用四个映射函数）', '仅沙盒模式'),
-    ('dbg.case', '案例断言跑', '无界面闭环断言：一次交换内顺序完成启发布防、任务登记、参数注入投递、多轮泵进与期望槽读值比对。',
-     'name, stem?, rounds?, attach?, stopOnExpect?, args?, expect?',
-     'passed,failed,rounds,finished,expectSeen,ok,reports',
+    ('dbg.case', '案例断言跑', '无界面闭环断言与子图替换模拟驱动：一次交换内顺序完成启发布防、子任务替换桩预登记（stubs）、父任务登记、按名参数注入投递（args）、多轮泵进（经原生 SolutionReplace 完成 Untractable 子图替换）、期望槽比对（expect）与替换桩轨迹核验（expectStubs/simTrace），结束自动恢复路由隔离。',
+     'name, stem?, rounds?, attach?, stopOnExpect?, args?, expect?, stubs?, expectStubs?',
+     'passed,failed,stubPassed,stubFailed,rounds,finished,expectSeen,ok,reports,stubReports,simTrace',
      '内核已装载', 'Op == "sandbox.dbg.case"（ServiceDaemon.cpp 宿主闭环驱动）', '仅沙盒模式'),
 ]
 
@@ -167,21 +174,25 @@ STAGES = [
     ('stage-arm', '布防阶段',
      '装配调试引擎骨架（语境 + 路由表 + 信号量）。没有它，后面的 register 无处落脚。',
      1, 'sandbox.inspire.start', 'code == 1，且随后 task.list 可读'),
+    ('stage-stub', '替换布桩阶段',
+     '在被测父方案登记前，把父方案后图中的 Untractable 子任务键原地绑定至 *_Debug_KRS 提供的替换解决方案（*_DbgReplace），使后续捕获构建经 SolutionReplace 走模拟子图。',
+     2, 'sandbox.task.register(name=ChildKey, stem=*_DbgReplace) 或 dbg.case.stubs',
+     'DbgRoutes 中对应子任务键指向替换方案 SLM，且案例结束自动恢复原路由隔离'),
     ('stage-register', '登记阶段',
      '把待调脚本变成可投递的任务键。此阶段失败会导致 post 找不到键。',
-     2, 'sandbox.task.register 或 (loadTask 内部)', 'code == 1，且 task.list 里出现该键'),
+     3, 'sandbox.task.register 或 (loadTask 内部)', 'code == 1，且 task.list 里出现该键'),
     ('stage-post', '投递阶段',
      '按任务键抛出 Pending 占位。args 在这里注入首图叶子操作数。',
-     3, 'sandbox.task.post 或 (loadTask 内部)', 'code == 1，且首帧 snap 里出现挂起节点'),
+     4, 'sandbox.task.post 或 (loadTask 内部)', 'code == 1，且首帧 snap 里出现挂起节点'),
     ('stage-pump', '泵进阶段',
      '反复 step 推进四相位，直到 finished。这是唯一会真正改变节点状态的阶段。',
-     4, 'sandbox.step × N', 'snap.finished == true；或 inflight 归零后仍不 finished（=卡死）'),
+     5, 'sandbox.step × N', 'snap.finished == true；或 inflight 归零后仍不 finished（=卡死）'),
     ('stage-observe', '观测阶段',
      '取活值与流图，判断"值对不对"和"链有没有按预期生长"。',
-     5, 'sandbox.vars + inspect.flow', 'vars 里目标槽值等于期望；flow 里出现预期的子节点'),
+     6, 'sandbox.vars + inspect.flow', 'vars 里目标槽值等于期望；flow 里出现预期的子节点'),
     ('stage-exit', '收场阶段',
      '释放调试引擎。不做会留下孤儿引擎，下一条链会挂到上一个会话的地址空间上。',
-     6, 'sandbox.exit', 'code == 1，且随后 status 显示 engine=false'),
+     7, 'sandbox.exit', 'code == 1，且随后 status 显示 engine=false'),
 ]
 
 # ── 故障三层 ──
@@ -216,6 +227,29 @@ CHAINS = [
     ('chain-run', '整链调试链', '不装箱，直接跑一条完整链到收敛，用于回归既有链路。',
      'stage-status -> sandbox.run -> stage-observe -> stage-exit',
      'code == 1（收敛）且 trace 逐轮 ticks 递增'),
+    ('chain-stub-decomp', '子图替换父子拆分检验链',
+     '由专属调试知识库（*_Debug_KRS）提供模拟原语与替换解决方案（*_DbgReplace），交由本调试库在沙盒中通过 SolutionReplace 子图替换驱动父方案完整执行，检验父→子任务分解、参数绑定与后续汇聚逻辑。',
+     'stage-status -> stage-arm -> stage-stub -> stage-register -> stage-post -> stage-pump -> stage-observe -> stage-exit',
+     'failed == 0（父方案输出槽全部命中期望）且 stubFailed == 0（全部被拆分启发性子任务均经子图替换命中模拟原语）'),
+]
+
+SIM_PRIMITIVES = [
+    ('sim-calc', '计算调试模拟原语', 'CalcDebugSim', 'Calc_Debug_KRS', 'Calc_KRS / Calc_Service_KRS'),
+    ('sim-math', '数学调试模拟原语', 'MathDebugSim', 'Math_Debug_KRS', 'Math_KRS / MathInit_KRS'),
+    ('sim-logic', '三段论调试模拟原语', 'LogicDebugSim', 'LogicSyllogism_Debug_KRS', 'Logic_Syllogism_KRS'),
+    ('sim-paradigm', '管理范式调试模拟原语', 'ParadigmDebugSim', 'Paradigm_Debug_KRS', 'Paradigm_Core..View_KRS / CaseFixture_KRS'),
+    ('sim-subagent', '子智能体调试模拟原语', 'SubAgentDebugSim', 'SubAgent_Debug_KRS', 'SubAgent_KRS'),
+    ('sim-imgui', 'ImGui调试模拟原语', 'ImGuiDebugSim', 'ImGui_Debug_KRS', 'ImGuiCore_KRS / ImGuiWidget_KRS / ImGuiTheme_KRS'),
+    ('sim-monitor', '监控调试模拟原语', 'MonitorDebugSim', 'Monitor_Debug_KRS', 'Monitor_KRS'),
+    ('sim-uiframe', '界面框架调试模拟原语', 'UiFrameDebugSim', 'UiFrame_Debug_KRS', 'UiFrame_KRS / UiRender_KRS'),
+    ('sim-context', '语境调试模拟原语', 'ContextDebugSim', 'Context_Debug_KRS', 'Context_KRS'),
+    ('sim-filter', '筛选调试模拟原语', 'FilterDebugSim', 'Filter_Debug_KRS', 'Filter_KRS'),
+    ('sim-assist', '辅助库调试模拟原语', 'AssistDebugSim', 'Assist_Debug_KRS', 'Assist_KRS'),
+    ('sim-workshop', '工作坊调试模拟原语', 'WorkshopDebugSim', 'Workshop_Debug_KRS', 'Workshop_KRS'),
+    ('sim-service', '服务调试模拟原语', 'ServiceDebugSim', 'Service_Debug_KRS', 'Service_KRS'),
+    ('sim-zeropolling', '零轮询调试模拟原语', 'ZeroPollingDebugSim', 'ZeroPolling_Debug_KRS', 'ZeroPollingRun_KRS'),
+    ('sim-qfm', '流图维护调试模拟原语', 'QfmDebugSim', 'QuestionFlowMaintain_Debug_KRS', 'QuestionFlowMaintain_KRS'),
+    ('sim-constant', '常量调试模拟原语', 'ConstantDebugSim', 'Constant_Debug_KRS', 'Constant_KRS'),
 ]
 
 ISSUES = [
@@ -287,6 +321,17 @@ def build():
         add_obj(spec, iid, 'issue-type', zh, doc, [
             ('issue-layer', 'ref', layer),
         ])
+
+    # 专属调试库子图替换模拟原语登记表
+    for sid, zh, map_nm, owner_kb, target_kb in SIM_PRIMITIVES:
+        add_obj(spec, sid, 'sim-primitive-type', zh,
+                '%s 提供的子图替换模拟原语 %s，用于对 %s 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。'
+                % (owner_kb, map_nm, target_kb), [
+                    ('sim-map-name', 'str', map_nm),
+                    ('sim-owner-kb', 'str', owner_kb),
+                    ('sim-target-kb', 'str', target_kb),
+                    ('stub-bind-rule', 'str', 'Name=ChildTaskKey -> Stem=%s/solutions/<ChildTaskKey>_DbgReplace' % owner_kb),
+                ])
 
     return spec
 

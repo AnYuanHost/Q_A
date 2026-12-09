@@ -20,3 +20,4 @@ MoodIn UInt 12 Unlimited Login
 MoodIn2 UInt 13 Unlimited Login
 FigIn2 UInt 14 Unlimited Login
 VerdictIn2 UInt 15 Unlimited Login
+MoodCodeOut UInt 7 Unlimited Login

@@ -422,3 +422,6 @@ KRS/Service_Exchange/owner.txt
 
 # 本项目把 AGENTS.md 留在工作区作为本地协作规则，不进版本库
 AGENTS.md
+
+# 无界面调试案例独立沙盒工作目录（不进版本库）
+_dbgcase/

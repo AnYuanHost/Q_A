@@ -47,3 +47,9 @@ OperandA String OperandA Unlimited Login
 OperandB String OperandB Unlimited Login
 PostAdd String PostAdd Unlimited Login
 PostR String PostR Unlimited Login
+AInS SuperIndex 917520 Unlimited Login
+BInS SuperIndex 917521 Unlimited Login
+OpInS SuperIndex 917522 Unlimited Login
+InitSource SuperIndex 917520 Unlimited Login
+InitResult String InitResultA Unlimited Login
+ComputeDone String ComputeDone Unlimited Login

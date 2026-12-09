@@ -53,3 +53,4 @@ RunPage5Flags UInt 0 Unlimited Common
 RunPage5Id String Page5 Unlimited Common
 RunPage5Ok Bool 1 Unlimited Login
 RunPage5End Bool 0 Unlimited Login
+RunWinEnd String RunWinEndSlot Unlimited Login

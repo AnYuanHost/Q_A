@@ -1,7 +1,8 @@
 EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
 CaseNo UInt 0 Unlimited Common
-Index UInt 1 Unlimited Login
-MoodCode UInt 2 Unlimited Login
-FigCode UInt 3 Unlimited Login
-Verdict UInt 4 Unlimited Login
+FigureCode UInt 1 Unlimited Common
+Index UInt 11 Unlimited Login
+MoodCode UInt 12 Unlimited Login
+FigCode UInt 13 Unlimited Login
+Verdict UInt 14 Unlimited Login

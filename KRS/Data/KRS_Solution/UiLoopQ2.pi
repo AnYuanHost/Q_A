@@ -12,3 +12,4 @@ NextKeyQ2 String UiLoopQ Unlimited Common
 Lq2Repost UInt 0 Unlimited Login
 DoneS2 String UiLoopQ2Done Unlimited Common
 LoopQ2Done String UiLoopQ2Done Unlimited Login
+LoopQDone String LoopQDoneSlot Unlimited Login

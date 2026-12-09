@@ -26,3 +26,6 @@ Out3_3 String Out3Text Unlimited Login
 Out3_4 UInt 46 Unlimited Login
 CaseIndex UInt 51 Unlimited Login
 ExpectOut UInt 52 Unlimited Login
+Out1 String Out1OrdSlot Unlimited Login
+Out2 String Out2OrdSlot Unlimited Login
+Out3 String Out3OrdSlot Unlimited Login
