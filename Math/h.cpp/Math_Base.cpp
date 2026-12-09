@@ -58,10 +58,18 @@ namespace Q_A {
 static bool IntOperandIsValue(Element& E)
 {
 	if (E.KeySpace == nullptr || E.Size < sizeof(int)) return false;
+	unsigned int V = 0;
+	memcpy(&V, E.KeySpace, sizeof(unsigned int));
+	if (V == 0xDEADBEEFu) return false;
+	bool AllPrintableAscii = true;
 	for (unsigned int i = 0; i < sizeof(int); i++) {
 		unsigned char c = (unsigned char)E.KeySpace[i];
-		if (c >= 0x20 && c < 0x7F) return false;
+		if (!(c >= 0x20 && c < 0x7F)) {
+			AllPrintableAscii = false;
+			break;
+		}
 	}
+	if (AllPrintableAscii) return false;
 	return true;
 }
 
