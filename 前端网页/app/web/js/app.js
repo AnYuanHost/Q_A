@@ -1203,6 +1203,12 @@ async function renderSolutions() {
       return;
     }
     paintSolList();
+    if (libs.has('_pending') && !SOL._pendingTimer) {
+      SOL._pendingTimer = setTimeout(() => {
+        SOL._pendingTimer = null;
+        renderSolutions();
+      }, 2500);
+    }
     // 默认展开首个库并选中第一份方案（保留上次选中项优先）
     let pick = [0, 0];
     if (SOL.current) {
