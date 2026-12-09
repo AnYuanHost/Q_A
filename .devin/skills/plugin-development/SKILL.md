@@ -5332,9 +5332,13 @@ node "前端网页/app/tools/tests/kb-dep-graph.test.js" --live 3789
 - **子图替换模拟机制（非外部旁路 mock）**：
   1. 每个 `<Domain>_Debug_KRS` 提供专属模拟原语 `*DebugSim`（`CalcDebugSim`..`ConstantDebugSim`，记录调用次数、所属调试库、最近输出值，并支持按配置写回 4B `UInt` / 1B `Bool` 及伴随副作用槽）与替换解决方案 `KRS/<Domain>_Debug_KRS/solutions/<Child>_DbgReplace.{lan,pi}`（图1 与被替换启发子节点逐字同构，图2 调用 `<Domain>DebugSim`）。
   2. `sandbox.dbg.case` 在登记被测父方案前，先将 `stubs` 中的 `{ChildKey -> <Child>_DbgReplace}` 预登记进 `DbgRoutes`（`MaterializeSandboxSLM` 支持检索 `KRS/*_Debug_KRS/solutions/`）；父方案运行至图2 `Untractable` 子节点晋升 `Pending|0x100` 时，由内核原生捕获-构建-`SolutionReplace` 将启发子节点替换为 `*_DbgReplace` 子图并驱动父方案后继节点自然收敛，用例结束后经 `SvcDbgRestoreStubRoutes` 原地恢复正式路由。
-- **归属与正式流图隔离**：
-  - `OWNER_LIB_RANK`（`前端网页/app/server/kernel-adapter.js`）为 `*_Debug_KRS` 赋予最低角色优先级（`rank=7`），保证同名或共享引用绝不抢占本体库归属；
-  - `_buildSolutionGraphs()` 显式过滤 `/_DbgReplace$/i` 与 `/_Debug_KRS(\/|$)/i`，使 97 个调试/替换方案在 `ws.sol.list`、`kb_depend_audit.py` 与《意向性对象手册.md》中完整可审计，同时 0 污染正式「全部解决方案问答流图」。
+- **归属、依赖意向性对象直读与全部解决方案流图展示（2026-12-09 更新）**：
+  - `OWNER_LIB_RANK`（`前端网页/app/server/kernel-adapter.js` 与 `tools/kb_depend_audit.py` 保持一致）为 `*_Debug_KRS` 赋予角色优先级 `55`（低于业务本体库 `10..40`），保证同名或共享引用绝不抢占本体库归属；
+  - `ws.sol.archive`（`Service_Base/h.cpp/ServiceDaemon.cpp`）的 `[NORM]` 收编循环必须同时收编**档案根 `Arch`** 与 `[Cursor, CursorAfter2)`（经 `Op=9` `norm-kbobj9` 写入 `SubEES` 与 `merged.txt`），否则重启后档案根仅留在 `.gitignore` 忽略的散落 `<Arch>.txt` 中而不进 `merged.txt`；
+  - `assist.kb.create` 必须解析 `params.depends`（第 6 槽 `Params[5]`）传入 `CoreKRSRegisterServiceFunction`，既有库可通过 `assist.kb.depend`（`CoreKRSSetDependServiceFunction`）回写运行时 `DependOrder` 与 `KRS/KRS_Base/65558.txt` 的 `KRIR 0x06` 持久化依赖序；
+  - 前端 `decodeSIBytes()` 必须实现与 C++ `Math_Base.cpp::SuperIndexToUIntFunction` 一致的 **1..4 字节双射 base-256 解码**（不能写 `b[0]===0xff` / `b[1]===0xff` 启发式，否则段内偏移 `>= +254`、`66170`/`66171`、`65791..66222` 全部解码为 `null`），并在质料解码 `decodeMaterial()` 中结合 `knownUnitSis()`（2..4B 且命中已知对象 SI）避免把短字符串/UInt 误判为引用；
+  - 每库 `ConnInfo`（`连接信息`）除 `66170`/`66171` 布尔槽外，同步写入 `IntentionalDependencyTargets`（`66223`）与 `ScriptLanguageDependencyTargets`（`66224`）目标 entry 计数 JSON 槽，`kernel-adapter.js` 优先从 `SEM.snap` 或磁盘 `unitObjects` 直读各库 `ConnInfo` 意向性对象还原依赖图，且严禁将快照与本地扫描重复相加；
+  - 16 个 `*_Debug_KRS` 下的 **105** 个调试解决方案（89 个 `*_DbgReplace` + 8 套 `*VerifyParentSource/*VerifyParent/*VerifyChild`）全量登记进前端「解决方案」与「全部解决方案 · 视图演示」：`*_DbgReplace` 前置图与父方案后置图 `Pending`/`Untractable` 启发槽严格同构，按 `rel='branch'`（`symbol='DBG'`）接入父方案下层；8 个基础设施调试检验父方案均配齐 `*VerifyParentSource` 源头方案（前置图为空），满足生产-消费不变式。
 - **建库与目录索引注意事项**：
   - `WorkshopKRSCreate` 要求目标目录尚不存在；若生成脚本预先写入了 `KRS/<Lib>_Debug_KRS/solutions/`，调用 `assist.kb.create` 前须先将 `solutions/` 暂移到 `KRS/` 之外，建库成功后再迁回并执行 `ws.sol.archive`；
   - `ServiceDaemon.cpp` 的 `SvcWsSrcNamesCached()` 必须覆盖 `KRS\Data\KRS_Solution\`、`KRS\Data\KRS_Solution\cases\` 以及各库根、`examples\`、`solutions\`，并在 `assist.kb.create` 与 `ws.sol.archive` 成功后调用 `SvcWsSrcNamesInvalidate()` 刷新缓存。

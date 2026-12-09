@@ -5216,3 +5216,57 @@ node "前端网页/app/tools/check-all.js"                                      
 
 - 新增任何 C++ 数值/布尔算子时，严禁假设 `Range` 已被预置为目标字节宽度（Login 槽可能携带字符串占位或 32B 空序对哨兵），也不得写 `return GetUIntElement(Range) = expr;`（结果为 `0` 会误报算子失败），必须先规范化 `Range` 尺寸再显式 `return true;`。
 - 任何直接读写 `KRS\Service_Exchange` 的 Python/CLI 批处理工具均不得在 `server.js` 运行期间与其并发抢占同一交换目录，且序号发生器必须保证同毫秒内严格单调递增。
+
+---
+
+## 案例：前端调试知识库依赖关系失真与调试解决方案未登记/流图缺失（2026-12-09）
+
+### 症状
+
+1. **前端知识库依赖视图未从意向性对象取准依赖关系**：16 个专属调试知识库（`66207..66222`）在 `kbase.list` 中 `depends: []`；`管理范式调试知识库` 缺少指向 `范式三段论案例展示知识库`（`66203`）的意向性依赖边；`计算/子智能体/ImGui/界面框架调试知识库` 出现指向 `认识论概念知识库` 或 `监控知识库` 的伪脚本依赖边；且前端 `KB_SNAP` 预热后脚本依赖计数被重复翻倍。
+2. **前端解决方案列表与「全部解决方案 · 视图演示」看不到调试解决方案**：冷启动首屏 `/api/v1/solutions` 漏掉全部 `KRS/*_Debug_KRS/solutions/*.{lan,pi}`，前端侧栏首次加载后不再重拉；`GET /api/v1/solutions/graphs` 中完全没有调试解决方案；且 Git 跟踪的 `KRS/*_Debug_KRS/merged.txt` 中缺失全部方案档案根对象（`Arch`）。
+
+### 定位手法
+
+1. **逐字节对照 C++ `SuperIndexToUIntFunction` 与前端 `decodeSIBytes`**：拿 `66170`（`IntentionalDependencyType`）、`66207`、`919553` 的落盘紧凑 SI 字节喂给 `kernel-adapter.js:decodeSIBytes()`，发现凡段内偏移 `>= +254` 的 SI 因第 2 字节不再是 `0xff` 一律返回 `null`。
+2. **比对 `merged.txt` 已解析 SI 集合与目录散落 `<SI>.txt`**：统计 `KRS/*_Debug_KRS/merged.txt` 中的 `0x27` 档案根数量为 `0`，全部档案根仅存在于被 `.gitignore` 忽略的 `<Arch>.txt` 散文件中，反查 `ServiceDaemon.cpp` 的 `ws.sol.archive` `[NORM]` 循环起点为 `Cursor` 而跳过了 `Arch`。
+3. **审查段重叠（`0x0d0000`/`0x0e0000`/`0x440000`）与 `ws.sol.list` 串库**：对比 `kb_depend.json` 中 `认识论概念知识库`（`0x0e0000`）与 `Calc_KRS`（`0x0e0000`）、`Paradigm_SyllogismView_KRS`（`0x440000`，`..4456740`）与 `CaseFixture_KRS`（`0x440000`，`..4456780`），确认：① `ws.sol.list` 按偏移段扫描会把同段库与 `0x0c` 描述单元串入；② `Paradigm_SyllogismView_KRS` 全段被 `CaseFixture_KRS` 覆盖导致无独占锚点 SI；③ `SubAgent*`（11 个）与 `ImGui*`（7 个）正式方案仅在 `Monitor_KRS` 有 `0x27` 档案。
+
+### 根因
+
+1. **前端 SI 解码器残缺 + 未直读 `ConnInfo` 意向性对象**：
+   - `kernel-adapter.js:decodeSIBytes()` 误把双射 base-256 写成 `b[0]===0xff` / `b[1]===0xff` 窄特例，导致高偏移对象、`66170`/`66171` 依赖质性槽及 `65558.txt` 高位登记项无法解码；
+   - `ConnInfo` 仅存两个 1B 布尔标志而未存目标库映射，前端完全依赖静态 `kb_depend.json` 并在 `_buildKbDependGraph()` 中将 `snapDeps.script` 与 `localScript` 重复累加；
+   - `ServiceDaemon.cpp` 的两处 `assist.kb.create` 硬编码 5 槽参数，丢弃了 `params.depends`。
+2. **归档根漏收编 + 冷启动归属扫描慢与显式过滤**：
+   - `ws.sol.archive` 只对伴随对象 `[Cursor, CursorAfter2)` 执行 `Op=9` 收编，漏掉档案根 `Arch`；
+   - `_unitObjectsUncachedAsync` 在已有 `merged.txt` 时仍逐个打开目录内 9,000+ 个历史散 `.txt`（冷启动 ~40s），致使 `listSolutions()` 首屏 `ownerMap === null` 时触发 `if (!c.inStd && !base) continue;` 丢弃全部非标准目录调试方案；
+   - `_buildSolutionGraphs()` 曾显式过滤 `/_DbgReplace$/i` 与 `/_Debug_KRS/`。
+
+### 修复
+
+1. **内核登记依赖持久化与归档根完整收编**：
+   - `Dictionaries_CMD.{h,cpp}` & `ServiceDaemon.cpp`：新增 `CoreKRSSetDependServiceFunction` 与 `assist.kb.depend`，修复两处 `assist.kb.create` 透传第 6 槽 `depends` 并持久化写入 `65558.txt`（`KRIR 0x06`）；修复 `ws.sol.archive` 将 `{Arch} ∪ [Cursor, CursorAfter2)` 全部收编进 `SubEES` 与 `merged.txt`；对既有库散落 `<Arch>.txt` 执行 `kb.obj.adopt` + `kbase.merge`（68 个 `merged.txt` 校验 `LOST=0`）。
+2. **权威依赖判定与 `ConnInfo` 目标槽落盘 + 前端直读**：
+   - 为 `Paradigm_SyllogismView_KRS` 扩区创建独占锚点 SI 并绑定至 `Paradigm_Debug_KRS`；将 11 个 `SubAgent*` 与 7 个 `ImGui*` 正式方案补归档至 `SubAgent_KRS` / `ImGuiCore_KRS`；
+   - `tools/kb_depend_audit.py` 改为直接按 `65558.txt` `KRIR` 目录扫描各库自身 `0x27` 档案并按 `OWNER_LIB_RANK` 唯一归属裁决，在 `KRS_Base` 创建 `IntentionalDependencyTargets`（`66223`）与 `ScriptLanguageDependencyTargets`（`66224`）（注意 `git add -f` 纳入版本控制），同步写回全部 87 库 `ConnInfo`；
+   - `kernel-adapter.js` 替换为 1..4B 双射 base-256 `decodeSIBytes()` + `knownUnitSis()` 质料判别，新增 `registeredKbEntryTable()`（直解 `65558.txt` `KRIR`）与 `readIntentionalityDependObjects()`（直读每库 `ConnInfo` 意向性对象与跨库对象引用，杜绝重复累加）。
+3. **105 个调试解决方案全量登记与流图同构接入**：
+   - `_unitObjectsUncachedAsync` 优先解析 `merged.txt` 并跳过已覆盖的 `<SI>.txt`（全量归属表构建由 ~40s 降至 `~150ms`），`listSolutions()` 冷启动直接等待 `solutionOwnerTable()`（5s 上限兜底）并在 `app.js` 补 `pending` 自动重拉；
+   - 为 8 个基础设施调试库补齐 `*VerifyParentSource.{lan,pi}` 源头方案并归档（调试方案总计 `105` 个）；移除 `_buildSolutionGraphs()` 对 `*_Debug_KRS` 的过滤，将 `*_DbgReplace` 按前置图与父方案后置图启发槽同构建模为 `rel='branch'`（`symbol='DBG'`）分支候选边。
+
+### 验证
+
+```powershell
+python -X utf8 tools/kb_depend_verify.py                                             # 库 87，缺失 ConnInfo 0，判定与读取不一致 0
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                # 11 PASS / 0 FAIL（方案 632 · 知识库 87）
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8  # RESULT: PASS (61/61 用例通过)
+# 发布包 dist/Q_A_Service_W6.35 与开发树双环境各执行：
+# start-all.ps1 -NoBrowser -> verify-conn.cmd -> 冷启动 /solutions(632, dbg=210) & /solutions/graphs(316, dbg=105, dbgBranch=96) & /kbases/depend(87 库, 152 边, 14 双色边) & kb-dep-graph.test.js --live -> stop-all.cmd (exit 0)
+```
+
+### 残留/风险
+
+- `KRS/KRS_Base/<数字>.txt` 默认受 `.gitignore` 中数值 `.txt` 规则影响，凡在系统内核库（`context=2`）新建元质性/类型对象（如 `66223.txt`、`66224.txt`），提交时必须检查 `KRS/KRS_Base/` 未跟踪文件并显式 `git add -f`。
+- 新增任何知识库归档方案都必须确认档案根 `Arch` 已写入 `merged.txt`（而不仅留在散落 `<SI>.txt`），否则全新克隆或纯 `merged.txt` 分发环境会出现方案归属丢失。
