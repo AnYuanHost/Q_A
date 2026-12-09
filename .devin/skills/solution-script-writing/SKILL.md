@@ -3503,3 +3503,27 @@ DbgCatchKeyedPending ( TraUntractable )   ← 第二个捕获器，永远等不�
 不是"顺序执行两次"。想重复执行必须让后一段重新成为"无前驱的链首"
 （例如并行块 `[ ]` 各自开头），而这在本链里会与"必须等上一步产出"直接矛盾。
 所以这个方向本身自相矛盾，不是配置写错了。
+
+---
+
+## 61 条父子分解全量核验沉淀的四条脚本硬性规范（2026-12-09）
+
+### 1. 单参算子的 `Domain` 括号铁律：标量域裸写 vs `ElementOrderSet` 域加 `( )`
+- **标量域单参算子（严禁加 `( )`）**：`CopyElement`（`&UniversalSet` 原样深拷贝）、`BoolNot`（`&BoolSet`）、`UIntToSuperIndex`（`&UIntSet`）的 `Domain` 直接接收单个标量元素。若误写成 `( Src )`，编译器会构造 1 元 `ElementOrder`（`Size = 16`）：
+  - `BoolNot ( Flag )` / `UIntToSuperIndex ( Val )` 因 `16 != sizeof(bool)` / `16 != sizeof(unsigned int)` 未通过域集合校验被永久打回 `Tractable`；
+  - `CopyElement ( DoneS ) Out` 会把 16 字节 `ElementOrder` 容器头拷贝进 `Out` 而非 `DoneS` 本体！
+  正确写法：`CopyElement DoneS Out TraUntractable`。
+- **`ElementOrderSet` 域单参算子（必须加 `( )`，且严禁传 `EmptyElement`）**：`ImGuiCore_Base` / `Monitor_Base` 等插件原语若声明 `Domain = &ElementOrderSet` 并通过 `GetEleOrder(Domain, 0)` 取首参（如 `ImGuiIsValid`、`ImGuiNewFrame`、`ImGuiRender`、`ImGuiDestroy`、`MonitorReport`），即使只有 1 个句柄参数也**必须**写成 `( Handle )`（如 `ImGuiIsValid ( RepostAddr ) ValidFlag Tractable`）。若误传 `EmptyElement`，`PollingDrivenMainFunction` 的空域门控（`Mp->Domain != &NullElementSet`）会直接抛异常将其永久退回 `Tractable`。
+
+### 2. `&NullElementSet` 无参算子必须写 `EmptyElement`，严禁写 `( )`
+- `ESM_Base.cpp` 中 `NullElementSetTest` 判据为 `Ele.Size == 0 && Ele.KeySpace == nullptr`（仅 `EmptyElement` 满足；通配任意元素的集合是 `&UniversalSet` 而非 `&NullElementSet`）。
+- 对无参原语（如 `ServiceQuestionFlowMaintain`、`MonitorReset`、`MonitorEvaluate`、`ZeroPollingVersion`、`NewUIntElement`、`NewOrderedPair`），`.lan` 的 `Domain` 行必须写 `EmptyElement`（并在 `.pi` 声明 `EmptyElement EmptyElement Null Unlimited Common`），写成空序 `( )` 会因 `KeySpace != nullptr` 被拒。
+
+### 3. 图2 启发性子节点状态规范：有前驱一律 `Untractable`，禁写 `Pending`
+- 图1（前置待消费图）首节点恒为 `Pending`（`0x003`）。
+- 图2（后置生产图）中凡存在图内前驱的启发性子任务占位节点，状态**必须**写 `Untractable`（部署为 `0x104 = QN_Untractable | QN_Inspire`，前驱全部落定且输出写回 EES 后自动晋升 `Pending|0x100` 触发捕获与子图替换）。若在图2 串行后继上误写 `Pending`，子节点会在前驱尚未产出参数时提前并发抢跑，读到占位初值或空槽。
+
+### 4. `.pi` 中 `Bool <0|1> Unlimited Login` 与 `0xFF00` 保留机件项 `BSDM` 的 1 字节撞键防护
+- `0xFF00` 语境中 `SuperIndex(1)`（`BSDM` 自举字典管理器）、`SuperIndex(2)`（`Engine`）、`SuperIndex(3)`（`ACM`）的字节流分别是 **1 字节 `[0x01]`、`[0x02]`、`[0x03]`**。
+- `.pi` 若声明 `RunFrameOk Bool 1 Unlimited Login`，旧编译器直接把 1 字节 `Bool(1)`（即 `[0x01]`！）作为 `SLPD_BaseInformation`（EES 项键）；一旦 `ImGuiNewFrame` 等算子向 `RunFrameOk` 写入 `Bool(false)`，就会直接把 `0xFF00` 中的 `BSDM` 覆盖成 1 字节 `[0x00]`，导致整个自举捕获链瞬间失明死锁！
+- 内核现已在 `Solution_Language.cpp` 与 `SeedSandboxLoginVarsInner` 中为所有非 `Common` 的 `Bool` 参数自动分配 `[0x40000, 0x80000)` 区间的全局唯一 4 字节 `UInt` 槽键（最低位编码 `0/1` 初值并在播种期物化为 1 字节 `Bool` 值），彻底隔离 `1..3` 保留机件键。编写 `.pi` 时仍须确保输出槽声明类型与原语真实返回类型一致（返回 `Bool` 的原语声明 `Bool 0 Unlimited Login`）。

@@ -5151,3 +5151,68 @@ python -X utf8 tools/sandbox_debug_audit.py --verbose                   # RESULT
 
 - 任何新增 C++ 侧自定义分配器包装若改变用户指针偏移，必须同步维护 `MemProbeLiveQuery` 或同等堆起点谓词，严禁直接对偏移后指针裸调 `HeapValidate`。
 - 凡长度为 16B 倍数的 C 字符串（含末尾 `\0` 为 16/32/48 字节的参数名或任务键）都是检验「扁平字节流 vs `Element` 序」判据的边界样本，回归用例中应始终保留 15B（16B 含 `\0`）参数名覆盖。
+
+---
+
+## 案例：原生子图替换父子分解 61 用例全量打通——QFM 节点地址复用中毒、`Bool 1 Login` 撞毁 `BSDM`、自别名释放 UAF 与同毫秒防重放丢包（2026-12-09）
+
+### 症状
+
+1. **多子串行父方案在第二个子图替换前抢跑后继节点**：`ParadigmCaseRun`、`ParadigmCaseVerdict`、`ContextMaintainSelfTest`、`ContextMaintainBootstrap`、`FilterVerifyParent`、`ZeroPollingVerifyParent` 等多跳父方案中，第 1 个启发子节点替换完成后，父方案末尾的收敛节点（`CopyElement` / `UIntSub`）在第 2、3 个子节点**尚未执行**时就提前触发，读到 `0` 或初值哨兵。
+2. **`UiAppRun` 一执行 `ImGuiNewFrame` 即死锁，或编译含 `Bool ... Login` 的 `.pi` 偶发崩溃**：`UiAppRun` 在第 2 轮调用 `ImGuiNewFrame` 后，`DbgCatchKeyedPending` 再也抓不到任何 `UiPage*` 子节点，`[CANDREG]` 报 `BSDM` 尺寸变为 `1` 字节；`ws.sol.archive` 编译 `CaseFixtureExpect` 时 `Service_Base.exe` 进程直接退出。
+3. **`CalcIntAdd..ModBody`、`MathUIntSub..Mod` 与 `RealCalcToInt*` 输出槽读回异常**：`CalcIntAdd` 与 `MathUIntMod` 报 `OperandResult present=False`（`vsz=32`），`RealCalcToIntAdd` 子替换桩执行了但结果未写回父方案的 `OperandResult`。
+4. **批量知识库建库/审计脚本（4,200+ 次 IPC）中途静默挂起**：`domain_debug_kbs_gen.py --apply` 跑完 16 库归档后，在 `kb_depend_audit.py --apply` 高速连发 `ws.sol.list` 时请求文件长期滞留 `KRS\Service_Exchange\requests\*.req` 不被认领。
+
+### 定位手法
+
+1. **用 `--only` 最小子集 + `QA_SVC_DIAG=1` / `QA_PD_PROBE=1` 单例隔离**：在 `tools/dbg_case_run.py` 增加 `--only` 过滤，把 61 用例缩到 1 个 3 轮复现（`<5s`），对比 `[INJ] addr=... last=... next=...` 与 `[MKRDY]`，一眼定位到新插入的子图节点复用了上一轮已被回收的 `addr=0`。
+2. **盯住 `0xFF00` 机件槽的字节长度指纹**：当捕获器突然失明时，打印 `0xFF00` 下 `SuperIndex(1..3)` 的 `Size`——发现 `BSDM`（`SuperIndex(1)`，`[0x01]`）从 48B 结构变成了 1B `[0x00]`，反查 `.pi` 中是否存在键字节同为 `[0x01]` 的 `Bool 1 ... Login` 行。
+3. **跨配置二进制时间戳三方核对**：`ws.sol.archive` 崩溃而沙盒测试通过时，立即比对 `x64\Release\Service_Base.exe` 与 **`x64\Debug\*.dll`** 时间戳——发现 `CoreKRSBridgeKRSMaps` 加载的是 `x64\Debug\Workshop_Base.dll`（早于 `Solution_Language.cpp` 修复 20 分钟的旧 DLL）。
+4. **直接解码滞留 `.req` 包头与前序 `served op=` 计数**：读取 `requests\11028980.req` 二进制载荷，结合 `ws.sol.list` `<0.5ms` 的响应耗时，定位到 `int(time.time() * 1000)` 在同一毫秒内生成了重复 `seq`。
+
+### 根因
+
+1. **三处子图替换生命周期与地址复用缺陷**：
+   - `SolutionBootstrap.cpp` 的 `[BKF] reap` 在 `SolutionReplace` 执行前提前调用 `RemoveQuestionFlowMapNodeFunction` 删掉了父占位节点，且 `Solution.cpp` 的 `SolutionReplace` 误拿 `AAdd`/`PAdd` 而非 `ARemove`/`PRemove` 重连前后驱、`SandboxChainHeal` 误把尚未替换的 `Solution_Pending` 方案的后置节点当孤儿唤醒；
+   - `PollingDriven_Zero_Base.cpp` 的 `gPDZConsumedAddr` / `gPDZRoundWrittenAddr` 按 QFM 整数槽号永久标记已消费节点，而 `SolutionFactory` 在后续子图替换时会**复用已释放的槽号（如 `addr=0`）**，导致新插入的第 2 个子节点刚落位就被当作"已完成并写回"，下游收敛节点前驱被直接清空抢跑！
+2. **`Bool 1 Login` 1 字节键碰撞 + `PutBaseInformation` 自别名释放 UAF**：
+   - `.pi` 中 `Bool 1 Unlimited Login` 的 `BaseInformation` 为 1 字节 `[0x01]`，与 `{0xFF00, SuperIndex(1)}`（`BSDM`）逐字节相等，算子写回即摧毁 `BSDM`；
+   - `PutBaseInformationSolutionLanguageParameterDictionariesFunction`（`Solution_Language.cpp:1009`）先 `ReleaseElementFunction(Row[SLPD_BaseInformation])` 再 `&= Domain[1]`，当调用方以浅拷贝自别名就地回写时（如 `UInt_Type` 槽号写回），`Release` 直接释放了 `Domain[1].KeySpace` 自身造成 UAF（违反 `AGENTS.md` 对齐标准第 4 条）。
+3. **算子输出槽尺寸失配与叶绑定歧义**：
+   - `DbgSeedSandboxTaskVars` 对非 1B/4B 的输出槽写入 32B `OrderedPair` 空哨兵，而 `Math_Base.cpp` 中 `TwoIntAdd..IntMod` 与 `UIntSub..UIntPow` 未调 `MathMakeUIntRange(Range)` 规范化为 4B，直接在 32B 缓冲区首 4B 原地写值（留下 `Size=32` 导致 `IntSetTest` 与 `ReadAt` 拒收），且 `return GetUIntElement(Range) = ...` 在算术结果为 `0` 时误返 `false`；
+   - `BsBindTreeLeavesToParamDict` 仅按 `AL[1] == ParamName` 排除顶层回显，误伤了 `OperandResult String OperandResult`（EES 键名恰好等于参数名）的子图部署叶 `{0xFF00, "OperandResult"}`；`DbgSeedSandboxTaskVars` 在 `NamedMode` 下误跳过了知识库归档方案的无名 `SpecPair` 叶（`LP[1] == nullptr`）。
+4. **IPC 客户端同毫秒 `seq` 碰撞与双端抢占交换目录**：
+   - `tools/epi.py` 用 `int(time.time() * 1000) % 100000000 + 1` 生成 `seq`，当 `SvcWsSrcNamesCached` 命中使单次 `ws.sol.list` 缩短至 `<1ms` 时，相邻两次调用产生相同 `seq`，被内核 `seq <= LastSeq` 防重放规则静默忽略；
+   - 在 Node `server.js` 运行期间同时跑大批量 `epi.py` 脚本，会与 Web 服务的启动期 `kbSnapshot` / 看门狗争抢同一个 `KRS\Service_Exchange`。
+
+### 修复
+
+1. **子图替换与地址复用闭环**：
+   - `SolutionBootstrap.cpp` / `Solution.cpp` / `ServiceEngine.cpp`：`[BKF]` 改用 `BsTombstonePendingGuarded`（`0x101`）保留拓扑至 `SolutionReplace` 按 `ARemove`/`PRemove` 完成前后驱嫁接；`SandboxChainHeal` 将 `Solution_Pending` 的 `AddNode`/`RemoveNode` 纳入可达集；
+   - `PollingDriven_Zero_Base.cpp` / `Solution.cpp` / `SolutionFactory.cpp`：新增 `PdZUnmarkConsumed(AddAddr)`（新节点分配/复用到某 QFM 地址时立即清除该地址的历史已消费/已写回位）及每用例重置 `PdZResetConsumedAll()`。
+2. **参数字典安全隔离与双配置构建同步**：
+   - `Solution_Language.cpp` & `ServiceEngine.cpp`：非 `Common` 的 `Bool` 行统一分配 `[0x40000, 0x80000)` 独立 4B `UInt` 键并播种 1B `Bool` 初值；`PutBaseInformation` 增加 `Row[SLPD_BaseInformation].KeySpace != Domain[1].KeySpace` 自别名保护；`SvcStallFingerprint` 读 QFM 加 `try_to_lock`；沙盒默认注入 `QI_GUI_HEADLESS=1`；
+   - 同步重编 `Debug|x64` 并更新 `x64\Debug\{Bootstrap,Workshop,Service}_Base.dll`。
+3. **算子 4B 输出规范化与精确叶绑定**：
+   - `Math/h.cpp/Math_Base.cpp`：`TwoIntAdd..IntPow` 与 `UIntAdd..UIntPow` 统一前置 `MathMakeUIntRange(Range)` 并显式 `return true;`；
+   - `SolutionBootstrap.cpp`：`BsBindTreeLeavesToParamDict` 改为先查目标行 `BaseSlot`，仅当 `BaseSlot == Ctx0xFF00 && AL[1] == ParamName`（顶层 `CtxSI SuperIndex 65280` 常量）时排除，其余 `{0xFF00, Key}` 部署叶一律准确绑至 `AL[1]`；`BsDbgScopeCollectParams/VarRows` 修正两级 `Row` 解引用；
+   - `ServiceEngine.cpp` & `ServiceDaemon.cpp`：`DbgSeedSandboxTaskVars` 仅对具名叶（`HasLeafName`）启用严格按名过滤，归档无名叶回退位置注入；有穷值断言链统一等待 `Finished == true` 自然收敛。
+4. **单调递增 IPC `seq` 与独占维护态迁移**：
+   - `tools/epi.py`：引入进程内 `_LAST_SEQ` 单调递增发生器（`if s <= _LAST_SEQ: s = _LAST_SEQ + 1`）；
+   - 大批量知识库建库/归档/合并统一在 `stop-all` 后由独占 `Service_Base.exe --daemon` 完成后再走 `start-all` + `verify-conn` 在线核验。
+
+### 验证
+
+```powershell
+python -X utf8 tools/align_check.py                                                  # exit 0
+x64\Release\Bootstrap_Base.exe filter                                                # 全 PASS
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8  # RESULT: PASS (61/61 用例通过)
+python -X utf8 tools/sandbox_debug_audit.py                                          # RESULT: PASS 实现 == 声明 == 调用（13 条）
+node "前端网页/app/tools/check-all.js"                                                # 11 PASS / 0 FAIL
+# 开发环境与 dist/Q_A_Service_W6.34 双环境各执行 start-all.ps1 -NoBrowser -> verify-conn.cmd -> kb-dep-graph.test.js --live 3789 -> stop-all.cmd 全绿（87 库、owners.missing=0、dbgLeak=0）
+```
+
+### 残留/风险
+
+- 新增任何 C++ 数值/布尔算子时，严禁假设 `Range` 已被预置为目标字节宽度（Login 槽可能携带字符串占位或 32B 空序对哨兵），也不得写 `return GetUIntElement(Range) = expr;`（结果为 `0` 会误报算子失败），必须先规范化 `Range` 尺寸再显式 `return true;`。
+- 任何直接读写 `KRS\Service_Exchange` 的 Python/CLI 批处理工具均不得在 `server.js` 运行期间与其并发抢占同一交换目录，且序号发生器必须保证同毫秒内严格单调递增。

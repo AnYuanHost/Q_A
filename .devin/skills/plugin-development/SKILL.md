@@ -5317,3 +5317,31 @@ cmd /c verify-conn.cmd                                      # 开发树 PASS
 node "前端网页/app/tools/tests/kb-dep-graph.test.js" --live 3789
 # 打包并切到 dist/Q_A_Service_<Ver>/scripts/ 重复 start-all + verify-conn + --live 核验
 ```
+
+---
+
+## 插件映射 100% 同模块转发与 16 个 `<Domain>_Debug_KRS` 原生子图替换检验体系（2026-12-09）
+
+### 1. 跨 DLL 插件 `Map` 完备性转发纪律（`SvcUmsFwdTable`）
+- **禁止外模块裸 `Map*` 进 `KRSPDZ_PMapSet`**：12 个 `*_Base.dll` 导出的全部 **191** 个插件 `Map` 必须 100% 在 `Service_Base/h.cpp/ServiceEngine.cpp` 中经 `QA_SVC_UMS_FWD_DEF` / `SvcUmsFwdTable` 定义同模块薄转发（调用 `SvcUMSCallPublic(Name, D, R)`），确保 `missing_from_PMap = 0` 且 `in_UmsExtras_raw = 0`，既让任意 `.lan` 脚本可直接调用全部原语，又杜绝跨 DLL 堆释放（`[MF] bad-free kind=FOREIGN`）。
+- **C 导出名无修饰检查**：新增插件原语（如 `UiFrame_Base` 的 `UiDataFetch`）必须包裹在 `extern "C" { __declspec(dllexport) Q_A::Map ... }` 内，避免 C++ 名字修饰导致 `GetProcAddress(H, "UiDataFetch")` 静默失败。
+- **双配置产物同步铁律**：`Service_Base.exe` 运行在 `x64\Release\`，但 `CoreKRSBridgeKRSMaps` 符号桥接与 `package-service.ps1` 加载的插件 DLL 来自 **`x64\Debug\*.dll`**（如 `Workshop_Base.dll`、`Bootstrap_Base.dll`、`Service_Base.dll`）。凡改动 `Solution`、`Math`、`Bootstrap`、`Service`、`Workshop` 等公共静态库，**必须同时重编 `Release|x64` 与 `Debug|x64` 并同步至仓库根 `x64\Release\` 和 `x64\Debug\`**，否则 `ws.sol.compile` / `ws.sol.archive` 与沙盒 `_dbgcase` 会运行旧版 `Workshop_Base.dll`。
+
+### 2. `<Domain>_Debug_KRS` ↔ `SandboxDebug_KRS` 原生子图替换协作架构
+- **段位与双依赖结构**：16 个专属调试知识库（`Calc_Debug_KRS`..`Constant_Debug_KRS`）统一分配在 `0x600000`..`0x6F0000`（每库 `0x10000` 独立段），每个专属调试库同时声明对**目标本体知识库 `<Domain>_KRS`** 与**沙盒调试知识库 `SandboxDebug_KRS`（`66206`，`0x550000`）** 的双依赖（既有 `p08:c:sim-*` / 目标库非重叠锚点 SI 的意向性依赖，也有归档方案调用本体方案名的脚本语言依赖）。
+- **子图替换模拟机制（非外部旁路 mock）**：
+  1. 每个 `<Domain>_Debug_KRS` 提供专属模拟原语 `*DebugSim`（`CalcDebugSim`..`ConstantDebugSim`，记录调用次数、所属调试库、最近输出值，并支持按配置写回 4B `UInt` / 1B `Bool` 及伴随副作用槽）与替换解决方案 `KRS/<Domain>_Debug_KRS/solutions/<Child>_DbgReplace.{lan,pi}`（图1 与被替换启发子节点逐字同构，图2 调用 `<Domain>DebugSim`）。
+  2. `sandbox.dbg.case` 在登记被测父方案前，先将 `stubs` 中的 `{ChildKey -> <Child>_DbgReplace}` 预登记进 `DbgRoutes`（`MaterializeSandboxSLM` 支持检索 `KRS/*_Debug_KRS/solutions/`）；父方案运行至图2 `Untractable` 子节点晋升 `Pending|0x100` 时，由内核原生捕获-构建-`SolutionReplace` 将启发子节点替换为 `*_DbgReplace` 子图并驱动父方案后继节点自然收敛，用例结束后经 `SvcDbgRestoreStubRoutes` 原地恢复正式路由。
+- **归属与正式流图隔离**：
+  - `OWNER_LIB_RANK`（`前端网页/app/server/kernel-adapter.js`）为 `*_Debug_KRS` 赋予最低角色优先级（`rank=7`），保证同名或共享引用绝不抢占本体库归属；
+  - `_buildSolutionGraphs()` 显式过滤 `/_DbgReplace$/i` 与 `/_Debug_KRS(\/|$)/i`，使 97 个调试/替换方案在 `ws.sol.list`、`kb_depend_audit.py` 与《意向性对象手册.md》中完整可审计，同时 0 污染正式「全部解决方案问答流图」。
+- **建库与目录索引注意事项**：
+  - `WorkshopKRSCreate` 要求目标目录尚不存在；若生成脚本预先写入了 `KRS/<Lib>_Debug_KRS/solutions/`，调用 `assist.kb.create` 前须先将 `solutions/` 暂移到 `KRS/` 之外，建库成功后再迁回并执行 `ws.sol.archive`；
+  - `ServiceDaemon.cpp` 的 `SvcWsSrcNamesCached()` 必须覆盖 `KRS\Data\KRS_Solution\`、`KRS\Data\KRS_Solution\cases\` 以及各库根、`examples\`、`solutions\`，并在 `assist.kb.create` 与 `ws.sol.archive` 成功后调用 `SvcWsSrcNamesInvalidate()` 刷新缓存。
+
+### 3. 验证配方
+```powershell
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8  # RESULT: PASS (61/61 用例通过)
+python -X utf8 tools/sandbox_debug_audit.py                                          # RESULT: PASS 实现 == 声明 == 调用（13 条）
+node "前端网页/app/tools/check-all.js"                                                # 11 PASS / 0 FAIL
+```
