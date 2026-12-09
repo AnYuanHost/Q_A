@@ -134,7 +134,8 @@
    "认识论模式知识库": 56
   },
   "script": {
-   "Calc_KRS": 4
+   "Calc_KRS": 38,
+   "计算器前后端服务知识库": 9
   },
   "has_intent": true,
   "has_script": true
@@ -146,7 +147,8 @@
   "base": 917504,
   "intent": {},
   "script": {
-   "认识论概念知识库": 4
+   "认识论概念知识库": 38,
+   "计算器前后端服务知识库": 9
   },
   "has_intent": false,
   "has_script": true
@@ -519,7 +521,11 @@
   "base": 2686976,
   "intent": {
    "文档管理知识库": 2522,
-   "自举构建知识库": 1
+   "界面框架知识库": 2,
+   "Calc_KRS": 2,
+   "自举构建知识库": 1,
+   "监控知识库": 1,
+   "ImGui核心知识库": 1
   },
   "script": {},
   "has_intent": true,
@@ -553,7 +559,8 @@
   "ctx": 42,
   "base": 2883584,
   "intent": {
-   "文档管理知识库": 281
+   "文档管理知识库": 281,
+   "Calc_KRS": 2
   },
   "script": {},
   "has_intent": true,
@@ -635,6 +642,493 @@
   "intent": {
    "认识论证成知识库": 1,
    "认识论论证知识库": 2
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "计算器前后端服务知识库",
+  "entry": 66175,
+  "ctx": 53,
+  "base": 3407872,
+  "intent": {
+   "服务知识库": 2
+  },
+  "script": {
+   "Calc_KRS": 6,
+   "认识论概念知识库": 6
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "ImGui核心知识库",
+  "entry": 66176,
+  "ctx": 54,
+  "base": 3473408,
+  "intent": {},
+  "script": {
+   "界面框架知识库": 13,
+   "监控知识库": 3
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "ImGui控件知识库",
+  "entry": 66181,
+  "ctx": 55,
+  "base": 3538944,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "ImGui主题知识库",
+  "entry": 66186,
+  "ctx": 56,
+  "base": 3604480,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "零轮询机概念知识库",
+  "entry": 66191,
+  "ctx": 57,
+  "base": 3670016,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "零轮询机运行知识库",
+  "entry": 66192,
+  "ctx": 58,
+  "base": 3735552,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "子智能体知识库",
+  "entry": 66193,
+  "ctx": 59,
+  "base": 3801088,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "监控知识库",
+  "entry": 66194,
+  "ctx": 60,
+  "base": 3866624,
+  "intent": {},
+  "script": {
+   "界面框架知识库": 26,
+   "ImGui核心知识库": 6
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "界面框架知识库",
+  "entry": 66195,
+  "ctx": 61,
+  "base": 3932160,
+  "intent": {},
+  "script": {
+   "ImGui核心知识库": 14,
+   "监控知识库": 26
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "界面渲染知识库",
+  "entry": 66196,
+  "ctx": 62,
+  "base": 3997696,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "范式本体知识库",
+  "entry": 66197,
+  "ctx": 63,
+  "base": 4063232,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "范式登记知识库",
+  "entry": 66198,
+  "ctx": 64,
+  "base": 4128768,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "范式调度知识库",
+  "entry": 66199,
+  "ctx": 65,
+  "base": 4194304,
+  "intent": {},
+  "script": {
+   "数学知识库": 2
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "范式三段论知识库",
+  "entry": 66200,
+  "ctx": 67,
+  "base": 4259840,
+  "intent": {},
+  "script": {
+   "问答流图维护知识库": 3,
+   "范式调度知识库": 2,
+   "三段论逻辑知识库": 3,
+   "范式结论知识库": 2
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "问答流图维护知识库",
+  "entry": 66204,
+  "ctx": 70,
+  "base": 4259840,
+  "intent": {},
+  "script": {
+   "范式三段论知识库": 3,
+   "范式调度知识库": 2,
+   "三段论逻辑知识库": 3,
+   "范式结论知识库": 2
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "范式结论知识库",
+  "entry": 66201,
+  "ctx": 66,
+  "base": 4325376,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "范式三段论案例知识库",
+  "entry": 66202,
+  "ctx": 68,
+  "base": 4390912,
+  "intent": {},
+  "script": {
+   "范式三段论知识库": 3,
+   "问答流图维护知识库": 3,
+   "范式三段论案例展示知识库": 2,
+   "测试样例知识库": 2
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "范式三段论案例展示知识库",
+  "entry": 66203,
+  "ctx": 69,
+  "base": 4456448,
+  "intent": {},
+  "script": {
+   "测试样例知识库": 4
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "测试样例知识库",
+  "entry": 66205,
+  "ctx": 71,
+  "base": 4456448,
+  "intent": {},
+  "script": {
+   "范式三段论案例展示知识库": 4
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "沙盒调试知识库",
+  "entry": 66206,
+  "ctx": 72,
+  "base": 5570560,
+  "intent": {},
+  "script": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "计算调试知识库",
+  "entry": 66207,
+  "ctx": 73,
+  "base": 6291456,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "Calc_KRS": 1,
+   "计算器前后端服务知识库": 1
+  },
+  "script": {
+   "Calc_KRS": 11,
+   "认识论概念知识库": 11,
+   "计算器前后端服务知识库": 2
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "数学调试知识库",
+  "entry": 66208,
+  "ctx": 74,
+  "base": 6356992,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "数学知识库": 1,
+   "MathInit_KRS": 1
+  },
+  "script": {
+   "数学知识库": 1
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "三段论逻辑调试知识库",
+  "entry": 66209,
+  "ctx": 75,
+  "base": 6422528,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "三段论逻辑知识库": 1,
+   "词项逻辑知识库": 1,
+   "直言命题逻辑知识库": 1,
+   "演绎推理知识库": 1
+  },
+  "script": {
+   "三段论逻辑知识库": 3
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "管理范式调试知识库",
+  "entry": 66210,
+  "ctx": 76,
+  "base": 6488064,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "范式本体知识库": 1,
+   "范式登记知识库": 1,
+   "范式调度知识库": 1,
+   "范式三段论知识库": 1,
+   "范式结论知识库": 1,
+   "范式三段论案例知识库": 1,
+   "测试样例知识库": 1
+  },
+  "script": {
+   "范式调度知识库": 2,
+   "范式三段论案例知识库": 7,
+   "范式结论知识库": 2,
+   "范式三段论案例展示知识库": 1,
+   "测试样例知识库": 1,
+   "范式三段论知识库": 1,
+   "问答流图维护知识库": 1
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "子智能体调试知识库",
+  "entry": 66211,
+  "ctx": 77,
+  "base": 6553600,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "子智能体知识库": 1,
+   "零轮询机运行知识库": 1
+  },
+  "script": {
+   "监控知识库": 9
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "ImGui调试知识库",
+  "entry": 66212,
+  "ctx": 78,
+  "base": 6619136,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "ImGui核心知识库": 1,
+   "ImGui控件知识库": 1,
+   "ImGui主题知识库": 1
+  },
+  "script": {
+   "监控知识库": 8,
+   "ImGui核心知识库": 3
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "界面框架调试知识库",
+  "entry": 66213,
+  "ctx": 79,
+  "base": 6684672,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "界面框架知识库": 1,
+   "界面渲染知识库": 1,
+   "ImGui核心知识库": 1
+  },
+  "script": {
+   "界面框架知识库": 21,
+   "ImGui核心知识库": 8,
+   "监控知识库": 14
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "监控调试知识库",
+  "entry": 66214,
+  "ctx": 80,
+  "base": 6750208,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "监控知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "语境调试知识库",
+  "entry": 66215,
+  "ctx": 81,
+  "base": 6815744,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "语境知识库": 1
+  },
+  "script": {
+   "语境知识库": 3
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "筛选调试知识库",
+  "entry": 66216,
+  "ctx": 82,
+  "base": 6881280,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "筛选辅助知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "辅助调试知识库",
+  "entry": 66217,
+  "ctx": 83,
+  "base": 6946816,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "辅助知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "工作坊调试知识库",
+  "entry": 66218,
+  "ctx": 84,
+  "base": 7012352,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "工作坊知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "服务调试知识库",
+  "entry": 66219,
+  "ctx": 85,
+  "base": 7077888,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "服务知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "零轮询调试知识库",
+  "entry": 66220,
+  "ctx": 86,
+  "base": 7143424,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "零轮询机运行知识库": 1,
+   "零轮询机概念知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "流图维护调试知识库",
+  "entry": 66221,
+  "ctx": 87,
+  "base": 7208960,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "问答流图维护知识库": 1
+  },
+  "script": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "常量调试知识库",
+  "entry": 66222,
+  "ctx": 88,
+  "base": 7274496,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "常量知识库": 1
   },
   "script": {},
   "has_intent": true,

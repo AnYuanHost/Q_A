@@ -1845,39 +1845,39 @@ def apply_live():
 
     # 建立 dir_name -> runtime row 映射
     ZH_BY_DIR = {
-        'KRS_Base': '基础意向性知识库',
-        'Bootstrap_KRS': '自举知识库',
+        'KRS_Base': '系统内核知识库',
+        'Bootstrap_KRS': '自举构建知识库',
         'Constant_KRS': '常量知识库',
         'Service_KRS': '服务知识库',
         'Context_KRS': '语境知识库',
         'Workshop_KRS': '工作坊知识库',
         'Assist_KRS': '辅助知识库',
-        'MathInit_KRS': '数学初始化知识库',
-        'Calc_KRS': '计算知识库',
-        'Calc_Service_KRS': '计算服务知识库',
+        'MathInit_KRS': 'MathInit_KRS',
+        'Calc_KRS': 'Calc_KRS',
+        'Calc_Service_KRS': '计算器前后端服务知识库',
         'Filter_KRS': '筛选辅助知识库',
         'Math_KRS': '数学知识库',
         'Logic_Term_KRS': '词项逻辑知识库',
-        'Logic_Categorical_KRS': '直言命题知识库',
+        'Logic_Categorical_KRS': '直言命题逻辑知识库',
         'Logic_Syllogism_KRS': '三段论逻辑知识库',
         'Logic_Deduction_KRS': '演绎推理知识库',
         'ImGuiCore_KRS': 'ImGui核心知识库',
         'ImGuiWidget_KRS': 'ImGui控件知识库',
         'ImGuiTheme_KRS': 'ImGui主题知识库',
-        'ZeroPolling_KRS': '零轮询知识库',
-        'ZeroPollingRun_KRS': '零轮询运行知识库',
+        'ZeroPolling_KRS': '零轮询机概念知识库',
+        'ZeroPollingRun_KRS': '零轮询机运行知识库',
         'SubAgent_KRS': '子智能体知识库',
         'Monitor_KRS': '监控知识库',
         'UiFrame_KRS': '界面框架知识库',
         'UiRender_KRS': '界面渲染知识库',
-        'Paradigm_Core_KRS': '管理范式核心知识库',
+        'Paradigm_Core_KRS': '范式本体知识库',
         'Paradigm_Registry_KRS': '范式登记知识库',
-        'Paradigm_Dispatch_KRS': '范式派发知识库',
+        'Paradigm_Dispatch_KRS': '范式调度知识库',
         'Paradigm_Syllogism_KRS': '范式三段论知识库',
         'QuestionFlowMaintain_KRS': '问答流图维护知识库',
         'Paradigm_Conclusion_KRS': '范式结论知识库',
         'Paradigm_SyllogismCase_KRS': '范式三段论案例知识库',
-        'Paradigm_SyllogismView_KRS': '范式三段论视图知识库',
+        'Paradigm_SyllogismView_KRS': '范式三段论案例展示知识库',
         'CaseFixture_KRS': '测试样例知识库',
         'SandboxDebug_KRS': '沙盒调试知识库',
     }
@@ -1885,18 +1885,22 @@ def apply_live():
     for dname, zh in ZH_BY_DIR.items():
         if zh in kb_by_name:
             row_by_dir[dname] = kb_by_name[zh]
+        elif dname in kb_by_name:
+            row_by_dir[dname] = kb_by_name[dname]
         else:
             # 按 folder / 段基址兜底匹配
             b = disk_base_and_names(dname)
             for r in rows:
                 ctx = r.get('context')
                 obs = objs_by_ctx.get(ctx, [])
-                if obs and (min(x['si'] for x in obs) & 0xFFFF0000) == b:
-                    if dname.lower().replace('_krs', '') in (r.get('name', '').lower()):
-                        row_by_dir[dname] = r
-                        break
+                if obs and b and (min(x['si'] for x in obs) & 0xFFFF0000) == b:
+                    row_by_dir[dname] = r
+                    break
 
-    for dname in set(FORMAL_UNOWNED_TARGET.values()):
+    needed_dirs = set(FORMAL_UNOWNED_TARGET.values())
+    for lib in DEBUG_LIBS:
+        needed_dirs.update(lib['target_dirs'])
+    for dname in sorted(needed_dirs):
         assert dname in row_by_dir, 'Cannot resolve runtime KB row for %s (available: %s)' % (
             dname, sorted(kb_by_name.keys()))
 
@@ -1946,6 +1950,8 @@ def apply_live():
     existing_sol_by_dir = {}
     for dname in set(FORMAL_UNOWNED_TARGET.values()):
         r = row_by_dir[dname]
+        touched_entries.add(r['id'])
+        touched_dirs.add(dname)
         _, pay_s, _ = epi.call('ws.sol.list', {'context': r['context']}, verbose=False)
         existing_sol_by_dir[dname] = {
             (s.get('name') or '').strip().lower()
@@ -1990,7 +1996,31 @@ def apply_live():
         spec_path = os.path.join(spec_dir, lib['dir'] + '.spec.json')
         write_no_bom(spec_path, json.dumps(spec, ensure_ascii=False, indent=1) + '\n')
 
-        epi_lib.run(spec_path)
+        kb_disk_dir = os.path.join(KRS_DIR, lib['dir'])
+        stage_sol_dir = os.path.join(spec_dir, '_sol_stage_' + lib['dir'])
+        if os.path.isdir(stage_sol_dir):
+            import shutil as _sh
+            _sh.rmtree(stage_sol_dir)
+        need_restore_sol = False
+        if epi_lib.find_entry(lib['name']) is None and os.path.isdir(kb_disk_dir) and not os.path.isfile(os.path.join(kb_disk_dir, 'merged.txt')):
+            import shutil as _sh
+            src_sol = os.path.join(kb_disk_dir, 'solutions')
+            if os.path.isdir(src_sol):
+                _sh.move(src_sol, stage_sol_dir)
+                need_restore_sol = True
+            if not os.listdir(kb_disk_dir):
+                os.rmdir(kb_disk_dir)
+
+        try:
+            epi_lib.run(spec_path)
+        finally:
+            if need_restore_sol and os.path.isdir(stage_sol_dir):
+                import shutil as _sh
+                os.makedirs(kb_disk_dir, exist_ok=True)
+                dst_sol = os.path.join(kb_disk_dir, 'solutions')
+                if os.path.isdir(dst_sol):
+                    _sh.rmtree(dst_sol)
+                _sh.move(stage_sol_dir, dst_sol)
 
         drow = epi_lib.find_entry(lib['name'])
         assert drow, 'Debug KB %s missing after epi_lib.run' % lib['name']

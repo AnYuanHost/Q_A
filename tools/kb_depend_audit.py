@@ -136,10 +136,15 @@ def main():
     ambig = {ref: owners_of(ref) for ref in ref_count
              if len(set(owners_of(ref))) > 1}
 
-    # 方案名 -> 提供库 ctx
+    # 方案名 -> 提供库 ctx（缓存每库方案集合，避免第二趟重复发起 88 次 ws.sol.list）
     prov = collections.defaultdict(set)
+    sols_by_ctx = {}
+    objs_by_ctx = {}
     for s in segs:
-        for nm in sol_names(s['ctx']):
+        objs_by_ctx[s['ctx']] = s['objs']
+        sn = sol_names(s['ctx'])
+        sols_by_ctx[s['ctx']] = sn
+        for nm in sn:
             prov[nm].add(s['ctx'])
     sm = src_maps()
 
@@ -160,7 +165,7 @@ def main():
         # 脚本语言依赖：本库方案的映射名命中其他库方案名
         sh = collections.Counter()
         ctx2lib = {x['ctx']: x for x in segs}
-        for nm in sol_names(ctx):
+        for nm in sols_by_ctx.get(ctx, ()):
             for mp in sm.get(nm, ()):
                 for pctx in prov.get(mp, ()):
                     if pctx == ctx:
@@ -200,15 +205,15 @@ def main():
     if apply_:
         print('\n== 写入连接信息对象 ==')
         for r in results:
-            print('  %-24s %s' % (str(r['lib'])[:24], apply_conn(r)))
+            print('  %-24s %s' % (str(r['lib'])[:24], apply_conn(r, objs_by_ctx.get(r['ctx']))))
 
 
-def apply_conn(r):
+def apply_conn(r, cached_objs=None):
     ctx, entry = r['ctx'], r['entry']
     if not entry:
         return 'skip(no-entry)'
     si = None
-    for x in objs(ctx):
+    for x in (cached_objs if cached_objs is not None else objs(ctx)):
         if (x.get('name') or '') in (CONN_NAME, CONN_ZH):
             si = x.get('si')
             break

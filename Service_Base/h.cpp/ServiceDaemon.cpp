@@ -717,25 +717,38 @@ namespace {
 		return Found;
 	}
 
+	static std::mutex gSvcWsSrcIdxMtx;
+	static std::vector<std::string> gSvcWsLibDirs;
+	static bool gSvcWsLibDirsLoaded = false;
+	static std::set<std::string> gSvcWsSrcNames;
+	static bool gSvcWsSrcNamesLoaded = false;
+
+	static void SvcWsSrcNamesInvalidate()
+	{
+		std::lock_guard<std::mutex> Lk(gSvcWsSrcIdxMtx);
+		gSvcWsLibDirsLoaded = false;
+		gSvcWsSrcNamesLoaded = false;
+	}
+
 	// KRS 根下所有库目录（带缓存）。用于定位「归档对象在库 A、脚本文件在库 B」
 	// 这种跨目录情形（实例：归档入 ImGuiCore_KRS，脚本在 ImGui_KRS/examples/）。
-	static const std::vector<std::string>& SvcWsKrsLibDirsCached()
+	static std::vector<std::string> SvcWsKrsLibDirsCached()
 	{
-		static std::vector<std::string> Dirs;
-		static bool Loaded = false;
-		if (Loaded) return Dirs;
-		Loaded = true;
+		std::lock_guard<std::mutex> Lk(gSvcWsSrcIdxMtx);
+		if (gSvcWsLibDirsLoaded) return gSvcWsLibDirs;
+		gSvcWsLibDirs.clear();
+		gSvcWsLibDirsLoaded = true;
 		WIN32_FIND_DATAA FD;
 		HANDLE HF = FindFirstFileA("..\\..\\KRS\\*", &FD);
-		if (HF == INVALID_HANDLE_VALUE) return Dirs;
+		if (HF == INVALID_HANDLE_VALUE) return gSvcWsLibDirs;
 		do {
 			if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) continue;
 			std::string N2(FD.cFileName);
 			if (N2 == "." || N2 == "..") continue;
-			Dirs.push_back("..\\..\\KRS\\" + N2 + "\\");
+			gSvcWsLibDirs.push_back("..\\..\\KRS\\" + N2 + "\\");
 		} while (FindNextFileA(HF, &FD));
 		FindClose(HF);
-		return Dirs;
+		return gSvcWsLibDirs;
 	}
 
 	// 目录建索引：把「哪些源文件名 + 扩展名」一次性读进来。
@@ -746,18 +759,20 @@ namespace {
 	// 建一次索引后每个槽位变成两次哈希查询，整体约 5ms。
 	//
 	// 为什么同时索引扩展名：源文件可能叫 a.lan 也可能 a.lan.txt，只按基名匹配会漏掉后者。
-	const std::set<std::string>& SvcWsSrcNamesCached()
+	std::set<std::string> SvcWsSrcNamesCached()
 	{
-		static std::set<std::string> Names;
-		static bool Loaded = false;
-		if (Loaded) return Names;
-		Loaded = true;
-		const std::vector<std::string>& Dirs = SvcWsKrsLibDirsCached();
+		std::vector<std::string> Dirs = SvcWsKrsLibDirsCached();
+		std::lock_guard<std::mutex> Lk(gSvcWsSrcIdxMtx);
+		if (gSvcWsSrcNamesLoaded) return gSvcWsSrcNames;
+		gSvcWsSrcNames.clear();
+		gSvcWsSrcNamesLoaded = true;
 		std::vector<std::string> Scan;
 		Scan.push_back("..\\..\\KRS\\Data\\KRS_Solution\\");
+		Scan.push_back("..\\..\\KRS\\Data\\KRS_Solution\\cases\\");
 		for (const std::string& D : Dirs) {
 			Scan.push_back(D);
 			Scan.push_back(D + "examples\\");
+			Scan.push_back(D + "solutions\\");
 		}
 		for (const std::string& D : Scan) {
 			WIN32_FIND_DATAA FD;
@@ -770,12 +785,12 @@ namespace {
 				if (F.compare(F.size() - 4, 4, ".lan") == 0 ||
 					F.compare(F.size() - 4, 4, ".LAn") == 0 ||
 					F.compare(F.size() - 3, 3, ".pi") == 0) {
-					Names.insert(F);
+					gSvcWsSrcNames.insert(F);
 				}
 			} while (FindNextFileA(HF, &FD));
 			FindClose(HF);
 		}
-		return Names;
+		return gSvcWsSrcNames;
 	}
 
 	bool SvcWsLibInfo(Element& EES, unsigned int CtxUInt, WsLibInfo& Info)
@@ -2203,6 +2218,7 @@ namespace {
 						GetUIntElement(GetEleOrder(Params, 4)) : 0;
 					ReleaseElementFunction(EmptyElement, Params);
 					if (!Reg) { Err = "kb_register_failed"; goto done; }
+					SvcWsSrcNamesInvalidate();
 					{
 						// 新建库默认合并格式：登�?�后立即�?�?为单文件存储�?
 						Element MP, MU5;
@@ -2319,6 +2335,7 @@ namespace {
 						GetUIntElement(GetEleOrder(Params, 4)) : 0;
 					ReleaseElementFunction(EmptyElement, Params);
 					if (!Reg) { Err = "kb_register_failed"; goto done; }
+					SvcWsSrcNamesInvalidate();
 				}
 				else { Err = "bad_params"; goto done; }
 				loadout:
@@ -7418,6 +7435,7 @@ else if (Op == "imgui.runscript") {
 								GetEleOrderSize(ARng) >= 2 &&
 								GetEleOrder(ARng, 0).KeySpace != nullptr &&
 								GetBoolElement(GetEleOrder(ARng, 0));
+							if (AOk) SvcWsSrcNamesInvalidate();
 							unsigned int EndSI = GetEleOrderSize(ARng) >= 2 &&
 								GetEleOrder(ARng, 1).KeySpace != nullptr ?
 								GetUIntElement(GetEleOrder(ARng, 1)) : 0;
@@ -8710,6 +8728,7 @@ else if (Op == "imgui.runscript") {
 					std::vector<Element> Store;
 					std::set<unsigned int> MSet;
 					SvcWsMergedSISet(LI.Folder, MSet);
+					const std::set<std::string> SrcNames = SvcWsSrcNamesCached();
 					for (unsigned int S = LI.Offset + 40;
 							S <= LI.Offset + SvcWsRootSpan(); S++) {
 						if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) continue;
@@ -8723,7 +8742,6 @@ else if (Op == "imgui.runscript") {
 						//            → KRS 下其他库（归档对象与脚本可能不在同一目录）
 						// 查索索引（建好的源文件名集）：
 						// 原先每个槽位逐个探测路径，全量约 20 万次 GetFileAttributes\ef��实测 5.7 秒。
-						const std::set<std::string>& SrcNames = SvcWsSrcNamesCached();
 						auto SrcExists = [&](const char* Ext) -> bool {
 							return SrcNames.count(Nm + Ext) != 0;
 						};
@@ -8827,6 +8845,7 @@ else if (Op == "imgui.runscript") {
 					std::string PackName = "solutions";
 					std::set<unsigned int> MSet;
 					SvcWsMergedSISet(LI.Folder, MSet);
+					const std::set<std::string> SrcNames = SvcWsSrcNamesCached();
 					for (unsigned int S = LI.Offset + 40;
 							S <= LI.Offset + SvcWsRootSpan(); S++) {
 						if (ArchReq != 0 && S != ArchReq) continue;
