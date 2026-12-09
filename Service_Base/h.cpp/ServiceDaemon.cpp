@@ -2205,7 +2205,20 @@ namespace {
 						else ZeroElementFunction(EmptyElement, Rng);
 					ReleaseElementFunction(EmptyElement, Params);
 					if (!Built) { Err = "kb_create_failed"; goto done; }
-					MakeUIntE(5, U); UIntNewElementOrderFunction(U, Params);
+					std::vector<unsigned int> Deps1;
+					if (Element* DV1 = SvcWsParam(Prms, "depends")) {
+						if (TPType(*DV1) == 4 && TPContent(*DV1).KeySpace != nullptr) {
+							Element& DO1 = TPContent(*DV1);
+							for (unsigned int DI1 = 0; DI1 < GetEleOrderSize(DO1); DI1++) {
+								Element& It1 = GetEleOrder(DO1, DI1);
+								if (TPType(It1) == 2 && TPContent(It1).KeySpace != nullptr) {
+									unsigned int V1 = GetUIntElement(TPContent(It1));
+									if (V1 != 0) Deps1.push_back(V1);
+								}
+							}
+						}
+					}
+					MakeUIntE(6, U); UIntNewElementOrderFunction(U, Params);
 					ReleaseElementFunction(EmptyElement, U);
 					MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, GetEleOrder(Params, 0));
 					MakeBytesE(Fd.c_str(), (unsigned int)Fd.size() + 1, GetEleOrder(Params, 1));
@@ -2213,9 +2226,21 @@ namespace {
 						(unsigned int)std::to_string(Off + 3).size() + 5, GetEleOrder(Params, 2));
 					MakeBytesE("", 1, GetEleOrder(Params, 3));
 					MakeUIntE(0, GetEleOrder(Params, 4));
+					{
+						Element UD1;
+						MakeUIntE((unsigned int)Deps1.size(), UD1);
+						UIntNewElementOrderFunction(UD1, GetEleOrder(Params, 5));
+						ReleaseElementFunction(EmptyElement, UD1);
+						for (size_t DI1 = 0; DI1 < Deps1.size(); DI1++)
+							MakeUIntE(Deps1[DI1], GetEleOrder(GetEleOrder(Params, 5), (unsigned int)DI1));
+					}
 					bool Reg = CoreKRSRegisterServiceFunction(*G_KbEnvP, Params);
 					unsigned int ES = GetEleOrder(Params, 4).KeySpace != nullptr ?
 						GetUIntElement(GetEleOrder(Params, 4)) : 0;
+					for (size_t DI1 = 0; DI1 < Deps1.size(); DI1++)
+						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Params, 5), (unsigned int)DI1));
+					for (unsigned int SI1 = 0; SI1 < 6; SI1++)
+						ReleaseElementFunction(EmptyElement, GetEleOrder(Params, SI1));
 					ReleaseElementFunction(EmptyElement, Params);
 					if (!Reg) { Err = "kb_register_failed"; goto done; }
 					SvcWsSrcNamesInvalidate();
@@ -2236,6 +2261,47 @@ namespace {
 					ReleaseElementFunction(EmptyElement, EP);
 					Ok = true;
 				}
+			}
+			else if (Op == "assist.kb.depend") {
+				if (!EntryU) { Err = "bad_params"; goto done; }
+				std::vector<unsigned int> DepsSet;
+				if (Element* DVS = SvcWsParam(Prms, "depends")) {
+					if (TPType(*DVS) == 4 && TPContent(*DVS).KeySpace != nullptr) {
+						Element& DOS = TPContent(*DVS);
+						for (unsigned int DIS = 0; DIS < GetEleOrderSize(DOS); DIS++) {
+							Element& ItS = GetEleOrder(DOS, DIS);
+							if (TPType(ItS) == 2 && TPContent(ItS).KeySpace != nullptr) {
+								unsigned int VS = GetUIntElement(TPContent(ItS));
+								if (VS != 0) DepsSet.push_back(VS);
+							}
+						}
+					}
+				}
+				MakeUIntE(2, U); UIntNewElementOrderFunction(U, Params);
+				ReleaseElementFunction(EmptyElement, U);
+				MakeUIntE(EntryU, GetEleOrder(Params, 0));
+				{
+					Element UDS;
+					MakeUIntE((unsigned int)DepsSet.size(), UDS);
+					UIntNewElementOrderFunction(UDS, GetEleOrder(Params, 1));
+					ReleaseElementFunction(EmptyElement, UDS);
+					for (size_t DIS = 0; DIS < DepsSet.size(); DIS++)
+						MakeUIntE(DepsSet[DIS], GetEleOrder(GetEleOrder(Params, 1), (unsigned int)DIS));
+				}
+				bool SetOk = CoreKRSSetDependServiceFunction(*G_KbEnvP, Params);
+				for (size_t DIS = 0; DIS < DepsSet.size(); DIS++)
+					ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Params, 1), (unsigned int)DIS));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(Params, 0));
+				ReleaseElementFunction(EmptyElement, GetEleOrder(Params, 1));
+				ReleaseElementFunction(EmptyElement, Params);
+				if (!SetOk) { Err = "kb_depend_failed"; goto done; }
+				Element EP, CP;
+				UIntPkg(EntryU, EP);
+				UIntPkg((unsigned int)DepsSet.size(), CP);
+				ObjPkg({ {"entry",&EP},{"count",&CP} }, PayPkg);
+				ReleaseElementFunction(EmptyElement, EP);
+				ReleaseElementFunction(EmptyElement, CP);
+				Ok = true;
 			}
 			else if (Op == "assist.kb.unregister") {
 				if (!EntryU) { Err = "bad_params"; goto done; }
@@ -7666,11 +7732,13 @@ else if (Op == "imgui.runscript") {
 									bool NormOn = NormEnv[0] != '0';
 									if (NormOn && G_KbEnvP != nullptr && EntryForArchive != 0 &&
 										Arch != 0 && CursorAfter2 > Arch) {
-										// 只扫**本次写入的数据对象**（Cursor 起），不从 Arch 扫起：
-										// 跨度 = 数据对象个数（约 15），与库内历史高槽无关。
+										std::vector<unsigned int> ToAdopt;
+										ToAdopt.push_back(Arch);
 										for (unsigned int SIz = Cursor; SIz < CursorAfter2; SIz++) {
-											// 只处理盘上真实存在的对象（归档器按 15 个
-											// 对象依次落盘，缺失的是未用到的槽位）
+											if (SIz != Arch) ToAdopt.push_back(SIz);
+										}
+										for (size_t AIz = 0; AIz < ToAdopt.size(); AIz++) {
+											unsigned int SIz = ToAdopt[AIz];
 											std::string FPz = LI.Folder;
 											if (!FPz.empty() && FPz.back() != '\\' && FPz.back() != '/')
 												FPz.push_back('\\');
@@ -7698,7 +7766,7 @@ else if (Op == "imgui.runscript") {
 												}
 												catch (...) { NOk = false; }
 												for (unsigned int Kz = 0; Kz < GetEleOrderSize(NR9); Kz++)
-													ZeroElementFunction(EmptyElement, GetEleOrder(NR9, Kz));
+													ReleaseElementFunction(EmptyElement, GetEleOrder(NR9, Kz));
 												ReleaseElementFunction(EmptyElement, NR9);
 											}
 											if (NOk) Norm++; else NormFail++;
@@ -7847,6 +7915,19 @@ else if (Op == "imgui.runscript") {
 				std::string Rel = SvcWsStrParam(ParamsOut, "relative");
 				std::string Dll = SvcWsStrParam(ParamsOut, "dll");
 				unsigned int Off = SvcWsUIntParam(ParamsOut, "offset", 0);
+				std::vector<unsigned int> Deps2;
+				if (Element* DV2 = SvcWsParam(ParamsOut, "depends")) {
+					if (TPType(*DV2) == 4 && TPContent(*DV2).KeySpace != nullptr) {
+						Element& DO2 = TPContent(*DV2);
+						for (unsigned int DI2 = 0; DI2 < GetEleOrderSize(DO2); DI2++) {
+							Element& It2 = GetEleOrder(DO2, DI2);
+							if (TPType(It2) == 2 && TPContent(It2).KeySpace != nullptr) {
+								unsigned int V2 = GetUIntElement(TPContent(It2));
+								if (V2 != 0) Deps2.push_back(V2);
+							}
+						}
+					}
+				}
 				ReleaseElementFunction(EmptyElement, ParamsOut);
 
 				// offset 省略(0) �? �?全部库目录已用�?�，取�?�个空闲 0x10000 段�??
@@ -7929,7 +8010,7 @@ else if (Op == "imgui.runscript") {
 						// b) 内核登�?�：Range = {名流(GBK), 文件夹流, 相�?�地�?�?,
 						//    Dll地址�?, 回填UInt}�?
 						Element Prms, U5;
-						MakeUIntE(5, U5);
+						MakeUIntE(6, U5);
 						UIntNewElementOrderFunction(U5, Prms);
 						ReleaseElementFunction(EmptyElement, U5);
 
@@ -7955,6 +8036,14 @@ else if (Op == "imgui.runscript") {
 						MakeBytesE(Rel.c_str(), (unsigned int)Rel.size() + 1, GetEleOrder(Prms, 2));
 						MakeBytesE(Dll.c_str(), (unsigned int)Dll.size() + 1, GetEleOrder(Prms, 3));
 						MakeUIntE(0, GetEleOrder(Prms, 4));
+						{
+							Element UD2;
+							MakeUIntE((unsigned int)Deps2.size(), UD2);
+							UIntNewElementOrderFunction(UD2, GetEleOrder(Prms, 5));
+							ReleaseElementFunction(EmptyElement, UD2);
+							for (size_t DI2 = 0; DI2 < Deps2.size(); DI2++)
+								MakeUIntE(Deps2[DI2], GetEleOrder(GetEleOrder(Prms, 5), (unsigned int)DI2));
+						}
 
 						bool R3 = false;
 						try {
@@ -7965,7 +8054,12 @@ else if (Op == "imgui.runscript") {
 						unsigned int EntryU =
 							GetEleOrder(Prms, 4).KeySpace != nullptr ?
 							GetUIntElement(GetEleOrder(Prms, 4)) : 0;
+						for (size_t DI2 = 0; DI2 < Deps2.size(); DI2++)
+							ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Prms, 5), (unsigned int)DI2));
+						for (unsigned int SI2 = 0; SI2 < 6; SI2++)
+							ReleaseElementFunction(EmptyElement, GetEleOrder(Prms, SI2));
 						ReleaseElementFunction(EmptyElement, Prms);
+						if (R3 && EntryU != 0) SvcWsSrcNamesInvalidate();
 
 						if (!R3 || EntryU == 0) {
 							Ok = false; Err = "kb_register_failed";
@@ -7989,6 +8083,65 @@ else if (Op == "imgui.runscript") {
 							ReleaseElementFunction(EmptyElement, BP);
 							ReleaseElementFunction(EmptyElement, EP);
 						}
+					}
+				}
+			}
+			else if (Op == "assist.kb.depend") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				std::vector<unsigned int> DepsSet;
+				if (Element* DVS = SvcWsParam(ParamsOut, "depends")) {
+					if (TPType(*DVS) == 4 && TPContent(*DVS).KeySpace != nullptr) {
+						Element& DOS = TPContent(*DVS);
+						for (unsigned int DIS = 0; DIS < GetEleOrderSize(DOS); DIS++) {
+							Element& ItS = GetEleOrder(DOS, DIS);
+							if (TPType(ItS) == 2 && TPContent(ItS).KeySpace != nullptr) {
+								unsigned int VS = GetUIntElement(TPContent(ItS));
+								if (VS != 0) DepsSet.push_back(VS);
+							}
+						}
+					}
+				}
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				if (KbDomainP == nullptr || EntryU == 0) {
+					Ok = false;
+					Err = KbDomainP == nullptr ? "kernel_not_loaded" : "bad_params";
+					Element EmptyP; EmptyOrderPkg(EmptyP); PayPkg &= EmptyP;
+				}
+				else {
+					Element PrmsD, UD0;
+					MakeUIntE(2, UD0); UIntNewElementOrderFunction(UD0, PrmsD);
+					ReleaseElementFunction(EmptyElement, UD0);
+					MakeUIntE(EntryU, GetEleOrder(PrmsD, 0));
+					{
+						Element UDS;
+						MakeUIntE((unsigned int)DepsSet.size(), UDS);
+						UIntNewElementOrderFunction(UDS, GetEleOrder(PrmsD, 1));
+						ReleaseElementFunction(EmptyElement, UDS);
+						for (size_t DIS = 0; DIS < DepsSet.size(); DIS++)
+							MakeUIntE(DepsSet[DIS], GetEleOrder(GetEleOrder(PrmsD, 1), (unsigned int)DIS));
+					}
+					bool SetOk = false;
+					try { SetOk = CoreKRSSetDependServiceFunction(Environment, PrmsD); }
+					catch (...) { SetOk = false; }
+					for (size_t DIS = 0; DIS < DepsSet.size(); DIS++)
+						ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(PrmsD, 1), (unsigned int)DIS));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(PrmsD, 0));
+					ReleaseElementFunction(EmptyElement, GetEleOrder(PrmsD, 1));
+					ReleaseElementFunction(EmptyElement, PrmsD);
+					if (!SetOk) {
+						Ok = false; Err = "kb_depend_failed";
+						Element EmptyP; EmptyOrderPkg(EmptyP); PayPkg &= EmptyP;
+					}
+					else {
+						Element EP, CP;
+						UIntPkg(EntryU, EP);
+						UIntPkg((unsigned int)DepsSet.size(), CP);
+						ObjPkg({ {"entry",&EP},{"count",&CP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, EP);
+						ReleaseElementFunction(EmptyElement, CP);
+						Ok = true;
 					}
 				}
 			}

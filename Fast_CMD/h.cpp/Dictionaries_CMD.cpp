@@ -6975,6 +6975,119 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		return true;
 	}
 
+	bool CoreKRSSetDependServiceFunction(Element& Domain, Element& Range)
+	{
+		using namespace IntentionalitySuperIndex;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		if (GetEleOrderSize(Range) < 2 || GetEleOrder(Range, 0).KeySpace == nullptr ||
+			GetEleOrder(Range, 0).Size != sizeof(unsigned int)) {
+			return false;
+		}
+		unsigned int EntryU = GetUIntElement(GetEleOrder(Range, 0));
+		if (EntryU == 0) return false;
+
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		Element UIntElement;
+		NewUIntElementFunction(EmptyElement, UIntElement);
+		Element EntrySIEle;
+		GetUIntElement(UIntElement) = EntryU;
+		UIntToSuperIndexFunction(UIntElement, EntrySIEle);
+		if (!CoreKRSDictionaryEntryExists(Dictionaries, EntrySIEle)) {
+			ReleaseElementFunction(EmptyElement, EntrySIEle);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return false;
+		}
+
+		Element& DepSrc = GetEleOrder(Range, 1);
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		Element BoolE;
+		NewBoolElementFunction(EmptyElement, BoolE);
+		if (DepSrc.KeySpace != nullptr && ElementOrderSetTest(DepSrc, ElementOrderSet)) {
+			for (unsigned int DI = 0; DI < GetEleOrderSize(DepSrc); DI++) {
+				Element& Src = GetEleOrder(DepSrc, DI);
+				if (Src.KeySpace == nullptr || Src.Size != sizeof(unsigned int)) continue;
+				unsigned int DepU = GetUIntElement(Src);
+				if (DepU == 0 || DepU == EntryU) continue;
+				Element DepSelf;
+				GetUIntElement(UIntElement) = DepU;
+				UIntToSuperIndexFunction(UIntElement, DepSelf);
+
+				bool Exists = false;
+				Element ExistingView;
+				GetEleOrder(ParaPair, 0) |= EntrySIEle;
+				GetEleOrder(ParaPair, 1) |= Dictionaries;
+				try { ReadCoreKRSDictionariesDependFunction(ParaPair, ExistingView); }
+				catch (Element&) { ZeroElementFunction(EmptyElement, ExistingView); }
+				if (!NullElementSetTest(ExistingView, NullElementSet) &&
+					ElementOrderSetTest(ExistingView, ElementOrderSet)) {
+					for (unsigned int K = 0; K < GetEleOrderSize(ExistingView); K++) {
+						Element PairCmp;
+						NewOrderedPairFunction(EmptyElement, PairCmp);
+						GetEleOrder(PairCmp, 0) |= GetEleOrder(ExistingView, K);
+						GetEleOrder(PairCmp, 1) |= DepSelf;
+						ElementEqualFunction(PairCmp, BoolE);
+						ZeroElementFunction(EmptyElement, GetEleOrder(PairCmp, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PairCmp, 1));
+						ReleaseElementFunction(EmptyElement, PairCmp);
+						if (GetBoolElement(BoolE)) { Exists = true; break; }
+					}
+				}
+				ZeroElementFunction(EmptyElement, ExistingView);
+
+				if (!Exists) {
+					Element DepDomain;
+					NewOrderedPairFunction(EmptyElement, DepDomain);
+					GetEleOrder(DepDomain, 0) |= EntrySIEle;
+					GetEleOrder(DepDomain, 1) |= DepSelf;
+					try { LoginCoreKRSDependFunction(DepDomain, Dictionaries); }
+					catch (Element&) {}
+					ZeroElementFunction(EmptyElement, GetEleOrder(DepDomain, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(DepDomain, 1));
+					ReleaseElementFunction(EmptyElement, DepDomain);
+				}
+				ReleaseElementFunction(EmptyElement, DepSelf);
+			}
+		}
+
+		Element KernelFolder;
+		{
+			Element Str;
+			NewStringFunction(EmptyElement, Str);
+			GetStringElement(Str) = "..\\..\\KRS\\KRS_Base\\";
+			StringToStreamFunction(Str, KernelFolder);
+			ReleaseStringFunction(EmptyElement, Str);
+		}
+		Element DependOrder2;
+		GetEleOrder(ParaPair, 0) |= EntrySIEle;
+		GetEleOrder(ParaPair, 1) |= Dictionaries;
+		try { ReadCoreKRSDictionariesDependFunction(ParaPair, DependOrder2); }
+		catch (Element&) { ZeroElementFunction(EmptyElement, DependOrder2); }
+		if (NullElementSetTest(DependOrder2, NullElementSet)) {
+			Element U0;
+			NewUIntElementFunction(EmptyElement, U0);
+			GetUIntElement(U0) = 0;
+			Element EmptyDep;
+			UIntNewElementOrderFunction(U0, EmptyDep);
+			ReleaseElementFunction(EmptyElement, U0);
+			CoreKRSPersistDependOrderSvc(Domain, KernelFolder, EntrySIEle, EmptyDep);
+			ReleaseElementFunction(EmptyElement, EmptyDep);
+		}
+		else {
+			CoreKRSPersistDependOrderSvc(Domain, KernelFolder, EntrySIEle, DependOrder2);
+			ZeroElementFunction(EmptyElement, DependOrder2);
+		}
+
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, BoolE);
+		ReleaseElementFunction(EmptyElement, KernelFolder);
+		ReleaseElementFunction(EmptyElement, EntrySIEle);
+		ReleaseElementFunction(EmptyElement, UIntElement);
+		return true;
+	}
+
 	bool CoreKRSObjectOpServiceFunction(Element& Domain, Element& Range)
 	{
 		using namespace IntentionalitySuperIndex;

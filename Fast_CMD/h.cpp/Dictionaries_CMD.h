@@ -141,6 +141,10 @@ namespace Q_A {
 
 	// 多文件库 → 合并单文件转换：Range = {EntrySI UInt, 回填Bool done}。
 	bool CoreKRSMergeKRSStorageFunction(Element& Domain, Element& Range);
+
+	// 非交互式知识库依赖声明写入并持久化：Domain = Environment；
+	// Range = {EntrySI UInt, DepUIntOrder ElementOrder[UInt]}。
+	bool CoreKRSSetDependServiceFunction(Element& Domain, Element& Range);
 	bool CoreKRSManagerCMDMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map CoreKRSManagerCMDMainPrintf;
