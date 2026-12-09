@@ -6,9 +6,27 @@
 extern "C" void MemProbeLiveStats(unsigned long long* Count, unsigned long long* Bytes);
 extern "C" unsigned int MemProbeBadFreeCount();
 extern "C" int MemProbeLiveQuery(void* P);
+#include <map>
+#include <vector>
+#include <string>
+#include <utility>
 namespace Q_A {
  void BootstrapDbgScopeAddKeyEl(Element& KeyEl);
  void BootstrapInspireSemResetAll();
+ void SvcDbgSimReset();
+ void SvcDbgSimConfigClear();
+ void SvcDbgSimConfigSet(const std::string& TaskKey, bool HasOut,
+  bool IsBool, unsigned int OutVal,
+  const std::map<std::string, unsigned int>& SideSets);
+ unsigned int SvcDbgSimGetCount(const std::string& TaskKey, std::string* OutDomainLib);
+ void SvcDbgSimSnapshotTrace(std::vector<std::string>& Domains,
+  std::vector<std::string>& Keys,
+  std::vector<unsigned int>& Calls,
+  std::vector<unsigned int>& LastOuts,
+  std::vector<unsigned int>& ArgCounts);
+ void SvcDbgSetNamedArgs(const std::vector<std::pair<std::string, unsigned int> >& Named);
+ void SvcDbgClearNamedArgs();
+ void SvcDbgRestoreStubRoutes(Element& Env, const std::vector<std::string>& StubKeys);
 }
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
@@ -895,6 +913,25 @@ namespace {
 			if (Sel.KeySpace != nullptr) {
 				Map& M = *(Map*)Sel.KeySpace;
 				Ok = M.MapActive != nullptr && M.MapActive(Dom, Out);
+			}
+			else if (Name != nullptr && Name[0] != '\0') {
+				// 只读兜底：仅在已被桥接装入的模块中 GetModuleHandleA + GetProcAddress 查找，
+				// 绝不自行 LoadLibrary，避免装入第二份 DLL 映像破坏静态状态。
+				static const char* const kLoadedPluginDlls[] = {
+					"Constant_Base.dll", "Context_Base.dll", "Workshop_Base.dll",
+					"ImGuiCore_Base.dll", "ImGuiWidget_Base.dll", "ImGuiTheme_Base.dll",
+					"ZeroPollingRun_Base.dll", "SubAgent_Base.dll", "Monitor_Base.dll",
+					"UiFrame_Base.dll", "UiRender_Base.dll", "Service_Base.dll"
+				};
+				for (size_t di = 0; di < sizeof(kLoadedPluginDlls) / sizeof(kLoadedPluginDlls[0]); di++) {
+					HMODULE H = GetModuleHandleA(kLoadedPluginDlls[di]);
+					if (H == nullptr) continue;
+					FARPROC P = GetProcAddress(H, Name);
+					if (P == nullptr) continue;
+					Map& M = *(Map*)P;
+					Ok = M.MapActive != nullptr && M.MapActive(Dom, Out);
+					break;
+				}
 			}
 		}
 		catch (...) {
@@ -9088,10 +9125,122 @@ else if (Op == "imgui.runscript") {
 							}
 						}
 					}
+					// 子图替换模拟桩（stubs）：
+					//   形态 1：{ "ChildKey": "ReplacementStem" }
+					//   形态 2：{ "ChildKey": { "stem": "ReplacementStem", "out": 1, "isBool": false, "set": { "Slot": 2 } } }
+					struct StubSpec {
+						std::string ChildKey;
+						std::string Stem;
+						bool HasOut = false;
+						bool IsBool = false;
+						unsigned int OutVal = 1;
+						std::map<std::string, unsigned int> SideSets;
+					};
+					std::vector<StubSpec> Stubs;
+					std::vector<std::string> StubKeys;
+					if (Element* SV = SvcWsParam(P, "stubs")) {
+						if (TPType(*SV) == 4 && TPContent(*SV).KeySpace != nullptr) {
+							Element& SO = TPContent(*SV);
+							for (unsigned int I = 0; I < GetEleOrderSize(SO); I++) {
+								Element& PR = GetEleOrder(SO, I);
+								if (TPType(PR) != 4 || TPContent(PR).KeySpace != nullptr == false) continue;
+								Element& Ch = TPContent(PR);
+								if (GetEleOrderSize(Ch) < 2) continue;
+								Element& KN = GetEleOrder(Ch, 0);
+								if (TPType(KN) != 3 || TPContent(KN).KeySpace == nullptr) continue;
+								std::string Kn((const char*)TPContent(KN).KeySpace, TPContent(KN).Size);
+								while (!Kn.empty() && Kn.back() == '\0') Kn.pop_back();
+								if (Kn.empty()) continue;
+								Element& VV = GetEleOrder(Ch, 1);
+								StubSpec Sp;
+								Sp.ChildKey = Kn;
+								if (TPType(VV) == 3 && TPContent(VV).KeySpace != nullptr) {
+									Sp.Stem.assign((const char*)TPContent(VV).KeySpace, TPContent(VV).Size);
+									while (!Sp.Stem.empty() && Sp.Stem.back() == '\0') Sp.Stem.pop_back();
+								}
+								else if (TPType(VV) == 4 && TPContent(VV).KeySpace != nullptr) {
+									Sp.Stem = SvcWsStrParam(VV, "stem");
+									if (Element* OutP = SvcWsParam(VV, "out")) {
+										if (TPType(*OutP) == 2 && TPContent(*OutP).KeySpace != nullptr) {
+											Sp.HasOut = true;
+											Sp.OutVal = GetUIntElement(TPContent(*OutP));
+										}
+										else if (TPType(*OutP) == 1 && TPContent(*OutP).KeySpace != nullptr) {
+											Sp.HasOut = true;
+											Sp.IsBool = true;
+											Sp.OutVal = GetBoolElement(TPContent(*OutP)) ? 1u : 0u;
+										}
+									}
+									if (SvcWsUIntParam(VV, "isBool", 0) != 0) Sp.IsBool = true;
+									if (Element* SetP = SvcWsParam(VV, "set")) {
+										if (TPType(*SetP) == 4 && TPContent(*SetP).KeySpace != nullptr) {
+											Element& SetO = TPContent(*SetP);
+											for (unsigned int SI2 = 0; SI2 < GetEleOrderSize(SetO); SI2++) {
+												Element& SPR = GetEleOrder(SetO, SI2);
+												if (TPType(SPR) != 4 || TPContent(SPR).KeySpace == nullptr) continue;
+												Element& SCh = TPContent(SPR);
+												if (GetEleOrderSize(SCh) < 2) continue;
+												Element& SKN = GetEleOrder(SCh, 0);
+												if (TPType(SKN) != 3 || TPContent(SKN).KeySpace == nullptr) continue;
+												std::string SK((const char*)TPContent(SKN).KeySpace, TPContent(SKN).Size);
+												while (!SK.empty() && SK.back() == '\0') SK.pop_back();
+												Element& SVV = GetEleOrder(SCh, 1);
+												unsigned int SVal = 0;
+												if (TPType(SVV) == 2 && TPContent(SVV).KeySpace != nullptr)
+													SVal = GetUIntElement(TPContent(SVV));
+												else if (TPType(SVV) == 1 && TPContent(SVV).KeySpace != nullptr)
+													SVal = GetBoolElement(TPContent(SVV)) ? 1u : 0u;
+												if (!SK.empty()) Sp.SideSets[SK] = SVal;
+											}
+										}
+									}
+								}
+								if (Sp.Stem.empty()) Sp.Stem = Kn + "_DbgReplace";
+								Stubs.push_back(Sp);
+								StubKeys.push_back(Kn);
+							}
+						}
+					}
+					// 期望命中的子任务替换桩（expectStubs）：数组 ["ChildA", ...] 或对象 {"ChildA": minCalls}
+					std::vector<std::pair<std::string, unsigned int> > ExpStubs;
+					if (Element* ESV = SvcWsParam(P, "expectStubs")) {
+						if (TPType(*ESV) == 4 && TPContent(*ESV).KeySpace != nullptr) {
+							Element& ESO = TPContent(*ESV);
+							for (unsigned int I = 0; I < GetEleOrderSize(ESO); I++) {
+								Element& Item = GetEleOrder(ESO, I);
+								if (TPType(Item) == 3 && TPContent(Item).KeySpace != nullptr) {
+									std::string SK((const char*)TPContent(Item).KeySpace, TPContent(Item).Size);
+									while (!SK.empty() && SK.back() == '\0') SK.pop_back();
+									if (!SK.empty()) ExpStubs.push_back(std::make_pair(SK, 1u));
+								}
+								else if (TPType(Item) == 4 && TPContent(Item).KeySpace != nullptr) {
+									Element& Ch = TPContent(Item);
+									if (GetEleOrderSize(Ch) < 2) continue;
+									Element& KN = GetEleOrder(Ch, 0);
+									if (TPType(KN) != 3 || TPContent(KN).KeySpace == nullptr) continue;
+									std::string SK((const char*)TPContent(KN).KeySpace, TPContent(KN).Size);
+									while (!SK.empty() && SK.back() == '\0') SK.pop_back();
+									Element& VV = GetEleOrder(Ch, 1);
+									unsigned int MinC = 1u;
+									if (TPType(VV) == 2 && TPContent(VV).KeySpace != nullptr)
+										MinC = GetUIntElement(TPContent(VV));
+									if (!SK.empty()) ExpStubs.push_back(std::make_pair(SK, MinC));
+								}
+							}
+						}
+					}
 					ReleaseElementFunction(EmptyElement, P);
-					fprintf(stderr, "[DBC] name=%s stem=%s rounds=%u args=%u expect=%u%c",
+					SvcDbgSimReset();
+					SvcDbgSimConfigClear();
+					for (size_t SI = 0; SI < Stubs.size(); SI++) {
+						SvcDbgSimConfigSet(Stubs[SI].ChildKey, Stubs[SI].HasOut,
+							Stubs[SI].IsBool, Stubs[SI].OutVal, Stubs[SI].SideSets);
+					}
+					SvcDbgSetNamedArgs(ArgName);
+					fprintf(stderr, "[DBC] name=%s stem=%s rounds=%u args=%u expect=%u stubs=%u expStubs=%u%c",
 						Nm.c_str(), Stem.c_str(), Rounds,
-						(unsigned)ArgName.size(), (unsigned)ExpName.size(), 10);
+						(unsigned)ArgName.size(), (unsigned)ExpName.size(),
+						(unsigned)Stubs.size(), (unsigned)ExpStubs.size(), 10);
 					fflush(stderr);
 
 					// 1) 布防（Domain={Env, AttachUInt}：默认 attach=0 走按需路由，不扫全库）
@@ -9113,6 +9262,41 @@ else if (Op == "imgui.runscript") {
 						if (!IOk || GetUIntElement(GetEleOrder(IOut, 0)) != 1)
 							Fail = "inspire_start_failed";
 						ReleaseElementFunction(EmptyElement, IOut);
+					}
+					// 1b) 预登记子图替换桩路由（必须在被测父方案登记/投递前完成，使子任务键绑定到替换解决方案 SLM）
+					if (Fail.empty() && !Stubs.empty()) {
+						SvcDbgClearNamedArgs();
+						for (size_t SI = 0; SI < Stubs.size(); SI++) {
+							Element RD, RO, RU;
+							MakeUIntE(4, RU);
+							UIntNewElementOrderFunction(RU, RD);
+							ReleaseElementFunction(EmptyElement, RU);
+							GetEleOrder(RD, 0) |= Environment;
+							Element NE; MakeBytesE(Stubs[SI].ChildKey.c_str(),
+								(unsigned int)Stubs[SI].ChildKey.size() + 1, NE);
+							GetEleOrder(RD, 1) &= NE;
+							Element AU; MakeUIntE(0, AU);
+							GetEleOrder(RD, 2) &= AU;
+							Element SE; MakeBytesE(Stubs[SI].Stem.c_str(),
+								(unsigned int)Stubs[SI].Stem.size() + 1, SE);
+							GetEleOrder(RD, 3) &= SE;
+							NewUIntElementFunction(EmptyElement, RO);
+							bool ROk = false;
+							try { ROk = ServiceSandboxTaskRegisterFunction(RD, RO); }
+							catch (...) { ROk = false; }
+							ZeroElementFunction(EmptyElement, GetEleOrder(RD, 0));
+							ReleaseElementFunction(EmptyElement, RD);
+							if (!ROk || GetUIntElement(GetEleOrder(RO, 0)) != 1) {
+								fprintf(stderr, "[DBC] stub-reg-fail key=%s stem=%s%c",
+									Stubs[SI].ChildKey.c_str(), Stubs[SI].Stem.c_str(), 10);
+								fflush(stderr);
+								Fail = "stub_register_failed";
+								ReleaseElementFunction(EmptyElement, RO);
+								break;
+							}
+							ReleaseElementFunction(EmptyElement, RO);
+						}
+						SvcDbgSetNamedArgs(ArgName);
 					}
 					// 2) 登记（4 槽：Env / Name / Archive / Stem）
 					if (Fail.empty()) {
@@ -9187,12 +9371,13 @@ else if (Op == "imgui.runscript") {
 							Fail = "task_post_failed";
 						ReleaseElementFunction(EmptyElement, PO);
 					}
+					SvcDbgClearNamedArgs();
 					// 4) 泵进
 					//
 					// 每一轮 step 都可能吃掉 60 秒：泵里有表单/等待型 PD，
 					// 它们的长轮询上限就是 60s（引擎常量 164195）。
 					// 所以不能"泵满 rounds 再说"——默认策略是
-					// **期望槽一出现就停**，否则一个 3+4 的算术案例
+					// **期望槽与期望替换桩均已满足就停**，否则一个 3+4 的算术案例
 					// 也要跑满 6 轮、六分钟，回归根本没法用。
 					// 需要跑到自然收敛的用例（例如验证"不再有挂起节点"）
 					// 传 stopOnExpect=false。
@@ -9219,8 +9404,8 @@ else if (Op == "imgui.runscript") {
 							ReleaseElementFunction(EmptyElement, SO);
 							if (!SOk) break;
 							if (Finished) break;
-							// 期望槽已全部写出真实值（非空序对占位）→ 提前收工。
-							if (StopOnExpect && !ExpName.empty()) {
+							// 期望槽与期望替换桩均已就绪 → 提前收工。
+							if (StopOnExpect && (!ExpName.empty() || !ExpStubs.empty())) {
 								extern bool SvcSandboxReadVarUInt(Element&, const std::string&, int, unsigned int&);
 								unsigned int Got2 = 0;
 								for (unsigned int I = 0; I < ExpName.size(); I++) {
@@ -9233,7 +9418,15 @@ else if (Op == "imgui.runscript") {
 									catch (...) { HitIt = false; }
 									if (HitIt) Got2++;
 								}
-								if (Got2 >= ExpName.size()) { ExpectSeen = true; break; }
+								unsigned int StubGot2 = 0;
+								for (unsigned int SI = 0; SI < ExpStubs.size(); SI++) {
+									if (SvcDbgSimGetCount(ExpStubs[SI].first, nullptr) >= ExpStubs[SI].second)
+										StubGot2++;
+								}
+								if (Got2 >= ExpName.size() && StubGot2 >= ExpStubs.size()) {
+									ExpectSeen = true;
+									break;
+								}
 							}
 						}
 					}
@@ -9296,12 +9489,68 @@ else if (Op == "imgui.runscript") {
 							}
 						}
 					}
+					unsigned int StubPassed = 0, StubFailed = 0;
+					std::vector<Element> StubRepStore;
+					std::vector<Element*> StubReps;
+					std::vector<Element> TraceStore;
+					std::vector<Element*> TraceReps;
+					if (Fail.empty()) {
+						for (unsigned int SI = 0; SI < ExpStubs.size(); SI++) {
+							std::string DomLib;
+							unsigned int Calls = SvcDbgSimGetCount(ExpStubs[SI].first, &DomLib);
+							unsigned int MinCalls = ExpStubs[SI].second;
+							bool SOk1 = Calls >= MinCalls;
+							if (SOk1) StubPassed++; else StubFailed++;
+							StubRepStore.push_back(Element());
+							Element& SSlot = StubRepStore.back();
+							Element SP, EP2, GP2, DP2, OP2, ORaw;
+							StrPkgN(ExpStubs[SI].first, SP);
+							UIntPkg(MinCalls, EP2);
+							UIntPkg(Calls, GP2);
+							StrPkgN(DomLib, DP2);
+							MakeBoolE(SOk1, ORaw);
+							Pack(1, ORaw, OP2);
+							ReleaseElementFunction(EmptyElement, ORaw);
+							ObjPkg({ {"name",&SP},{"expectMinCalls",&EP2},{"calls",&GP2},
+								{"domainLib",&DP2},{"ok",&OP2} }, SSlot);
+							ReleaseElementFunction(EmptyElement, SP);
+							ReleaseElementFunction(EmptyElement, EP2);
+							ReleaseElementFunction(EmptyElement, GP2);
+							ReleaseElementFunction(EmptyElement, DP2);
+							ReleaseElementFunction(EmptyElement, OP2);
+						}
+						std::vector<std::string> TrDoms, TrKeys;
+						std::vector<unsigned int> TrCalls, TrOuts, TrArgs;
+						SvcDbgSimSnapshotTrace(TrDoms, TrKeys, TrCalls, TrOuts, TrArgs);
+						for (size_t TI = 0; TI < TrKeys.size(); TI++) {
+							TraceStore.push_back(Element());
+							Element& TSlot = TraceStore.back();
+							Element DP2, KP2, CP2, OP2, AP2;
+							StrPkgN(TrDoms[TI], DP2);
+							StrPkgN(TrKeys[TI], KP2);
+							UIntPkg(TrCalls[TI], CP2);
+							UIntPkg(TrOuts[TI], OP2);
+							UIntPkg(TrArgs[TI], AP2);
+							ObjPkg({ {"domainLib",&DP2},{"taskKey",&KP2},{"calls",&CP2},
+								{"lastOut",&OP2},{"argCount",&AP2} }, TSlot);
+							ReleaseElementFunction(EmptyElement, DP2);
+							ReleaseElementFunction(EmptyElement, KP2);
+							ReleaseElementFunction(EmptyElement, CP2);
+							ReleaseElementFunction(EmptyElement, OP2);
+							ReleaseElementFunction(EmptyElement, AP2);
+						}
+					}
+					if (!StubKeys.empty()) {
+						try { SvcDbgRestoreStubRoutes(Environment, StubKeys); } catch (...) {}
+					}
+					SvcDbgSimConfigClear();
 					// 6) 打包
 					if (!Fail.empty()) {
 						Ok = false;
 						// Err 是 const char*：Fail 是局部 std::string，
 						// 直接赋指针会悬空。按失败步骤映射到静态字面量。
 						Err = Fail == "inspire_start_failed" ? "inspire_start_failed"
+							: Fail == "stub_register_failed" ? "stub_register_failed"
 							: Fail == "task_register_failed" ? "task_register_failed"
 							: "task_post_failed";
 						Element PassZ, FailZ;
@@ -9314,34 +9563,48 @@ else if (Op == "imgui.runscript") {
 					else {
 						for (unsigned int I = 0; I < RepStore.size(); I++)
 							Reps.push_back(&RepStore[I]);
+						for (unsigned int I = 0; I < StubRepStore.size(); I++)
+							StubReps.push_back(&StubRepStore[I]);
+						for (unsigned int I = 0; I < TraceStore.size(); I++)
+							TraceReps.push_back(&TraceStore[I]);
 						// 布尔值必须先 `Pack(1,...)` 包成**类型包**再进 ObjPkg。
 						// 直接传裸 Bool 元素时，`PackPair` 里 `&=` 搬运的是裸元素，
 						// 编码器按 PackageType 读不到类型码 → 输出 Tag 0（Empty），
 						// 表现为 `finished`/`ok`/`present` 在线上全是 null
 						// （实测：passed/failed/expect/got 是 UInt 都正常，
 						//  只有这四个 Bool 字段变 null）。
-						Element RepArr, PassU, FailU, RoundsU, FinB, OkB, SeenB;
+						Element RepArr, StubRepArr, TraceArr, PassU, FailU, SPassU, SFailU, RoundsU, FinB, OkB, SeenB;
 						Element FinRaw, OkRaw, SeenRaw;
 						ArrPkg(Reps, RepArr);
+						ArrPkg(StubReps, StubRepArr);
+						ArrPkg(TraceReps, TraceArr);
 						UIntPkg(Passed, PassU);
 						UIntPkg(Failed, FailU);
+						UIntPkg(StubPassed, SPassU);
+						UIntPkg(StubFailed, SFailU);
 						UIntPkg(RoundsRun, RoundsU);
 						MakeBoolE(Finished, FinRaw);
 						Pack(1, FinRaw, FinB);
 						ReleaseElementFunction(EmptyElement, FinRaw);
-						MakeBoolE(Failed == 0, OkRaw);
+						MakeBoolE(Failed == 0 && StubFailed == 0, OkRaw);
 						Pack(1, OkRaw, OkB);
 						ReleaseElementFunction(EmptyElement, OkRaw);
 						MakeBoolE(ExpectSeen, SeenRaw);
 						Pack(1, SeenRaw, SeenB);
 						ReleaseElementFunction(EmptyElement, SeenRaw);
 						ObjPkg({ {"passed",&PassU},{"failed",&FailU},
+							{"stubPassed",&SPassU},{"stubFailed",&SFailU},
 							{"rounds",&RoundsU},{"finished",&FinB},
 							{"expectSeen",&SeenB},
-							{"ok",&OkB},{"reports",&RepArr} }, PayPkg);
+							{"ok",&OkB},{"reports",&RepArr},
+							{"stubReports",&StubRepArr},{"simTrace",&TraceArr} }, PayPkg);
 						ReleaseElementFunction(EmptyElement, RepArr);
+						ReleaseElementFunction(EmptyElement, StubRepArr);
+						ReleaseElementFunction(EmptyElement, TraceArr);
 						ReleaseElementFunction(EmptyElement, PassU);
 						ReleaseElementFunction(EmptyElement, FailU);
+						ReleaseElementFunction(EmptyElement, SPassU);
+						ReleaseElementFunction(EmptyElement, SFailU);
 						ReleaseElementFunction(EmptyElement, RoundsU);
 						ReleaseElementFunction(EmptyElement, FinB);
 						ReleaseElementFunction(EmptyElement, OkB);
@@ -9349,6 +9612,10 @@ else if (Op == "imgui.runscript") {
 					}
 					for (unsigned int I = 0; I < RepStore.size(); I++)
 						ReleaseElementFunction(EmptyElement, RepStore[I]);
+					for (unsigned int I = 0; I < StubRepStore.size(); I++)
+						ReleaseElementFunction(EmptyElement, StubRepStore[I]);
+					for (unsigned int I = 0; I < TraceStore.size(); I++)
+						ReleaseElementFunction(EmptyElement, TraceStore[I]);
 					(void)Attach;
 				}
 			}

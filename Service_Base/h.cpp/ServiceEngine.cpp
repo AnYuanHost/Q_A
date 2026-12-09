@@ -1473,11 +1473,279 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	return Ok;
 }
 
-// 定义见上方前置声明处；此处确保函数指针已绑定
-// 必须导出：UMSO 按名解析原语靠 DLL 导出符号（与 ServiceKBaseList 等同写法）。
-// 只写成 static Map 时，Service_KRS 符号表里有名字也解析不到，节点会空转后标 done。
-__declspec(dllexport) Q_A::Map UiDataFetch(
-	&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::UiDataFetchFunction);
+	bool SvcSandboxWriteVarUInt(Element& EnvOrEng, const std::string& Name, unsigned int Val);
+	Element* SvcMaintainEngineRef();
+
+	struct SvcDbgSimCfgItem {
+		bool HasOut = false;
+		bool IsBool = false;
+		unsigned int OutVal = 1;
+		std::map<std::string, unsigned int> SideSets;
+	};
+	struct SvcDbgSimTraceRec {
+		std::string DomainLib;
+		std::string TaskKey;
+		unsigned int Calls = 0;
+		unsigned int LastOut = 0;
+		unsigned int ArgCount = 0;
+	};
+	static std::mutex gDbgSimMtx;
+	static std::map<std::string, SvcDbgSimCfgItem> gDbgSimConfig;
+	static std::vector<SvcDbgSimTraceRec> gDbgSimTrace;
+	static std::map<std::string, unsigned int> gSandboxPendingNamedArgs;
+
+	void SvcDbgSimReset()
+	{
+		std::lock_guard<std::mutex> L(gDbgSimMtx);
+		gDbgSimTrace.clear();
+	}
+	void SvcDbgSimConfigClear()
+	{
+		std::lock_guard<std::mutex> L(gDbgSimMtx);
+		gDbgSimConfig.clear();
+	}
+	void SvcDbgSimConfigSet(const std::string& TaskKey, bool HasOut,
+		bool IsBool, unsigned int OutVal,
+		const std::map<std::string, unsigned int>& SideSets)
+	{
+		std::lock_guard<std::mutex> L(gDbgSimMtx);
+		SvcDbgSimCfgItem& C = gDbgSimConfig[TaskKey];
+		C.HasOut = HasOut;
+		C.IsBool = IsBool;
+		C.OutVal = OutVal;
+		C.SideSets = SideSets;
+	}
+	unsigned int SvcDbgSimGetCount(const std::string& TaskKey, std::string* OutDomainLib)
+	{
+		std::lock_guard<std::mutex> L(gDbgSimMtx);
+		for (size_t I = 0; I < gDbgSimTrace.size(); I++) {
+			if (gDbgSimTrace[I].TaskKey == TaskKey) {
+				if (OutDomainLib != nullptr) *OutDomainLib = gDbgSimTrace[I].DomainLib;
+				return gDbgSimTrace[I].Calls;
+			}
+		}
+		return 0;
+	}
+	void SvcDbgSimSnapshotTrace(std::vector<std::string>& Domains,
+		std::vector<std::string>& Keys,
+		std::vector<unsigned int>& Calls,
+		std::vector<unsigned int>& LastOuts,
+		std::vector<unsigned int>& ArgCounts)
+	{
+		std::lock_guard<std::mutex> L(gDbgSimMtx);
+		Domains.clear(); Keys.clear(); Calls.clear(); LastOuts.clear(); ArgCounts.clear();
+		for (size_t I = 0; I < gDbgSimTrace.size(); I++) {
+			Domains.push_back(gDbgSimTrace[I].DomainLib);
+			Keys.push_back(gDbgSimTrace[I].TaskKey);
+			Calls.push_back(gDbgSimTrace[I].Calls);
+			LastOuts.push_back(gDbgSimTrace[I].LastOut);
+			ArgCounts.push_back(gDbgSimTrace[I].ArgCount);
+		}
+	}
+	void SvcDbgSetNamedArgs(const std::vector<std::pair<std::string, unsigned int> >& Named)
+	{
+		std::lock_guard<std::mutex> L(gDbgSimMtx);
+		gSandboxPendingNamedArgs.clear();
+		for (size_t I = 0; I < Named.size(); I++) {
+			gSandboxPendingNamedArgs[Named[I].first] = Named[I].second;
+		}
+	}
+	void SvcDbgClearNamedArgs()
+	{
+		std::lock_guard<std::mutex> L(gDbgSimMtx);
+		gSandboxPendingNamedArgs.clear();
+	}
+
+	static bool SvcDebugSimExecute(const char* DomainLibTag, Element& Domain, Element& Range)
+	{
+		std::string TaskKey = DomainLibTag ? DomainLibTag : "DebugSim";
+		unsigned int ArgCnt = 0;
+		const Element* DefaultOutEl = nullptr;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && Domain.KeySpace != nullptr) {
+			ArgCnt = GetEleOrderSize(Domain);
+			if (ArgCnt >= 1) {
+				Element& D0 = GetEleOrder(Domain, 0);
+				if (D0.KeySpace != nullptr && D0.Size > 0) {
+					std::string Cand = CalcStreamStr(D0);
+					bool Printable = !Cand.empty();
+					for (size_t C = 0; C < Cand.size(); C++) {
+						unsigned char Ch = (unsigned char)Cand[C];
+						if (Ch < 32 || Ch >= 127) { Printable = false; break; }
+					}
+					if (Printable) TaskKey = Cand;
+				}
+			}
+			if (ArgCnt >= 2) {
+				Element& D1 = GetEleOrder(Domain, 1);
+				if (!NullElementSetTest(D1, NullElementSet) && D1.KeySpace != nullptr && D1.Size > 0) {
+					DefaultOutEl = &D1;
+				}
+			}
+		}
+		else if (Domain.KeySpace != nullptr && Domain.Size > 0) {
+			ArgCnt = 1;
+			std::string Cand = CalcStreamStr(Domain);
+			bool Printable = !Cand.empty();
+			for (size_t C = 0; C < Cand.size(); C++) {
+				unsigned char Ch = (unsigned char)Cand[C];
+				if (Ch < 32 || Ch >= 127) { Printable = false; break; }
+			}
+			if (Printable) TaskKey = Cand;
+		}
+
+		bool HasCfgOut = false;
+		bool CfgIsBool = false;
+		unsigned int CfgOutVal = 1;
+		std::map<std::string, unsigned int> SideSets;
+		{
+			std::lock_guard<std::mutex> L(gDbgSimMtx);
+			auto It = gDbgSimConfig.find(TaskKey);
+			if (It != gDbgSimConfig.end()) {
+				HasCfgOut = It->second.HasOut;
+				CfgIsBool = It->second.IsBool;
+				CfgOutVal = It->second.OutVal;
+				SideSets = It->second.SideSets;
+			}
+		}
+
+		if (!SideSets.empty()) {
+			Element* EngP = SvcMaintainEngineRef();
+			if (EngP != nullptr) {
+				for (auto It = SideSets.begin(); It != SideSets.end(); ++It) {
+					try { SvcSandboxWriteVarUInt(*EngP, It->first, It->second); }
+					catch (...) {}
+				}
+			}
+		}
+
+		unsigned int RecordedOut = 1;
+		if (!NullElementSetTest(Range, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, Range);
+		}
+		if (HasCfgOut) {
+			RecordedOut = CfgOutVal;
+			if (CfgIsBool) {
+				NewBoolElementFunction(EmptyElement, Range);
+				GetBoolElement(Range) = (CfgOutVal != 0);
+			}
+			else {
+				NewUIntElementFunction(EmptyElement, Range);
+				GetUIntElement(Range) = CfgOutVal;
+			}
+		}
+		else if (DefaultOutEl != nullptr) {
+			Element& DefRef = *const_cast<Element*>(DefaultOutEl);
+			if (DefRef.Size == sizeof(bool) && BoolSetTest(DefRef, BoolSet)) {
+				bool BV = GetBoolElement(DefRef);
+				NewBoolElementFunction(EmptyElement, Range);
+				GetBoolElement(Range) = BV;
+				RecordedOut = BV ? 1u : 0u;
+			}
+			else if (DefaultOutEl->Size == sizeof(unsigned int)) {
+				unsigned int UV = 0;
+				memcpy(&UV, DefaultOutEl->KeySpace, sizeof(unsigned int));
+				NewUIntElementFunction(EmptyElement, Range);
+				GetUIntElement(Range) = UV;
+				RecordedOut = UV;
+			}
+			else {
+				DbgMakeBytesE(DefaultOutEl->KeySpace, DefaultOutEl->Size, Range);
+				RecordedOut = 0;
+				unsigned int CopyN = DefaultOutEl->Size < sizeof(unsigned int)
+					? DefaultOutEl->Size : (unsigned int)sizeof(unsigned int);
+				if (CopyN > 0) memcpy(&RecordedOut, DefaultOutEl->KeySpace, CopyN);
+			}
+		}
+		else {
+			NewUIntElementFunction(EmptyElement, Range);
+			GetUIntElement(Range) = 1u;
+			RecordedOut = 1u;
+		}
+
+		{
+			std::lock_guard<std::mutex> L(gDbgSimMtx);
+			bool Found = false;
+			for (size_t I = 0; I < gDbgSimTrace.size(); I++) {
+				if (gDbgSimTrace[I].TaskKey == TaskKey &&
+					gDbgSimTrace[I].DomainLib == (DomainLibTag ? DomainLibTag : "")) {
+					gDbgSimTrace[I].Calls++;
+					gDbgSimTrace[I].LastOut = RecordedOut;
+					gDbgSimTrace[I].ArgCount = ArgCnt;
+					Found = true;
+					break;
+				}
+			}
+			if (!Found) {
+				SvcDbgSimTraceRec R;
+				R.DomainLib = DomainLibTag ? DomainLibTag : "";
+				R.TaskKey = TaskKey;
+				R.Calls = 1;
+				R.LastOut = RecordedOut;
+				R.ArgCount = ArgCnt;
+				gDbgSimTrace.push_back(R);
+			}
+		}
+		return true;
+	}
+
+	static bool CalcDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Calc_Debug_KRS", D, R); }
+	static bool MathDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Math_Debug_KRS", D, R); }
+	static bool LogicDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("LogicSyllogism_Debug_KRS", D, R); }
+	static bool ParadigmDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Paradigm_Debug_KRS", D, R); }
+	static bool SubAgentDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("SubAgent_Debug_KRS", D, R); }
+	static bool ImGuiDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("ImGui_Debug_KRS", D, R); }
+	static bool MonitorDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Monitor_Debug_KRS", D, R); }
+	static bool UiFrameDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("UiFrame_Debug_KRS", D, R); }
+	static bool ContextDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Context_Debug_KRS", D, R); }
+	static bool FilterDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Filter_Debug_KRS", D, R); }
+	static bool AssistDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Assist_Debug_KRS", D, R); }
+	static bool WorkshopDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Workshop_Debug_KRS", D, R); }
+	static bool ServiceDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Service_Debug_KRS", D, R); }
+	static bool ZeroPollingDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("ZeroPolling_Debug_KRS", D, R); }
+	static bool QfmDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("QuestionFlowMaintain_Debug_KRS", D, R); }
+	static bool ConstantDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Constant_Debug_KRS", D, R); }
+
+} // namespace Q_A
+
+// 必须以 extern "C" 导出：UMSO 按未修饰名解析原语靠 DLL 导出符号（与 ServiceKBaseList 等同写法）。
+extern "C" {
+	__declspec(dllexport) Q_A::Map UiDataFetch(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::UiDataFetchFunction);
+	__declspec(dllexport) Q_A::Map CalcDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::CalcDebugSimFunction);
+	__declspec(dllexport) Q_A::Map MathDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::MathDebugSimFunction);
+	__declspec(dllexport) Q_A::Map LogicDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::LogicDebugSimFunction);
+	__declspec(dllexport) Q_A::Map ParadigmDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::ParadigmDebugSimFunction);
+	__declspec(dllexport) Q_A::Map SubAgentDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::SubAgentDebugSimFunction);
+	__declspec(dllexport) Q_A::Map ImGuiDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::ImGuiDebugSimFunction);
+	__declspec(dllexport) Q_A::Map MonitorDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::MonitorDebugSimFunction);
+	__declspec(dllexport) Q_A::Map UiFrameDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::UiFrameDebugSimFunction);
+	__declspec(dllexport) Q_A::Map ContextDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::ContextDebugSimFunction);
+	__declspec(dllexport) Q_A::Map FilterDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::FilterDebugSimFunction);
+	__declspec(dllexport) Q_A::Map AssistDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::AssistDebugSimFunction);
+	__declspec(dllexport) Q_A::Map WorkshopDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::WorkshopDebugSimFunction);
+	__declspec(dllexport) Q_A::Map ServiceDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::ServiceDebugSimFunction);
+	__declspec(dllexport) Q_A::Map ZeroPollingDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::ZeroPollingDebugSimFunction);
+	__declspec(dllexport) Q_A::Map QfmDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::QfmDebugSimFunction);
+	__declspec(dllexport) Q_A::Map ConstantDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::ConstantDebugSimFunction);
+}
+
+namespace Q_A {
 	// 维护原语在表之后定义，这里先声明（表里要用到它的 Map 对象）。
 	extern Map ServiceQuestionFlowMaintain;
 
@@ -1504,8 +1772,10 @@ __declspec(dllexport) Q_A::Map UiDataFetch(
 		{ "KBOpFetch", &KBOpFetch },
 		{ "UiDataFetch", &UiDataFetch },
 		{ "ServiceKBaseObjects", &ServiceKBaseObjects },
+		{ "ServiceKBaseObject", &ServiceKBaseObject },
 		{ "ServiceInspectContexts", &ServiceInspectContexts },
 		{ "ServiceInspectQFlow", &ServiceInspectQFlow },
+		{ "ServiceInspectQFlowGuarded", &ServiceInspectQFlowGuarded },
 		{ "ServiceInspectMachine", &ServiceInspectMachine },
 		{ "ServiceRouteLoad", &ServiceRouteLoad },
 		{ "ServiceRouteFilter", &ServiceRouteFilter },
@@ -1557,7 +1827,24 @@ __declspec(dllexport) Q_A::Map UiDataFetch(
 		{ "CalcIntStr", &CalcIntStr },
 		{ "IntIsZero", &IntIsZero },
 		{ "CalcWaitItem", &CalcWaitItem },
-	{ "ConstantLoginUInt", &ConstantLoginUInt },
+		{ "ConstantLoginUInt", &ConstantLoginUInt },
+		// Dedicated *_Debug_KRS simulation primitives (for subgraph replacement)
+		{ "CalcDebugSim", &CalcDebugSim },
+		{ "MathDebugSim", &MathDebugSim },
+		{ "LogicDebugSim", &LogicDebugSim },
+		{ "ParadigmDebugSim", &ParadigmDebugSim },
+		{ "SubAgentDebugSim", &SubAgentDebugSim },
+		{ "ImGuiDebugSim", &ImGuiDebugSim },
+		{ "MonitorDebugSim", &MonitorDebugSim },
+		{ "UiFrameDebugSim", &UiFrameDebugSim },
+		{ "ContextDebugSim", &ContextDebugSim },
+		{ "FilterDebugSim", &FilterDebugSim },
+		{ "AssistDebugSim", &AssistDebugSim },
+		{ "WorkshopDebugSim", &WorkshopDebugSim },
+		{ "ServiceDebugSim", &ServiceDebugSim },
+		{ "ZeroPollingDebugSim", &ZeroPollingDebugSim },
+		{ "QfmDebugSim", &QfmDebugSim },
+		{ "ConstantDebugSim", &ConstantDebugSim },
 	};
 
 	// ── 问答流图维护原语（QuestionFlowMaintain 知识库的落地算子）──────────
@@ -1635,7 +1922,9 @@ __declspec(dllexport) Q_A::Map UiDataFetch(
 	Map ServiceQuestionFlowMaintain(&NullElementSet, &ElementOrderSet,
 		ServiceQuestionFlowMaintainFunction);
 
-	// Flat name->Map lookup over SvcPMapTable (engine-slot independent).
+	static Map* SvcUmsFwdLookup(Element& Domain, Element& ParaPair, Element& BoolElement);
+
+	// Flat name->Map lookup over SvcPMapTable and SvcUmsFwdTable (engine-slot independent).
 	bool ServicePrivateMapFindFunction(Element& Domain, Element& Range)
 	{
 		Element ParaPair;
@@ -1643,6 +1932,7 @@ __declspec(dllexport) Q_A::Map UiDataFetch(
 		Element BoolElement;
 		NewBoolElementFunction(EmptyElement, BoolElement);
 		unsigned int Count = sizeof(SvcPMapTable) / sizeof(SvcPMapTable[0]);
+		bool Hit = false;
 		for (unsigned int midI = 0; midI < Count; midI++) {
 			Element NameEle;
 			NameEle.Size = (unsigned int)strlen(SvcPMapTable[midI].Name) + 1;
@@ -1655,7 +1945,15 @@ __declspec(dllexport) Q_A::Map UiDataFetch(
 			if (GetBoolElement(BoolElement)) {
 				Range.KeySpace = (char*)SvcPMapTable[midI].Ptr;
 				Range.Size = sizeof(Map);
+				Hit = true;
 				break;
+			}
+		}
+		if (!Hit) {
+			Map* FwdP = SvcUmsFwdLookup(Domain, ParaPair, BoolElement);
+			if (FwdP != nullptr) {
+				Range.KeySpace = (char*)FwdP;
+				Range.Size = sizeof(Map);
 			}
 		}
 		ReleaseElementFunction(EmptyElement, BoolElement);
@@ -2110,6 +2408,96 @@ try { return SvcUMSCallPublic("SubAgentBroadcast", D, R); } catch (...) { return
 }
 static Map SvcUmsFwdMap_SubAgentBroadcast(&NullElementSet, &NullElementSet, SvcUmsFwd_SubAgentBroadcast);
 
+#define QA_SVC_UMS_FWD_DEF(Name) \
+static bool SvcUmsFwd_##Name(Element& D, Element& R) \
+{ \
+	try { return SvcUMSCallPublic(#Name, D, R); } catch (...) { return false; } \
+} \
+static Map SvcUmsFwdMap_##Name(&NullElementSet, &NullElementSet, SvcUmsFwd_##Name);
+
+// Constant_Base
+QA_SVC_UMS_FWD_DEF(ConstantLoginString)
+QA_SVC_UMS_FWD_DEF(ConstantLoginSuperIndex)
+QA_SVC_UMS_FWD_DEF(ConstantLoginBool)
+QA_SVC_UMS_FWD_DEF(ConstantLoginEmpty)
+QA_SVC_UMS_FWD_DEF(ConstantLogin8Bit)
+// Context_Base
+QA_SVC_UMS_FWD_DEF(ContextApply)
+QA_SVC_UMS_FWD_DEF(ContextEnsure)
+QA_SVC_UMS_FWD_DEF(ContextLogout)
+QA_SVC_UMS_FWD_DEF(ContextSelect)
+QA_SVC_UMS_FWD_DEF(ContextAssign)
+QA_SVC_UMS_FWD_DEF(ContextAssignUnset)
+QA_SVC_UMS_FWD_DEF(ContextInherit)
+QA_SVC_UMS_FWD_DEF(ContextNew)
+// ImGuiCore_Base missing exports
+QA_SVC_UMS_FWD_DEF(ImGuiCoreVersion)
+QA_SVC_UMS_FWD_DEF(ImGuiTextColored)
+// Monitor_Base (all 11 exports unified under same-module forwarding)
+QA_SVC_UMS_FWD_DEF(MonitorVersion)
+QA_SVC_UMS_FWD_DEF(MonitorAttachProvider)
+QA_SVC_UMS_FWD_DEF(MonitorSample)
+QA_SVC_UMS_FWD_DEF(MonitorEvaluate)
+QA_SVC_UMS_FWD_DEF(MonitorReport)
+QA_SVC_UMS_FWD_DEF(MonitorSetPlan)
+QA_SVC_UMS_FWD_DEF(MonitorGetPlan)
+QA_SVC_UMS_FWD_DEF(MonitorSetSelect)
+QA_SVC_UMS_FWD_DEF(MonitorGetSelect)
+QA_SVC_UMS_FWD_DEF(MonitorStatus)
+QA_SVC_UMS_FWD_DEF(MonitorReset)
+// SubAgent_Base missing exports
+QA_SVC_UMS_FWD_DEF(SubAgentVersion)
+QA_SVC_UMS_FWD_DEF(SubAgentAttachHost)
+// UiFrame_Base
+QA_SVC_UMS_FWD_DEF(UiFrameVersion)
+QA_SVC_UMS_FWD_DEF(UiFrameFromSpec)
+QA_SVC_UMS_FWD_DEF(UiFrameFromTable)
+QA_SVC_UMS_FWD_DEF(UiFrameValidate)
+QA_SVC_UMS_FWD_DEF(UiFrameFlatten)
+QA_SVC_UMS_FWD_DEF(UiFrameFind)
+QA_SVC_UMS_FWD_DEF(UiFrameInspire)
+QA_SVC_UMS_FWD_DEF(UiFrameIde)
+// UiRender_Base missing exports
+QA_SVC_UMS_FWD_DEF(UiRenderVersion)
+QA_SVC_UMS_FWD_DEF(UiRenderCommands)
+QA_SVC_UMS_FWD_DEF(UiRenderStatus)
+QA_SVC_UMS_FWD_DEF(UiRenderClearCmds)
+QA_SVC_UMS_FWD_DEF(UiRenderItemRect)
+// Workshop_Base (all 13 exports unified under same-module forwarding)
+QA_SVC_UMS_FWD_DEF(WorkshopVersion)
+QA_SVC_UMS_FWD_DEF(WorkshopGuard)
+QA_SVC_UMS_FWD_DEF(WorkshopKRSCreate)
+QA_SVC_UMS_FWD_DEF(WorkshopObjectLogin)
+QA_SVC_UMS_FWD_DEF(WorkshopObjectPut)
+QA_SVC_UMS_FWD_DEF(WorkshopObjectLogout)
+QA_SVC_UMS_FWD_DEF(WorkshopPersist)
+QA_SVC_UMS_FWD_DEF(WorkshopISMDrop)
+QA_SVC_UMS_FWD_DEF(WorkshopSolutionCompile)
+QA_SVC_UMS_FWD_DEF(WorkshopSolutionArchive)
+QA_SVC_UMS_FWD_DEF(WorkshopRouteRegister)
+QA_SVC_UMS_FWD_DEF(WorkshopDebugOutput)
+QA_SVC_UMS_FWD_DEF(WorkshopDebugTail)
+// ZeroPollingRun_Base
+QA_SVC_UMS_FWD_DEF(ZeroPollingVersion)
+QA_SVC_UMS_FWD_DEF(ZeroPollingAttachHost)
+QA_SVC_UMS_FWD_DEF(SubZpdCreate)
+QA_SVC_UMS_FWD_DEF(SubZpdDestroy)
+QA_SVC_UMS_FWD_DEF(SubZpdIsValid)
+QA_SVC_UMS_FWD_DEF(SubZpdMountKRS)
+QA_SVC_UMS_FWD_DEF(SubZpdShareContext)
+QA_SVC_UMS_FWD_DEF(SubZpdPrivateMap)
+QA_SVC_UMS_FWD_DEF(SubZpdStart)
+QA_SVC_UMS_FWD_DEF(SubZpdStop)
+QA_SVC_UMS_FWD_DEF(SubZpdStep)
+QA_SVC_UMS_FWD_DEF(SubZpdStatus)
+QA_SVC_UMS_FWD_DEF(SubZpdMetric)
+QA_SVC_UMS_FWD_DEF(SubZpdList)
+QA_SVC_UMS_FWD_DEF(SubZpdListContexts)
+// Assist KB UMS op
+QA_SVC_UMS_FWD_DEF(AssistKBOpCall)
+
+#undef QA_SVC_UMS_FWD_DEF
+
 struct SvcUmsFwdEntry { const char* Name; Map* Ptr; };
 static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 { "ImGuiInit", &SvcUmsFwdMap_ImGuiInit },
@@ -2164,6 +2552,8 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 { "ImGuiInjectClick", &SvcUmsFwdMap_ImGuiInjectClick },
 { "ImGuiInjectRelease", &SvcUmsFwdMap_ImGuiInjectRelease },
 { "ImGuiInjectWheel", &SvcUmsFwdMap_ImGuiInjectWheel },
+{ "ImGuiCoreVersion", &SvcUmsFwdMap_ImGuiCoreVersion },
+{ "ImGuiTextColored", &SvcUmsFwdMap_ImGuiTextColored },
 { "ImGuiWidgetVersion", &SvcUmsFwdMap_ImGuiWidgetVersion },
 { "WidgetEncodeCmd", &SvcUmsFwdMap_WidgetEncodeCmd },
 { "WidgetDecodeCmd", &SvcUmsFwdMap_WidgetDecodeCmd },
@@ -2175,6 +2565,21 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 { "UiRenderTree", &SvcUmsFwdMap_UiRenderTree },
 { "UiRenderCommandCount", &SvcUmsFwdMap_UiRenderCommandCount },
 { "UiRenderLastError", &SvcUmsFwdMap_UiRenderLastError },
+{ "UiRenderVersion", &SvcUmsFwdMap_UiRenderVersion },
+{ "UiRenderCommands", &SvcUmsFwdMap_UiRenderCommands },
+{ "UiRenderStatus", &SvcUmsFwdMap_UiRenderStatus },
+{ "UiRenderClearCmds", &SvcUmsFwdMap_UiRenderClearCmds },
+{ "UiRenderItemRect", &SvcUmsFwdMap_UiRenderItemRect },
+{ "UiFrameVersion", &SvcUmsFwdMap_UiFrameVersion },
+{ "UiFrameFromSpec", &SvcUmsFwdMap_UiFrameFromSpec },
+{ "UiFrameFromTable", &SvcUmsFwdMap_UiFrameFromTable },
+{ "UiFrameValidate", &SvcUmsFwdMap_UiFrameValidate },
+{ "UiFrameFlatten", &SvcUmsFwdMap_UiFrameFlatten },
+{ "UiFrameFind", &SvcUmsFwdMap_UiFrameFind },
+{ "UiFrameInspire", &SvcUmsFwdMap_UiFrameInspire },
+{ "UiFrameIde", &SvcUmsFwdMap_UiFrameIde },
+{ "SubAgentVersion", &SvcUmsFwdMap_SubAgentVersion },
+{ "SubAgentAttachHost", &SvcUmsFwdMap_SubAgentAttachHost },
 { "SubAgentRegister", &SvcUmsFwdMap_SubAgentRegister },
 { "SubAgentUnregister", &SvcUmsFwdMap_SubAgentUnregister },
 { "SubAgentStart", &SvcUmsFwdMap_SubAgentStart },
@@ -2184,29 +2589,91 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 { "SubAgentHeartbeat", &SvcUmsFwdMap_SubAgentHeartbeat },
 { "SubAgentList", &SvcUmsFwdMap_SubAgentList },
 { "SubAgentBroadcast", &SvcUmsFwdMap_SubAgentBroadcast },
+{ "ConstantLoginString", &SvcUmsFwdMap_ConstantLoginString },
+{ "ConstantLoginSuperIndex", &SvcUmsFwdMap_ConstantLoginSuperIndex },
+{ "ConstantLoginBool", &SvcUmsFwdMap_ConstantLoginBool },
+{ "ConstantLoginEmpty", &SvcUmsFwdMap_ConstantLoginEmpty },
+{ "ConstantLogin8Bit", &SvcUmsFwdMap_ConstantLogin8Bit },
+{ "ContextApply", &SvcUmsFwdMap_ContextApply },
+{ "ContextEnsure", &SvcUmsFwdMap_ContextEnsure },
+{ "ContextLogout", &SvcUmsFwdMap_ContextLogout },
+{ "ContextSelect", &SvcUmsFwdMap_ContextSelect },
+{ "ContextAssign", &SvcUmsFwdMap_ContextAssign },
+{ "ContextAssignUnset", &SvcUmsFwdMap_ContextAssignUnset },
+{ "ContextInherit", &SvcUmsFwdMap_ContextInherit },
+{ "ContextNew", &SvcUmsFwdMap_ContextNew },
+{ "MonitorVersion", &SvcUmsFwdMap_MonitorVersion },
+{ "MonitorAttachProvider", &SvcUmsFwdMap_MonitorAttachProvider },
+{ "MonitorSample", &SvcUmsFwdMap_MonitorSample },
+{ "MonitorEvaluate", &SvcUmsFwdMap_MonitorEvaluate },
+{ "MonitorReport", &SvcUmsFwdMap_MonitorReport },
+{ "MonitorSetPlan", &SvcUmsFwdMap_MonitorSetPlan },
+{ "MonitorGetPlan", &SvcUmsFwdMap_MonitorGetPlan },
+{ "MonitorSetSelect", &SvcUmsFwdMap_MonitorSetSelect },
+{ "MonitorGetSelect", &SvcUmsFwdMap_MonitorGetSelect },
+{ "MonitorStatus", &SvcUmsFwdMap_MonitorStatus },
+{ "MonitorReset", &SvcUmsFwdMap_MonitorReset },
+{ "WorkshopVersion", &SvcUmsFwdMap_WorkshopVersion },
+{ "WorkshopGuard", &SvcUmsFwdMap_WorkshopGuard },
+{ "WorkshopKRSCreate", &SvcUmsFwdMap_WorkshopKRSCreate },
+{ "WorkshopObjectLogin", &SvcUmsFwdMap_WorkshopObjectLogin },
+{ "WorkshopObjectPut", &SvcUmsFwdMap_WorkshopObjectPut },
+{ "WorkshopObjectLogout", &SvcUmsFwdMap_WorkshopObjectLogout },
+{ "WorkshopPersist", &SvcUmsFwdMap_WorkshopPersist },
+{ "WorkshopISMDrop", &SvcUmsFwdMap_WorkshopISMDrop },
+{ "WorkshopSolutionCompile", &SvcUmsFwdMap_WorkshopSolutionCompile },
+{ "WorkshopSolutionArchive", &SvcUmsFwdMap_WorkshopSolutionArchive },
+{ "WorkshopRouteRegister", &SvcUmsFwdMap_WorkshopRouteRegister },
+{ "WorkshopDebugOutput", &SvcUmsFwdMap_WorkshopDebugOutput },
+{ "WorkshopDebugTail", &SvcUmsFwdMap_WorkshopDebugTail },
+{ "ZeroPollingVersion", &SvcUmsFwdMap_ZeroPollingVersion },
+{ "ZeroPollingAttachHost", &SvcUmsFwdMap_ZeroPollingAttachHost },
+{ "SubZpdCreate", &SvcUmsFwdMap_SubZpdCreate },
+{ "SubZpdDestroy", &SvcUmsFwdMap_SubZpdDestroy },
+{ "SubZpdIsValid", &SvcUmsFwdMap_SubZpdIsValid },
+{ "SubZpdMountKRS", &SvcUmsFwdMap_SubZpdMountKRS },
+{ "SubZpdShareContext", &SvcUmsFwdMap_SubZpdShareContext },
+{ "SubZpdPrivateMap", &SvcUmsFwdMap_SubZpdPrivateMap },
+{ "SubZpdStart", &SvcUmsFwdMap_SubZpdStart },
+{ "SubZpdStop", &SvcUmsFwdMap_SubZpdStop },
+{ "SubZpdStep", &SvcUmsFwdMap_SubZpdStep },
+{ "SubZpdStatus", &SvcUmsFwdMap_SubZpdStatus },
+{ "SubZpdMetric", &SvcUmsFwdMap_SubZpdMetric },
+{ "SubZpdList", &SvcUmsFwdMap_SubZpdList },
+{ "SubZpdListContexts", &SvcUmsFwdMap_SubZpdListContexts },
+{ "AssistKBOpCall", &SvcUmsFwdMap_AssistKBOpCall },
 };
+
+	static Map* SvcUmsFwdLookup(Element& Domain, Element& ParaPair, Element& BoolElement)
+	{
+		unsigned int FwdCount = sizeof(SvcUmsFwdTable) / sizeof(SvcUmsFwdTable[0]);
+		for (unsigned int fI = 0; fI < FwdCount; fI++) {
+			Element NameEle;
+			NameEle.Size = (unsigned int)strlen(SvcUmsFwdTable[fI].Name) + 1;
+			NameEle.KeySpace = (char*)SvcUmsFwdTable[fI].Name;
+			GetEleOrder(ParaPair, 0) |= Domain;
+			GetEleOrder(ParaPair, 1) |= NameEle;
+			ElementEqualFunction(ParaPair, BoolElement);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			if (GetBoolElement(BoolElement)) {
+				return SvcUmsFwdTable[fI].Ptr;
+			}
+		}
+		return nullptr;
+	}
 
 	static bool InstallSvcPMapSet(Element& Engine)
 	{
 		SvcHeapChk("install-entry");
 		SvcDiagF("[IST] i0 engine=%p sz=%u%c", (void*)Engine.KeySpace, Engine.Size, 10); fflush(stderr);
 		using namespace KRSPollingDrivenZero_Struct;
-		// UMS-injected extras: 可按名解析但不能链接的原语
-	// （Monitor_Base.dll / Workshop_Base.dll 等的导出）
-	// 架构演进目标：方案要能用 .lan 编排监控逻辑，
-	// 就必须让 Monitor* 在私有 Map 表里解析得到。
-	static const char* SvcPMapUmsExtras[] = {
-		"WorkshopDebugOutput",
-		"MonitorSample", "MonitorEvaluate", "MonitorReport",
-		"MonitorSetPlan", "MonitorGetPlan", "MonitorStatus", "MonitorReset",
-	};
 		unsigned int Count = sizeof(SvcPMapTable) / sizeof(SvcPMapTable[0]);
-		unsigned int Extra = sizeof(SvcPMapUmsExtras) / sizeof(SvcPMapUmsExtras[0]);
 		unsigned int Fwd = sizeof(SvcUmsFwdTable) / sizeof(SvcUmsFwdTable[0]);
 
 		Element UIntElement;
 		NewUIntElementFunction(EmptyElement, UIntElement);
-		GetUIntElement(UIntElement) = (Count + Extra + Fwd) * 2;
+		GetUIntElement(UIntElement) = (Count + Fwd) * 2;
 		Element PMapSet;
 		SvcHeapChk("i1-prealloc");
 		UIntNewElementOrderFunction(UIntElement, PMapSet);
@@ -2231,33 +2698,10 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 		UIntNewElementOrderFunction(UIntE2, PMapSetMap);
 		ReleaseElementFunction(EmptyElement, UIntE2);
 		SvcDiagF("[IST] i5 pre-extra%c", 10); fflush(stderr);
-		// UMS-injected extras: name-resolvable but not linkable here (Workshop_Base.dll exports)
 		{
-			Element ExtraPair, Sel, NameS;
-			NewOrderedPairFunction(EmptyElement, ExtraPair);
-			ZeroElementFunction(EmptyElement, Sel);
-			NewStringFunction(EmptyElement, NameS);
-			unsigned int Slot = sizeof(SvcPMapTable) / sizeof(SvcPMapTable[0]);
-			for (unsigned int eI = 0; eI < sizeof(SvcPMapUmsExtras) / sizeof(SvcPMapUmsExtras[0]); eI++) {
-				GetStringElement(NameS) = SvcPMapUmsExtras[eI];
-				StringToStreamFunction(NameS, GetEleOrder(PMapSet, Slot * 2));
-				GetEleOrder(ExtraPair, 0) |= GetEleOrder(PMapSet, Slot * 2);
-				GetEleOrder(ExtraPair, 1) |= UniversalMapSearcherElement;
-				SelectUniversalMapSearcherOrderFunction(ExtraPair, Sel);
-				if (!NullElementSetTest(Sel, NullElementSet)) {
-					GetEleOrder(PMapSet, Slot * 2 + 1).KeySpace = Sel.KeySpace;
-					GetEleOrder(PMapSet, Slot * 2 + 1).Size = sizeof(Map);
-					Slot++;
-				}
-				ZeroElementFunction(EmptyElement, Sel);
-			}
-			ZeroElementFunction(EmptyElement, GetEleOrder(ExtraPair, 0));
-			ZeroElementFunction(EmptyElement, GetEleOrder(ExtraPair, 1));
-			ReleaseElementFunction(EmptyElement, ExtraPair);
-			ReleaseElementFunction(EmptyElement, Sel);
-			ReleaseElementFunction(EmptyElement, NameS);
-		// ===== 转发 Map 登记（同模块，堆归属正确）=====
-		// 不能把 UMSO 里插件 Map* 直接塞进来——那会跨模块释放崩溃。
+			unsigned int Slot = Count;
+			// ===== 转发 Map 登记（同模块，堆归属正确）=====
+			// 全部跨 DLL 插件原语均统一经 SvcUmsFwdTable 同模块转发，禁止直接塞入外模块 Map*。
 			for (unsigned int fI = 0; fI < Fwd; fI++) {
 				Element FName;
 				NewStringFunction(EmptyElement, FName);
@@ -4441,6 +4885,11 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 							Out = (*(const unsigned char*)Val.KeySpace) != 0 ? 1u : 0u;
 							Ok = true;
 						}
+						else if (Val.Size > 1 && Val.Size < sizeof(unsigned int)) {
+							Out = 0;
+							memcpy(&Out, Val.KeySpace, Val.Size);
+							Ok = true;
+						}
 					}
 				}
 			}
@@ -4524,6 +4973,74 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			fflush(stderr);
 		}
 		return false;
+	}
+
+	bool SvcSandboxWriteVarUInt(Element& EnvOrEng, const std::string& Name, unsigned int Val)
+	{
+		if (Name.empty()) return false;
+		std::lock_guard<std::recursive_mutex> GL(gSandboxVarBindMtx);
+		Element* EESP = nullptr;
+		if (ElementOrderSetTest(EnvOrEng, ElementOrderSet)) {
+			if (GetEleOrderSize(EnvOrEng) > Environment::EES &&
+				ElementEnvironmentSearcherTest(
+					GetEleOrder(EnvOrEng, Environment::EES),
+					ElementEnvironmentSearcher)) {
+				EESP = &GetEleOrder(EnvOrEng, Environment::EES);
+			}
+			else if (GetEleOrderSize(EnvOrEng) >
+				KRSPollingDrivenZero_Struct::KRSPDZ_EES &&
+				ElementEnvironmentSearcherTest(
+					GetEleOrder(EnvOrEng, KRSPollingDrivenZero_Struct::KRSPDZ_EES),
+					ElementEnvironmentSearcher)) {
+				EESP = &GetEleOrder(EnvOrEng,
+					KRSPollingDrivenZero_Struct::KRSPDZ_EES);
+			}
+		}
+		if (EESP == nullptr) return false;
+
+		auto WriteInBind = [&](Element* B) -> bool {
+			if (B == nullptr || !ElementOrderSetTest(*B, ElementOrderSet)) return false;
+			unsigned int BN = GetEleOrderSize(*B);
+			for (unsigned int I = 0; I < BN; I++) {
+				Element& Rec = GetEleOrder(*B, I);
+				if (!ElementOrderSetTest(Rec, ElementOrderSet) ||
+					GetEleOrderSize(Rec) < 3) continue;
+				Element& NE = GetEleOrder(Rec, 0);
+				if (NE.KeySpace == nullptr || NE.Size == 0) continue;
+				std::string Rn((const char*)NE.KeySpace, NE.Size);
+				while (!Rn.empty() && Rn.back() == '\0') Rn.pop_back();
+				if (Rn != Name) continue;
+				Element& Ctx = GetEleOrder(Rec, 1);
+				Element& Key = GetEleOrder(Rec, 2);
+				if (!SuperIndexSetTest(Ctx, SuperIndexSet) ||
+					Key.KeySpace == nullptr || Key.Size == 0) continue;
+				Element U, Put3, VU;
+				NewUIntElementFunction(EmptyElement, U);
+				GetUIntElement(U) = 3;
+				UIntNewElementOrderFunction(U, Put3);
+				ReleaseElementFunction(EmptyElement, U);
+				NewUIntElementFunction(EmptyElement, VU);
+				GetUIntElement(VU) = Val;
+				GetEleOrder(Put3, 0) |= Ctx;
+				GetEleOrder(Put3, 1) |= Key;
+				GetEleOrder(Put3, 2) &= VU;
+				bool PutOk = false;
+				try {
+					PutElementEnvironmentSearcherFunction(Put3, *EESP);
+					PutOk = true;
+				}
+				catch (...) { PutOk = false; }
+				ZeroElementFunction(EmptyElement, GetEleOrder(Put3, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Put3, 1));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Put3, 2));
+				ReleaseElementFunction(EmptyElement, Put3);
+				if (PutOk) return true;
+			}
+			return false;
+		};
+		bool Hit1 = WriteInBind(gSandboxVarBind);
+		bool Hit2 = WriteInBind(gDbgScopeVarBind);
+		return Hit1 || Hit2;
 	}
 
 	// 关掉"只显示本任务链参数"的作用域过滤。
@@ -4774,20 +5291,50 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 
 			}
 		}
-		else if (!Name.empty()) {
-			std::string Lan = "..\\..\\KRS\\Data\\KRS_Solution\\" + Name + ".lan";
-			std::string Pi = "..\\..\\KRS\\Data\\KRS_Solution\\" + Name + ".pi";
+		else if (!Name.empty() && Name.find("..") == std::string::npos) {
+			std::string CleanName = Name;
+			for (size_t ci = 0; ci < CleanName.size(); ci++) {
+				if (CleanName[ci] == '/') CleanName[ci] = '\\';
+			}
+			auto ProbePair = [](const std::string& Base, std::string& OutLan, std::string& OutPi) -> bool {
+				std::string L = Base + ".lan";
+				std::string P = Base + ".pi";
+				FILE* LF = nullptr; fopen_s(&LF, L.c_str(), "rb");
+				FILE* PF = nullptr; fopen_s(&PF, P.c_str(), "rb");
+				bool Ok = (LF != nullptr && PF != nullptr);
+				if (LF) fclose(LF);
+				if (PF) fclose(PF);
+				if (Ok) { OutLan = L; OutPi = P; }
+				return Ok;
+			};
+			std::string Lan = "..\\..\\KRS\\Data\\KRS_Solution\\" + CleanName + ".lan";
+			std::string Pi = "..\\..\\KRS\\Data\\KRS_Solution\\" + CleanName + ".pi";
+			bool BothOk = ProbePair("..\\..\\KRS\\Data\\KRS_Solution\\" + CleanName, Lan, Pi);
+			if (!BothOk && CleanName.find('\\') != std::string::npos) {
+				BothOk = ProbePair("..\\..\\KRS\\" + CleanName, Lan, Pi);
+			}
+			if (!BothOk && CleanName.find('\\') == std::string::npos) {
+				WIN32_FIND_DATAA FD;
+				HANDLE H = FindFirstFileA("..\\..\\KRS\\*_Debug_KRS", &FD);
+				if (H != INVALID_HANDLE_VALUE) {
+					do {
+						if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+							std::string Cand = std::string("..\\..\\KRS\\") + FD.cFileName + "\\solutions\\" + CleanName;
+							if (ProbePair(Cand, Lan, Pi)) {
+								BothOk = true;
+								break;
+							}
+						}
+					} while (FindNextFileA(H, &FD));
+					FindClose(H);
+				}
+			}
 			// probe both files first: the compile path AVs on a missing
 			// file; a bad stem must fail materialization, not kill the host.
 			if (SvcDiagOn()) {
 				fprintf(stderr, "[MAT] name=%.64s probe lan=%s%c", Name.c_str(), Lan.c_str(), 10);
 				fflush(stderr);
 			}
-			FILE* LF = nullptr; fopen_s(&LF, Lan.c_str(), "rb");
-			FILE* PF = nullptr; fopen_s(&PF, Pi.c_str(), "rb");
-			bool BothOk = LF != nullptr && PF != nullptr;
-			if (LF) fclose(LF);
-			if (PF) fclose(PF);
 			if (BothOk) {
 				unsigned int AvCode = 0;
 				Loaded = CompileSolutionSLMGuarded(Lan.c_str(), Pi.c_str(), SLM, AvCode);
@@ -4798,8 +5345,8 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				}
 			}
 			if (SvcDiagOn()) {
-				fprintf(stderr, "[MAT] name=%.64s lan-ok=%d pi-ok=%d loaded=%d%c",
-					Name.c_str(), LF != nullptr ? 1 : 0, PF != nullptr ? 1 : 0, (int)Loaded, 10);
+				fprintf(stderr, "[MAT] name=%.64s both-ok=%d loaded=%d%c",
+					Name.c_str(), BothOk ? 1 : 0, (int)Loaded, 10);
 				if (Loaded) {
 					using namespace SolutionLanguageExplainManager_Struct;
 					using namespace SolutionLanguageNodeOrder_Struct;
@@ -6710,7 +7257,29 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				ReleaseElementFunction(EmptyElement, PU);
 				GetEleOrder(PutDom, 0) |= CtxSI;
 				GetEleOrder(PutDom, 1) |= InfoE;
-				CopyElementFunction(InfoE, GetEleOrder(PutDom, 2));
+				bool HasNamedOverride = false;
+				unsigned int OverrideVal = 0;
+				if (!Nm.empty()) {
+					std::lock_guard<std::mutex> NL(gDbgSimMtx);
+					auto NIt = gSandboxPendingNamedArgs.find(Nm);
+					if (NIt != gSandboxPendingNamedArgs.end()) {
+						HasNamedOverride = true;
+						OverrideVal = NIt->second;
+					}
+				}
+				if (HasNamedOverride) {
+					if (InfoE.Size == sizeof(bool)) {
+						NewBoolElementFunction(EmptyElement, GetEleOrder(PutDom, 2));
+						GetBoolElement(GetEleOrder(PutDom, 2)) = (OverrideVal != 0);
+					}
+					else {
+						NewUIntElementFunction(EmptyElement, GetEleOrder(PutDom, 2));
+						GetUIntElement(GetEleOrder(PutDom, 2)) = OverrideVal;
+					}
+				}
+				else {
+					CopyElementFunction(InfoE, GetEleOrder(PutDom, 2));
+				}
 				PutElementEnvironmentSearcherFunction(PutDom, EES);
 				{
 					Element PB;
@@ -10782,7 +11351,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			{
 				Element& MG = GetEleOrder(MEnt, 1);
 				Element& SG = GetEleOrder(ISlot, 1);
-				if (SG.KeySpace == nullptr && MG.KeySpace != nullptr) {
+				if (MG.KeySpace != nullptr && SG.KeySpace != MG.KeySpace) {
 					SG |= MG;
 					fprintf(stderr, "[RAPX] repointer slot=%u%c", Slot, 10);
 					fflush(stderr);
@@ -12441,9 +13010,24 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 					}
 					continue;
 				}
-				if (ArgI >= ArgsN) continue;
-				unsigned int AV = GetUIntElement(GetEleOrder(*ArgsOrd, ArgI));
-				ArgI++;
+				bool HasSeedVal = false;
+				unsigned int AV = 0;
+				if (LP[1].KeySpace != nullptr && LP[1].Size > 0) {
+					std::string LeafNm((const char*)LP[1].KeySpace, LP[1].Size);
+					while (!LeafNm.empty() && LeafNm.back() == '\0') LeafNm.pop_back();
+					std::lock_guard<std::mutex> NL(gDbgSimMtx);
+					auto NIt = gSandboxPendingNamedArgs.find(LeafNm);
+					if (NIt != gSandboxPendingNamedArgs.end()) {
+						AV = NIt->second;
+						HasSeedVal = true;
+						if (ArgI < ArgsN) ArgI++;
+					}
+				}
+				if (!HasSeedVal) {
+					if (ArgI >= ArgsN) continue;
+					AV = GetUIntElement(GetEleOrder(*ArgsOrd, ArgI));
+					ArgI++;
+				}
 				Element P3, PV;
 				bool Exists = false;
 				GetUIntElement(UIntE) = 3;
@@ -12777,6 +13361,60 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		GetEleOrder(Ent, 1) &= SLM;
 		GetEleOrder(Ent, 2) &= Fl;
 		SvcDiagF("[REG] s4 pre-append\n");
+		extern void SvcAutoRouteInvalidateKey(const std::string& Nm);
+		static std::vector<Element> gRetiredRouteSLMs;
+		std::string RegKeyName;
+		if (GetEleOrder(Domain, 1).KeySpace != nullptr && GetEleOrder(Domain, 1).Size > 0) {
+			RegKeyName.assign((const char*)GetEleOrder(Domain, 1).KeySpace, GetEleOrder(Domain, 1).Size);
+			while (!RegKeyName.empty() && (RegKeyName.back() == 0 || RegKeyName.back() == 10))
+				RegKeyName.pop_back();
+		}
+		if (!RegKeyName.empty()) {
+			DbgPrefetchMissSet().erase(RegKeyName);
+			SvcAutoRouteInvalidateKey(RegKeyName);
+		}
+		// 若路由键已存在于 gDbgRoutesEl[1..gDbgRoutesCount-1]，原地替换其 SLM 并同步 EES，
+		// 避免旧槽（如启动期预登记的 CalcResultForm 或前一案例的替换桩）抢先命中。
+		unsigned int ExistingSlot = 0;
+		if (!RegKeyName.empty() && gDbgRoutesEl != nullptr &&
+			ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) {
+			unsigned int ScanMax = GetEleOrderSize(*gDbgRoutesEl);
+			if (gDbgRoutesCount < ScanMax) ScanMax = gDbgRoutesCount;
+			for (unsigned int R = 1; R < ScanMax; R++) {
+				Element& RE = GetEleOrder(*gDbgRoutesEl, R);
+				if (!ElementOrderSetTest(RE, ElementOrderSet) || GetEleOrderSize(RE) < 2) continue;
+				Element& NE = GetEleOrder(RE, 0);
+				if (NE.KeySpace == nullptr || NE.Size == 0) continue;
+				std::string NStr((const char*)NE.KeySpace, NE.Size);
+				while (!NStr.empty() && (NStr.back() == 0 || NStr.back() == 10)) NStr.pop_back();
+				if (NStr == RegKeyName) {
+					ExistingSlot = R;
+					break;
+				}
+			}
+		}
+		if (ExistingSlot != 0) {
+			Element& MEnt = GetEleOrder(*gDbgRoutesEl, ExistingSlot);
+			gRetiredRouteSLMs.push_back(Element());
+			gRetiredRouteSLMs.back() &= GetEleOrder(MEnt, 1);
+			GetEleOrder(MEnt, 1) &= GetEleOrder(Ent, 1);
+			try {
+				DbgRoutesItemAppend(GetEleOrder(Domain, 0),
+					GetEleOrder(Domain, 1), ArchU, Stem,
+					ExistingSlot);
+			}
+			catch (...) {}
+			ReleaseElementFunction(EmptyElement, Nm);
+			ReleaseElementFunction(EmptyElement, SLM);
+			ReleaseElementFunction(EmptyElement, Fl);
+			ReleaseElementFunction(EmptyElement, Ent);
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = gDbgRoutesCount;
+			GetEleOrder(Range, 1) &= U;
+			ReleaseElementFunction(EmptyElement, U);
+			SetSandboxCode(Range, 1);
+			return true;
+		}
 		// ★ `GetEleOrderSize` 宏本身就是 `Size` 除以 `sizeof(Element)`，
 		// 返回的**已经是元素个数**，不能再除一次。
 		// 旧写法多做了一次除法，把它算成 0，
@@ -12822,6 +13460,68 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		ReleaseElementFunction(EmptyElement, U);
 		SetSandboxCode(Range, 1);
 		return true;
+	}
+
+	void SvcDbgRestoreStubRoutes(Element& Env, const std::vector<std::string>& StubKeys)
+	{
+		extern void SvcAutoRouteInvalidateKey(const std::string& Nm);
+		for (size_t I = 0; I < StubKeys.size(); I++) {
+			const std::string& K = StubKeys[I];
+			if (K.empty()) continue;
+			SvcAutoRouteInvalidateKey(K);
+			DbgPrefetchMissSet().erase(K);
+			// 若正式方案目录存在同名方案，则原地恢复正式 SLM；否则将路由键改写为退役占位符
+			std::string RealLan = "..\\..\\KRS\\Data\\KRS_Solution\\" + K + ".lan";
+			std::string RealPi = "..\\..\\KRS\\Data\\KRS_Solution\\" + K + ".pi";
+			FILE* LF = nullptr; fopen_s(&LF, RealLan.c_str(), "rb");
+			FILE* PF = nullptr; fopen_s(&PF, RealPi.c_str(), "rb");
+			bool HasReal = (LF != nullptr && PF != nullptr);
+			if (LF) fclose(LF);
+			if (PF) fclose(PF);
+			if (HasReal) {
+				Element RD, RO, RU, NE, AU, SE;
+				NewUIntElementFunction(EmptyElement, RU);
+				GetUIntElement(RU) = 4;
+				UIntNewElementOrderFunction(RU, RD);
+				ReleaseElementFunction(EmptyElement, RU);
+				GetEleOrder(RD, 0) |= Env;
+				DbgMakeBytesE(K.c_str(), (unsigned int)K.size() + 1, NE);
+				GetEleOrder(RD, 1) &= NE;
+				NewUIntElementFunction(EmptyElement, AU);
+				GetUIntElement(AU) = 0;
+				GetEleOrder(RD, 2) &= AU;
+				DbgMakeBytesE(K.c_str(), (unsigned int)K.size() + 1, SE);
+				GetEleOrder(RD, 3) &= SE;
+				NewUIntElementFunction(EmptyElement, RO);
+				try { ServiceSandboxTaskRegisterFunction(RD, RO); } catch (...) {}
+				ZeroElementFunction(EmptyElement, GetEleOrder(RD, 0));
+				ReleaseElementFunction(EmptyElement, RD);
+				ReleaseElementFunction(EmptyElement, RO);
+			}
+			else if (gDbgRoutesEl != nullptr && ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) {
+				unsigned int ScanMax = GetEleOrderSize(*gDbgRoutesEl);
+				if (gDbgRoutesCount < ScanMax) ScanMax = gDbgRoutesCount;
+				for (unsigned int R = 1; R < ScanMax; R++) {
+					Element& RE = GetEleOrder(*gDbgRoutesEl, R);
+					if (!ElementOrderSetTest(RE, ElementOrderSet) || GetEleOrderSize(RE) < 2) continue;
+					Element& NE = GetEleOrder(RE, 0);
+					if (NE.KeySpace == nullptr || NE.Size == 0) continue;
+					std::string NStr((const char*)NE.KeySpace, NE.Size);
+					while (!NStr.empty() && (NStr.back() == 0 || NStr.back() == 10)) NStr.pop_back();
+					if (NStr == K) {
+						static const char* const kRetired = "__retired_stub__";
+						Element RetKey;
+						DbgMakeBytesE(kRetired, (unsigned int)strlen(kRetired) + 1, RetKey);
+						ReleaseElementFunction(EmptyElement, GetEleOrder(RE, 0));
+						GetEleOrder(RE, 0) &= RetKey;
+						Element RetView;
+						DbgMakeBytesE(kRetired, (unsigned int)strlen(kRetired) + 1, RetView);
+						try { DbgRoutesItemAppend(Env, RetView, 0, kRetired, R); } catch (...) {}
+						ReleaseElementFunction(EmptyElement, RetView);
+					}
+				}
+			}
+		}
 	}
 
 	// deploy 调用的窄 SEH 边界：持锁方在调用�?�作用域内�?��??
@@ -13579,13 +14279,24 @@ static void SvcAutoRegisterSubNodes(Element& Env, const std::string& Nm, Element
 	s_RegDepth--;
 }
 
+static std::set<std::string>& SvcAutoRouteSubScannedSet()
+{
+	static std::set<std::string> S;
+	return S;
+}
+
+void SvcAutoRouteInvalidateKey(const std::string& Nm)
+{
+	SvcAutoRouteSubScannedSet().erase(Nm);
+}
+
 __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 	const std::string& Nm)
 {
 	try {
 		if (Nm.empty()) return false;
 		if (DbgPrefetchMissSet().count(Nm) != 0) return false;
-		static std::set<std::string> s_SubScanned;
+		std::set<std::string>& s_SubScanned = SvcAutoRouteSubScannedSet();
 		if (gDbgRoutesEl == nullptr ||
 			!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet) ||
 			gDbgRoutesEl->KeySpace == nullptr) {

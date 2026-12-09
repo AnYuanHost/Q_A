@@ -141,8 +141,29 @@ def stage(reset=False):
             os.path.join(src_krs, 'Data', 'KRS_Solution'),
             os.path.join(dst_krs, 'Data', 'KRS_Solution'),
             exts=('.lan', '.pi'))
-        if nsol:
-            log('  KRS_Solution: 增量同步 %d 个脚本' % nsol)
+        nsol += _sync_flat_dir(
+            os.path.join(src_krs, 'Data', 'KRS_Solution', 'cases'),
+            os.path.join(dst_krs, 'Data', 'KRS_Solution', 'cases'),
+            exts=('.lan', '.pi'))
+        ndbg = 0
+        for name in os.listdir(src_krs):
+            if name in KRS_SKIP:
+                continue
+            s = os.path.join(src_krs, name)
+            d = os.path.join(dst_krs, name)
+            if not os.path.isdir(s):
+                continue
+            if not os.path.isdir(d):
+                shutil.copytree(s, d)
+                ndbg += 1
+            elif name.endswith('_Debug_KRS') or name == 'SandboxDebug_KRS':
+                ndbg += _sync_flat_dir(s, d)
+                ndbg += _sync_flat_dir(
+                    os.path.join(s, 'solutions'),
+                    os.path.join(d, 'solutions'),
+                    exts=('.lan', '.pi'))
+        if nsol or ndbg:
+            log('  KRS 增量同步: %d 个主方案脚本, %d 项调试库资产' % (nsol, ndbg))
     for sub in ('requests', 'responses'):
         os.makedirs(os.path.join(EXCHANGE, sub), exist_ok=True)
     # owner.txt 是运行时产物；带上会让存活判定认错宿主
@@ -177,7 +198,7 @@ def start_daemon():
     raise SystemExit('沙盒内核未能在 90s 内应答；看 %s' % os.path.join(SANDBOX, 'daemon.out'))
 
 
-def load_cases(path, extra_args, extra_expect):
+def load_cases(path, extra_args, extra_expect, extra_stubs=None, extra_expect_stubs=None):
     """读用例表；命令行给的单例追加到列表末尾。"""
     cases = []
     if path:
@@ -185,26 +206,41 @@ def load_cases(path, extra_args, extra_expect):
             data = json.load(f)
         for c in (data.get('cases') or []):
             cases.append({
-                'name': c.get('stem') or c.get('name'),
+                'label': c.get('label') or c.get('name') or c.get('stem'),
+                'kb': c.get('kb', ''),
+                'name': c.get('name') or c.get('stem'),
                 'stem': c.get('stem') or c.get('name'),
-                'rounds': c.get('rounds', 4),
+                'rounds': c.get('rounds', 6),
+                'stopOnExpect': c.get('stopOnExpect', 1),
                 'args': dict(c.get('args') or {}),
                 'expect': dict(c.get('expect') or {}),
+                'stubs': dict(c.get('stubs') or {}),
+                'expectStubs': list(c.get('expectStubs') or []),
             })
-    if extra_args or extra_expect:
-        args, expect = {}, {}
-        for kv in extra_args:
-            k, _, v = kv.partition('=')
-            args[k] = int(v, 0)
-        for kv in extra_expect:
-            k, _, v = kv.partition('=')
-            expect[k] = int(v, 0)
-        # 单例的投递键就是被测方案名：`name` 决定 post 抛什么键、
-        # `stem` 决定编译哪个 .lan。之前这里把 name 写成 '<cli>'，
-        # 结果 post 抛了一个不存在的键（route-spec key=<cli>），
-        # 而栈能"成功"是因为回退按名字找不到就静默退化成无 spec。
-        cases.append({'name': CLI_STEM, 'stem': CLI_STEM, 'rounds': CLI_ROUNDS,
-                      'args': args, 'expect': expect})
+    if extra_args or extra_expect or extra_stubs or extra_expect_stubs or CLI_STEM:
+        if CLI_STEM:
+            args, expect, stubs = {}, {}, {}
+            for kv in (extra_args or []):
+                k, _, v = kv.partition('=')
+                args[k] = int(v, 0)
+            for kv in (extra_expect or []):
+                k, _, v = kv.partition('=')
+                expect[k] = int(v, 0)
+            for kv in (extra_stubs or []):
+                k, _, v = kv.partition('=')
+                stubs[k] = v or (k + '_DbgReplace')
+            cases.append({
+                'label': CLI_STEM,
+                'kb': '',
+                'name': CLI_STEM,
+                'stem': CLI_STEM,
+                'rounds': CLI_ROUNDS,
+                'stopOnExpect': 1,
+                'args': args,
+                'expect': expect,
+                'stubs': stubs,
+                'expectStubs': list(extra_expect_stubs or list(stubs.keys())),
+            })
     return cases
 
 
@@ -216,8 +252,18 @@ def run_case(svc, c):
     把流转成字符串，比对逻辑才能写得像人话。
     """
     import epi
-    p = {'name': c['name'], 'stem': c['stem'], 'rounds': c['rounds'],
-         'args': c['args'], 'expect': c['expect']}
+    p = {
+        'name': c['name'],
+        'stem': c['stem'],
+        'rounds': c['rounds'],
+        'stopOnExpect': int(c.get('stopOnExpect', 1)),
+        'args': c['args'],
+        'expect': c['expect'],
+    }
+    if c.get('stubs'):
+        p['stubs'] = c['stubs']
+    if c.get('expectStubs'):
+        p['expectStubs'] = c['expectStubs']
     ok, pay = svc.call('sandbox.dbg.case', p, timeout=600, quiet=True)
     try:
         return ok, epi.to_py(pay)
@@ -226,23 +272,33 @@ def run_case(svc, c):
 
 
 def report(case, ok, pay):
+    title = case.get('label') or case['name']
     if not ok:
-        log('  FAIL %-28s 调用失败: %s' % (case['name'], str(pay)[:200]))
+        log('  FAIL %-32s 调用失败: %s' % (title, str(pay)[:200]))
         return 1
     passed = pay.get('passed', 0)
     failed = pay.get('failed', 0)
+    spassed = pay.get('stubPassed', 0)
+    sfailed = pay.get('stubFailed', 0)
     fin = pay.get('finished')
-    log('  %-28s passed=%s failed=%s rounds=%s finished=%s'
-        % (case['name'], passed, failed, pay.get('rounds'), fin))
+    log('  %-32s passed=%s failed=%s stubPassed=%s stubFailed=%s rounds=%s finished=%s'
+        % (title, passed, failed, spassed, sfailed, pay.get('rounds'), fin))
     bad = 0
     for r in (pay.get('reports') or []):
         mark = 'ok  ' if r.get('ok') else 'FAIL'
         if not r.get('ok'):
             bad += 1
-        log('      [%s] %-22s expect=%-6s got=%-6s present=%s'
+        log('      [%s] %-24s expect=%-6s got=%-6s present=%s'
             % (mark, r.get('name'), r.get('expect'), r.get('got'),
                r.get('present')))
-    return 1 if (failed or bad) else 0
+    for sr in (pay.get('stubReports') or []):
+        mark = 'stub' if sr.get('ok') else 'FAIL'
+        if not sr.get('ok'):
+            bad += 1
+        log('      [%s] %-24s minCalls=%-4s calls=%-4s lib=%s'
+            % (mark, sr.get('name'), sr.get('expectMinCalls'),
+               sr.get('calls'), sr.get('domainLib') or '-'))
+    return 1 if (failed or sfailed or bad) else 0
 
 
 CLI_STEM = ''
@@ -256,7 +312,9 @@ def main():
     ap.add_argument('--stem', default=None, help='单例：被测方案名')
     ap.add_argument('--arg', action='append', default=[], help='name=value')
     ap.add_argument('--expect', action='append', default=[], help='name=value')
-    ap.add_argument('--rounds', type=int, default=4)
+    ap.add_argument('--stub', action='append', default=[], help='ChildKey=ReplacementStem')
+    ap.add_argument('--expect-stub', action='append', default=[], help='ChildKey')
+    ap.add_argument('--rounds', type=int, default=6)
     ap.add_argument('--reset', action='store_true', help='重铺沙盒')
     ap.add_argument('--keep', action='store_true', help='跑完不杀 daemon')
     a = ap.parse_args()
@@ -272,7 +330,7 @@ def main():
     proc, svc = start_daemon()
     log('  daemon pid=%d' % proc.pid)
 
-    cases = load_cases(a.case, a.arg, a.expect)
+    cases = load_cases(a.case, a.arg, a.expect, a.stub, a.expect_stub)
     log('== 跑 %d 个用例 ==' % len(cases))
     bad = 0
     try:

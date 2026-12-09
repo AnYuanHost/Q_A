@@ -233,8 +233,10 @@ extern "C" {
 	__declspec(dllexport) extern Q_A::Map ServiceAnd;
 	__declspec(dllexport) extern Q_A::Map ServiceKBaseList;
 	__declspec(dllexport) extern Q_A::Map ServiceKBaseObjects;
+	__declspec(dllexport) extern Q_A::Map ServiceKBaseObject;
 	__declspec(dllexport) extern Q_A::Map ServiceInspectContexts;
 	__declspec(dllexport) extern Q_A::Map ServiceInspectQFlow;
+	__declspec(dllexport) extern Q_A::Map ServiceInspectQFlowGuarded;
 	__declspec(dllexport) extern Q_A::Map ServiceInspectMachine;
 	__declspec(dllexport) extern Q_A::Map ServiceRouteLoad;
 	__declspec(dllexport) extern Q_A::Map ServiceRouteFilter;
@@ -242,4 +244,21 @@ extern "C" {
 	__declspec(dllexport) extern Q_A::Map ServiceRouteDomain;
 	__declspec(dllexport) extern Q_A::Map ServiceGateBusy;
 	__declspec(dllexport) extern Q_A::Map ServiceGateMark;
+	__declspec(dllexport) extern Q_A::Map UiDataFetch;
+	__declspec(dllexport) extern Q_A::Map CalcDebugSim;
+	__declspec(dllexport) extern Q_A::Map MathDebugSim;
+	__declspec(dllexport) extern Q_A::Map LogicDebugSim;
+	__declspec(dllexport) extern Q_A::Map ParadigmDebugSim;
+	__declspec(dllexport) extern Q_A::Map SubAgentDebugSim;
+	__declspec(dllexport) extern Q_A::Map ImGuiDebugSim;
+	__declspec(dllexport) extern Q_A::Map MonitorDebugSim;
+	__declspec(dllexport) extern Q_A::Map UiFrameDebugSim;
+	__declspec(dllexport) extern Q_A::Map ContextDebugSim;
+	__declspec(dllexport) extern Q_A::Map FilterDebugSim;
+	__declspec(dllexport) extern Q_A::Map AssistDebugSim;
+	__declspec(dllexport) extern Q_A::Map WorkshopDebugSim;
+	__declspec(dllexport) extern Q_A::Map ServiceDebugSim;
+	__declspec(dllexport) extern Q_A::Map ZeroPollingDebugSim;
+	__declspec(dllexport) extern Q_A::Map QfmDebugSim;
+	__declspec(dllexport) extern Q_A::Map ConstantDebugSim;
 }
