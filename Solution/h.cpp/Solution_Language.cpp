@@ -13,6 +13,7 @@
 #include<vector>
 #include<string>
 #include<cstdlib>
+#include<atomic>
 
 namespace Q_A {
 
@@ -981,7 +982,7 @@ namespace Q_A {
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLPD_Parameter),  SLPD_PageSize));
 		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain,  1),  SLPD_Order),  Address / PageSize), ((Address % PageSize) * SLPD_Order)), SLPD_BaseInformation);
+			Domain,  1),  SLPD_Order),  Address / PageSize), ((Address % PageSize) * SLPD_OrderSize)), SLPD_BaseInformation);
 
 		return true;
 	}
@@ -1005,6 +1006,9 @@ namespace Q_A {
 		// 停在"第几行"上再取 BaseInformation 子槽，否则整行被名字流覆盖。
 		Element& Page = GetEleOrder(GetEleOrder(Range,  SLPD_Order),  Address / PageSize);
 		Element& Row = GetEleOrder(Page,  (Address % PageSize) * SLPD_OrderSize);
+		if (GetEleOrder(Row,  SLPD_BaseInformation).KeySpace != GetEleOrder(Domain,  1).KeySpace) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Row,  SLPD_BaseInformation));
+		}
 		GetEleOrder(Row,  SLPD_BaseInformation) &= GetEleOrder(Domain,  1);
 
 		return true;
@@ -2709,6 +2713,8 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		unsigned int RowLiteral = 0;
 		unsigned int RowLiteralSlot = 0;
 		bool RowLiteralSlotSet = false;
+		static std::atomic<unsigned int> s_GlobalBoolLoginSeq{ 0 };
+		bool RowBoolLiteral = false;
 		{
 			using namespace DomainInformationLoginoutTypeName;
 			(void)LifecycleState;
@@ -2795,6 +2801,7 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 
 				NewBoolElementFunction(EmptyElement, Information);
 				GetFstreamElement(Domain) >> GetBoolElement(Information);
+				RowBoolLiteral = GetBoolElement(Information);
 			}
 			else if (GetStringElement(StringElement) == Empty_TypeName) {
 				ParameterEmptyState = true;
@@ -3021,6 +3028,22 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			GetEleOrder(ParaPair,  0) |= Address;
 			GetEleOrder(ParaPair,  1) |= UIntElement;
 			PutStateSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range,  SL_MapParameter));
+
+			// Bool 型的 Login/Logout/LoginOut 运行期变量不得保留 1 字节 Bool(0/1) 作为 EES 项键：
+			// Bool(1) 为 1 字节 [0x01]，与 0xFF00 语境中的 SuperIndex(1)（即 BSDM 字典管理器）逐字节相同，
+			// 一旦算子（如 ImGuiNewFrame）向 Bool 1 Login 槽写回结果，将直接覆盖销毁 BSDM 导致自举链死锁。
+			// 在生命周期列解析完成后，为其分配 [0x3000, 0x3FFF] 区间的独立 4 字节 UInt 槽号（最低位编码初值）。
+			if (midUInt == Bool_Type && LifecycleState != Common_Type) {
+				unsigned int Seq = s_GlobalBoolLoginSeq.fetch_add(1u) & 0xFFFFu;
+				unsigned int BoolSlot = 0x40000u + Seq * 2u + (RowBoolLiteral ? 1u : 0u);
+				Element BoolSlotEl;
+				NewUIntElementFunction(EmptyElement, BoolSlotEl);
+				GetUIntElement(BoolSlotEl) = BoolSlot;
+				GetEleOrder(ParaPair,  0) |= Address;
+				GetEleOrder(ParaPair,  1) &= BoolSlotEl;
+				PutBaseInformationSolutionLanguageParameterDictionariesFunction(
+					ParaPair, GetEleOrder(Range,  SL_MapParameter));
+			}
 		}
 
 		ReleaseStringFunction(EmptyElement, StringElement);

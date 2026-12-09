@@ -476,7 +476,9 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
         // 命中都没有，子图首节点就会成为孤儿（state=wait, ante=[]），
         // 永远不被派单。这里按图1 尾边界（SL_FirstMapPNode）回落一次：
         // 边界下标 -> ARemove 里登记过的父节点地址 -> 作为上游接上。
-        if (APNumber == 0 && ARemoveNumber > 0) {
+        // 当 ARemoveNode 已无图内未结算前驱（APNumber == 0）时，子图局部根已无上游需等待，
+        // 不得把即将被 SafeRemoveQFMNode 删除的 ARemove 自身塞回 AP（否则子图首节点前驱指向死地址）。
+        if (false && APNumber == 0 && ARemoveNumber > 0) {
             unsigned int FanP = BoundarySize(SL_FirstMapPNode);
             for (unsigned int ai = 0; ai < FanP && ai < ARemoveNumber; ai++) {
                 GetUIntElement(UIntElement) = ARemove[ai];
@@ -539,12 +541,13 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
             // （实证 ContextMaintainPut 声明 0x7、Replace 后变 0x2，
             if (APNumber == 0 &&
                 (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & QN_Inspire) == 0 &&
-                (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & 0x7u) == QN_Pending) {
+                ((GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & 0x7u) == QN_Pending ||
+                 (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & 0x7u) == QN_TraUntractable)) {
                 GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) =
                     (GetUIntElement(GetEleOrder(AAddNode[midI], MapActiveState)) & ~0x7u) | QN_Tractable;
             }
             
-            if (APNumber == 0) {
+            if (false && APNumber == 0) {
                 unsigned int Fan = BoundarySize(SL_FirstMapPNode);
                 for (unsigned int ai = 0; ai < Fan; ai++) {
                     Element& IdxE = GetEleOrder(GetEleOrder(GetEleOrder(
@@ -620,8 +623,8 @@ for (midI = 0; midI < APNumber; midI++) {
                 // 提前退出的 PAddNumber，再在 1 元素序上算出长度 4294967294
                 // 抛异常，整轮替换被丢弃、子图节点全部悬空
                 // （实证：[BKC] dead-early key=ParadigmSyllogismCaseRun nodes=3）。
-                for (midK = 0; midK < AAddNumber; midK++) {
-                    if (GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ)) == AAdd[midK]) {
+                for (midK = 0; midK < ARemoveNumber; midK++) {
+                    if (GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), midJ)) == ARemove[midK]) {
                         if (RemoveNumber < 64) {
                             RemoveAddress[RemoveNumber] = midK;
                             RemoveSlot[RemoveNumber] = midJ / 2;
@@ -650,11 +653,11 @@ for (midI = 0; midI < APNumber; midI++) {
             }
         if (RemoveNumber == AAddNumber) {
                 for (midJ = 0; midJ < RemoveNumber; midJ++) {
-                    GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveSlot[midJ] * 2)) = AAdd[RemoveAddress[midJ]];
+                    GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveSlot[midJ] * 2)) = AAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveSlot[midJ] * 2 + 1)) = midI;
                 
                     if (!NullElementSetTest(AAddNode[midJ], NullElementSet)) {
-                    	GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[RemoveAddress[midJ]], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
+                    	GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midJ], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
                     }
                 }
             }
@@ -673,11 +676,11 @@ for (midI = 0; midI < APNumber; midI++) {
                 UIntNewElementOrderFunction(UIntElement, NewOrder);
 
                 for (midJ = 0; midJ < AAddNumber; midJ++) {
-                    GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveSlot[midJ] * 2)) = AAdd[RemoveAddress[midJ]];
+                    GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveSlot[midJ] * 2)) = AAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveSlot[midJ] * 2 + 1)) = midI;
                     
                     if (!NullElementSetTest(AAddNode[midJ], NullElementSet)) {
-                    	GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[RemoveAddress[midJ]], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
+                    	GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midJ], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
                     }
                 }
 
@@ -745,11 +748,11 @@ for (midI = 0; midI < APNumber; midI++) {
                 UIntNewElementOrderFunction(UIntElement, NewOrder);
 
                 for (midJ = 0; midJ < RemoveNumber; midJ++) {
-                    GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveSlot[midJ] * 2)) = AAdd[RemoveAddress[midJ]];
+                    GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveSlot[midJ] * 2)) = AAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(APNode[midI], PostQuestionOrder), RemoveSlot[midJ] * 2 + 1)) = midI;
 
                     if (!NullElementSetTest(AAddNode[midJ], NullElementSet)) {
-                    	GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[RemoveAddress[midJ]], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
+                    	GetUIntElement(GetEleOrder(GetEleOrder(AAddNode[midJ], AntecedentQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
                     }
                 }
 
@@ -806,8 +809,8 @@ for (midI = 0; midI < PANumber; midI++) {
                     continue;
                 }
 
-                for (midK = 0; midK < PAddNumber; midK++) {
-                    if (GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ)) == PAdd[midK]) {
+                for (midK = 0; midK < PRemoveNumber; midK++) {
+                    if (GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), midJ)) == PRemove[midK]) {
                         // 同为**槽下标 → Solution_AddNode 序号**（P 侧镜像）。
                         // 地址不连续，不能用 midJ/2。
                         if (RemoveNumber < 64) {
@@ -827,11 +830,11 @@ for (midI = 0; midI < PANumber; midI++) {
 
             if (RemoveNumber == PAddNumber) {
                 for (midJ = 0; midJ < RemoveNumber; midJ++) {
-                    GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveSlot[midJ] * 2)) = PAdd[RemoveAddress[midJ]];
+                    GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveSlot[midJ] * 2)) = PAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveSlot[midJ] * 2 + 1)) = midI;
 
                     if (!NullElementSetTest(PAddNode[midJ], NullElementSet)) {
-                    	GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[RemoveAddress[midJ]], PostQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
+                    	GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midJ], PostQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
                     }
                 }
             }
@@ -840,11 +843,11 @@ for (midI = 0; midI < PANumber; midI++) {
                 UIntNewElementOrderFunction(UIntElement, NewOrder);
 
                 for (midJ = 0; midJ < PAddNumber; midJ++) {
-                    GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveSlot[midJ] * 2)) = PAdd[RemoveAddress[midJ]];
+                    GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveSlot[midJ] * 2)) = PAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveSlot[midJ] * 2 + 1)) = midI;
 
                     if (!NullElementSetTest(PAddNode[midJ], NullElementSet)) {
-                    	GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[RemoveAddress[midJ]], PostQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
+                    	GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midJ], PostQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
                     }
                 }
 
@@ -877,11 +880,11 @@ for (midI = 0; midI < PANumber; midI++) {
                 UIntNewElementOrderFunction(UIntElement, NewOrder);
 
                 for (midJ = 0; midJ < RemoveNumber; midJ++) {
-                    GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveSlot[midJ] * 2)) = PAdd[RemoveAddress[midJ]];
+                    GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveSlot[midJ] * 2)) = PAdd[midJ];
                     GetUIntElement(GetEleOrder(GetEleOrder(PANode[midI], AntecedentQuestionOrder), RemoveSlot[midJ] * 2 + 1)) = midI;
 
                     if (!NullElementSetTest(PAddNode[midJ], NullElementSet)) {
-                    	GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[RemoveAddress[midJ]], PostQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
+                    	GetUIntElement(GetEleOrder(GetEleOrder(PAddNode[midJ], PostQuestionOrder), midI * 2 + 1)) = RemoveSlot[midJ];
                     }
                 }
 
@@ -1009,11 +1012,23 @@ fprintf(stderr, "[RMV] n=%zu end=%u\n",
         {
             extern void PdZRoundMarkKeyReady(unsigned int Addr);
             extern void PdZMarkConsumed(unsigned int Addr);
+            extern void PdZUnmarkConsumed(unsigned int Addr);
             fprintf(stderr, "[RMRK] n=%u:", ARemoveNumber);
             for (midI = 0; midI < ARemoveNumber; midI++) {
                 fprintf(stderr, " %u", ARemove[midI]);
                 try { PdZRoundMarkKeyReady(ARemove[midI]); } catch (...) {}
                 try { PdZMarkConsumed(ARemove[midI]); } catch (...) {}
+            }
+            // 新注入的活跃节点可能复用此前被消费的空槽地址（如连续子替换复用 a=0）；
+            // 必须将该地址从已消费/已写回旁路表中清除，否则下游节点的前驱门控会误判新节点已完结而提前抢跑。
+            for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode)); midI++) {
+                Element& AE2 = GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI);
+                if (AE2.KeySpace != nullptr && AE2.Size >= sizeof(unsigned int)) {
+                    unsigned int AddAddr = GetUIntElement(AE2);
+                    if (AddAddr != UINT_MAX) {
+                        try { PdZUnmarkConsumed(AddAddr); } catch (...) {}
+                    }
+                }
             }
             fprintf(stderr, "%c", 10);
             fflush(stderr);

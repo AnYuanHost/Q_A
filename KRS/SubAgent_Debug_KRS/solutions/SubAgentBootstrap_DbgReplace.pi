@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+BootDone String BootDone Unlimited Login
+SimKeyS String SubAgentBootstrap Unlimited Common
+SimDefaultOut String SimOut_SubAgentBootstrap Unlimited Common

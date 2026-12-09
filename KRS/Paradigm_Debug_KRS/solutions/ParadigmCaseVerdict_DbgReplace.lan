@@ -1,0 +1,12 @@
+{
+	ParadigmCaseVerdict
+	( CaseNo MoodCode FigureCode Verdict Expected )
+	Match
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	Match
+	Tractable
+}

@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+Index UInt 12 Unlimited Login
+CaseNo UInt 0 Unlimited Common
+SimKeyS String CaseFixtureCase Unlimited Common
+SimDefaultOut UInt 9101 Unlimited Common

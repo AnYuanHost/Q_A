@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+FetchDone String FetchDone Unlimited Login
+AgentId UInt 0 Unlimited Common
+TaskId UInt 8104 Unlimited Common
+SimKeyS String SubAgentFetch Unlimited Common
+SimDefaultOut String SimOut_SubAgentFetch Unlimited Common

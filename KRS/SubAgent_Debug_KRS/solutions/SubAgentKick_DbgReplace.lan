@@ -1,0 +1,12 @@
+{
+	SubAgentKick
+	( AgentId )
+	KickDone
+	Pending
+}
+{
+	SubAgentDebugSim
+	( SimKeyS SimDefaultOut )
+	KickDone
+	Tractable
+}

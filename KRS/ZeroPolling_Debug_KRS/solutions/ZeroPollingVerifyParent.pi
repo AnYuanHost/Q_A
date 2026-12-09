@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ProbeHandle UInt 0 Unlimited Common
+VerStr String ZpdVerSlot Unlimited Login
+ValidFlag Bool 0 Unlimited Login
+ChildOut UInt 12 Unlimited Login
+VerifyDone UInt 13 Unlimited Login

@@ -1,0 +1,12 @@
+{
+	UiPageSols
+	( Engine )
+	SolsPgDone
+	Pending
+}
+{
+	UiFrameDebugSim
+	( SimKeyS SimDefaultOut )
+	SolsPgDone
+	Tractable
+}

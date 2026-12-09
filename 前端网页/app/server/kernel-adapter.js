@@ -1102,19 +1102,34 @@ const LAN_MAP_RE = /^([A-Z][A-Za-z0-9_]+)$/;
 
 /** 方案源 .lan → 该方案用到的映射名集合（stem 小写为键） */
 function sourceLanMaps() {
-  const dir = path.join(KRS_DIR, 'Data', 'KRS_Solution');
-  let files = [], key = '';
+  const dirs = [path.join(KRS_DIR, 'Data', 'KRS_Solution')];
   try {
-    files = scanKrs(dir).filter((f) => /\.lan$/i.test(f.name));
-    key = fs.statSync(dir).mtimeMs + ':' + files.length;
-  } catch { return new Map(); }
+    for (const ent of fs.readdirSync(KRS_DIR, { withFileTypes: true })) {
+      if (!ent.isDirectory()) continue;
+      if (/_Debug_KRS$/i.test(ent.name)) dirs.push(path.join(KRS_DIR, ent.name, 'solutions'));
+      else if (ent.name === 'ImGui_KRS') dirs.push(path.join(KRS_DIR, ent.name, 'examples'));
+    }
+  } catch { /* ignore */ }
+  const entries = [];
+  let keyParts = [];
+  for (const d of dirs) {
+    try {
+      const st = fs.statSync(d);
+      if (!st.isDirectory()) continue;
+      const fsList = scanKrs(d).filter((f) => /\.lan$/i.test(f.name));
+      keyParts.push(d + '@' + st.mtimeMs + ':' + fsList.length);
+      for (const f of fsList) entries.push({ name: f.name, abs: path.join(d, f.rel) });
+    } catch { /* skip missing */ }
+  }
+  if (!entries.length) return new Map();
+  const key = keyParts.join('|');
   if (LAN_MAPS.key === key && LAN_MAPS.map) return LAN_MAPS.map;
   const map = new Map();
-  for (const f of files) {
+  for (const f of entries) {
     const stem = path.basename(f.name, path.extname(f.name)).toLowerCase();
     const set = new Set();
     let txt = '';
-    try { txt = fs.readFileSync(path.join(KRS_DIR, f.rel), 'utf8'); } catch { /* 读不到当无映射 */ }
+    try { txt = fs.readFileSync(f.abs, 'utf8'); } catch { /* 读不到当无映射 */ }
     for (const raw of txt.split('\n')) {
       const s = raw.trim();
       if (!s || s === '{' || s === '}' || s === '[' || s === ']' || s === '][' || s.startsWith('(')) continue;
@@ -1528,10 +1543,26 @@ const adapter = {
     const { map, conflicts } = await solutionOwnerTable();
     const hits = await solutionOwnerHits();
     const dir = path.join(KRS_DIR, 'Data', 'KRS_Solution');
-    const diskStems = new Set(
+    const stdDiskStems = new Set(
       scanKrs(dir).filter((f) => /\.(lan|pi)$/i.test(f.name))
         .map((f) => f.name.replace(/\.(lan|pi)$/i, '').toLowerCase())
     );
+    const libDiskStems = new Set();
+    for (const b of buildKnowledgeBases()) {
+      if (!b.dirRel) continue;
+      for (const rel of [b.dirRel, b.dirRel + '/examples', b.dirRel + '/solutions']) {
+        const d2 = path.join(KRS_DIR, rel);
+        try {
+          if (!fs.statSync(d2).isDirectory()) continue;
+          for (const f of scanKrs(d2)) {
+            if (/\.(lan|pi)$/i.test(f.name)) {
+              libDiskStems.add(f.name.replace(/\.(lan|pi)$/i, '').toLowerCase());
+            }
+          }
+        } catch { /* ignore */ }
+      }
+    }
+    const diskStems = new Set([...stdDiskStems, ...[...libDiskStems].filter((s) => map.has(s))]);
     const withMerged = (list) => (list || []).map((c) => Object.assign({}, c, {
       inMerged: mergedObjectSis(c.dirRel).has(c.si),
     }));
@@ -1624,6 +1655,7 @@ const adapter = {
         if (!b.dirRel) continue;
         libDirs.add(b.dirRel);
         libDirs.add(b.dirRel + '/examples');
+        libDirs.add(b.dirRel + '/solutions');
       }
       for (const rel of libDirs) {
         const dir = path.join(KRS_DIR, rel);
@@ -1752,9 +1784,9 @@ const adapter = {
     for (const s of sols) {
       const m = /^(.*)\.(lan|pi)$/i.exec(s.file);
       const stem = m ? m[1] : s.file;
-      // 专属调试知识库的子图替换模拟桩（*_DbgReplace）仅供沙盒调试替换使用，
-      // 不进入正式「全部解决方案问答流图」以免与正式子方案形成重复替换边。
-      if (/_DbgReplace$/i.test(stem)) continue;
+      // 专属调试知识库的子图替换模拟桩（*_DbgReplace 及 *_Debug_KRS/solutions 下的检验桩）
+      // 仅供沙盒调试替换使用，不进入正式「全部解决方案问答流图」以免污染正式流图拓扑。
+      if (/_DbgReplace$/i.test(stem) || /_Debug_KRS(\/|$)/i.test(String(s.dir || ''))) continue;
       const ext = m ? m[2].toLowerCase() : '';
       if (!stems.has(stem)) stems.set(stem, { stem, dir: s.dir, base: null, lan: false, pi: false, g: null });
       const it = stems.get(stem);

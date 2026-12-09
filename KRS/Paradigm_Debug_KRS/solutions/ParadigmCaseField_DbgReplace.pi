@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ValueField String ValueFieldF Unlimited Login
+LabelField String LabelField Unlimited Common
+ClassName String value Unlimited Common
+SimKeyS String ParadigmCaseField Unlimited Common
+SimDefaultOut String SimOut_ParadigmCaseField Unlimited Common
+TagStrC SuperIndex 164180 Unlimited Common
+RawSimOut String RawSimOut_ParadigmCaseField Unlimited Login

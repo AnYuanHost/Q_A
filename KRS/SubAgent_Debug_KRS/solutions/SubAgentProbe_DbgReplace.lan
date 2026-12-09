@@ -1,0 +1,12 @@
+{
+	SubAgentProbe
+	( AgentId )
+	ProbeDone
+	Pending
+}
+{
+	SubAgentDebugSim
+	( SimKeyS SimDefaultOut )
+	ProbeDone
+	Tractable
+}

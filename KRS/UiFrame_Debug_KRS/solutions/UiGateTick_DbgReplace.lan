@@ -1,0 +1,12 @@
+{
+	UiGateTick
+	( Engine )
+	TickDone
+	Pending
+}
+{
+	UiFrameDebugSim
+	( SimKeyS SimDefaultOut )
+	TickDone
+	Tractable
+}

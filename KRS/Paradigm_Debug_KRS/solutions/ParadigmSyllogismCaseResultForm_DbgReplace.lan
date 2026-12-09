@@ -1,0 +1,12 @@
+{
+	ParadigmSyllogismCaseResultForm
+	( CaseIndex MoodCode FigureCode Verdict ExpectedValid Match )
+	FormDone
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	FormDone
+	Tractable
+}

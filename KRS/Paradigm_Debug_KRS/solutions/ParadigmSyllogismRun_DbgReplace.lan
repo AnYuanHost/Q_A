@@ -1,0 +1,12 @@
+{
+	ParadigmSyllogismRun
+	( MoodCode FigureCode )
+	Verdict
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	Verdict
+	Tractable
+}

@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+Next UInt 2 Unlimited Login
+StepIdx UInt 0 Unlimited Common
+StepCount UInt 1 Unlimited Common
+SimKeyS String ParadigmStep Unlimited Common
+SimDefaultOut UInt 9101 Unlimited Common

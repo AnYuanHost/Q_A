@@ -1,0 +1,12 @@
+{
+	CalcIntMul
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
+{
+	CalcDebugSim
+	( SimKeyS SimDefaultOut )
+	OperandResult
+	Tractable
+}

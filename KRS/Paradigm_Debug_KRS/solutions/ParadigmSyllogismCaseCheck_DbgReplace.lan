@@ -1,0 +1,12 @@
+{
+	ParadigmSyllogismCaseCheck
+	( ExpectedValid ActualValid )
+	Match
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	Match
+	Tractable
+}

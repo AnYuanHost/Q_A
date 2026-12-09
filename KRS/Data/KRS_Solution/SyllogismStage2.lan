@@ -76,7 +76,7 @@
 	TraUntractable
 
 	BoolNot
-	( NegPremFew )
+	NegPremFew
 	R3Bad
 	TraUntractable
 
@@ -96,7 +96,7 @@
 	TraUntractable
 
 	BoolNot
-	( R4Same )
+	R4Same
 	R4Bad
 	TraUntractable
 
@@ -121,7 +121,7 @@
 	TraUntractable
 
 	BoolNot
-	( R6NotOne )
+	R6NotOne
 	R6One
 	TraUntractable
 
@@ -161,7 +161,7 @@
 	TraUntractable
 
 	BoolNot
-	( AnyBad )
+	AnyBad
 	RuleValid
 	TraUntractable
 }

@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+Match UInt 9 Unlimited Login
+CaseNo UInt 0 Unlimited Common
+MoodCode UInt 1 Unlimited Common
+FigureCode UInt 2 Unlimited Common
+Verdict UInt 3 Unlimited Common
+Expected UInt 4 Unlimited Common
+SimKeyS String ParadigmCaseVerdict Unlimited Common
+SimDefaultOut UInt 9101 Unlimited Common

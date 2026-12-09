@@ -51,7 +51,7 @@
 	Untractable
 
 	CopyElement
-	( Match )
+	Match
 	Done
 	TraUntractable
 }

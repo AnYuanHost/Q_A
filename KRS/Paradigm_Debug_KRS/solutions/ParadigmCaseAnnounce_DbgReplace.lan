@@ -1,0 +1,12 @@
+{
+	ParadigmCaseAnnounce
+	( CaseNo Expected )
+	CaseLabel
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	CaseLabel
+	Tractable
+}

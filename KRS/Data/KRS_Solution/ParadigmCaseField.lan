@@ -6,7 +6,7 @@
 }
 {
 	CopyElement
-	( LabelField )
+	LabelField
 	LabelSlot
 	Tractable
 

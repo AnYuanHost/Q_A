@@ -1,0 +1,22 @@
+{
+	FilterVerifyParent
+	( SeedA SeedB )
+	VerifyDone
+	Pending
+}
+{
+	UIntAdd
+	( SeedA SeedB )
+	FilteredSeed
+	Tractable
+
+	FilterVerifyChild
+	( FilteredSeed )
+	ChildOut
+	Untractable
+
+	CopyElement
+	ChildOut
+	VerifyDone
+	TraUntractable
+}

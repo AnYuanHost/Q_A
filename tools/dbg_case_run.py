@@ -115,6 +115,7 @@ def stage(reset=False):
         shutil.copy2(exe, out_exe)
         log('  exe -> %s' % out_exe)
     _sync_flat_dir(dlls, os.path.dirname(out_exe), exts=('.dll',))
+    _sync_flat_dir(dlls, os.path.join(SANDBOX, 'x64', 'Debug'), exts=('.dll',))
     # KRS：逐个库复制，跳过大的界面库；方案源必须完整（调试要编译它们）
     src_krs = os.path.join(ROOT, 'KRS')
     dst_krs = os.path.join(SANDBOX, 'KRS')
@@ -180,8 +181,10 @@ def start_daemon():
     exe = os.path.join(SANDBOX, 'x64', 'Release', 'Service_Base.exe')
     cwd = os.path.dirname(exe)
     logf = open(os.path.join(SANDBOX, 'daemon.out'), 'wb')
+    env = dict(os.environ)
+    env['QI_GUI_HEADLESS'] = '1'
     p = subprocess.Popen([exe, '--daemon', '--sandbox'], cwd=cwd,
-                         stdout=logf, stderr=subprocess.STDOUT)
+                         env=env, stdout=logf, stderr=subprocess.STDOUT)
     os.environ['SVC_EXCHANGE_DIR'] = EXCHANGE
     import svc
     svc.REQD = os.path.join(EXCHANGE, 'requests')
@@ -206,6 +209,8 @@ def load_cases(path, extra_args, extra_expect, extra_stubs=None, extra_expect_st
             data = json.load(f)
         for c in (data.get('cases') or []):
             cases.append({
+                'id': c.get('id', ''),
+                'owner': c.get('owner', ''),
                 'label': c.get('label') or c.get('name') or c.get('stem'),
                 'kb': c.get('kb', ''),
                 'name': c.get('name') or c.get('stem'),
@@ -305,6 +310,39 @@ CLI_STEM = ''
 CLI_ROUNDS = 4
 
 
+def stop_daemon(proc, svc):
+    if proc is None:
+        return
+    try:
+        svc.call('service.shutdown', {}, timeout=6, quiet=True)
+    except Exception:
+        pass
+    time.sleep(0.5)
+    if proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=4)
+        except Exception:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+    for sub in ('requests', 'responses'):
+        d = os.path.join(EXCHANGE, sub)
+        if os.path.isdir(d):
+            for n in os.listdir(d):
+                try:
+                    os.remove(os.path.join(d, n))
+                except OSError:
+                    pass
+    own = os.path.join(EXCHANGE, 'owner.txt')
+    if os.path.exists(own):
+        try:
+            os.remove(own)
+        except OSError:
+            pass
+
+
 def main():
     global CLI_STEM, CLI_ROUNDS
     ap = argparse.ArgumentParser()
@@ -315,6 +353,10 @@ def main():
     ap.add_argument('--stub', action='append', default=[], help='ChildKey=ReplacementStem')
     ap.add_argument('--expect-stub', action='append', default=[], help='ChildKey')
     ap.add_argument('--rounds', type=int, default=6)
+    ap.add_argument('--only', default=None,
+                    help='按逗号分隔的 id/name/stem/owner 过滤子集')
+    ap.add_argument('--batch-size', type=int, default=6,
+                    help='每 N 个用例自动重启沙盒 daemon，消除跨代捕获链 BCR 争用（0=不重启）')
     ap.add_argument('--reset', action='store_true', help='重铺沙盒')
     ap.add_argument('--keep', action='store_true', help='跑完不杀 daemon')
     a = ap.parse_args()
@@ -324,31 +366,40 @@ def main():
     if not a.case and not a.stem:
         ap.error('至少给 --case 或 --stem')
 
+    cases = load_cases(a.case, a.arg, a.expect, a.stub, a.expect_stub)
+    if a.only:
+        flt = {x.strip() for x in a.only.split(',') if x.strip()}
+        cases = [c for c in cases if (
+            c.get('id') in flt or c.get('name') in flt or
+            c.get('stem') in flt or c.get('kb') in flt or c.get('owner') in flt
+        )]
     log('== 布置沙盒 %s ==' % SANDBOX)
     stage(reset=a.reset)
     log('== 启动沙盒内核（--sandbox，无窗口、无 web）==')
     proc, svc = start_daemon()
     log('  daemon pid=%d' % proc.pid)
 
-    cases = load_cases(a.case, a.arg, a.expect, a.stub, a.expect_stub)
     log('== 跑 %d 个用例 ==' % len(cases))
     bad = 0
+    need_recycle = False
     try:
-        for c in cases:
+        for idx, c in enumerate(cases):
+            if idx > 0 and (need_recycle or (a.batch_size > 0 and (idx % a.batch_size) == 0)):
+                stop_daemon(proc, svc)
+                proc, svc = start_daemon()
+                need_recycle = False
+                log('  [batch-recycle] daemon pid=%d (%d/%d)' % (proc.pid, idx, len(cases)))
             t0 = time.time()
             ok, pay = run_case(svc, c)
             dt = time.time() - t0
-            log('-- %s (%.1fs)' % (c['name'], dt))
+            lbl = '%s[%s]' % (c['name'], c['stem']) if c['stem'] != c['name'] else c['name']
+            log('-- %s (%.1fs)' % (lbl, dt))
             bad += report(c, ok, pay)
+            if c.get('stem') == 'UiAppRun' and not pay.get('finished'):
+                need_recycle = True
     finally:
         if not a.keep:
-            try:
-                svc.call('service.shutdown', {}, timeout=10, quiet=True)
-            except Exception:
-                pass
-            time.sleep(1)
-            if proc.poll() is None:
-                proc.terminate()
+            stop_daemon(proc, svc)
     log('')
     log('RESULT: %s (%d/%d 用例通过)'
         % ('PASS' if bad == 0 else 'FAIL', len(cases) - bad, len(cases)))

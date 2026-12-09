@@ -1,0 +1,12 @@
+{
+	UiFrameSelf2
+	( Engine )
+	Self2Done
+	Pending
+}
+{
+	UiFrameDebugSim
+	( SimKeyS SimDefaultOut )
+	Self2Done
+	Tractable
+}

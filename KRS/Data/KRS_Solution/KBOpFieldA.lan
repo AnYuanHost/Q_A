@@ -21,7 +21,7 @@
 	TraUntractable
 
 	CopyElement
-	( PkLbl )
+	PkLbl
 	MLC
 	TraUntractable
 
@@ -31,7 +31,7 @@
 	TraUntractable
 
 	CopyElement
-	( PkVal )
+	PkVal
 	MVC
 	TraUntractable
 
@@ -51,7 +51,7 @@
 	TraUntractable
 
 	CopyElement
-	( PkLbl )
+	PkLbl
 	FNC
 	TraUntractable
 
@@ -61,7 +61,7 @@
 	TraUntractable
 
 	CopyElement
-	( MetaPkg )
+	MetaPkg
 	FMC
 	TraUntractable
 

@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TagStrC SuperIndex 164180 Unlimited Common
+InCode UInt 200 Unlimited Common
+CodeStr String CodeStrSlot Unlimited Login
+Pkg String PkgSlot Unlimited Login
+WireBytes String WireBytesSlot Unlimited Login
+DecodedPkg String DecodedPkgSlot Unlimited Login
+ChildOut UInt 12 Unlimited Login
+VerifyDone UInt 13 Unlimited Login

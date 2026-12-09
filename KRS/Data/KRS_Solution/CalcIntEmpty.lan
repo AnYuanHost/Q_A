@@ -8,5 +8,5 @@
 	CalcResultError
 	( Engine )
 	ResultDone
-	Pending
+	Untractable
 }

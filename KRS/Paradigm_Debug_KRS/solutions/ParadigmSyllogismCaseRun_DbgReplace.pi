@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+Match UInt 4 Unlimited Login
+Index UInt 33 Unlimited Common
+ExpectedValid UInt 1 Unlimited Common
+SimKeyS String ParadigmSyllogismCaseRun Unlimited Common
+SimDefaultOut UInt 9101 Unlimited Common
+Verdict UInt 3 Unlimited Login

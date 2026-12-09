@@ -1,0 +1,12 @@
+{
+	UiFrameLoopB
+	( Engine )
+	LoopBDone
+	Pending
+}
+{
+	UiFrameDebugSim
+	( SimKeyS SimDefaultOut )
+	LoopBDone
+	Tractable
+}

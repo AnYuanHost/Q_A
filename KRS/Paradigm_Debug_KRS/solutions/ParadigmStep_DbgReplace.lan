@@ -1,0 +1,12 @@
+{
+	ParadigmStep
+	( StepIdx StepCount )
+	Next
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	Next
+	Tractable
+}

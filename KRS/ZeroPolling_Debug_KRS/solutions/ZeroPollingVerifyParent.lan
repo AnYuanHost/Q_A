@@ -1,0 +1,27 @@
+{
+	ZeroPollingVerifyParent
+	( ProbeHandle )
+	VerifyDone
+	Pending
+}
+{
+	ZeroPollingVersion
+	EmptyElement
+	VerStr
+	Tractable
+
+	SubZpdIsValid
+	( ProbeHandle )
+	ValidFlag
+	TraUntractable
+
+	ZeroPollingVerifyChild
+	( ProbeHandle )
+	ChildOut
+	Untractable
+
+	CopyElement
+	ChildOut
+	VerifyDone
+	TraUntractable
+}

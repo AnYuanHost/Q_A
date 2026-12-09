@@ -81,6 +81,7 @@ namespace Q_A {
 
 	void PdZRoundMarkKeyReady(unsigned int Addr)
 	{
+		if (Addr == UINT_MAX) return;
 		unsigned int N = gPDZRoundDoneN.load();
 		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
 			if (gPDZRoundDoneAddr[I] == Addr) { gPDZRoundKeyReady[I] = 1; }
@@ -88,10 +89,15 @@ namespace Q_A {
 		// 无论登记是否已存在，都记进旁路表——先写回后登记的顺序下
 		// 只有这一份能保住"已就绪"这件事。
 		unsigned int WN = gPDZRoundWrittenN;
+		unsigned int FreeSlot = UINT_MAX;
 		for (unsigned int I = 0; I < WN && I < PDZ_ROUND_CAP; I++) {
 			if (gPDZRoundWrittenAddr[I] == Addr) return;
+			if (FreeSlot == UINT_MAX && gPDZRoundWrittenAddr[I] == UINT_MAX) FreeSlot = I;
 		}
-		if (WN < PDZ_ROUND_CAP) {
+		if (FreeSlot != UINT_MAX) {
+			gPDZRoundWrittenAddr[FreeSlot] = Addr;
+		}
+		else if (WN < PDZ_ROUND_CAP) {
 			gPDZRoundWrittenAddr[WN] = Addr;
 			gPDZRoundWrittenN = WN + 1;
 		}
@@ -107,18 +113,45 @@ namespace Q_A {
 
 	void PdZMarkConsumed(unsigned int Addr)
 	{
+		if (Addr == UINT_MAX) return;
 		unsigned int N = gPDZConsumedN;
+		unsigned int FreeSlot = UINT_MAX;
 		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
 			if (gPDZConsumedAddr[I] == Addr) return;
+			if (FreeSlot == UINT_MAX && gPDZConsumedAddr[I] == UINT_MAX) FreeSlot = I;
 		}
-		if (N < PDZ_ROUND_CAP) {
+		if (FreeSlot != UINT_MAX) {
+			gPDZConsumedAddr[FreeSlot] = Addr;
+		}
+		else if (N < PDZ_ROUND_CAP) {
 			gPDZConsumedAddr[N] = Addr;
 			gPDZConsumedN = N + 1;
 		}
 	}
 
+	void PdZUnmarkConsumed(unsigned int Addr)
+	{
+		if (Addr == UINT_MAX) return;
+		unsigned int N = gPDZConsumedN;
+		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZConsumedAddr[I] == Addr) gPDZConsumedAddr[I] = UINT_MAX;
+		}
+		unsigned int WN = gPDZRoundWrittenN;
+		for (unsigned int I = 0; I < WN && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZRoundWrittenAddr[I] == Addr) gPDZRoundWrittenAddr[I] = UINT_MAX;
+		}
+		unsigned int DN = gPDZRoundDoneN.load();
+		for (unsigned int I = 0; I < DN && I < PDZ_ROUND_CAP; I++) {
+			if (gPDZRoundDoneAddr[I] == Addr) {
+				gPDZRoundKeyReady[I] = 0;
+				gPDZRoundDoneAddr[I] = UINT_MAX;
+			}
+		}
+	}
+
 	bool PdZIsConsumed(unsigned int Addr)
 	{
+		if (Addr == UINT_MAX) return false;
 		unsigned int N = gPDZConsumedN;
 		for (unsigned int I = 0; I < N && I < PDZ_ROUND_CAP; I++) {
 			if (gPDZConsumedAddr[I] == Addr) return true;
@@ -159,6 +192,14 @@ namespace Q_A {
 	void PdZRoundClearHeld()
 	{
 		gPDZRoundHeldN = 0;
+	}
+
+	void PdZResetConsumedAll()
+	{
+		gPDZConsumedN = 0;
+		gPDZRoundWrittenN = 0;
+		gPDZRoundHeldN = 0;
+		gPDZRoundDoneN.store(0);
 	}
 
 	bool PdZRoundHit(unsigned int Addr)

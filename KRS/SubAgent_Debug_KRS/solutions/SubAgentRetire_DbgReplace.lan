@@ -1,0 +1,12 @@
+{
+	SubAgentRetire
+	( AgentId )
+	RetireDone
+	Pending
+}
+{
+	SubAgentDebugSim
+	( SimKeyS SimDefaultOut )
+	RetireDone
+	Tractable
+}

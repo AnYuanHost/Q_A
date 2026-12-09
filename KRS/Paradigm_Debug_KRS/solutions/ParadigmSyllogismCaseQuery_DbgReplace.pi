@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+FigureCode UInt 2 Unlimited Login
+Index UInt 33 Unlimited Common
+SimKeyS String ParadigmSyllogismCaseQuery Unlimited Common
+SimDefaultOut UInt 9101 Unlimited Common
+MoodCodeOut UInt 7 Unlimited Login
+SimMoodVal UInt 17 Unlimited Common

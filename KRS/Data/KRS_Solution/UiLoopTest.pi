@@ -1,6 +1,6 @@
 EmptyElement EmptyElement Null Unlimited Common
 Engine SuperIndex 2 Unlimited Common
-ValidFlag String ValidFlag Unlimited Login
+ValidFlag Bool 0 Unlimited Login
 ContinueFlag Bool 1 Unlimited Common
 SelfKey String UiLoopTest Unlimited Common
 RepostAddr UInt 0 Unlimited Login

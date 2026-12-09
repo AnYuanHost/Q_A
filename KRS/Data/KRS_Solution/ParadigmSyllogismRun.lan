@@ -41,7 +41,7 @@
 	Untractable
 
 	CopyElement
-	( RuleValid )
+	RuleValid
 	Verdict
 	TraUntractable
 }

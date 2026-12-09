@@ -1,0 +1,12 @@
+{
+	SubAgentEnroll
+	( AgentNameS SubZpdHandleS )
+	EnrollDone
+	Pending
+}
+{
+	SubAgentDebugSim
+	( SimKeyS SimDefaultOut )
+	EnrollDone
+	Tractable
+}

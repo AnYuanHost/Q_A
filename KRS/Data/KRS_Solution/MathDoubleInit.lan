@@ -23,7 +23,7 @@
 
 
 	CopyElement
-	( NumVal )
+	NumVal
 	InitResult
 	TraUntractable
 }

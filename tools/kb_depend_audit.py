@@ -76,12 +76,20 @@ def lan_maps(path):
 
 def src_maps():
     out = {}
-    for d in (SRC, os.path.join(SRC, 'cases')):
+    scan_dirs = [SRC, os.path.join(SRC, 'cases'), os.path.join(ROOT, 'KRS', 'ImGui_KRS', 'examples')]
+    krs_root = os.path.join(ROOT, 'KRS')
+    if os.path.isdir(krs_root):
+        for ent in sorted(os.listdir(krs_root)):
+            if ent.endswith('_Debug_KRS'):
+                scan_dirs.append(os.path.join(krs_root, ent, 'solutions'))
+    for d in scan_dirs:
         if not os.path.isdir(d):
             continue
         for f in os.listdir(d):
             if f.endswith('.lan'):
-                out[os.path.splitext(f)[0]] = lan_maps(os.path.join(d, f))
+                st = os.path.splitext(f)[0]
+                if st not in out or d.startswith(SRC):
+                    out[st] = lan_maps(os.path.join(d, f))
     return out
 
 

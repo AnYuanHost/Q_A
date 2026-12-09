@@ -1,0 +1,12 @@
+{
+	ImGuiStageTeardown
+	( WinHandle )
+	TeardownDone
+	Pending
+}
+{
+	ImGuiDebugSim
+	( SimKeyS SimDefaultOut )
+	TeardownDone
+	Tractable
+}

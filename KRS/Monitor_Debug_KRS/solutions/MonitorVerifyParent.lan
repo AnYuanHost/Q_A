@@ -1,0 +1,27 @@
+{
+	MonitorVerifyParent
+	( ProbeSeed )
+	VerifyDone
+	Pending
+}
+{
+	MonitorReset
+	EmptyElement
+	ResetOk
+	Tractable
+
+	MonitorEvaluate
+	EmptyElement
+	EvalCount
+	TraUntractable
+
+	MonitorVerifyChild
+	( EvalCount )
+	ChildOut
+	Untractable
+
+	CopyElement
+	ChildOut
+	VerifyDone
+	TraUntractable
+}

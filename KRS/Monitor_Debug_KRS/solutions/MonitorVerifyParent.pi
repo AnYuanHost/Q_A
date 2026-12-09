@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ProbeSeed UInt 101 Unlimited Common
+ResetOk Bool 0 Unlimited Login
+EvalCount UInt 11 Unlimited Login
+ChildOut UInt 12 Unlimited Login
+VerifyDone UInt 13 Unlimited Login

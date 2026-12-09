@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ProbeSeed UInt 101 Unlimited Common
+One SuperIndex 164174 Unlimited Common
+DefCtxSI SuperIndex 65280 Unlimited Common
+ConstKeyS String ConstDbgVerifyKey Unlimited Common
+ConstValS String ConstDbgVerifyVal Unlimited Common
+EESEle String EESEleSlot Unlimited Login
+RegOk UInt 11 Unlimited Login
+ChildOut UInt 12 Unlimited Login
+VerifyDone UInt 13 Unlimited Login

@@ -1236,6 +1236,12 @@ namespace Q_A {
                     catch (...) {}
                 }
                 try {
+                    extern void PdZUnmarkConsumed(unsigned int Addr);
+                    Element& AE0 = GetEleOrder(GetEleOrder(
+                        GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
+                    if (AE0.KeySpace != nullptr && AE0.Size >= sizeof(unsigned int)) {
+                        PdZUnmarkConsumed(GetUIntElement(AE0));
+                    }
                     PutQuestionFlowMapFunction(PutDom, GetEleOrder(Range, SF_QuestionFlowMap));
                 }
                 catch (...) {}

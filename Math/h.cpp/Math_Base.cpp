@@ -85,10 +85,20 @@ static bool IntOperandsReady(Element& Domain)
 	return false;
 }
 
+	static void MathMakeUIntRange(Element& Range)
+	{
+		if (Range.KeySpace == nullptr || Range.Size != sizeof(unsigned int)) {
+			ZeroElementFunction(EmptyElement, Range);
+			NewUIntElementFunction(EmptyElement, Range);
+		}
+	}
+
 	bool TwoIntAddFunction(Element& Domain, Element& Range)
 	{
 		if (!IntOperandsReady(Domain)) return false;
-		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) + GetIntElement(GetEleOrder(Domain, 1));
+		MathMakeUIntRange(Range);
+		GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) + GetIntElement(GetEleOrder(Domain, 1));
+		return true;
 	}
 
 	Map TwoIntAdd(&TwoIntPairSet, &IntSet, TwoIntAddFunction);
@@ -96,7 +106,9 @@ static bool IntOperandsReady(Element& Domain)
 	bool TwoIntSubFunction(Element& Domain, Element& Range)
 	{
 		if (!IntOperandsReady(Domain)) return false;
-		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) - GetIntElement(GetEleOrder(Domain, 1));
+		MathMakeUIntRange(Range);
+		GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) - GetIntElement(GetEleOrder(Domain, 1));
+		return true;
 	}
 
 	Map TwoIntSub(&TwoIntPairSet, &IntSet, TwoIntSubFunction);
@@ -104,18 +116,22 @@ static bool IntOperandsReady(Element& Domain)
 	bool TwoIntMulFunction(Element& Domain, Element& Range)
 	{
 		if (!IntOperandsReady(Domain)) return false;
-		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) * GetIntElement(GetEleOrder(Domain, 1));
+		MathMakeUIntRange(Range);
+		GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) * GetIntElement(GetEleOrder(Domain, 1));
+		return true;
 	}
 
 	Map TwoIntMul(&TwoIntPairSet, &IntSet, TwoIntMulFunction);
 
 	bool TwoIntDivFunction(Element& Domain, Element& Range)
 	{
+		if (!IntOperandsReady(Domain)) return false;
 		if (GetIntElement(GetEleOrder(Domain, 1)) == 0) {
 			throw Element(ExceptionCode::ZeroDivision, nullptr);
 		}
-
-		return GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) / GetIntElement(GetEleOrder(Domain, 1));
+		MathMakeUIntRange(Range);
+		GetIntElement(Range) = GetIntElement(GetEleOrder(Domain, 0)) / GetIntElement(GetEleOrder(Domain, 1));
+		return true;
 	}
 
 	Map TwoIntDiv(&TwoIntPairSet, &IntSet, TwoIntDivFunction);
@@ -133,32 +149,29 @@ static bool IntOperandsReady(Element& Domain)
 
 	Map IntIsZero(&ElementOrderSet, &BoolSet, IntIsZeroFunction);
 
-	static void MathMakeUIntRange(Element& Range)
-	{
-		if (Range.KeySpace == nullptr || Range.Size != sizeof(unsigned int)) {
-			ZeroElementFunction(EmptyElement, Range);
-			NewUIntElementFunction(EmptyElement, Range);
-		}
-	}
-
 	bool UIntAddFunction(Element& Domain, Element& Range)
 	{
 		MathMakeUIntRange(Range);
-		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) + GetUIntElement(GetEleOrder(Domain, 1));
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) + GetUIntElement(GetEleOrder(Domain, 1));
+		return true;
 	}
 
 	Map UIntAdd(&OrderedPairSet, &UIntSet, UIntAddFunction);
 
 	bool UIntSubFunction(Element& Domain, Element& Range)
 	{
-		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) - GetUIntElement(GetEleOrder(Domain, 1));
+		MathMakeUIntRange(Range);
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) - GetUIntElement(GetEleOrder(Domain, 1));
+		return true;
 	}
 
 	Map UIntSub(&OrderedPairSet, &UIntSet, UIntSubFunction);
 
 	bool UIntMulFunction(Element& Domain, Element& Range)
 	{
-		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) * GetUIntElement(GetEleOrder(Domain, 1));
+		MathMakeUIntRange(Range);
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) * GetUIntElement(GetEleOrder(Domain, 1));
+		return true;
 	}
 
 	Map UIntMul(&OrderedPairSet, &UIntSet, UIntMulFunction);
@@ -168,8 +181,9 @@ static bool IntOperandsReady(Element& Domain)
 		if (GetUIntElement(GetEleOrder(Domain, 1)) == 0) {
 			throw Element(ExceptionCode::ZeroDivision, nullptr);
 		}
-
-		return GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) / GetUIntElement(GetEleOrder(Domain, 1));
+		MathMakeUIntRange(Range);
+		GetUIntElement(Range) = GetUIntElement(GetEleOrder(Domain, 0)) / GetUIntElement(GetEleOrder(Domain, 1));
+		return true;
 	}
 
 	Map UIntDiv(&OrderedPairSet, &UIntSet, UIntDivFunction);
@@ -180,19 +194,24 @@ static bool IntOperandsReady(Element& Domain)
 		if (GetUIntElement(GetEleOrder(Domain, 1)) == 0) {
 			throw Element(ExceptionCode::ZeroDivision, nullptr);
 		}
-		return GetUIntElement(Range) =
+		MathMakeUIntRange(Range);
+		GetUIntElement(Range) =
 			GetUIntElement(GetEleOrder(Domain, 0)) % GetUIntElement(GetEleOrder(Domain, 1));
+		return true;
 	}
 
 	Map UIntMod(&OrderedPairSet, &UIntSet, UIntModFunction);
 
 	bool IntModFunction(Element& Domain, Element& Range)
 	{
+		if (!IntOperandsReady(Domain)) return false;
 		if (GetIntElement(GetEleOrder(Domain, 1)) == 0) {
 			throw Element(ExceptionCode::ZeroDivision, nullptr);
 		}
-		return GetIntElement(Range) =
+		MathMakeUIntRange(Range);
+		GetIntElement(Range) =
 			GetIntElement(GetEleOrder(Domain, 0)) % GetIntElement(GetEleOrder(Domain, 1));
+		return true;
 	}
 
 	Map IntMod(&TwoIntPairSet, &IntSet, IntModFunction);
@@ -208,6 +227,7 @@ static bool IntOperandsReady(Element& Domain)
 			Base *= Base;
 			Exp >>= 1;
 		}
+		MathMakeUIntRange(Range);
 		GetUIntElement(Range) = Acc;
 		return true;
 	}
@@ -216,6 +236,7 @@ static bool IntOperandsReady(Element& Domain)
 
 	bool IntPowFunction(Element& Domain, Element& Range)
 	{
+		if (!IntOperandsReady(Domain)) return false;
 		int Base = GetIntElement(GetEleOrder(Domain, 0));
 		int Exp = GetIntElement(GetEleOrder(Domain, 1));
 		if (Exp < 0) {
@@ -227,6 +248,7 @@ static bool IntOperandsReady(Element& Domain)
 			Base *= Base;
 			Exp >>= 1;
 		}
+		MathMakeUIntRange(Range);
 		GetIntElement(Range) = Acc;
 		return true;
 	}

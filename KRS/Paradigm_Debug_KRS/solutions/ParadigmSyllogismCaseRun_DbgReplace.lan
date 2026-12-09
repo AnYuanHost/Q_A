@@ -1,0 +1,17 @@
+{
+	ParadigmSyllogismCaseRun
+	( Index ExpectedValid )
+	Match
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	Match
+	Tractable
+
+	CopyElement
+	ExpectedValid
+	Verdict
+	TraUntractable
+}

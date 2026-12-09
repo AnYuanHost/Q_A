@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+EnrollDone String EnrollDone Unlimited Login
+AgentNameS String SubAgentWorker Unlimited Common
+SubZpdHandleS String SubZpdHandle Unlimited Common
+SimKeyS String SubAgentEnroll Unlimited Common
+SimDefaultOut String SimOut_SubAgentEnroll Unlimited Common

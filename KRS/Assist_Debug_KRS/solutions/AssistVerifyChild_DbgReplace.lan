@@ -1,0 +1,12 @@
+{
+	AssistVerifyChild
+	( InVal )
+	OutVal
+	Pending
+}
+{
+	AssistDebugSim
+	( SimKeyS SimDefaultOut )
+	OutVal
+	Tractable
+}

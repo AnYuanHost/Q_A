@@ -8,7 +8,7 @@ Pending
 ImGuiStageInit
 ( WinW WinH TitleS )
 InitDone
-Pending
+Untractable
 ImGuiStageFrame
 ( WinHandle BodyTitleS )
 FrameDone

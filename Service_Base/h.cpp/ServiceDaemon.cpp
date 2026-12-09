@@ -9159,8 +9159,9 @@ else if (Op == "imgui.runscript") {
 									while (!Sp.Stem.empty() && Sp.Stem.back() == '\0') Sp.Stem.pop_back();
 								}
 								else if (TPType(VV) == 4 && TPContent(VV).KeySpace != nullptr) {
-									Sp.Stem = SvcWsStrParam(VV, "stem");
-									if (Element* OutP = SvcWsParam(VV, "out")) {
+									Element& VVO = TPContent(VV);
+									Sp.Stem = SvcWsStrParam(VVO, "stem");
+									if (Element* OutP = SvcWsParam(VVO, "out")) {
 										if (TPType(*OutP) == 2 && TPContent(*OutP).KeySpace != nullptr) {
 											Sp.HasOut = true;
 											Sp.OutVal = GetUIntElement(TPContent(*OutP));
@@ -9171,8 +9172,8 @@ else if (Op == "imgui.runscript") {
 											Sp.OutVal = GetBoolElement(TPContent(*OutP)) ? 1u : 0u;
 										}
 									}
-									if (SvcWsUIntParam(VV, "isBool", 0) != 0) Sp.IsBool = true;
-									if (Element* SetP = SvcWsParam(VV, "set")) {
+									if (SvcWsUIntParam(VVO, "isBool", 0) != 0) Sp.IsBool = true;
+									if (Element* SetP = SvcWsParam(VVO, "set")) {
 										if (TPType(*SetP) == 4 && TPContent(*SetP).KeySpace != nullptr) {
 											Element& SetO = TPContent(*SetP);
 											for (unsigned int SI2 = 0; SI2 < GetEleOrderSize(SetO); SI2++) {
@@ -9201,7 +9202,7 @@ else if (Op == "imgui.runscript") {
 							}
 						}
 					}
-					// 期望命中的子任务替换桩（expectStubs）：数组 ["ChildA", ...] 或对象 {"ChildA": minCalls}
+					// 期望命中的子任务替换桩（expectStubs）：数组 ["ChildA", ...]、{"key":"ChildA","minCalls":6} 或 {"ChildA": minCalls}
 					std::vector<std::pair<std::string, unsigned int> > ExpStubs;
 					if (Element* ESV = SvcWsParam(P, "expectStubs")) {
 						if (TPType(*ESV) == 4 && TPContent(*ESV).KeySpace != nullptr) {
@@ -9215,6 +9216,12 @@ else if (Op == "imgui.runscript") {
 								}
 								else if (TPType(Item) == 4 && TPContent(Item).KeySpace != nullptr) {
 									Element& Ch = TPContent(Item);
+									std::string DictKey = SvcWsStrParam(Ch, "key");
+									if (!DictKey.empty()) {
+										unsigned int MinC = SvcWsUIntParam(Ch, "minCalls", 1u);
+										ExpStubs.push_back(std::make_pair(DictKey, MinC));
+										continue;
+									}
 									if (GetEleOrderSize(Ch) < 2) continue;
 									Element& KN = GetEleOrder(Ch, 0);
 									if (TPType(KN) != 3 || TPContent(KN).KeySpace == nullptr) continue;
@@ -9243,6 +9250,19 @@ else if (Op == "imgui.runscript") {
 						(unsigned)Stubs.size(), (unsigned)ExpStubs.size(), 10);
 					fflush(stderr);
 
+					// 0) 每条案例前先干净收场上一条驻留引擎：避免上一条未收敛/残留节点或地址黑名单污染本案例
+					{
+						Element ED, EO, EU;
+						MakeUIntE(1, EU);
+						UIntNewElementOrderFunction(EU, ED);
+						ReleaseElementFunction(EmptyElement, EU);
+						GetEleOrder(ED, 0) |= Environment;
+						NewUIntElementFunction(EmptyElement, EO);
+						try { ServiceSandboxExitFunction(ED, EO); } catch (...) {}
+						ZeroElementFunction(EmptyElement, GetEleOrder(ED, 0));
+						ReleaseElementFunction(EmptyElement, ED);
+						ReleaseElementFunction(EmptyElement, EO);
+					}
 					// 1) 布防（Domain={Env, AttachUInt}：默认 attach=0 走按需路由，不扫全库）
 					std::string Fail;
 					if (Fail.empty()) {
@@ -9346,11 +9366,24 @@ else if (Op == "imgui.runscript") {
 						Element AnyB; MakeBoolE(true, AnyB);
 						GetEleOrder(PD, 5) &= AnyB;
 						{
+							extern void BootstrapResetHealDone();
+							extern void BootstrapDbgScopeReset();
+							extern void PdZResetConsumedAll();
 							BootstrapInspireSemResetAll();
+							try { BootstrapResetHealDone(); } catch (...) {}
+							try { BootstrapDbgScopeReset(); } catch (...) {}
+							try { PdZResetConsumedAll(); } catch (...) {}
 							Element KeyE;
 							MakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, KeyE);
 							try { BootstrapDbgScopeAddKeyEl(KeyE); } catch (...) {}
 							ReleaseElementFunction(EmptyElement, KeyE);
+							for (size_t SI = 0; SI < Stubs.size(); SI++) {
+								Element SKeyE;
+								MakeBytesE(Stubs[SI].ChildKey.c_str(),
+									(unsigned int)Stubs[SI].ChildKey.size() + 1, SKeyE);
+								try { BootstrapDbgScopeAddKeyEl(SKeyE); } catch (...) {}
+								ReleaseElementFunction(EmptyElement, SKeyE);
+							}
 						}
 						{
 							extern bool SvcAutoRegisterRouteKey(Element&, const std::string&);
@@ -9404,26 +9437,18 @@ else if (Op == "imgui.runscript") {
 							ReleaseElementFunction(EmptyElement, SO);
 							if (!SOk) break;
 							if (Finished) break;
-							// 期望槽与期望替换桩均已就绪 → 提前收工。
-							if (StopOnExpect && (!ExpName.empty() || !ExpStubs.empty())) {
-								extern bool SvcSandboxReadVarUInt(Element&, const std::string&, int, unsigned int&);
-								unsigned int Got2 = 0;
-								for (unsigned int I = 0; I < ExpName.size(); I++) {
-									unsigned int VTmp = 0;
-									bool HitIt = false;
-									try {
-										HitIt = SvcSandboxReadVarUInt(Environment,
-											ExpName[I].first, (int)I, VTmp);
-									}
-									catch (...) { HitIt = false; }
-									if (HitIt) Got2++;
-								}
+							// 期望槽均已就绪 → 提前收工。
+							// 仅对"只断言子图替换桩、无输出槽值断言"的案例（主要为 UiFrame*/UiLoop*/UiAppRun 循环推进案例）
+							// 在桩计数全部达成时提前结束，避免循环方案空跑满轮；
+							// 凡带输出槽值断言（!ExpName.empty()）的案例均为有穷收敛链，一律等待本链自然收敛（Finished == true），
+							// 防止在捕获/构建首轮读到上一案例残留槽值或子桩执行后父方案后继收敛节点尚未执行完时提前 break。
+							if (StopOnExpect && ExpName.empty() && !ExpStubs.empty()) {
 								unsigned int StubGot2 = 0;
 								for (unsigned int SI = 0; SI < ExpStubs.size(); SI++) {
 									if (SvcDbgSimGetCount(ExpStubs[SI].first, nullptr) >= ExpStubs[SI].second)
 										StubGot2++;
 								}
-								if (Got2 >= ExpName.size() && StubGot2 >= ExpStubs.size()) {
+								if (StubGot2 >= ExpStubs.size()) {
 									ExpectSeen = true;
 									break;
 								}

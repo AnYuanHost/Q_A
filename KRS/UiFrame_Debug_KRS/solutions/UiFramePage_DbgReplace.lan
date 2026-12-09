@@ -1,0 +1,12 @@
+{
+	UiFramePage
+	( Engine )
+	FramePgDone
+	Pending
+}
+{
+	UiFrameDebugSim
+	( SimKeyS SimDefaultOut )
+	FramePgDone
+	Tractable
+}

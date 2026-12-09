@@ -106,7 +106,7 @@
 	TraUntractable
 
 	CopyElement
-	( TitlePkg )
+	TitlePkg
 	BTC
 	TraUntractable
 
@@ -116,7 +116,7 @@
 	TraUntractable
 
 	CopyElement
-	( FieldsPkg )
+	FieldsPkg
 	BFC
 	TraUntractable
 
@@ -136,7 +136,7 @@
 	TraUntractable
 
 	CopyElement
-	( Index )
+	Index
 	CaseLabel
 	TraUntractable
 }

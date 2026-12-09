@@ -3411,12 +3411,9 @@ Element ChArr, NArr, EArr, CntArr;
 		// 2 个子槽的槽即可停。
 		unsigned int Cap = ElementOrderSetTest(Routes, ElementOrderSet) ?
 			GetEleOrderSize(Routes) : 0;
-		unsigned int N = 0;
-		while (N < Cap) {
-			Element& E = GetEleOrder(Routes, N);
-			if (!ElementOrderSetTest(E, ElementOrderSet) || GetEleOrderSize(E) < 2) break;
-			N++;
-		}
+		// 全容量 256 槽仅 4KB 头结构，直接扫满 Cap 并由下方 Valid 循环过滤无效/空槽，
+		// 避免中间任何空洞或退休槽截断后续新登记的路由。
+		unsigned int N = Cap;
 		// Compact valid {key,SLM} pairs: sparse route slots would leave
 		// empty elements in BKDom, and PDExecProbe stage-7 treats any
 		// empty domain element as an unbound leaf and skips the map.
