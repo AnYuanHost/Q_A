@@ -37,7 +37,7 @@ SANDBOX_DEBUG_ENTRY = 66206
 
 STATES = {'Tractable', 'Pending', 'Untractable', 'TraUntractable', 'Wait'}
 
-# ── 25 个未登记归属的正式方案 -> 权威归属库目录名 ──
+# ── 需补齐权威 0x27 档案归属的正式方案 -> 权威归属库目录名 ──
 FORMAL_UNOWNED_TARGET = {
     'casefixturecase': 'CaseFixture_KRS',
     'casefixtureexpect': 'CaseFixture_KRS',
@@ -51,6 +51,13 @@ FORMAL_UNOWNED_TARGET = {
     'contextmaintainput': 'Context_KRS',
     'contextmaintainselftest': 'Context_KRS',
     'contextmaintainselftestsource': 'Context_KRS',
+    'imguiappdashboard': 'ImGuiCore_KRS',
+    'imguiappdashboardsource': 'ImGuiCore_KRS',
+    'imguidemotrio': 'ImGuiCore_KRS',
+    'imguishellframe': 'ImGuiCore_KRS',
+    'imguistageframe': 'ImGuiCore_KRS',
+    'imguistageinit': 'ImGuiCore_KRS',
+    'imguistageteardown': 'ImGuiCore_KRS',
     'kbopcasefetch': 'Assist_KRS',
     'kbopfetchslot': 'Assist_KRS',
     'kbopfielda': 'Assist_KRS',
@@ -64,6 +71,17 @@ FORMAL_UNOWNED_TARGET = {
     'paradigmcaserun': 'Paradigm_SyllogismCase_KRS',
     'paradigmcaseverdict': 'Paradigm_SyllogismCase_KRS',
     'paradigmstageform': 'Paradigm_SyllogismCase_KRS',
+    'subagentbootstrap': 'SubAgent_KRS',
+    'subagentcollectresult': 'SubAgent_KRS',
+    'subagentdispatchtask': 'SubAgent_KRS',
+    'subagentenroll': 'SubAgent_KRS',
+    'subagentfetch': 'SubAgent_KRS',
+    'subagentkick': 'SubAgent_KRS',
+    'subagentlifecycle': 'SubAgent_KRS',
+    'subagentlifecyclesource': 'SubAgent_KRS',
+    'subagentmailbox': 'SubAgent_KRS',
+    'subagentprobe': 'SubAgent_KRS',
+    'subagentretire': 'SubAgent_KRS',
 }
 
 # ── 16 个专属调试知识库定义 ──
@@ -875,6 +893,26 @@ def generate_harness_trio(sol_out_dir, kind, sim_map):
         ])
     else:
         raise ValueError('Unknown harness kind: %s' % kind)
+
+    # 源头入口方案（图 1 为空、图 2 抛出父分解检验方案占位，满足「顶层必为源头」生产-消费不变式）
+    p_g0 = parse_lan_tokens(os.path.join(sol_out_dir, p_stem + '.lan'))[0][0]
+    p_pi = parse_pi_map(os.path.join(sol_out_dir, p_stem + '.pi'))
+    src_rows = list(std_head)
+    seen_src = {'EmptyElement', 'Engine'}
+    for v in extract_domain_vars(p_g0['domain']) + [p_g0['range']]:
+        if v not in seen_src and v in p_pi:
+            src_rows.append(list(p_pi[v]))
+            seen_src.add(v)
+    emit(p_stem + 'Source', """
+{
+}
+{
+\t%s
+\t%s
+\t%s
+\tPending
+}
+""" % (p_g0['label'], p_g0['domain'], p_g0['range']), src_rows)
 
     # 可执行子方案 + 对应替换方案
     emit(c_stem, """
@@ -1800,7 +1838,17 @@ def apply_live():
     ok, rows, err = epi.call('kbase.list', {}, verbose=False)
     assert ok and rows, 'kbase.list failed: %s' % err
 
-    # 先按本地磁盘的最小 SI 反推现有目录 -> context/entry 映射
+    # 先按本地磁盘的最小 SI 反推现有目录 -> context/entry 映射（双射 base-256 解码）
+    def dec_si_bytes(b):
+        mul = (1, 256, 65536, 16777216)
+        if not (1 <= len(b) <= 4):
+            return None
+        base, out = 1, 0
+        for idx_b, xb in enumerate(b):
+            out += xb * mul[len(b) - 1 - idx_b] + base - 1
+            base *= 256
+        return out
+
     def disk_base_and_names(dname):
         p = os.path.join(KRS_DIR, dname)
         mp = os.path.join(p, 'merged.txt')
@@ -1816,11 +1864,81 @@ def apply_live():
                 break
             b = buf[off:off + sz]
             off += sz
-            if len(b) == 2 and b[0] == 0xff:
-                return (0x10000 + b[1] - 1) & 0xFFFF0000
-            if len(b) == 3 and b[1] == 0xff:
-                return ((b[0] + 2) * 0x10000 + b[2] - 2) & 0xFFFF0000
+            v = dec_si_bytes(b)
+            if v and v >= 0x10000:
+                return v & 0xFFFF0000
         return 0
+
+    def disk_archived_stems(dname):
+        """只认真实 0x27 档案对象（且必须在 merged.txt 中落盘），不把 0x0c 描述单元或仅散落 <SI>.txt 当成已归档。"""
+        import struct
+        mp = os.path.join(KRS_DIR, dname, 'merged.txt')
+        if not os.path.isfile(mp):
+            return set()
+        buf = open(mp, 'rb').read()
+        elems, off = [], 0
+        while off + 4 <= len(buf):
+            sz = struct.unpack_from('<I', buf, off)[0]
+            off += 4
+            if off + sz > len(buf):
+                break
+            elems.append(buf[off:off + sz])
+            off += sz
+        out = set()
+        i = 0
+        while i + 1 < len(elems):
+            if len(elems[i + 1]) == 4 and 1 <= len(elems[i]) <= 4:
+                cnt = struct.unpack_from('<I', elems[i + 1])[0]
+                if 0 < cnt <= 100000 and i + 2 + cnt * 2 <= len(elems):
+                    is_arch, nm = False, ''
+                    for k in range(0, cnt * 2, 2):
+                        q = dec_si_bytes(elems[i + 2 + k])
+                        m = elems[i + 3 + k]
+                        if q is None:
+                            continue
+                        lo = q & 0xFFFF
+                        if lo == 0x27 or (0x28 <= lo <= 0x2E):
+                            is_arch = True
+                        elif lo == 2 and dec_si_bytes(m) is not None and (dec_si_bytes(m) & 0xFFFF) == 0x27:
+                            is_arch = True
+                        elif lo == 4:
+                            raw = m.rstrip(b'\x00')
+                            try:
+                                nm = raw.decode('utf-8').strip()
+                            except Exception:
+                                nm = raw.decode('gbk', 'replace').strip()
+                    if is_arch and nm:
+                        out.add(nm.lower())
+                    i += 2 + cnt * 2
+                    continue
+            i += 1
+        return out
+
+    def adopt_loose_objects(dname, kb_row):
+        """把库目录下尚未进入 SubEES 的散落 <SI>.txt（如历史 ws.sol.archive 漏收编的 Arch 根对象）通过 kb.obj.adopt 收编进 SubEES。"""
+        d = os.path.join(KRS_DIR, dname)
+        if not os.path.isdir(d):
+            return 0
+        ctx, entry = kb_row['context'], kb_row['id']
+        _, cur_ob, _ = epi.call('kbase.objects', {'context': ctx}, verbose=False)
+        in_mem = {x['si'] for x in (cur_ob or []) if isinstance(x, dict) and x.get('si')}
+        loose_sis = sorted(
+            int(fn[:-4]) for fn in os.listdir(d)
+            if fn.endswith('.txt') and fn[:-4].isdigit() and int(fn[:-4]) >= 0x10000
+        )
+        missing = [si for si in loose_sis if si not in in_mem]
+        if not missing:
+            return 0
+        adopted = 0
+        for si in missing:
+            ok_ad, _, _ = epi.call('kb.obj.adopt', {'entry': entry, 'si': si}, verbose=False)
+            if ok_ad:
+                adopted += 1
+        if adopted:
+            epi.call('kb.obj.resync', {'entry': entry, 'endSI': max(loose_sis)}, verbose=False)
+            touched_entries.add(entry)
+            touched_dirs.add(dname)
+        return adopted
 
     # 拉取每库对象表（用于精确非重叠 anchor SI 选择及目录识别）
     kb_by_name = {}
@@ -1904,6 +2022,43 @@ def apply_live():
         assert dname in row_by_dir, 'Cannot resolve runtime KB row for %s (available: %s)' % (
             dname, sorted(kb_by_name.keys()))
 
+    touched_entries = set()
+    touched_dirs = set()
+
+    # 确保 Paradigm_SyllogismView_KRS 拥有段重叠区（0x440000）之外的独占锚点 SI，
+    # 使 Paradigm_Debug_KRS -> 范式三段论案例展示知识库 具备真实可审计的意向性依赖引用
+    pview_row = row_by_dir['Paradigm_SyllogismView_KRS']
+    pview_ctx = pview_row['context']
+    if adopt_loose_objects('Paradigm_SyllogismView_KRS', pview_row):
+        _, pv_obs0, _ = epi.call('kbase.objects', {'context': pview_ctx}, verbose=False)
+        objs_by_ctx[pview_ctx] = [x for x in (pv_obs0 or []) if isinstance(x, dict) and x.get('si')]
+        for x in objs_by_ctx[pview_ctx]:
+            if (pview_ctx, x.get('size') or 0) not in si_owners[x['si']]:
+                si_owners[x['si']].append((pview_ctx, x.get('size') or 0))
+    if not any(ob.get('si') and (ob.get('size') or 0) > 0 and is_unique_owner(ob['si'], pview_ctx)
+               for ob in objs_by_ctx.get(pview_ctx, [])):
+        max_44 = max((si for si in si_owners if (si & 0xFFFF0000) == 0x440000), default=0x44014C)
+        epi.call('kb.obj.resync', {'entry': pview_row['id'], 'endSI': max_44 + 4}, verbose=False)
+        ok_pv, pay_pv, err_pv = epi.call('kb.obj.create', {
+            'entry': pview_row['id'], 'name': 'pview:c:debug-anchor'
+        }, verbose=False)
+        assert ok_pv and (pay_pv or {}).get('si'), 'create pview anchor failed: %s' % err_pv
+        pv_si = int(pay_pv['si'])
+        pv_zh = '展示锚点·调试依赖绑定'
+        for q_pv, v_pv in (
+            (Q_STABLE_ID, 'pview:c:debug-anchor'),
+            (Q_DISPLAY_ZH, pv_zh),
+            ((pv_si & 0xFFFF0000) + 4, pv_zh),
+            (Q_DOC, '范式三段论案例展示知识库独占意向性锚点（避开 0x440000 段重叠区），供管理范式调试知识库建立精确意向性依赖。'),
+        ):
+            epi.call('kb.obj.put', {'entry': pview_row['id'], 'si': pv_si, 'quality': q_pv, 'data': v_pv}, verbose=False)
+        _, pv_obs, _ = epi.call('kbase.objects', {'context': pview_ctx}, verbose=False)
+        objs_by_ctx[pview_ctx] = [x for x in (pv_obs or []) if isinstance(x, dict) and x.get('si')]
+        si_owners[pv_si].append((pview_ctx, 128))
+        touched_entries.add(pview_row['id'])
+        touched_dirs.add('Paradigm_SyllogismView_KRS')
+        print('[ANCHOR] Created unique anchor SI %d in Paradigm_SyllogismView_KRS' % pv_si)
+
     # 查询 SandboxDebug_KRS 中 p08:c:sim-* 的真实 SI
     p08_row = row_by_dir['SandboxDebug_KRS']
     p08_sids = epi_lib.list_objects(p08_row['context'], by_sid=True)
@@ -1920,9 +2075,6 @@ def apply_live():
                 pi_abs = os.path.abspath(os.path.join(sub, stem_exact + '.pi'))
                 if os.path.isfile(pi_abs):
                     formal_files[stem_exact.lower()] = (stem_exact, lan_abs, pi_abs)
-
-    touched_entries = set()
-    touched_dirs = set()
 
     def archive_into_kb(kb_dir, kb_row, stem_exact, lan_abs, pi_abs, existing_arch_lower):
         if stem_exact.lower() in existing_arch_lower:
@@ -1946,18 +2098,14 @@ def apply_live():
         touched_dirs.add(kb_dir)
         return True
 
-    # ── 步骤 A：归档 25 个未登记归属的正式方案 ──
+    # ── 步骤 A：归档需补齐权威 0x27 档案归属的正式方案 ──
     existing_sol_by_dir = {}
     for dname in set(FORMAL_UNOWNED_TARGET.values()):
         r = row_by_dir[dname]
         touched_entries.add(r['id'])
         touched_dirs.add(dname)
-        _, pay_s, _ = epi.call('ws.sol.list', {'context': r['context']}, verbose=False)
-        existing_sol_by_dir[dname] = {
-            (s.get('name') or '').strip().lower()
-            for s in ((pay_s or {}).get('solutions') or [])
-            if (s.get('name') or '').strip()
-        }
+        adopt_loose_objects(dname, r)
+        existing_sol_by_dir[dname] = disk_archived_stems(dname)
 
     arch_formal_cnt = 0
     for low_stem, target_dir in sorted(FORMAL_UNOWNED_TARGET.items()):
@@ -2011,25 +2159,41 @@ def apply_live():
             if not os.listdir(kb_disk_dir):
                 os.rmdir(kb_disk_dir)
 
-        try:
-            epi_lib.run(spec_path)
-        finally:
-            if need_restore_sol and os.path.isdir(stage_sol_dir):
-                import shutil as _sh
-                os.makedirs(kb_disk_dir, exist_ok=True)
-                dst_sol = os.path.join(kb_disk_dir, 'solutions')
-                if os.path.isdir(dst_sol):
-                    _sh.rmtree(dst_sol)
-                _sh.move(stage_sol_dir, dst_sol)
+        existing_drow = epi_lib.find_entry(lib['name'])
+        need_epi_run = (existing_drow is None) or (lib['dir'] == 'Paradigm_Debug_KRS')
+        if need_epi_run:
+            try:
+                epi_lib.run(spec_path)
+            finally:
+                if need_restore_sol and os.path.isdir(stage_sol_dir):
+                    import shutil as _sh
+                    os.makedirs(kb_disk_dir, exist_ok=True)
+                    dst_sol = os.path.join(kb_disk_dir, 'solutions')
+                    if os.path.isdir(dst_sol):
+                        _sh.rmtree(dst_sol)
+                    _sh.move(stage_sol_dir, dst_sol)
 
         drow = epi_lib.find_entry(lib['name'])
         assert drow, 'Debug KB %s missing after epi_lib.run' % lib['name']
+
+        # 补写 65558.txt / CoreKRSDictionaries DependOrder（使 kbase.list depends 字段准确反映被测库与 SandboxDebug_KRS）
+        ok_dep, _, err_dep = epi.call('assist.kb.depend', {
+            'entry': drow['id'],
+            'depends': spec['lib']['depends'],
+        }, verbose=False)
+        assert ok_dep, 'assist.kb.depend %s failed: %s' % (lib['dir'], err_dep)
+
+        # 先把历史散落但漏进 merged.txt 的 <Arch>.txt 根对象收编进 SubEES
+        adopted_cnt = adopt_loose_objects(lib['dir'], drow)
+        existing_dbg_sols = disk_archived_stems(lib['dir'])
+        # 若刚收编进 SubEES 尚未 merge，也用 SubEES 中已有 0x27 避免重复创建新 SI
         _, pay_ds, _ = epi.call('ws.sol.list', {'context': drow['context']}, verbose=False)
-        existing_dbg_sols = {
-            (s.get('name') or '').strip().lower()
-            for s in ((pay_ds or {}).get('solutions') or [])
-            if (s.get('name') or '').strip()
-        }
+        for s in ((pay_ds or {}).get('solutions') or []):
+            nm_s = (s.get('name') or '').strip().lower()
+            asi = s.get('archiveSI')
+            if nm_s and asi and os.path.isfile(os.path.join(kb_disk_dir, '%d.txt' % int(asi))):
+                existing_dbg_sols.add(nm_s)
+
         # 更新 objs_by_ctx 以便 archive_into_kb 取 offset
         _, dob, _ = epi.call('kbase.objects', {'context': drow['context']}, verbose=False)
         objs_by_ctx[drow['context']] = [x for x in (dob or []) if isinstance(x, dict) and x.get('si')]
@@ -2041,10 +2205,23 @@ def apply_live():
             pi_abs = os.path.abspath(os.path.join(sol_folder, st + '.pi'))
             if archive_into_kb(lib['dir'], drow, st, lan_abs, pi_abs, existing_dbg_sols):
                 dbg_arch_cnt += 1
+        adopt_loose_objects(lib['dir'], drow)
         touched_entries.add(drow['id'])
         touched_dirs.add(lib['dir'])
-        print('[DBG-KB] %-32s entry=%d ctx=%d offset=0x%06X archived=+%d' % (
-            lib['dir'], drow['id'], drow['context'], lib['offset'], dbg_arch_cnt))
+        print('[DBG-KB] %-32s entry=%d ctx=%d offset=0x%06X adopted=+%d archived=+%d' % (
+            lib['dir'], drow['id'], drow['context'], lib['offset'], adopted_cnt, dbg_arch_cnt))
+
+    # 在跑依赖审计前先对已修改的库执行一次 resync + kbase.merge，使新增的 0x27 档案写入 merged.txt 供磁盘审计读取
+    for dname in sorted(touched_dirs):
+        r_m = row_by_dir.get(dname) or next((epi_lib.find_entry(x['name']) for x in DEBUG_LIBS if x['dir'] == dname), None)
+        if not r_m:
+            continue
+        _, cur_m, _ = epi.call('kbase.objects', {'context': r_m['context']}, verbose=False)
+        max_m = max((x.get('si') or 0 for x in (cur_m or []) if isinstance(x, dict)), default=0)
+        if max_m:
+            epi.call('kb.obj.resync', {'entry': r_m['id'], 'endSI': max_m}, verbose=False)
+        ok_pm, pay_pm, err_pm = epi.call('kbase.merge', {'entry': r_m['id']}, verbose=False)
+        assert ok_pm, 'pre-audit kbase.merge %s failed: %s (%s)' % (dname, err_pm, pay_pm)
 
     # ── 步骤 C：运行 kb_depend_audit.py --apply 更新 ConnInfo 与 kb_depend.json ──
     print('[AUDIT] Running tools/kb_depend_audit.py --apply ...')
