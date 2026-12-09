@@ -5270,3 +5270,64 @@ python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-siz
 
 - `KRS/KRS_Base/<数字>.txt` 默认受 `.gitignore` 中数值 `.txt` 规则影响，凡在系统内核库（`context=2`）新建元质性/类型对象（如 `66223.txt`、`66224.txt`），提交时必须检查 `KRS/KRS_Base/` 未跟踪文件并显式 `git add -f`。
 - 新增任何知识库归档方案都必须确认档案根 `Arch` 已写入 `merged.txt`（而不仅留在散落 `<SI>.txt`），否则全新克隆或纯 `merged.txt` 分发环境会出现方案归属丢失。
+
+---
+
+## 案例：前端系统调试与脚本语言调试对齐沙盒调试模式中的首帧断图、源头自投死循环与 LTCG 虚拟内存耗尽（2026-12-10）
+
+### 症状
+
+1. **脚本语言调试首帧无流图/无变量且链式模式下节点不着色**：`ide-panels.js` 调用 `sandbox.loadTask` 后，`p.qflow` 为 `undefined`、`Number(p.step)` 为 `NaN`；步进后 `qflow.chains` 已有状态推进，但 `dbgApplyWave` 仍不更新主图节点的琥珀/绿色状态。
+2. **源头方案（`*Source.lan`）与含 `Untractable` 子节点的父脚本在工作区调试卡死**：编辑区打开 `*Source.lan`（前置图 `{}` 为空）点调试时，若将草稿自身注册为目标问题键的路由，捕获-构建会反复物化单节点链形成无限自投；普通父方案（如 `CalcIntAdd`、`ParadigmCaseRun`）后置图的 `Untractable` 子任务在单脚本调试中缺乏 `*_DbgReplace` 子图替换路由而长期停滞或阻塞在表单回执。
+3. **存量沙盒缺 `*_DbgReplace` 脚本、发布包缺 61 例检验集**：已创建的 `app/data/sandbox/{dbg,script}` 在启动时只同步了 `KRS/Data/KRS_Solution`，未同步 `KRS/*_Debug_KRS/solutions/*.{lan,pi}`；打包产物 `dist/` 不含 `tools/dbg_cases.all.json`。
+4. **编译 `Service_Base.vcxproj` 时连续出现 `MSB4166` 子节点退出、`C1002` 编译器第 2 遍堆空间不足与 `System.OutOfMemoryException`**：即便切到 `amd64\MSBuild.exe` 也在链接阶段抛 `OutOfMemoryException`。
+
+### 定位手法
+
+1. **核对 C++ `SvcPackStepRange` 与前端消费字段**：对比 `ServiceDaemon.cpp` 中 `Op == "sandbox.step"`（直接写入顶层 `PayPkg`）与 `Op == "sandbox.loadTask"`（外包 `{code, name, step: StepPkg}`），确认前端 `ide-panels.js` 按扁平 `p.vars`/`p.qflow`/`p.step` 读取导致首帧全空。
+2. **检查链式流图省略空 `nodes` 时的分支条件**：核查 `ide-panels.js:dbgApplyWave` 的 `if (dbg.qflow && Array.isArray(dbg.qflow.nodes))`，确认后端在 `chains[]` 模式下省略空顶层 `nodes` 键会导致整个波次状态推导分支失效。
+3. **查主机虚拟提交内存（Commit Limit）而非只看物理内存（WorkingSet）**：
+   ```powershell
+   $os = Get-CimInstance Win32_OperatingSystem
+   "FreePhys={0:N1}GB FreeVirtual={1:N1}GB" -f ($os.FreePhysicalMemory/1MB), ($os.FreeVirtualMemory/1MB)
+   Get-Process | Sort-Object PagedMemorySize64 -Descending | Select-Object -First 10 Name, Id, @{N='PM_MB';E={[math]::Round($_.PagedMemorySize64/1MB,1)}}
+   ```
+   实测物理空闲仍有 `2.8GB`，但 `FreeVirtual` 仅剩 `0.7GB`——一个后台残留的 `Service_Base.exe` 单进程占用了 **`38.7GB` PagedMemorySize64（虚拟提交内存）**，吃光系统 `63.7GB` 提交上限，直接导致 LTCG `link.exe` 堆分配失败。执行 `cmd /c stop-all.cmd` 清理残留进程后 `FreeVirtual` 立即恢复至 `12.6GB`，`amd64\MSBuild.exe /p:PreferredToolArchitecture=x64` 一次编译链接通过。
+
+### 根因
+
+1. **交互式沙盒 op 与 `sandbox.dbg.case` 载荷/能力分叉**：旧 `sandbox.loadTask` 载荷多套一层 `step`，且 `loadTask`/`task.post` 不接受具名 `args`、`stubs` 子图替换表与 `simTrace`，`task.post` 默认 `AllowAny=false` 拦截非顶层父方案拆分检验。
+2. **草稿任务键与源头方案路由语义失配**：`loadTask` 旧实现默认以 `_debug_draft` 同时作为 `name` 与 `stem`，既与草稿图 1 真实任务头（如 `CalcIntAdd`）失配，也会在图 1 为空的 `*Source` 草稿上造成源头自投死循环。
+3. **审计正则扫描全文件（含注释）**：`tools/sandbox_debug_audit.py` 用 `re.findall(r'sandbox\.[A-Za-z.]+', src)` 提取 `main.js` 的调用集合，任何注释里若写出非内核 op 的 `sandbox.xxx` 都会破坏 13 条精确相等判据。
+4. **残留内核进程耗尽系统虚拟提交内存 + 32 位宿主工具链地址空间上限**：LTCG 代码生成需要数 GB 连续虚拟内存，残留 `Service_Base.exe` 占满系统 Commit Limit 时任何编译配置均会 OOM。
+5. **`Math_Base.cpp::IntOperandIsValue` 可打印字符谓词写反导致 `32..126` 整数被拒算**：`TwoIntAdd..TwoIntDiv` 用于识别未初始化字符串占位（如 `"OperandA"` 首 4 字节全在 `[0x20, 0x7F)`）的函数误写为“**任一字节**落在 `[0x20, 0x7F)` 即返回 `false`”，导致 `50 + 25`（`50 == 0x32 == '2'`）等所有含 `0x20..0x7E` 字节的合法 32 位整数被误判为 `[OPND] not-ready` 而跳过运算；修复为仅当 `V == 0xDEADBEEFu` 或**全部 4 字节**均在 `[0x20, 0x7F)` 时才判未就绪。
+
+### 修复
+
+1. **C++ 交互式沙盒协议统一（`Service_Base/h.cpp/ServiceDaemon.cpp`）**：
+   - `SvcPackStepRange` 统一输出扁平 `{code[,name],step,finished,inflight,vars,solution,flow,qflow,allotted,simTrace}`；
+   - `sandbox.inspire.start`、`sandbox.task.post`、`sandbox.loadTask`、`sandbox.exit` 全面对齐 `sandbox.dbg.case`（支持 `attach`、具名 `args`、`stubs` 预登记与 `SvcDbgSimConfigSet`、未打桩 `refs` 预登记、`allowAny=true` 及退出时清空 `SvcDbgSim*`/`NamedArgs`）。
+2. **Node 沙盒插件升级（`前端网页/app/plugins/sandbox/{plugin.json, main.js, ui.js}`）**：
+   - `syncSolutionSources` 扩展同步 `KRS/*_Debug_KRS/solutions`、`cases`、`ImGui_KRS/examples`；`domain_debug_kbs_gen.py` 双写 `前端网页/app/server/data/dbg_cases.all.json`；
+   - 新增 `debugCatalog`（16 个专属调试库、61 条案例、81+ 个 `*_DbgReplace` 替换桩与 `.lan/.pi` 图 1 形参/图 2 启发子任务静态透视，含 `*Source` 自动穿透目标真方案）与 `dbgCase`（调用 `sandbox.dbg.case`，使三方 `sandbox.*` 审计集合精确为 13 条）；`warmAll` 启动定时器加 `.unref()` 防止 CLI 脚本加载模块时意外拉起守护进程。
+3. **前端系统调试与脚本语言调试重构（`sys-debug.js`、`ide-panels.js`、`style.css`）**：
+   - `sys-debug.js` 支持 16 库 61 例选择与分库批量检验、顶层入口及任意解决方案的具名 `args` 编辑、`*_DbgReplace` 子图替换勾选与 `out` 注入、链式流图替换带展示、实时 `simTrace` 与一键 `dbg.case` 断言报告；
+   - `ide-panels.js` 修复 `Array.isArray(qflow.nodes) || Array.isArray(qflow.chains)` 波次判据与 `simTrace` 替换完成着色，自动解析工作区草稿形参并默认启用非自环 `Untractable` 子任务的 `*_DbgReplace` 替换桩，支持参数/桩热重载与草稿一键 `dbg.case` 闭环断言。
+
+### 验证
+
+```powershell
+cmd /c stop-all.cmd
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8  # RESULT: PASS (61/61 用例通过)
+# 独占 daemon 下：
+python -X utf8 tools/sandbox_debug_audit.py                                          # RESULT: PASS 实现 == 声明 == 调用（13 条）
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                # 11 PASS / 0 FAIL
+# 开发环境与 dist/Q_A_Service_W6.36 双环境各执行：
+# start-all.ps1 -NoBrowser -> verify-conn.cmd -> sandbox debugCatalog/dbg/script 交互步进与 dbgCase E2E -> stop-all.cmd (exit 0)
+```
+
+### 残留/风险
+
+- 编译 `Service_Base.vcxproj` 前务必先执行 `cmd /c stop-all.cmd`（确保存活 `Service_Base.exe` 清零且系统 `FreeVirtual` 充足），并优先使用 `MSBuild\Current\Bin\amd64\MSBuild.exe /p:PreferredToolArchitecture=x64` 避免 32 位 `HostX86\x64\link.exe` 在 LTCG 阶段触碰 2GB 堆上限。
+- 修改 `前端网页/app/plugins/sandbox/main.js` 时（包括注释文本），不得写入不在 `SandboxDebug_KRS` 13 条登记表内的 `sandbox.<xxx>` 字符串，改后必跑 `tools/sandbox_debug_audit.py`。

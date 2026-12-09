@@ -5343,7 +5343,17 @@ node "前端网页/app/tools/tests/kb-dep-graph.test.js" --live 3789
   - `WorkshopKRSCreate` 要求目标目录尚不存在；若生成脚本预先写入了 `KRS/<Lib>_Debug_KRS/solutions/`，调用 `assist.kb.create` 前须先将 `solutions/` 暂移到 `KRS/` 之外，建库成功后再迁回并执行 `ws.sol.archive`；
   - `ServiceDaemon.cpp` 的 `SvcWsSrcNamesCached()` 必须覆盖 `KRS\Data\KRS_Solution\`、`KRS\Data\KRS_Solution\cases\` 以及各库根、`examples\`、`solutions\`，并在 `assist.kb.create` 与 `ws.sol.archive` 成功后调用 `SvcWsSrcNamesInvalidate()` 刷新缓存。
 
-### 3. 验证配方
+### 3. 前端系统调试与脚本语言调试对齐沙盒调试模式（2026-12-10）
+- **统一八段式交互与闭环双轨链路**：
+  - C++ 交互式沙盒接口（`sandbox.inspire.start`、`sandbox.task.post`、`sandbox.loadTask`、`sandbox.step`、`sandbox.exit`）与无头 `sandbox.dbg.case` 完全同构：全部支持 `attach`（默认 `0` 按需路由极速重臂）、具名 `args`（`{Param: UInt|Bool}`，兼容位置数组）、`stubs` 子图替换布桩（`{ChildKey: "<Child>_DbgReplace" | {stem, out, isBool, set}}`）、未打桩 `refs` 批量预登记、`allowAny`（支持任意解决方案父子拆分检验），并在扁平快照载荷 `{code[,name],step,finished,inflight,vars,solution,flow,qflow,allotted,simTrace}` 中实时带回 `simTrace`（`domainLib / taskKey / calls / lastOut / argCount`）。
+  - **系统调试（`前端网页/app/web/js/sys-debug.js`，`sandboxId='dbg'`）**：支持「专属调试库检验案例（16 库 · 61 例）」「工作坊顶层启发入口」「任意解决方案拆分检验」三种目标来源，动态渲染图 1 输入参数表单与图 2 `Untractable`/`Pending` 子任务的 `*_DbgReplace` 替换桩开关及可选 `out` 注入值，同时提供交互步进（QFM 父链向右展开 `SolutionReplace` 替换子链 + 实时 `vars`/`varLastGood` + 实时 `simTrace`）、一键 `dbg.case` 闭环断言与按专属调试知识库批量回归检验。
+  - **脚本语言调试（`前端网页/app/web/js/ide-panels.js`，`sandboxId='script'`）**：通过 `sandbox.debugCatalog({ lan, pi })` 自动静态解析当前编辑区 `.lan`/`.pi` 的图 1 任务键与形参初值、识别图 2 `Untractable` 启发性子任务并默认勾选对应 `<Domain>_Debug_KRS` 的 `*_DbgReplace` 子图替换桩（可随时切回真实子方案或自定义 `out`），支持单步/播放收敛着色、实时 `simTrace` 轨迹与针对当前编辑草稿的一键 `dbg.case` 闭环断言。
+- **沙盒脚本同步、打包数据与三方审计铁律**：
+  - `前端网页/app/plugins/sandbox/main.js::syncSolutionSources()` 必须同步 `KRS/Data/KRS_Solution`、`cases/`、`KRS/ImGui_KRS/examples` 以及全部 16 个 `KRS/*_Debug_KRS/solutions/*.{lan,pi}` 到各沙盒实例目录；
+  - `tools/domain_debug_kbs_gen.py --generate` 必须双写 `tools/dbg_cases.all.json` 与 `前端网页/app/server/data/dbg_cases.all.json`（`package-service.ps1` 只打包 `webapp/app/server/` 而不打包 `tools/`）；
+  - `tools/sandbox_debug_audit.py` 以正则 `sandbox\.[A-Za-z.]+` 全文扫描 `plugins/sandbox/main.js`（含注释），因此 `main.js` 内（含注释）严禁出现非 C++ 分派的 `sandbox.<name>` 词元，确保 `实现(daemon) == 声明(SandboxDebug_KRS) == 调用(main.js)` 恒为 **13 条**精确相等。
+
+### 4. 验证配方
 ```powershell
 python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8  # RESULT: PASS (61/61 用例通过)
 python -X utf8 tools/sandbox_debug_audit.py                                          # RESULT: PASS 实现 == 声明 == 调用（13 条）
