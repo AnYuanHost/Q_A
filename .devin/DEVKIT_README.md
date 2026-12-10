@@ -33,7 +33,7 @@ Q_A_DevKit/
 |---|---|
 | `kernel-runtime-logic/` | **内核运行逻辑**。内核启动与环境构造、EES 资源挂载、KRS 意向性对象存取与增删改同步、脚本编译/加载、零轮询机（KRSPDZ）启动与解决方案解释执行、意向性网络语义规则。改任何内核/服务代码前必读。 |
 | `kernel-service-protocol/` | **服务协议**。服务交换层（Service_Exchange）的交换目录布局、TLV 类型包编码、请求/响应语义、原子认领与防重放规则。实现位于 `Service_Base/h.cpp`、`Service.cpp`。 |
-| `plugin-development/` | **插件开发**。向内核注册插件知识库、私有偏移段分配、公开映射最小导出原则、意向性对象条目设计、方案归档对象结构与归属裁决（`solutionOwnerTable`）、依赖图构造、示例脚本与双环境测试。 |
+| `plugin-development/` | **插件与知识库开发**。向内核注册插件知识库、191 个插件 `Map` 同模块转发、`SandboxDebug_KRS` 与 16 个 `<Domain>_Debug_KRS` 原生子图替换调试体系、意向性对象条目设计（含 `ConnInfo` 依赖对象直读）、方案归档结构与归属裁决（`solutionOwnerTable`）、前端系统调试/脚本调试对齐规范及双环境验证。 |
 | `solution-script-writing/` | **脚本编写**。`.lan`/`.pi` 解决方案的节点语法、参数绑定与语境、状态词强制规则、A/P 边界、共享槽所有权、捕获-构建-收尾流水线、多轮替换链与任务细化设计规则。 |
 | `problem-solving/` | **问题解决（经验沉淀库）**。Q_A 平台疑难问题的诊断手法、根因链与验证配方；任务结束时按「症状 → 定位手法 → 根因 → 修复 → 验证」把经验追加到这里（无其他 Skill 匹配时的默认落点）。 |
 
