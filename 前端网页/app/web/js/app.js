@@ -932,11 +932,72 @@ function paintKbMain() {
   const dep = !!KB.depView;
   $('#kb-depview-pane').hidden = !dep;
   const isGraph = !dep && KB.mode === 'graph';
+  const isCat = !dep && KB.mode === 'category';
   $('#kb-graph-pane').hidden = !isGraph;
-  $('#kb-table-pane').hidden = dep || isGraph;
+  const catPane = $('#kb-category-pane');
+  if (catPane) catPane.hidden = !isCat;
+  $('#kb-table-pane').hidden = dep || isGraph || isCat;
   $('#kb-detail').hidden = true;
   if (dep) { paintKbDepView(); return; }
+  if (isCat) { paintKbCategory(); return; }
   if (isGraph) paintKbGraph(); else paintKbTable();
+}
+
+/** 范畴视图：直读各库 CategoryInfo（/kbases/categories），并支持在线界限裁决 */
+async function paintKbCategory() {
+  const body = $('#kb-category-body');
+  if (!body) return;
+  if (!KB.categories) {
+    body.innerHTML = '<p class="flow-note" style="padding:14px">范畴信息加载中……</p>';
+    try {
+      KB.categories = await DataSource.get('/kbases/categories');
+    } catch (e) {
+      body.innerHTML = `<p class="flow-note" style="padding:14px;color:var(--danger)">范畴信息加载失败：${esc(e.message)}</p>`;
+      return;
+    }
+  }
+  const items = (KB.categories && KB.categories.items) || [];
+  const cur = KB.bases.find((b) => String(b.id) === String(KB.current)) || {};
+  const det = KB.detail || {};
+  const keys = [cur.id, cur.name, det.name, det.dir, cur.dir].filter((x) => x != null).map(String);
+  const it = items.find((x) => keys.includes(String(x.entry)) || keys.includes(x.name) || keys.includes(x.dir));
+  if (!it || !it.categorySI) {
+    body.innerHTML = `<p class="flow-note" style="padding:14px">本库尚未建立自身范畴认识（全仓已建立 ${KB.categories.categorized || 0} / ${KB.categories.total || items.length}）</p>`;
+    return;
+  }
+  const sv = it.providedServices || {}, bp = it.boundaryPolicy || {}, sc = it.conceptScope || {};
+  const chips = (arr) => (arr || []).map((s) => `<code style="margin:2px">${esc(s)}</code>`).join(' ') || '<i>无</i>';
+  const del = Object.entries(bp.delegatedTo || {}).map(([k, v]) => `<li><b>${esc(k)}</b> — ${esc(v)}</li>`).join('') || '<li><i>无</i></li>';
+  body.innerHTML = `
+    <div class="detail-panel" style="position:static;display:block">
+      <h3>${esc(it.name)} <small>(${esc(it.dir)} · entry ${it.entry} · CategoryInfo SI ${it.categorySI}${it.verified ? ' · ✅ 已核定' : ' · ⚠ 未核定'})</small></h3>
+      <p><b>范畴域：</b><code>${esc(it.domain)}</code></p>
+      <p>${esc(it.doc)}</p>
+      <p><b>概念疆界：</b>${esc(sc.summary || '')}</p>
+      <p><b>核心类型：</b>${chips(sc.coreTypes)}</p>
+      <p><b>核心质性：</b>${chips(sc.coreQualities)}</p>
+      <p><b>供给模式：</b><code>${esc(sv.serviceMode || '')}</code></p>
+      <p><b>导出原语：</b>${chips(sv.exportedMaps)}</p>
+      <p><b>归档方案：</b>${chips(sv.ownedSolutions)}</p>
+      <p><b>受理判据：</b>${esc(bp.inScope || '')}</p>
+      <p><b>越界排除：</b>${chips(bp.outOfScope)}</p>
+      <p><b>协同委派：</b></p><ul>${del}</ul>
+      <p><b>拒绝规则：</b>${esc(bp.rejectRule || '')}</p>
+      <div class="si-toolbar"><input id="kb-cat-q" class="filter-input" placeholder="输入映射名 / 方案名 / 概念，裁决是否属于本库范畴…" />
+        <button class="ws-btn ws-btn-small" id="kb-cat-check" type="button">界限裁决</button></div>
+      <p id="kb-cat-verdict" class="flow-note"></p>
+    </div>`;
+  $('#kb-cat-check').onclick = async () => {
+    const q = ($('#kb-cat-q').value || '').trim();
+    if (!q) return;
+    const out = $('#kb-cat-verdict');
+    out.textContent = '裁决中……';
+    try {
+      const r = await DataSource.get(`/kbases/category-check?entry=${it.entry}&query=${encodeURIComponent(q)}`);
+      const lbl = { 1: '✅ 范畴内受理', 2: '↪ 越界协同委派', 0: '⛔ 越界拒绝' }[r.verdict];
+      out.textContent = `${lbl || r.verdictLabel}（verdict=${r.verdict}${r.delegateEntry ? '，委派 entry=' + r.delegateEntry : ''}）· ${r.reason || ''}`;
+    } catch (e) { out.textContent = '裁决失败：' + e.message; }
+  };
 }
 
 /** 手册描述 → 图谱短标签：剥 `*` 锁标记，取首个分句，≤14 字 */

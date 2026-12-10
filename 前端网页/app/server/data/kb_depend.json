@@ -1103,14 +1103,14 @@
   "base": 4259840,
   "intent": {},
   "script": {
-   "三段论逻辑知识库": 3,
    "范式结论知识库": 2,
+   "三段论逻辑知识库": 3,
    "范式调度知识库": 2
   },
   "intentEntries": {},
   "scriptEntries": {
-   "66168": 3,
    "66201": 2,
+   "66168": 3,
    "66199": 2
   },
   "has_intent": false,
@@ -1150,13 +1150,13 @@
   "base": 4390912,
   "intent": {},
   "script": {
-   "测试样例知识库": 2,
-   "范式三段论知识库": 3
+   "范式三段论知识库": 3,
+   "测试样例知识库": 2
   },
   "intentEntries": {},
   "scriptEntries": {
-   "66205": 2,
-   "66200": 3
+   "66200": 3,
+   "66205": 2
   },
   "has_intent": false,
   "has_script": true
@@ -1202,6 +1202,27 @@
   "intentEntries": {},
   "scriptEntries": {},
   "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "范畴服务知识库",
+  "entry": 66231,
+  "ctx": 89,
+  "dir": "CategoryService_KRS",
+  "base": 5636096,
+  "intent": {
+   "服务知识库": 1,
+   "辅助知识库": 1,
+   "工作坊知识库": 1
+  },
+  "script": {},
+  "intentEntries": {
+   "65623": 1,
+   "65638": 1,
+   "65633": 1
+  },
+  "scriptEntries": {},
+  "has_intent": true,
   "has_script": false
  },
  {
@@ -1587,5 +1608,28 @@
   "scriptEntries": {},
   "has_intent": true,
   "has_script": false
+ },
+ {
+  "lib": "范畴服务调试知识库",
+  "entry": 66232,
+  "ctx": 90,
+  "dir": "CategoryService_Debug_KRS",
+  "base": 7340032,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "范畴服务知识库": 1
+  },
+  "script": {
+   "范畴服务知识库": 3
+  },
+  "intentEntries": {
+   "66206": 1,
+   "66231": 1
+  },
+  "scriptEntries": {
+   "66231": 3
+  },
+  "has_intent": true,
+  "has_script": true
  }
 ]

@@ -91,6 +91,7 @@
               <div class="kb-modes" id="kb-modes">
                 <button class="kb-mode is-active" data-kmode="graph">图谱</button>
                 <button class="kb-mode" data-kmode="table">单元表</button>
+                <button class="kb-mode" data-kmode="category" title="本知识库自身范畴认识（CategoryInfo）与服务界限裁决">范畴</button>
               </div>
             </div>
 
@@ -116,6 +117,11 @@
                   <tbody></tbody>
                 </table>
               </div>
+            </div>
+
+            <div class="kb-pane" id="kb-category-pane" hidden>
+              <p class="flow-note">自身范畴认识 · 直读本库 CategoryInfo（范畴信息）意向性对象 · 界限裁决由范畴服务知识库 category.check 给出</p>
+              <div id="kb-category-body" style="flex:1;min-height:0;overflow:auto;padding:8px"></div>
             </div>
 
             <div class="detail-panel" id="kb-detail" hidden></div>

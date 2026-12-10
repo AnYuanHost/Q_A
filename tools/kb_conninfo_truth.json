@@ -497,6 +497,13 @@
   "has_script": false
  },
  {
+  "lib": "范畴服务知识库",
+  "ctx": 89,
+  "entry": 66231,
+  "has_intent": true,
+  "has_script": false
+ },
+ {
   "lib": "计算调试知识库",
   "ctx": 73,
   "entry": 66207,
@@ -607,5 +614,12 @@
   "entry": 66222,
   "has_intent": true,
   "has_script": false
+ },
+ {
+  "lib": "范畴服务调试知识库",
+  "ctx": 90,
+  "entry": 66232,
+  "has_intent": true,
+  "has_script": true
  }
 ]

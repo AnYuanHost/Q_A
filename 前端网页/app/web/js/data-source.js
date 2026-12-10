@@ -183,6 +183,8 @@ const DataSource = (() => {
       items: [], edges: [],
       stats: { libs: 0, judged: 0, intent: 0, script: 0, both: 0, bothEdges: 0, edges: 0, unmatched: [] },
     },
+    '/kbases/categories': () => snap().kbCategories || { source: 'offline', total: 0, categorized: 0, items: [] },
+    '/kbases/category-check': () => { throw new Error('离线模式不支持在线界限裁决（需启动内核 category.check）'); },
     '/kbases/object': (query) => {
       const q = new URLSearchParams(query || '');
       const si = Number(q.get('si'));
