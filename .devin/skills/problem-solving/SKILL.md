@@ -5331,3 +5331,31 @@ node "前端网页/app/tools/check-all.js"                                      
 
 - 编译 `Service_Base.vcxproj` 前务必先执行 `cmd /c stop-all.cmd`（确保存活 `Service_Base.exe` 清零且系统 `FreeVirtual` 充足），并优先使用 `MSBuild\Current\Bin\amd64\MSBuild.exe /p:PreferredToolArchitecture=x64` 避免 32 位 `HostX86\x64\link.exe` 在 LTCG 阶段触碰 2GB 堆上限。
 - 修改 `前端网页/app/plugins/sandbox/main.js` 时（包括注释文本），不得写入不在 `SandboxDebug_KRS` 13 条登记表内的 `sandbox.<xxx>` 字符串，改后必跑 `tools/sandbox_debug_audit.py`。
+
+
+## 案例：范畴服务知识库与全仓 89 库「自身范畴认识」——Op=1 覆盖既有对象、`.pi` UInt 0 共享槽、单库 merge 中间态（2026-12-10）
+
+### 背景
+
+新建 `CategoryService_KRS`（0x560000）/ `CategoryService_Debug_KRS`（0x700000），C++ 原语 `CategoryProbe/BoundaryCheck/Sync/Audit` + `category.inspect/check/register/audit` 四个 op，并为全仓 89 库写入 `CategoryInfo`（范畴信息）对象。设计见 `Doc/项目资料/范畴服务知识库-设计方案.md`。
+
+### 根因链与修复
+
+1. **`kb.obj.create`（Op=1）按「ISID 末端 + 1」分配，会覆盖落在末端之外的既有对象**：`Constant_KRS` 的 ConnInfo=458758 而 ISID 末端=458757，新建 `CategoryInfo` 恰好拿到 458758，ConnInfo 整个被替换（`kb_depend_verify.py` 报 `MISSING`）。修复：`SvcCategorySyncImpl` 新建前先 `Op=5 resync` 把末端推到语境真实 `MaxSI`，并在 `CatSI <= MaxSI` 时拒绝（`category_si_collision`）。**任何脚本新建对象前都应先 resync 到 max(si)**。排查法：比对 master 的 merged.txt，看新对象 SI 是否在旧记录集内。
+2. **`.pi` 里 `IdxZero UInt 0 Login` 与别的 `UInt 0` 字面量共享存储**（已知坑再现）：`ServiceOrderItemKeep (Order IdxZero)` 实际读到槽 1（得到 entry 65623 而非 ok=1）。修复：索引一律用独特初值占位 + 链首 `UIntFromStream ( ZeroTextDef )` 写入真实 0（`ZeroTextDef String 0 Common`）。
+3. **单库 `category.register(merge=true)` 后个别库磁盘仍为中间态**（Epi_Concepts/SubAgent/Monitor_Debug 只有名称槽，运行期审计却全绿，重启即 `driftCode=2`）。修复：全部写完后对每个非内核库再统一 `kbase.merge` 一轮，并以 `kb_category_verify.py --disk-only` 直读磁盘复核——**运行期 audit 通过不代表已落盘**。
+4. **`Math_KRS` ConnInfo 一直无法落盘**：其 SIIDI(0x2A0003) 有 10 段区间，挂载只载入 438/595 条，`[MPS] skip-shrink`。`kb_category_fill.py --fix-isid-offline` 离线把区间归并为 `[Offset, MaxSI]` 并把缺失的散落 `<SI>.txt` 无损折入 merged.txt（仅限白名单 `ISID_FIX_TARGETS`；首版对 9 个库全改，已回滚——单区间库不要动）。
+5. **零拓扑污染**：`CategoryInfo` 的槽质性用 KRS_Base 元质性 66226..66230（质性不计 refs），质料全是文本/JSON/Bool，因此 89 库写入后依赖图零新增边。
+6. PowerShell `Get-Content | Set-Content` 会按 GBK 读 UTF-8 源文件造成不可逆乱码——**改 .py/.md 只用 Python 或编辑工具**。
+
+### 验证
+
+```powershell
+cmd /c stop-all.cmd
+python -X utf8 tools/category_service_kb_gen.py --apply     # 独占 daemon 下
+python -X utf8 tools/kb_category_fill.py --apply             # 独占 daemon 下；89/89 passed, drifted=0
+python -X utf8 tools/kb_category_verify.py                   # 重启后：disk 89/89 + live audit + 10 条三值裁决断言
+python -X utf8 tools/kb_depend_verify.py                     # 89 库 ConnInfo 缺失 0
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8   # 63/63
+node "前端网页/app/tools/check-all.js"                        # 11 PASS
+```

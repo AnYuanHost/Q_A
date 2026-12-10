@@ -962,6 +962,7 @@ async function paintKbCategory() {
   const keys = [cur.id, cur.name, det.name, det.dir, cur.dir].filter((x) => x != null).map(String);
   const it = items.find((x) => keys.includes(String(x.entry)) || keys.includes(x.name) || keys.includes(x.dir));
   if (!it || !it.categorySI) {
+    KB.catEntry = null;
     body.innerHTML = `<p class="flow-note" style="padding:14px">本库尚未建立自身范畴认识（全仓已建立 ${KB.categories.categorized || 0} / ${KB.categories.total || items.length}）</p>`;
     return;
   }
@@ -983,17 +984,16 @@ async function paintKbCategory() {
       <p><b>越界排除：</b>${chips(bp.outOfScope)}</p>
       <p><b>协同委派：</b></p><ul>${del}</ul>
       <p><b>拒绝规则：</b>${esc(bp.rejectRule || '')}</p>
-      <div class="si-toolbar"><input id="kb-cat-q" class="filter-input" placeholder="输入映射名 / 方案名 / 概念，裁决是否属于本库范畴…" />
-        <button class="ws-btn ws-btn-small" id="kb-cat-check" type="button">界限裁决</button></div>
-      <p id="kb-cat-verdict" class="flow-note"></p>
     </div>`;
+  KB.catEntry = it.entry;
+  $('#kb-cat-verdict').textContent = '';
   $('#kb-cat-check').onclick = async () => {
     const q = ($('#kb-cat-q').value || '').trim();
-    if (!q) return;
+    if (!q || !KB.catEntry) return;
     const out = $('#kb-cat-verdict');
     out.textContent = '裁决中……';
     try {
-      const r = await DataSource.get(`/kbases/category-check?entry=${it.entry}&query=${encodeURIComponent(q)}`);
+      const r = await DataSource.get(`/kbases/category-check?entry=${KB.catEntry}&query=${encodeURIComponent(q)}`);
       const lbl = { 1: '✅ 范畴内受理', 2: '↪ 越界协同委派', 0: '⛔ 越界拒绝' }[r.verdict];
       out.textContent = `${lbl || r.verdictLabel}（verdict=${r.verdict}${r.delegateEntry ? '，委派 entry=' + r.delegateEntry : ''}）· ${r.reason || ''}`;
     } catch (e) { out.textContent = '裁决失败：' + e.message; }

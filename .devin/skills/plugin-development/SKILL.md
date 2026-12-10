@@ -5359,3 +5359,12 @@ python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-siz
 python -X utf8 tools/sandbox_debug_audit.py                                          # RESULT: PASS 实现 == 声明 == 调用（13 条）
 node "前端网页/app/tools/check-all.js"                                                # 11 PASS / 0 FAIL
 ```
+
+
+## 知识库自身范畴认识（CategoryInfo）与范畴服务知识库（2026-12-10）
+
+- **每个知识库必须拥有一个 `CategoryInfo`（ShowStream/786464=`范畴信息`，786463=`CategoryInfo`）**，五个槽质性来自 KRS_Base：`CategoryDomain`(66226) / `CategoryConceptScope`(66227, JSON) / `CategoryProvidedServices`(66228, JSON: serviceMode/exportedMaps/ownedSolutions/acceptedTasks/conceptTopics) / `CategoryBoundaryPolicy`(66229, JSON: inScope/outOfScope/delegatedTo/rejectRule) / `CategoryVerifiedFlag`(66230, Bool)。SI 以 `tools/_kernel_category_meta.json` 为准，代码一律按稳定 ID 动态解析。
+- **`delegatedTo` 必须与 ConnInfo 依赖目标及挂载 depends 互证**；运行期按名回调（如 UiRender→ImGui 经 UMS）不是声明依赖，裁决为 OutOfScope 是正确结果。
+- 新库接入：建库后执行 `category.register {entry, domain, conceptScope, providedServices, boundaryPolicy, merge:true}`，或在 `tools/kb_category_fill.py` 的 `SPECIFIC_PROFILES / EXPORTED_MAPS_BY_DIR` 补一行后整体重跑；然后跑 `kb_category_verify.py`。
+- 三值裁决：`category.check {name|entry, query}` → 1=InScope / 2=Delegated（返回 delegateEntry）/ 0=OutOfScope；脚本层用 `CategoryBoundaryCheck`，方案入口 `CategoryBoundaryAdjudicate`。
+- 前端：`/api/v1/kbases/categories`、`/api/v1/kbases/category-check`；知识库页「范畴」视图。离线快照 `kbCategories` 由磁盘意向性对象直读。
