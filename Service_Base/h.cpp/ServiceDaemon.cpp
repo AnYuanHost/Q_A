@@ -3717,6 +3717,25 @@ namespace {
 				ReleaseElementFunction(EmptyElement, DP2);
 			}
 			else {
+				// 先把 ISID 末端推进到语境内真实最大 SI：Op=1 按「ISID 末端 + 1」分配，
+				// 若库内已有对象落在 ISID 末端之外（实测 Constant_KRS 的 ConnInfo=458758
+				// 而末端=458757），新建会直接覆盖该既有对象。
+				if (Cur.MaxSI != 0) {
+					Element P8r, U8r;
+					MakeUIntE(8, U8r); UIntNewElementOrderFunction(U8r, P8r);
+					ReleaseElementFunction(EmptyElement, U8r);
+					MakeUIntE(5u, GetEleOrder(P8r, 0));
+					MakeUIntE(TargetEntry, GetEleOrder(P8r, 1));
+					MakeUIntE(Cur.MaxSI, GetEleOrder(P8r, 2));
+					MakeUIntE(0, GetEleOrder(P8r, 3));
+					MakeBytesE("", 1, GetEleOrder(P8r, 4));
+					MakeUIntE(0, GetEleOrder(P8r, 5));
+					MakeUIntE(0, GetEleOrder(P8r, 6));
+					MakeUIntE(0, GetEleOrder(P8r, 7));
+					try { SvcSehGuardCall("cat_pre_resync", CoreKRSObjectOpServiceFunction, *G_KbEnvP, P8r); }
+					catch (...) {}
+					ReleaseElementFunction(EmptyElement, P8r);
+				}
 				Element Prms, U8;
 				MakeUIntE(8, U8);
 				UIntNewElementOrderFunction(U8, Prms);
@@ -3738,6 +3757,13 @@ namespace {
 		}
 		if (CatSI == 0) {
 			Out.Err = "create_category_object_failed";
+			return false;
+		}
+		if (Cur.CategorySI == 0 && TargetEntry != 2u && CatSI <= Cur.MaxSI) {
+			// 防御：新分配 SI 不得落在既有对象区间内（否则即覆盖既有对象）
+			fprintf(stderr, "[CAT] refuse si=%u <= maxSI=%u entry=%u\n", CatSI, Cur.MaxSI, TargetEntry);
+			fflush(stderr);
+			Out.Err = "category_si_collision";
 			return false;
 		}
 
