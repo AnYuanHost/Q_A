@@ -62,6 +62,7 @@ OWNER_LIB_RANK = {
     'Filter_Debug_KRS': 55, 'Assist_Debug_KRS': 55, 'Workshop_Debug_KRS': 55,
     'Service_Debug_KRS': 55, 'ZeroPolling_Debug_KRS': 55,
     'QuestionFlowMaintain_Debug_KRS': 55, 'Constant_Debug_KRS': 55,
+    'CategoryService_Debug_KRS': 55,
 }
 
 

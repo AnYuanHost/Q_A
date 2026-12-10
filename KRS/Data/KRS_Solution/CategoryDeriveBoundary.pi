@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetEntry UInt 65623 Unlimited Common
+DomainTag String dom.service:core:primitive+solution Unlimited Common
+EmptyScopeS String {"kbDir":"runtime_derived","autoProbed":true} Unlimited Login
+EmptyServicesS String {"serviceMode":"solution","exportedMaps":[],"ownedSolutions":[],"acceptedTasks":[],"conceptTopics":[]} Unlimited Login
+EmptyBoundaryS String {"inScope":"declared_domain_services","outOfScope":["cross_domain_unregistered"],"delegatedTo":{},"rejectRule":"reject_or_suspend"} Unlimited Login
+ZeroTextSync String 0 Unlimited Common
+IdxZeroSync UInt 192 Unlimited Login
+SyncOrder String CatSyncOrderSlot Unlimited Login
+SyncOk UInt 189 Unlimited Login

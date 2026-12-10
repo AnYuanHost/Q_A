@@ -1,0 +1,12 @@
+{
+	CategoryCheckDispatch
+	( TargetEntry QuerySymbol )
+	ChildVerdict
+	Pending
+}
+{
+	CategoryDebugSim
+	( SimKeyS SimDefaultOut )
+	ChildVerdict
+	Tractable
+}

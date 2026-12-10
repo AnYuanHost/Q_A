@@ -93,6 +93,7 @@ const KBASE_MUTATING_OPS = new Set([
   'assist.kb.unmount', 'assist.kb.unregister',
   'kbase.merge', 'kbase.unreg',
   'kb.obj.create', 'kb.obj.put', 'kb.obj.remove', 'kb.obj.slot.remove', 'kb.obj.adopt', 'kb.obj.resync',
+  'category.register',
   'ws.commit', 'ws.snapshot.restore', 'ws.route.register',
   'ws.sol.archive', 'ws.sol.pack',
   'ws.kb.create',
@@ -1009,6 +1010,7 @@ const OWNER_LIB_RANK = {
   Filter_Debug_KRS: 55, Assist_Debug_KRS: 55, Workshop_Debug_KRS: 55,
   Service_Debug_KRS: 55, ZeroPolling_Debug_KRS: 55,
   QuestionFlowMaintain_Debug_KRS: 55, Constant_Debug_KRS: 55,
+  CategoryService_Debug_KRS: 55,
 };
 function ownerLibRank(dirRel) {
   const name = String(dirRel || '').split('/').pop();
@@ -1288,6 +1290,33 @@ function connInfoTargetQualities() {
       }
     }
     return { qIntentTargets, qScriptTargets };
+  }, 60000);
+}
+
+/** 解析 KRS_Base 中自身范畴认识（CategoryInfo）的 5 个范畴元质性 SI */
+function categoryMetaQualities() {
+  return ttlCache('catMetaQuals', () => {
+    const out = {
+      qDomain: null, qScope: null, qServices: null, qBoundary: null, qVerified: null,
+    };
+    for (const f of kbaseFiles('KRS_Base').filter((x) => /^\d+\.txt$/i.test(x.name))) {
+      const si = Number(path.basename(f.name, '.txt'));
+      if (!Number.isFinite(si) || si < 66170) continue;
+      let buf;
+      try { buf = fs.readFileSync(path.join(KRS_DIR, f.rel)); } catch { continue; }
+      for (const p of parseUnitPairs(buf)) {
+        const q = decodeSIBytes(p.q);
+        if (q === 786463 || q === 65540 || q === 786464) {
+          const v = decodeText(p.m).replace(/\0+$/, '').trim();
+          if (v === 'CategoryDomain' || v === '范畴域标识') out.qDomain = si;
+          else if (v === 'CategoryConceptScope' || v === '范畴概念疆界') out.qScope = si;
+          else if (v === 'CategoryProvidedServices' || v === '范畴服务能力') out.qServices = si;
+          else if (v === 'CategoryBoundaryPolicy' || v === '范畴界限契约') out.qBoundary = si;
+          else if (v === 'CategoryVerifiedFlag' || v === '范畴核定状态') out.qVerified = si;
+        }
+      }
+    }
+    return out;
   }, 60000);
 }
 
@@ -2927,6 +2956,154 @@ const adapter = {
         edges: list.length, unmatched: snapDeps.unmatched,
       },
     };
+  },
+
+  /** 全仓知识库自身范畴认识总览（直读各知识库 CategoryInfo / 范畴信息 意向性对象） */
+  async kbCategories() {
+    const parseJsonSafe = (s, defVal) => {
+      if (!s || typeof s !== 'string') return defVal;
+      try { return JSON.parse(s); } catch { return defVal; }
+    };
+    const normalizeItem = (raw) => ({
+      entry: Number(raw.entry || raw.id || 0),
+      context: raw.context != null ? Number(raw.context) : null,
+      offset: Number(raw.offset || 0),
+      objects: Number(raw.objects || 0),
+      solutions: Number(raw.solutions || 0),
+      categorySI: Number(raw.categorySI || 0),
+      verified: !!raw.verified,
+      name: raw.name || '',
+      dir: raw.dir || '',
+      domain: raw.domain || '',
+      doc: raw.doc || '',
+      conceptScope: typeof raw.conceptScope === 'object' && raw.conceptScope
+        ? raw.conceptScope : parseJsonSafe(raw.conceptScope, {}),
+      providedServices: typeof raw.providedServices === 'object' && raw.providedServices
+        ? raw.providedServices : parseJsonSafe(raw.providedServices, {}),
+      boundaryPolicy: typeof raw.boundaryPolicy === 'object' && raw.boundaryPolicy
+        ? raw.boundaryPolicy : parseJsonSafe(raw.boundaryPolicy, {}),
+    });
+
+    if (serviceExchange) {
+      try {
+        const r = await serviceExchange.call('category.inspect', { all: true }, { timeoutMs: 12000 });
+        if (r && r.ok && r.payload && Array.isArray(r.payload.items)) {
+          const items = r.payload.items.map(normalizeItem);
+          return {
+            source: 'kernel',
+            total: Number(r.payload.total || items.length),
+            categorized: Number(r.payload.categorized || items.filter((x) => x.categorySI > 0).length),
+            items,
+          };
+        }
+      } catch { /* 回退磁盘意向性对象直读 */ }
+    }
+
+    await ensureKrsScan();
+    const reg = registeredKbEntryTable();
+    const mq = categoryMetaQualities();
+    const entries = [{ entry: 2, name: '系统内核知识库', dir: 'KRS_Base' }];
+    for (const [ent, info] of reg.byEntry.entries()) {
+      if (Number(ent) !== 2) entries.push({ entry: Number(ent), name: info.name || info.dir, dir: info.dir });
+    }
+    const items = [];
+    for (const row of entries) {
+      let objs = [];
+      try { objs = await unitObjects(row.dir); } catch { objs = []; }
+      let catObj = null;
+      for (const o of objs) {
+        for (const p of o.pairs) {
+          const q = decodeSIBytes(p.q);
+          if (q !== null && ((q & 0xffff) === 4 || q === 786463 || q === 786464)) {
+            const t = decodeText(p.m).replace(/\0+$/, '').trim();
+            if (t === 'CategoryInfo' || t === '范畴信息') { catObj = o; break; }
+          }
+        }
+        if (catObj) break;
+      }
+      let domain = '', doc = '', scopeTxt = '', svcsTxt = '', boundTxt = '', verified = false;
+      if (catObj) {
+        for (const p of catObj.pairs) {
+          const q = decodeSIBytes(p.q);
+          if (q === 786466) doc = decodeText(p.m).replace(/\0+$/, '').trim();
+          else if (mq.qDomain && q === mq.qDomain) domain = decodeText(p.m).replace(/\0+$/, '').trim();
+          else if (mq.qScope && q === mq.qScope) scopeTxt = decodeText(p.m).replace(/\0+$/, '').trim();
+          else if (mq.qServices && q === mq.qServices) svcsTxt = decodeText(p.m).replace(/\0+$/, '').trim();
+          else if (mq.qBoundary && q === mq.qBoundary) boundTxt = decodeText(p.m).replace(/\0+$/, '').trim();
+          else if (mq.qVerified && q === mq.qVerified) verified = p.m.length >= 1 && p.m[0] !== 0;
+        }
+      }
+      const minSi = objs.reduce((m, o) => (o.si != null && (m === null || o.si < m) ? o.si : m), null);
+      items.push(normalizeItem({
+        entry: row.entry,
+        context: null,
+        offset: minSi != null ? (minSi & 0xffff0000) >>> 0 : 0,
+        objects: objs.length,
+        solutions: 0,
+        categorySI: catObj ? catObj.si : 0,
+        verified,
+        name: row.name,
+        dir: row.dir,
+        domain,
+        doc,
+        conceptScope: scopeTxt,
+        providedServices: svcsTxt,
+        boundaryPolicy: boundTxt,
+      }));
+    }
+    return {
+      source: 'disk-intentionality',
+      total: items.length,
+      categorized: items.filter((x) => x.categorySI > 0).length,
+      items,
+    };
+  },
+
+  /** 范畴服务界限裁决：判定 query 在目标知识库中属于 InScope(1) / Delegated(2) / OutOfScope(0) */
+  async kbCategoryCheck({ entry, name, query } = {}) {
+    const qStr = String(query || '').trim();
+    if (!qStr) { const e = new Error('需要 query 参数'); e.code = 400; throw e; }
+    if (serviceExchange) {
+      const params = { query: qStr };
+      if (entry != null && Number(entry) > 0) params.entry = Number(entry);
+      if (name) params.name = String(name);
+      const r = await serviceExchange.call('category.check', params, { timeoutMs: 10000 });
+      if (r && r.ok && r.payload) return { source: 'kernel', ...r.payload };
+    }
+    const cats = await adapter.kbCategories();
+    const lowTarget = String(name || '').toLowerCase();
+    const hit = cats.items.find((x) =>
+      (entry != null && Number(entry) === x.entry) ||
+      (lowTarget && (x.dir.toLowerCase() === lowTarget || x.name.toLowerCase() === lowTarget))
+    );
+    if (!hit) { const e = new Error('目标知识库不存在'); e.code = 404; throw e; }
+    const qLow = qStr.toLowerCase();
+    const matchIn = (it) => {
+      const sv = it.providedServices || {};
+      for (const k of ['exportedMaps', 'ownedSolutions', 'acceptedTasks']) {
+        for (const s of (sv[k] || [])) {
+          if (String(s).toLowerCase() === qLow) return `${k}:${s}`;
+        }
+      }
+      for (const s of (sv.conceptTopics || [])) {
+        if (String(s).toLowerCase() === qLow || (qStr.length >= 3 && String(s).includes(qStr))) return `conceptTopics:${s}`;
+      }
+      return null;
+    };
+    const direct = matchIn(hit);
+    if (direct) {
+      return { source: 'disk-intentionality', verdict: 1, verdictLabel: 'in_scope', ownerEntry: hit.entry, delegateEntry: 0, reason: `in_scope:${hit.dir}:${direct}` };
+    }
+    const delMap = (hit.boundaryPolicy && hit.boundaryPolicy.delegatedTo) || {};
+    for (const depKey of Object.keys(delMap)) {
+      const depIt = cats.items.find((x) => x.dir === depKey || x.name === depKey || String(x.entry) === depKey);
+      if (!depIt) continue;
+      const depHit = matchIn(depIt);
+      if (depHit) {
+        return { source: 'disk-intentionality', verdict: 2, verdictLabel: 'delegated', ownerEntry: hit.entry, delegateEntry: depIt.entry, reason: `delegated_to:${depIt.dir}(${depIt.entry}):${depHit}` };
+      }
+    }
+    return { source: 'disk-intentionality', verdict: 0, verdictLabel: 'out_of_scope', ownerEntry: hit.entry, delegateEntry: 0, reason: `out_of_scope:${hit.dir}` };
   },
 
   /* ---- 内核插件桥（独立于 mock/kernel 模式，只要配置了 KERNEL_ENDPOINT 即可） ---- */

@@ -317,6 +317,10 @@
   {
    "id": "sim-constant",
    "name": "p08:c:sim-constant"
+  },
+  {
+   "id": "sim-category",
+   "name": "p08:c:sim-category"
   }
  ],
  "puts": [
@@ -2809,6 +2813,46 @@
    "obj": "p08:c:sim-constant",
    "q": "p08:q:stub-bind-rule",
    "data": "Name=ChildTaskKey -> Stem=Constant_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-category",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-category",
+   "q": 786464,
+   "data": "范畴服务调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-category",
+   "q": 786466,
+   "data": "CategoryService_Debug_KRS 提供的子图替换模拟原语 CategoryDebugSim，用于对 CategoryService_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-category",
+   "q": 786463,
+   "data": "p08:c:sim-category"
+  },
+  {
+   "obj": "p08:c:sim-category",
+   "q": "p08:q:sim-map-name",
+   "data": "CategoryDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-category",
+   "q": "p08:q:sim-owner-kb",
+   "data": "CategoryService_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-category",
+   "q": "p08:q:sim-target-kb",
+   "data": "CategoryService_KRS"
+  },
+  {
+   "obj": "p08:c:sim-category",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=CategoryService_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
   }
  ]
 }

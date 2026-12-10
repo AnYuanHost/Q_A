@@ -1,0 +1,8 @@
+{
+}
+{
+	CategoryDefinePipeline
+	( TargetEntry DomainTag )
+	PipelineCode
+	Pending
+}

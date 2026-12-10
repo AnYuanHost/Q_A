@@ -1,0 +1,37 @@
+{
+	CategoryDefinePipeline
+	( TargetEntry DomainTag )
+	PipelineCode
+	Pending
+}
+{
+	CategoryProbe
+	( TargetEntry )
+	ProbeOrder
+	Tractable
+
+	UIntFromStream
+	( ZeroTextDef )
+	IdxZero
+	TraUntractable
+
+	ServiceOrderItemKeep
+	( ProbeOrder IdxZero )
+	ProbeOk
+	TraUntractable
+
+	CategoryDeriveBoundary
+	( TargetEntry DomainTag )
+	SyncOk
+	Untractable
+
+	CategoryVerifyMaintain
+	( TargetEntry SyncOk )
+	VerifyOk
+	Untractable
+
+	UIntAdd
+	( SyncOk VerifyOk )
+	PipelineCode
+	TraUntractable
+}

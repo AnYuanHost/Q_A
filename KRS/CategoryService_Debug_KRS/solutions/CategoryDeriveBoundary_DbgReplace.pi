@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetEntry UInt 65623 Unlimited Common
+DomainTag String dom.service:core:solution Unlimited Common
+SyncOk UInt 80 Unlimited Login
+SimKeyS String CategoryDeriveBoundary Unlimited Common
+SimDefaultOut UInt 9210 Unlimited Common

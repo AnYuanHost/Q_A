@@ -334,6 +334,7 @@ const DEBUG_KB_LIST = [
   { dir: 'ZeroPolling_Debug_KRS', name: '零轮询调试知识库', simMap: 'ZeroPollingDebugSim', targetDirs: ['ZeroPollingRun_KRS', 'ZeroPolling_KRS'] },
   { dir: 'QuestionFlowMaintain_Debug_KRS', name: '流图维护调试知识库', simMap: 'QfmDebugSim', targetDirs: ['QuestionFlowMaintain_KRS'] },
   { dir: 'Constant_Debug_KRS', name: '常量调试知识库', simMap: 'ConstantDebugSim', targetDirs: ['Constant_KRS'] },
+  { dir: 'CategoryService_Debug_KRS', name: '范畴服务调试知识库', simMap: 'CategoryDebugSim', targetDirs: ['CategoryService_KRS'] },
 ];
 
 const LAN_STATES = new Set(['Tractable', 'Pending', 'Untractable', 'TraUntractable', 'Wait']);

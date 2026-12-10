@@ -9,7 +9,7 @@ Map QfmDebugSim(&ElementOrderSet, &NullElementSet, QfmDebugSimFunction);
 ```
 
 - **功能概述**：`QuestionFlowMaintain_Debug_KRS` 提供的专属子图替换调试模拟原语（面向 QuestionFlowMaintain_KRS 的父子任务拆分验证）。
-- **归属知识库**：Service_KRS（服务知识库，0x080000）/ QuestionFlowMaintain_KRS / Calc_Service_KRS / *_Debug_KRS
+- **归属知识库**：Service_KRS（服务知识库，0x080000）/ CategoryService_KRS（0x560000）/ QuestionFlowMaintain_KRS / Calc_Service_KRS / *_Debug_KRS
 - **导出与引擎转发通道**：Service_Base.exe / Service_Base.dll（全部以 extern "C" 未修饰名导出并直登 SvcPMapTable）
 
 ***

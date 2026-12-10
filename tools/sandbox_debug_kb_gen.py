@@ -250,6 +250,7 @@ SIM_PRIMITIVES = [
     ('sim-zeropolling', '零轮询调试模拟原语', 'ZeroPollingDebugSim', 'ZeroPolling_Debug_KRS', 'ZeroPollingRun_KRS'),
     ('sim-qfm', '流图维护调试模拟原语', 'QfmDebugSim', 'QuestionFlowMaintain_Debug_KRS', 'QuestionFlowMaintain_KRS'),
     ('sim-constant', '常量调试模拟原语', 'ConstantDebugSim', 'Constant_Debug_KRS', 'Constant_KRS'),
+    ('sim-category', '范畴服务调试模拟原语', 'CategoryDebugSim', 'CategoryService_Debug_KRS', 'CategoryService_KRS'),
 ]
 
 ISSUES = [

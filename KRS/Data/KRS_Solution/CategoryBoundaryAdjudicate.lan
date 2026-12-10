@@ -1,0 +1,32 @@
+{
+	CategoryBoundaryAdjudicate
+	( TargetEntry QuerySymbol )
+	VerdictCode
+	Pending
+}
+{
+	CategoryProbe
+	( TargetEntry )
+	AdjProbeOrder
+	Tractable
+
+	UIntFromStream
+	( ZeroTextAdj )
+	IdxZeroAdj
+	TraUntractable
+
+	ServiceOrderItemKeep
+	( AdjProbeOrder IdxZeroAdj )
+	AdjProbeOk
+	TraUntractable
+
+	CategoryCheckDispatch
+	( TargetEntry QuerySymbol )
+	ChildVerdict
+	Untractable
+
+	CopyElement
+	ChildVerdict
+	VerdictCode
+	TraUntractable
+}

@@ -2,14 +2,14 @@
 
 ## 归属与桥接架构
 
-- **对应知识库**：Service_KRS（服务知识库，0x080000）/ QuestionFlowMaintain_KRS / Calc_Service_KRS / *_Debug_KRS
+- **对应知识库**：Service_KRS（服务知识库，0x080000）/ CategoryService_KRS（0x560000）/ QuestionFlowMaintain_KRS / Calc_Service_KRS / *_Debug_KRS
 - **动态库与转发机制**：Service_Base.exe / Service_Base.dll（全部以 extern "C" 未修饰名导出并直登 SvcPMapTable）
 
 ## 映射集完备性评估
 
-集成了前后端文件交换 TLV 协议（15 个）、知识库与运行态检视及流图压实维护（12 个）、服务路由/表单回执/算术脚本辅助/候选筛选（18 个）以及 16 个专属 `*_Debug_KRS` 子图替换模拟原语（共 61 个直连原语），全部驻留宿主同模块 `SvcPMapTable`，零跨模块堆释放风险。
+集成了前后端文件交换 TLV 协议（15 个）、知识库与运行态检视及流图压实维护（12 个）、范畴服务核心原语（CategoryProbe / CategoryBoundaryCheck / CategorySync / CategoryAudit 共 4 个）、服务路由/表单回执/算术脚本辅助/候选筛选（18 个）以及 17 个专属 `*_Debug_KRS` 子图替换模拟原语，全部驻留宿主同模块 `SvcPMapTable`，零跨模块堆释放风险。
 
-## 导出原语清单（共 64 项）
+## 导出原语清单（共 69 项）
 
 | 映射名 | 定义域集合 | 值域集合 | 核心职责 |
 | --- | --- | --- | --- |
@@ -61,6 +61,10 @@
 | [`CalcIntStr`](./Service_Base/CalcIntStr.md) | `ElementOrderSet` | `NullElementSet` | 将 32 位有符号整数（Int）格式化为带符号十进制字符串字节流 |
 | [`IntIsZero`](./Service_Base/IntIsZero.md) | `ElementOrderSet` | `BoolSet` | 判定 32 位整数（Int/UInt）元素的值是否为 0 |
 | [`CalcWaitItem`](./Service_Base/CalcWaitItem.md) | `ElementOrderSet` | `NullElementSet` | 轮询等待计算语境中指定共享项就绪并取出其当前值 |
+| [`CategoryProbe`](./Service_Base/CategoryProbe.md) | `ElementOrderSet` | `ElementOrderSet` | 实时内省目标知识库的挂载语境、意向性对象规模、已归档方案数与自身范畴（CategoryInfo）存在状态 |
+| [`CategoryBoundaryCheck`](./Service_Base/CategoryBoundaryCheck.md) | `ElementOrderSet` | `ElementOrderSet` | 依据目标知识库及其受依赖库的 CategoryInfo 与 ConnInfo，裁决请求符号属于范畴内受理、越界委派或越界拒绝 |
+| [`CategorySync`](./Service_Base/CategorySync.md) | `ElementOrderSet` | `ElementOrderSet` | 在目标知识库中幂等创建或更新权威「自身范畴认识（CategoryInfo / 范畴信息）」意向性对象 |
+| [`CategoryAudit`](./Service_Base/CategoryAudit.md) | `ElementOrderSet` | `ElementOrderSet` | 审计目标知识库的 CategoryInfo 自身范畴对象完备性、服务契约合法性及委派目标一致性 |
 | [`CalcDebugSim`](./Service_Base/CalcDebugSim.md) | `ElementOrderSet` | `NullElementSet` | `Calc_Debug_KRS` 提供的专属子图替换调试模拟原语（面向 Calc_KRS / Calc_Service_KRS 的父子任务拆分验证） |
 | [`MathDebugSim`](./Service_Base/MathDebugSim.md) | `ElementOrderSet` | `NullElementSet` | `Math_Debug_KRS` 提供的专属子图替换调试模拟原语（面向 Math_KRS / MathInit_KRS 的父子任务拆分验证） |
 | [`LogicDebugSim`](./Service_Base/LogicDebugSim.md) | `ElementOrderSet` | `NullElementSet` | `LogicSyllogism_Debug_KRS` 提供的专属子图替换调试模拟原语（面向 Logic_Syllogism_KRS / Logic_Term..Deduction_KRS 的父子任务拆分验证） |
@@ -77,3 +81,4 @@
 | [`ZeroPollingDebugSim`](./Service_Base/ZeroPollingDebugSim.md) | `ElementOrderSet` | `NullElementSet` | `ZeroPolling_Debug_KRS` 提供的专属子图替换调试模拟原语（面向 ZeroPollingRun_KRS 的父子任务拆分验证） |
 | [`QfmDebugSim`](./Service_Base/QfmDebugSim.md) | `ElementOrderSet` | `NullElementSet` | `QuestionFlowMaintain_Debug_KRS` 提供的专属子图替换调试模拟原语（面向 QuestionFlowMaintain_KRS 的父子任务拆分验证） |
 | [`ConstantDebugSim`](./Service_Base/ConstantDebugSim.md) | `ElementOrderSet` | `NullElementSet` | `Constant_Debug_KRS` 提供的专属子图替换调试模拟原语（面向 Constant_KRS 的父子任务拆分验证） |
+| [`CategoryDebugSim`](./Service_Base/CategoryDebugSim.md) | `ElementOrderSet` | `NullElementSet` | `CategoryService_Debug_KRS` 提供的专属子图替换调试模拟原语（面向 CategoryService_KRS 的父子任务拆分验证） |

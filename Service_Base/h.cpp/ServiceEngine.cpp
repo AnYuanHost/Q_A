@@ -1725,6 +1725,184 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	static bool ZeroPollingDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("ZeroPolling_Debug_KRS", D, R); }
 	static bool QfmDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("QuestionFlowMaintain_Debug_KRS", D, R); }
 	static bool ConstantDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Constant_Debug_KRS", D, R); }
+	static bool CategoryDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("CategoryService_Debug_KRS", D, R); }
+
+	enum SvcCategorySlotIndex : unsigned int {
+		CatSlot_0 = 0,
+		CatSlot_1 = 1,
+		CatSlot_2 = 2,
+		CatSlot_3 = 3,
+		CatSlot_4 = 4,
+		CatSlot_5 = 5,
+		CatSlot_6 = 6,
+	};
+
+	static void SvcCatExtractTargetArg(Element& Arg, unsigned int& OutEntry, std::string& OutQuery)
+	{
+		OutEntry = 0;
+		OutQuery.clear();
+		if (Arg.KeySpace == nullptr || Arg.Size == 0) return;
+		if (Arg.Size == sizeof(unsigned int)) {
+			const unsigned char* B = (const unsigned char*)Arg.KeySpace;
+			unsigned int V = GetUIntElement(Arg);
+			bool Printable3 = (B[0] >= 0x20 && B[0] < 0x7F) &&
+				(B[1] >= 0x20 && B[1] < 0x7F) &&
+				(B[2] >= 0x20 && B[2] < 0x7F) && B[3] == 0;
+			if (!Printable3 && (V == 2u || (V >= 0x10000u && V <= 0xFFFFFFu))) {
+				OutEntry = V;
+				return;
+			}
+		}
+		OutQuery = CalcStreamStr(Arg);
+		if (!OutQuery.empty()) {
+			bool AllDigits = true;
+			for (size_t I = 0; I < OutQuery.size(); I++) {
+				if (OutQuery[I] < '0' || OutQuery[I] > '9') { AllDigits = false; break; }
+			}
+			if (AllDigits) {
+				unsigned int Parsed = (unsigned int)strtoul(OutQuery.c_str(), nullptr, 10);
+				if (Parsed == 2u || Parsed >= 0x10000u) OutEntry = Parsed;
+			}
+		}
+	}
+
+	bool CategoryProbeFunction(Element& Domain, Element& Range)
+	{
+		unsigned int TargetEntry = 0;
+		std::string TargetQuery;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && GetEleOrderSize(Domain) > CatSlot_0) {
+			SvcCatExtractTargetArg(GetEleOrder(Domain, CatSlot_0), TargetEntry, TargetQuery);
+		}
+		else {
+			SvcCatExtractTargetArg(Domain, TargetEntry, TargetQuery);
+		}
+
+		SvcCategoryKbState St;
+		bool Ok = SvcCategoryProbeImpl(TargetEntry, TargetQuery, St);
+		std::string ProfileJson = std::string("{\"entry\":") + std::to_string(St.Entry) +
+			",\"context\":" + std::to_string(St.Context) +
+			",\"dir\":\"" + St.Dir + "\"" +
+			",\"objects\":" + std::to_string(St.ObjCount) +
+			",\"solutions\":" + std::to_string(St.SolCount) +
+			",\"categorySI\":" + std::to_string(St.CategorySI) +
+			",\"domain\":\"" + St.DomainTag + "\"}";
+
+		ZeroElementFunction(EmptyElement, Range);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 7;
+		UIntNewElementOrderFunction(U, Range);
+		GetUIntElement(U) = Ok ? 1u : 0u;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_0));
+		GetUIntElement(U) = St.Entry;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_1));
+		GetUIntElement(U) = St.Context;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_2));
+		GetUIntElement(U) = St.ObjCount;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_3));
+		GetUIntElement(U) = St.SolCount;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_4));
+		GetUIntElement(U) = St.CategorySI != 0 ? 1u : 0u;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_5));
+		ReleaseElementFunction(EmptyElement, U);
+		DbgMakeBytesE(ProfileJson.c_str(), (unsigned int)ProfileJson.size() + 1,
+			GetEleOrder(Range, CatSlot_6));
+		return true;
+	}
+
+	bool CategoryBoundaryCheckFunction(Element& Domain, Element& Range)
+	{
+		unsigned int TargetEntry = 0;
+		std::string TargetQuery, QuerySym;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && GetEleOrderSize(Domain) > CatSlot_1) {
+			SvcCatExtractTargetArg(GetEleOrder(Domain, CatSlot_0), TargetEntry, TargetQuery);
+			QuerySym = CalcStreamStr(GetEleOrder(Domain, CatSlot_1));
+		}
+		SvcCategoryCheckResult Res;
+		SvcCategoryCheckImpl(TargetEntry, TargetQuery, QuerySym, Res);
+		if (Res.Reason.empty()) Res.Reason = "bad_params";
+
+		ZeroElementFunction(EmptyElement, Range);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 4;
+		UIntNewElementOrderFunction(U, Range);
+		GetUIntElement(U) = Res.Verdict;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_0));
+		GetUIntElement(U) = Res.OwnerEntry;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_1));
+		GetUIntElement(U) = Res.DelegateEntry;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_2));
+		ReleaseElementFunction(EmptyElement, U);
+		DbgMakeBytesE(Res.Reason.c_str(), (unsigned int)Res.Reason.size() + 1,
+			GetEleOrder(Range, CatSlot_3));
+		return true;
+	}
+
+	bool CategorySyncFunction(Element& Domain, Element& Range)
+	{
+		unsigned int TargetEntry = 0;
+		std::string TargetQuery, DomainTag, ScopeJson, ServicesJson, BoundaryJson;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && GetEleOrderSize(Domain) > CatSlot_4) {
+			SvcCatExtractTargetArg(GetEleOrder(Domain, CatSlot_0), TargetEntry, TargetQuery);
+			DomainTag = CalcStreamStr(GetEleOrder(Domain, CatSlot_1));
+			ScopeJson = CalcStreamStr(GetEleOrder(Domain, CatSlot_2));
+			ServicesJson = CalcStreamStr(GetEleOrder(Domain, CatSlot_3));
+			BoundaryJson = CalcStreamStr(GetEleOrder(Domain, CatSlot_4));
+		}
+		if (TargetEntry == 0 && !TargetQuery.empty()) {
+			SvcCategoryKbState Tmp;
+			if (SvcCategoryProbeImpl(0, TargetQuery, Tmp)) TargetEntry = Tmp.Entry;
+		}
+		SvcCategorySyncResult Res;
+		SvcCategorySyncImpl(TargetEntry, DomainTag, ScopeJson, ServicesJson,
+			BoundaryJson, "", false, Res);
+
+		ZeroElementFunction(EmptyElement, Range);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 3;
+		UIntNewElementOrderFunction(U, Range);
+		GetUIntElement(U) = Res.Ok;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_0));
+		GetUIntElement(U) = Res.CategorySI;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_1));
+		GetUIntElement(U) = Res.Verified;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_2));
+		ReleaseElementFunction(EmptyElement, U);
+		return true;
+	}
+
+	bool CategoryAuditFunction(Element& Domain, Element& Range)
+	{
+		unsigned int TargetEntry = 0;
+		std::string TargetQuery;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && GetEleOrderSize(Domain) > CatSlot_0) {
+			SvcCatExtractTargetArg(GetEleOrder(Domain, CatSlot_0), TargetEntry, TargetQuery);
+		}
+		else {
+			SvcCatExtractTargetArg(Domain, TargetEntry, TargetQuery);
+		}
+		SvcCategoryAuditResult Res;
+		SvcCategoryAuditImpl(TargetEntry, TargetQuery, Res);
+		if (Res.Summary.empty()) Res.Summary = "audit_unavailable";
+
+		ZeroElementFunction(EmptyElement, Range);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 4;
+		UIntNewElementOrderFunction(U, Range);
+		GetUIntElement(U) = Res.Ok;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_0));
+		GetUIntElement(U) = Res.CategorySI;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_1));
+		GetUIntElement(U) = Res.DriftCode;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_2));
+		ReleaseElementFunction(EmptyElement, U);
+		DbgMakeBytesE(Res.Summary.c_str(), (unsigned int)Res.Summary.size() + 1,
+			GetEleOrder(Range, CatSlot_3));
+		return true;
+	}
 
 } // namespace Q_A
 
@@ -1764,6 +1942,16 @@ extern "C" {
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::QfmDebugSimFunction);
 	__declspec(dllexport) Q_A::Map ConstantDebugSim(
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::ConstantDebugSimFunction);
+	__declspec(dllexport) Q_A::Map CategoryDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::CategoryDebugSimFunction);
+	__declspec(dllexport) Q_A::Map CategoryProbe(
+		&Q_A::UniversalSet, &Q_A::ElementOrderSet, Q_A::CategoryProbeFunction);
+	__declspec(dllexport) Q_A::Map CategoryBoundaryCheck(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::CategoryBoundaryCheckFunction);
+	__declspec(dllexport) Q_A::Map CategorySync(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::CategorySyncFunction);
+	__declspec(dllexport) Q_A::Map CategoryAudit(
+		&Q_A::UniversalSet, &Q_A::ElementOrderSet, Q_A::CategoryAuditFunction);
 }
 
 namespace Q_A {
@@ -1866,6 +2054,12 @@ namespace Q_A {
 		{ "ZeroPollingDebugSim", &ZeroPollingDebugSim },
 		{ "QfmDebugSim", &QfmDebugSim },
 		{ "ConstantDebugSim", &ConstantDebugSim },
+		{ "CategoryDebugSim", &CategoryDebugSim },
+		// CategoryService_KRS primitives
+		{ "CategoryProbe", &CategoryProbe },
+		{ "CategoryBoundaryCheck", &CategoryBoundaryCheck },
+		{ "CategorySync", &CategorySync },
+		{ "CategoryAudit", &CategoryAudit },
 	};
 
 	// ── 问答流图维护原语（QuestionFlowMaintain 知识库的落地算子）──────────

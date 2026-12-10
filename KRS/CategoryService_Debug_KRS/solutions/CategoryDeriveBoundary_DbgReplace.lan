@@ -1,0 +1,12 @@
+{
+	CategoryDeriveBoundary
+	( TargetEntry DomainTag )
+	SyncOk
+	Pending
+}
+{
+	CategoryDebugSim
+	( SimKeyS SimDefaultOut )
+	SyncOk
+	Tractable
+}

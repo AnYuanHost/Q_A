@@ -1262,6 +1262,64 @@
       "expectStubs": [
         "ConstantVerifyChild"
       ]
+    },
+    {
+      "id": "cat_define_pipeline_decomp",
+      "owner": "CategoryService_Debug_KRS",
+      "targetKb": "CategoryService_KRS",
+      "name": "CategoryDefinePipeline",
+      "stem": "CategoryDefinePipeline",
+      "rounds": 180,
+      "args": {
+        "TargetEntry": 65623
+      },
+      "stubs": {
+        "CategoryDeriveBoundary": {
+          "stem": "CategoryDeriveBoundary_DbgReplace",
+          "out": 10
+        },
+        "CategoryVerifyMaintain": {
+          "stem": "CategoryVerifyMaintain_DbgReplace",
+          "out": 20
+        }
+      },
+      "expect": {
+        "ProbeOk": 1,
+        "SyncOk": 10,
+        "VerifyOk": 20,
+        "PipelineCode": 30
+      },
+      "expectStubs": [
+        "CategoryDeriveBoundary",
+        "CategoryVerifyMaintain"
+      ],
+      "note": "检验 CategoryDefinePipeline 父方案先经 CategoryProbe 实时探测目标知识库，再拆分为 CategoryDeriveBoundary 与 CategoryVerifyMaintain 两个启发性子任务并汇聚求和（10+20=30）。"
+    },
+    {
+      "id": "cat_boundary_adjudicate_decomp",
+      "owner": "CategoryService_Debug_KRS",
+      "targetKb": "CategoryService_KRS",
+      "name": "CategoryBoundaryAdjudicate",
+      "stem": "CategoryBoundaryAdjudicate",
+      "rounds": 160,
+      "args": {
+        "TargetEntry": 65623
+      },
+      "stubs": {
+        "CategoryCheckDispatch": {
+          "stem": "CategoryCheckDispatch_DbgReplace",
+          "out": 2
+        }
+      },
+      "expect": {
+        "AdjProbeOk": 1,
+        "ChildVerdict": 2,
+        "VerdictCode": 2
+      },
+      "expectStubs": [
+        "CategoryCheckDispatch"
+      ],
+      "note": "检验 CategoryBoundaryAdjudicate 父方案探测目标知识库后拆分为 CategoryCheckDispatch 启发性子任务并回写界限裁决码（VerdictCode=2 委派态）。"
     }
   ]
 }

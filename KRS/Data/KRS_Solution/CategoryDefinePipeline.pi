@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetEntry UInt 65623 Unlimited Common
+DomainTag String dom.service:core:primitive+solution Unlimited Common
+ZeroTextDef String 0 Unlimited Common
+IdxZero UInt 187 Unlimited Login
+ProbeOrder String CatProbeOrderSlot Unlimited Login
+ProbeOk UInt 188 Unlimited Login
+SyncOk UInt 189 Unlimited Login
+VerifyOk UInt 190 Unlimited Login
+PipelineCode UInt 191 Unlimited Login

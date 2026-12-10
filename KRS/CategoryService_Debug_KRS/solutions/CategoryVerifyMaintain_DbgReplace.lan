@@ -1,0 +1,12 @@
+{
+	CategoryVerifyMaintain
+	( TargetEntry SyncOk )
+	VerifyOk
+	Pending
+}
+{
+	CategoryDebugSim
+	( SimKeyS SimDefaultOut )
+	VerifyOk
+	Tractable
+}
