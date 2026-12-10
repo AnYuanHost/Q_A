@@ -1,4 +1,21 @@
-﻿# Q_A 插件开发——向内核注册插件知识库
+---
+name: plugin-development
+description: 向 Q_A 内核注册插件知识库——质性/质料信息模型、私有偏移段分配、公开映射最小导出原则、意向性对象条目设计、方案归档对象结构与归属裁决（solutionOwnerTable）、依赖图构造及双环境验证
+triggers:
+  - user
+  - model
+allowed-tools:
+  - read
+  - grep
+  - glob
+---
+
+> **强制前置**：本 Skill 涉及结构槽位、坐标系、单位、赋值语义、命名、
+> 容器不变式、时序、验证判据中任意一类时，**先过
+> `.devin/rules/alignment.md` 的验算清单**。该文件是跨领域契约，
+> 本文件是领域机制与实例；两者冲突时以契约为准。
+
+# Q_A 插件开发——向内核注册插件知识库
 
 本 Skill 说明"向系统内核添加插件需要提供哪些基础信息、如何提供"。概念模型来自 `KRS/Data/Obsidian/Q_A` 质性/质料图谱与 `KRS/KRS_Base` 实测；落地实现参照 `Bootstrap_Base` 插件（`Bootstrap_Base/h.cpp/SolutionBootstrap.cpp`、`BootstrapIntentionalitySuperIndex.h`）。
 
@@ -5268,3 +5285,77 @@ start 6179ms   inspireStart 22510ms   taskPost 370ms
 - 功能不许退化：投递后连续 step 必须全部成功且链正确推进（15/15）
 - 中途发现过 `inspireStart` 的 `already-ready` 短路会掩盖问题：
   热路径 100ms 不代表冷路径没问题，**必须杀 daemon 测**。
+
+---
+
+## Web 控制台全栈核验与性能优化范式（2026-12-09）
+
+### 诊断手法
+- **直连去代理压测**：本机可能存在系统代理劫持 `localhost`，基准与联调脚本统一使用 Node `http.request({ hostname: '127.0.0.1', port })` 或 PowerShell `HttpWebRequest`（`Proxy=$null`），同时采集 `t1`（冷/首跳）、`t2`（热缓存）、5 连刷耗时与响应字节数。
+- **Windows 作业对象生命周期**：自动化工具在非守护子命令退出时会回收其派生的进程树；联调脚本应在同一会话内闭环执行 `start-all.ps1 -NoBrowser → verify-conn.cmd → 实盘断言/基准 → stop-all.cmd`。
+- **静态自检与实盘隔离**：`check-all.js`、`gen-offline-data.js` 等纯静态工具必须在加载 `kernel-adapter.js` 前置 `process.env.KERNEL_MODE = 'mock'`，且 `kernel-adapter` 内部在 `!serviceExchange` 时严禁懒加载 `service-exchange` 触发 watchdog 意外拉起 `Service_Base.exe`。
+
+### 八类典型根因与修复模式
+1. **`/api/v1/inspect` 双倍 IPC 与轮询风暴**：`getInspect()` 原先在调 `inspect.snapshot` 前无条件执行 `listSolutions()`（解析 200+ 份 `.pi`）和 `getPollingState()`（内部已调一次 `inspect.snapshot`），200ms 持续刷新下每次打 2 个交换文件请求、超时双倍累加 `hungStrikes`。修复：优先单次调用带 120ms 微缓存与在飞合并的 `callInspectSnapshot()`，仅在离线或缺字段时回退 30s 缓存的静态底图（5 连刷实测 `2536ms → 343ms`，单包体积 `-51%`）。
+2. **`dist/` 全新解包首跑 69.5s 事件循环冻结（`sandbox` 同步预热 `cpSync`）**：打包脚本会清除 `webapp/app/data/sandbox`，新包首次 `start-all` 后 3s `warmSandbox('dbg'|'script')` 触发 `copyLayout()`，旧实现用 `fs.cpSync` 同步复制 `2 × 10030` 个文件（约 6 万次同步 `statSync/copyFileSync`），把 Node HTTP 事件循环彻底卡死 **69.5 秒**，直接拖爆前端 6s `/api/v1/health` 探活导致刚打开的浏览器掉入 `OFFLINE`。修复：改为 `copyLayoutAsync()`（`fs.promises` 8 路限流并发 + 每 32 文件 `setImmediate` 让出事件循环 + `layoutInflight` 共享在飞 Promise + `Service_Base.exe` 最后原子落盘作为布局完整标志），并排除 `_snapshots`/`Service_Exchange_Test`。
+3. **`kbase.list` 降频缓存绕过与多级缓存失效不彻底**：`kbSnapshot`、`listKnowledgeBases`、`semantic-snapshot`、`server.js` 启动预热必须统一走 `callKbaseList()` 共享 `KBASE_LIST_CACHE`（避免绕过缓存放大 daemon 每次调用 ~4535 堆对象净增，`/api/v1/kbases` 热响应 `150ms → 0.8ms`）；只读 op（`ws.version`、`ws.sol.compile`）不得列入失效表；`adapter.invalidate()` 必须一次性清理 `_cache`、`_asyncCache`、`_scanCache`、`_srcCache`、`KBASE_LIST_CACHE`、`KB_SNAP` 与 `semantic-snapshot.markDirty()`，并在 `ws.commit`、`ws.snapshot.restore`、`ws.sol.archive`、`script-library.save` 后触发。
+4. **语义快照 `bytes` 质料 Base64 未解码导致 `byStableId` 失配**：`svc.kbaseObjectToWire()` 已把 `m.t === 'bytes'` 编码成 Base64，`semantic-snapshot.js` 索引 `STABLE_ID_Q (786463)` 时须按 `Buffer.from(m.v, 'base64').toString('utf8').replace(/\0+$/, '').trim()` 还原 UTF-8 稳定 ID，否则 `/api/v1/sem/object?key=epi:...` 与 `walk(stableId)` 永远查不到。
+5. **插件宿主与插件同步扫盘阻塞事件循环**：`plugin-host.activate(id)` 必须**先判 `active.has(id)`** 再查带 TTL 的清单缓存（每次插件命令省去 24 次同步 `readFileSync + JSON.parse`）；`kbase-manager.stats` 仅需 `readdirSync({ withFileTypes: true })` 计数，严禁对上万个 `.txt` 逐一 `statSync`；`capability-index` 直接复用 `server/doc-index.js` 单例索引；所有插件定位 `KRS` 统一走 `KRS_CANDIDATES`（禁止硬编码旧目录 `Q_A_Test-master/KRS`）。
+6. **KRS 静态扫描边界、`merged.txt` `NaN` 与 `unitNameMap` 缓存抖动**：`buildKnowledgeBases()` 与 `unitNameMap()` 必须排除 `Data`、`Service_Exchange*`、`Test_KRS` 及 `_` 前缀目录（如 `_snapshots`），防止备份目录虚增数十个伪知识库并污染 `solutionOwnerHits`；mock/离线 `buildKbEntries` 须经 `parseObjectFile` 同时解析 `<SI>.txt` 与 `merged.txt`（避免把 `merged.txt` 文件名转数值产生 `NaN · 未命名对象`）；`unitNameMap()` 须用长 TTL（`SCAN_TTL_MS` + 主动失效），否则 3s 短 TTL 在遍历 71 库中途反复过期会造成数十万次同步读盘。
+7. **非标准目录方案源码路径与前端本地流图构建**：`listSolutions()` 为每条方案显式下发 `krsRel`（标准目录 `Data/KRS_Solution/...` vs 库内目录 `<Lib>_KRS/examples/...`），前端 `solSourceOf` 优先按 `krsRel` 补读避免 404；`LanToolkit.buildFlow(lan)` 前后端同源复用，使单方案流图抽屉与工作区实时预览零网络往返且离线可用。
+8. **HTTP 协议边界、路径穿越防护与 DOM 转义**：
+   - `readBody(req)` 必须累积 `Buffer[]` 并在超 `BODY_LIMIT` 时立即 `req.destroy()` + 返回 `413`，严禁 `data += chunk` 破坏跨 TCP 分片的 UTF-8 多字节中文；
+   - `/api/*` 显式响应 `OPTIONS → 204` 与非 `GET/HEAD/POST → 405`；静态资源与插件 `ui.js` 采用 `Cache-Control: no-cache, must-revalidate` + 弱 `ETag`（升级立即可见，未改返回 `304`）；
+   - `script-library` 读写源文件前校验文件名白名单与 `path.normalize` 前缀边界防 `../` 穿越；
+   - 动态文本写入 `innerHTML`（尤其含 `<质性, 质料>` 尖括号的笔记摘要、映射签名、校验消息）必须统一经 `esc()` 转义。
+
+### 验证配方
+```powershell
+node "前端网页/app/tools/check-all.js"                      # 11 PASS / 0 FAIL
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\launch\start-all.ps1 -NoBrowser
+cmd /c verify-conn.cmd                                      # 开发树 PASS
+node "前端网页/app/tools/tests/kb-dep-graph.test.js" --live 3789
+# 打包并切到 dist/Q_A_Service_<Ver>/scripts/ 重复 start-all + verify-conn + --live 核验
+```
+
+---
+
+## 插件映射 100% 同模块转发与 16 个 `<Domain>_Debug_KRS` 原生子图替换检验体系（2026-12-09）
+
+### 1. 跨 DLL 插件 `Map` 完备性转发纪律（`SvcUmsFwdTable`）
+- **禁止外模块裸 `Map*` 进 `KRSPDZ_PMapSet`**：12 个 `*_Base.dll` 导出的全部 **191** 个插件 `Map` 必须 100% 在 `Service_Base/h.cpp/ServiceEngine.cpp` 中经 `QA_SVC_UMS_FWD_DEF` / `SvcUmsFwdTable` 定义同模块薄转发（调用 `SvcUMSCallPublic(Name, D, R)`），确保 `missing_from_PMap = 0` 且 `in_UmsExtras_raw = 0`，既让任意 `.lan` 脚本可直接调用全部原语，又杜绝跨 DLL 堆释放（`[MF] bad-free kind=FOREIGN`）。
+- **C 导出名无修饰检查**：新增插件原语（如 `UiFrame_Base` 的 `UiDataFetch`）必须包裹在 `extern "C" { __declspec(dllexport) Q_A::Map ... }` 内，避免 C++ 名字修饰导致 `GetProcAddress(H, "UiDataFetch")` 静默失败。
+- **双配置产物同步铁律**：`Service_Base.exe` 运行在 `x64\Release\`，但 `CoreKRSBridgeKRSMaps` 符号桥接与 `package-service.ps1` 加载的插件 DLL 来自 **`x64\Debug\*.dll`**（如 `Workshop_Base.dll`、`Bootstrap_Base.dll`、`Service_Base.dll`）。凡改动 `Solution`、`Math`、`Bootstrap`、`Service`、`Workshop` 等公共静态库，**必须同时重编 `Release|x64` 与 `Debug|x64` 并同步至仓库根 `x64\Release\` 和 `x64\Debug\`**，否则 `ws.sol.compile` / `ws.sol.archive` 与沙盒 `_dbgcase` 会运行旧版 `Workshop_Base.dll`。
+
+### 2. `<Domain>_Debug_KRS` ↔ `SandboxDebug_KRS` 原生子图替换协作架构
+- **段位与双依赖结构**：16 个专属调试知识库（`Calc_Debug_KRS`..`Constant_Debug_KRS`）统一分配在 `0x600000`..`0x6F0000`（每库 `0x10000` 独立段），每个专属调试库同时声明对**目标本体知识库 `<Domain>_KRS`** 与**沙盒调试知识库 `SandboxDebug_KRS`（`66206`，`0x550000`）** 的双依赖（既有 `p08:c:sim-*` / 目标库非重叠锚点 SI 的意向性依赖，也有归档方案调用本体方案名的脚本语言依赖）。
+- **子图替换模拟机制（非外部旁路 mock）**：
+  1. 每个 `<Domain>_Debug_KRS` 提供专属模拟原语 `*DebugSim`（`CalcDebugSim`..`ConstantDebugSim`，记录调用次数、所属调试库、最近输出值，并支持按配置写回 4B `UInt` / 1B `Bool` 及伴随副作用槽）与替换解决方案 `KRS/<Domain>_Debug_KRS/solutions/<Child>_DbgReplace.{lan,pi}`（图1 与被替换启发子节点逐字同构，图2 调用 `<Domain>DebugSim`）。
+  2. `sandbox.dbg.case` 在登记被测父方案前，先将 `stubs` 中的 `{ChildKey -> <Child>_DbgReplace}` 预登记进 `DbgRoutes`（`MaterializeSandboxSLM` 支持检索 `KRS/*_Debug_KRS/solutions/`）；父方案运行至图2 `Untractable` 子节点晋升 `Pending|0x100` 时，由内核原生捕获-构建-`SolutionReplace` 将启发子节点替换为 `*_DbgReplace` 子图并驱动父方案后继节点自然收敛，用例结束后经 `SvcDbgRestoreStubRoutes` 原地恢复正式路由。
+- **归属、依赖意向性对象直读与全部解决方案流图展示（2026-12-09 更新）**：
+  - `OWNER_LIB_RANK`（`前端网页/app/server/kernel-adapter.js` 与 `tools/kb_depend_audit.py` 保持一致）为 `*_Debug_KRS` 赋予角色优先级 `55`（低于业务本体库 `10..40`），保证同名或共享引用绝不抢占本体库归属；
+  - `ws.sol.archive`（`Service_Base/h.cpp/ServiceDaemon.cpp`）的 `[NORM]` 收编循环必须同时收编**档案根 `Arch`** 与 `[Cursor, CursorAfter2)`（经 `Op=9` `norm-kbobj9` 写入 `SubEES` 与 `merged.txt`），否则重启后档案根仅留在 `.gitignore` 忽略的散落 `<Arch>.txt` 中而不进 `merged.txt`；
+  - `assist.kb.create` 必须解析 `params.depends`（第 6 槽 `Params[5]`）传入 `CoreKRSRegisterServiceFunction`，既有库可通过 `assist.kb.depend`（`CoreKRSSetDependServiceFunction`）回写运行时 `DependOrder` 与 `KRS/KRS_Base/65558.txt` 的 `KRIR 0x06` 持久化依赖序；
+  - 前端 `decodeSIBytes()` 必须实现与 C++ `Math_Base.cpp::SuperIndexToUIntFunction` 一致的 **1..4 字节双射 base-256 解码**（不能写 `b[0]===0xff` / `b[1]===0xff` 启发式，否则段内偏移 `>= +254`、`66170`/`66171`、`65791..66222` 全部解码为 `null`），并在质料解码 `decodeMaterial()` 中结合 `knownUnitSis()`（2..4B 且命中已知对象 SI）避免把短字符串/UInt 误判为引用；
+  - 每库 `ConnInfo`（`连接信息`）除 `66170`/`66171` 布尔槽外，同步写入 `IntentionalDependencyTargets`（`66223`）与 `ScriptLanguageDependencyTargets`（`66224`）目标 entry 计数 JSON 槽，`kernel-adapter.js` 优先从 `SEM.snap` 或磁盘 `unitObjects` 直读各库 `ConnInfo` 意向性对象还原依赖图，且严禁将快照与本地扫描重复相加；
+  - 16 个 `*_Debug_KRS` 下的 **105** 个调试解决方案（89 个 `*_DbgReplace` + 8 套 `*VerifyParentSource/*VerifyParent/*VerifyChild`）全量登记进前端「解决方案」与「全部解决方案 · 视图演示」：`*_DbgReplace` 前置图与父方案后置图 `Pending`/`Untractable` 启发槽严格同构，按 `rel='branch'`（`symbol='DBG'`）接入父方案下层；8 个基础设施调试检验父方案均配齐 `*VerifyParentSource` 源头方案（前置图为空），满足生产-消费不变式。
+- **建库与目录索引注意事项**：
+  - `WorkshopKRSCreate` 要求目标目录尚不存在；若生成脚本预先写入了 `KRS/<Lib>_Debug_KRS/solutions/`，调用 `assist.kb.create` 前须先将 `solutions/` 暂移到 `KRS/` 之外，建库成功后再迁回并执行 `ws.sol.archive`；
+  - `ServiceDaemon.cpp` 的 `SvcWsSrcNamesCached()` 必须覆盖 `KRS\Data\KRS_Solution\`、`KRS\Data\KRS_Solution\cases\` 以及各库根、`examples\`、`solutions\`，并在 `assist.kb.create` 与 `ws.sol.archive` 成功后调用 `SvcWsSrcNamesInvalidate()` 刷新缓存。
+
+### 3. 前端系统调试与脚本语言调试对齐沙盒调试模式（2026-12-10）
+- **统一八段式交互与闭环双轨链路**：
+  - C++ 交互式沙盒接口（`sandbox.inspire.start`、`sandbox.task.post`、`sandbox.loadTask`、`sandbox.step`、`sandbox.exit`）与无头 `sandbox.dbg.case` 完全同构：全部支持 `attach`（默认 `0` 按需路由极速重臂）、具名 `args`（`{Param: UInt|Bool}`，兼容位置数组）、`stubs` 子图替换布桩（`{ChildKey: "<Child>_DbgReplace" | {stem, out, isBool, set}}`）、未打桩 `refs` 批量预登记、`allowAny`（支持任意解决方案父子拆分检验），并在扁平快照载荷 `{code[,name],step,finished,inflight,vars,solution,flow,qflow,allotted,simTrace}` 中实时带回 `simTrace`（`domainLib / taskKey / calls / lastOut / argCount`）。
+  - **系统调试（`前端网页/app/web/js/sys-debug.js`，`sandboxId='dbg'`）**：支持「专属调试库检验案例（16 库 · 61 例）」「工作坊顶层启发入口」「任意解决方案拆分检验」三种目标来源，动态渲染图 1 输入参数表单与图 2 `Untractable`/`Pending` 子任务的 `*_DbgReplace` 替换桩开关及可选 `out` 注入值，同时提供交互步进（QFM 父链向右展开 `SolutionReplace` 替换子链 + 实时 `vars`/`varLastGood` + 实时 `simTrace`）、一键 `dbg.case` 闭环断言与按专属调试知识库批量回归检验。
+  - **脚本语言调试（`前端网页/app/web/js/ide-panels.js`，`sandboxId='script'`）**：通过 `sandbox.debugCatalog({ lan, pi })` 自动静态解析当前编辑区 `.lan`/`.pi` 的图 1 任务键与形参初值、识别图 2 `Untractable` 启发性子任务并默认勾选对应 `<Domain>_Debug_KRS` 的 `*_DbgReplace` 子图替换桩（可随时切回真实子方案或自定义 `out`），支持单步/播放收敛着色、实时 `simTrace` 轨迹与针对当前编辑草稿的一键 `dbg.case` 闭环断言。
+- **沙盒脚本同步、打包数据与三方审计铁律**：
+  - `前端网页/app/plugins/sandbox/main.js::syncSolutionSources()` 必须同步 `KRS/Data/KRS_Solution`、`cases/`、`KRS/ImGui_KRS/examples` 以及全部 16 个 `KRS/*_Debug_KRS/solutions/*.{lan,pi}` 到各沙盒实例目录；
+  - `tools/domain_debug_kbs_gen.py --generate` 必须双写 `tools/dbg_cases.all.json` 与 `前端网页/app/server/data/dbg_cases.all.json`（`package-service.ps1` 只打包 `webapp/app/server/` 而不打包 `tools/`）；
+  - `tools/sandbox_debug_audit.py` 以正则 `sandbox\.[A-Za-z.]+` 全文扫描 `plugins/sandbox/main.js`（含注释），因此 `main.js` 内（含注释）严禁出现非 C++ 分派的 `sandbox.<name>` 词元，确保 `实现(daemon) == 声明(SandboxDebug_KRS) == 调用(main.js)` 恒为 **13 条**精确相等。
+
+### 4. 验证配方
+```powershell
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8  # RESULT: PASS (61/61 用例通过)
+python -X utf8 tools/sandbox_debug_audit.py                                          # RESULT: PASS 实现 == 声明 == 调用（13 条）
+node "前端网页/app/tools/check-all.js"                                                # 11 PASS / 0 FAIL
+```

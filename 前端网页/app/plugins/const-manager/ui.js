@@ -5,6 +5,9 @@
 (function () {
   'use strict';
 
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
   window.QAPluginHost.registerUI('const-manager', (host) => {
     const el = document.createElement('div');
     el.className = 'plug-panel';
@@ -26,7 +29,7 @@
       const r = await host.call('const-manager', 'list', {});
       const list = r.constants || [];
       el.querySelector('#cm-list').innerHTML = list.length
-        ? list.map((c) => `<div class="plug-item"><b>${c.name}</b><span>= ${c.value} (${c.type})</span><button class="plug-x" data-del="${c.name}">×</button></div>`).join('')
+        ? list.map((c) => `<div class="plug-item"><b>${esc(c.name)}</b><span>= ${esc(c.value)} (${esc(c.type)})</span><button class="plug-x" data-del="${esc(c.name)}">×</button></div>`).join('')
         : '<div class="plug-item plug-empty">尚无常数，先定义一个</div>';
       el.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
         await host.call('const-manager', 'remove', { name: b.dataset.del });

@@ -26,8 +26,20 @@ def to_py(p):
     return items
 
 
+_LAST_SEQ = 0
+
+
+def _next_seq():
+    global _LAST_SEQ
+    s = int(time.time() * 1000) % 1000000000 + 1
+    if s <= _LAST_SEQ:
+        s = _LAST_SEQ + 1
+    _LAST_SEQ = s
+    return s
+
+
 def call(op, params=None, timeout=60, verbose=True):
-    seq = int(time.time() * 1000) % 100000000 + 1
+    seq = _next_seq()
     rp = os.path.join(svc.REQD, '%d.req' % seq)
     sp = os.path.join(svc.RSPD, '%d.rsp' % seq)
     for f in (rp, sp):

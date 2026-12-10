@@ -16,32 +16,32 @@
 	Untractable
 
 	CopyElement
-	( MoodCode )
+	MoodCode
 	MoodSlot
 	TraUntractable
 
 	CopyElement
-	( FigureCode )
+	FigureCode
 	FigSlot
 	TraUntractable
 
 	CopyElement
-	( Verdict )
+	Verdict
 	VerdictSlot
 	TraUntractable
 
 	CopyElement
-	( MoodSlot )
+	MoodSlot
 	MoodCode
 	TraUntractable
 
 	CopyElement
-	( FigSlot )
+	FigSlot
 	FigureCode
 	TraUntractable
 
 	CopyElement
-	( VerdictSlot )
+	VerdictSlot
 	Verdict
 	TraUntractable
 

@@ -6,7 +6,7 @@
 }
 {
 	CopyElement
-	( EmptyElement )
+	EmptyElement
 	Closed
 	Tractable
 }

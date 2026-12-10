@@ -10,6 +10,11 @@ allowed-tools:
   - glob
 ---
 
+> **强制前置**：本 Skill 涉及结构槽位、坐标系、单位、赋值语义、命名、
+> 容器不变式、时序、验证判据中任意一类时，**先过
+> `.devin/rules/alignment.md` 的验算清单**。该文件是跨领域契约，
+> 本文件是领域机制与实例；两者冲突时以契约为准。
+
 # 脚本语言编写（.lan/.pi 解决方案）
 
 面向 `KRS/Data/KRS_Solution/` 下的脚本解决方案编写。执行语义见 `kernel-runtime-logic` §5（编译）§6（引擎）§6.1（收尾）；插件提交流程见 `plugin-development` §3。
@@ -3292,3 +3297,233 @@ post     ContextMaintainSelfTest -> code=1     （[CTXMISS] 零触发）
 常量是**常量知识库**的职责（`Constant_Base` 的 `ConstantLoginUInt` 一类
 映射）。脚本语言层只负责把参数行登记进字典；某参数要不要在建链时被物化成
 常量，由常量知识库按自己的规则决定，语言层不做强制。
+
+---
+
+## 参数表与元素内格式是两个层次（2026-12 修订，用户明确口径）
+
+**症状**：`.lan` 里 `BootstrapBuildKeyedSolution` 只写了一个实参 `BKDom`，
+算子 Domain 却有 3～5 个槽。所有按签名取槽的位置整体错位一格——
+Engine 位置拿到 BKDom、ACM 位置拿到 Engine。`qfmsz=0`、`rebind newok=0`、
+`aadd=0`、`addnode-none` 全部源自这一处，**且没有任何一方报错**，
+因为每个槽单独看都是合法 Element。
+
+### 两层必须分开看
+
+| 层次 | 由谁负责 | 约束 |
+|---|---|---|
+| **`.lan` 实参表** | 解决方案工厂按参数树解析 | 必须与算子 Domain 的槽位**严格一对一**，多一个少一个都是错位 |
+| **单个元素内部格式** | 该元素的生产方与消费方 | 只要两端约定一致即可，平铺 / 压缩 / 嵌套都合法 |
+
+**曾经犯过的错**：把 `BKDom`（压缩序）和 Skill 里"平铺键对"的写法当成
+"冲突"——那是把两个层次混为一谈。`BKDom` 作为**一个**实参完全合法，
+它内部怎么装 16 个元素是它自己的事。
+
+### 正确写法
+
+```
+ServiceRouteDomain
+( BCR DbgRoutes Engine ACM )     ← 4 个实参，逐槽对应
+BKDom
+TraUntractable
+
+BootstrapBuildKeyedSolution
+( BCR BKDom Engine )             ← 3 个实参，对应 {BCR, BKDom, Engine}
+Produced
+TraUntractable
+```
+
+### 审阅方法（每次改完必做）
+
+把算子签名和 `.lan` 那一行的实参**逐个数**：
+
+```python
+sig = {
+ 'DbgCatchKeyedPending':        ['Engine','DbgRoutes'],
+ 'BootstrapConstructSolution':  ['BCR','Engine','ACM'],
+ 'ServiceRouteDomain':          ['BCR','DbgRoutes','Engine','ACM'],
+ 'BootstrapBuildKeyedSolution': ['BCR', 'BKDom|键对', 'Engine', 'ACM'],
+}
+```
+
+实参个数 ≠ 签名长度 → 必然错位，且不报错。
+
+### 验证读数
+
+```
+[DOMX] n=3: [0 sz=128 b0=30] [1 sz=48 b0=04] [2 sz=160 b0=30]
+               BCR 有内容          BKDom          Engine
+[DOMG] domsz=5 flags=0 A(3)=1 B(4)=0     ← Engine 槽定位正确
+[BK] enter domsz=5 pairs=1 bcr=8 crsz=128
+```
+
+`pairs=1` 说明 BKDom 内部的键对被正确解析——这证明"元素内格式两端一致"这条
+是成立的，与实参表对齐与否是两个独立问题。
+
+### 一条读数陷阱
+
+`[BKA] i=0 key="0" kl=128 slmsz=48 mapn=1024`：这条打印是**旧路径的逐对遍历**，
+按"键+SLM 成对"预测去读压缩域，于是把 BCR 当键、把 BKDom 当 SLM，
+`mapn=1024` 是子序被误读成 SLM 后的垃圾值。**它不是结构，是打印项**。
+判结构只认 `[DOMX]` 与 `[BK] enter`。
+
+---
+
+## 元素内部格式：必须两端都量，不能靠猜（2026-12 实证）
+
+### 教训
+
+`BKDom` 是我为 `ServiceRouteDomain` → `BootstrapBuildKeyedSolution`
+引入的中间元素。生产侧和消费侧各自按"我以为的格式"实现，
+结果是**两端都自洽、合起来全错**，而且不报任何错。
+
+真正定下来只靠这一对读数（必须两端都打）：
+
+```
+生产侧  [BKW2] n=32 valid=16:
+        [0 sz=8   "DbgLoop?"]  [1 sz=112 <slm>]
+        [2 sz=12  "CalcCompute?"] [3 sz=112 <slm>] ...
+消费侧  [BKP]  n=1: [0 sz=4 "BCR?"]
+```
+
+生产侧是对的（`{键, SLM} × 16` 平铺交替，键名正确），
+消费侧只收到 3 个元素——**和整个 Domain 的长度相同**。
+
+### 定格式前的三个必查量
+
+1. **容量**：`序{ {键,SLM} × n }` 必须建 `2*n` 个元素。只建 `n` 个时，
+   循环里 `[W]` 和 `[W+1]` 的第二次写就是越界，会踩到紧邻元素，
+   消费侧读出的"第一组键"其实是邻居的内容。
+2. **顺序**：是 `{键, SLM}` 还是 `{SLM, 键}`？交替还是先全部键后全部 SLM？
+   —— 打印前 4 组的实际字节，不要读注释。
+3. **送达**：生产侧打印的尺寸必须**等于**消费侧收到的尺寸。
+   两者不等就不是格式问题，是传递问题（本次就是这样：512 → 48 字节）。
+
+### 判据
+
+> **格式问题与传递问题的分界线：生产侧打印的尺寸是否等于消费侧收到的尺寸。**
+
+- 相等 → 格式问题，回去量顺序与容量；
+- 不等 → 传递问题，去看叶子写回路径（`[RET] put-back` 的 `rsz`），
+  不要去改生产/消费任何一端的解析。
+
+### 本次状态
+
+生产侧 `[RTD] out3 bkdom=512(n=32)`，消费侧 `[DOMX] [1] sz=48`。
+两端格式均正确，阻塞点在 BKDom 跨节点传递被截断，尚未修复。
+
+---
+
+## 单个元素的内部布局是生产/消费双方的私有协议（实测三种形状）
+
+`.lan` 每节点只能声明**一个**输出名，所以"一次要交付多样东西"的唯一正确做法是
+把它们打包进**一个**元素，由生产方与消费方约定内部布局。这与 `.lan` 实参表
+完全无关——实参表决定 Domain 有几个叶，内部布局决定每个叶里装什么。
+
+本轮 `ServiceRouteDomain → BKDom → BootstrapBuildKeyedSolution` 的实测布局：
+
+```
+[0]            BCR（捕获结果副本，写回共享槽用）
+[1 .. 2N]      {键, SLM} × N 平铺
+[2N+1]         Engine
+[2N+2]         ACM（地址分配器；缺它构建器在 askaddr 后 AV）
+```
+
+**总项数 = 2N + 3（恒为奇数、>= 5）**。判据、ShapeOk、PairN 三处必须
+由同一个公式推出；分别手写奇偶是最常见的连锁 bug 源（本轮先写成 `2N+2`
+再改成 `2N+3`，两处判据 + 一处展开全部要跟着改）。
+
+消费端展开时：
+- Engine 要从**末尾往前**认（先试 `[PkSz-2]`，带 ACM；再试 `[PkSz-1]`），
+  因为它必须"带 QuestionMap 子序"才算，不能靠下标猜；
+- `PairN = (EngAt - 1) / 2`，用 `EngAt` 而不是 `PkSz` 推，这样有无 ACM 都能算；
+- 展开后**所有取槽必须走 `WorkDomain`**，不能再碰原始 `Domain`。
+
+**为什么必须带 ACM**：`BsBuildInspireGuarded` 在 `[BBS] askaddr` 之后就会用
+分配器扩图，空分配器不是"走另一条分支"而是直接 AV
+（`[BBI] guarded-fail code=0xC0000005`），表现为 `built=0` 且不报错。
+所以"压缩域不携带 ACM、让下游走无分配器分支"这条路在本框架里不成立。
+
+**`.pi` 侧配套**：`BKDom String BKDom Unlimited Common` —— 初值字面量就是
+`"BKDom"`（6 字节、非序）。捕获/构建读到时若还没被生产者覆写，
+形状判据必须能识别"6 字节非序"并上抛重试（`[BKS] domain-too-small`），
+**绝不能**让它落进 `PairNumber` 的减法里下溢。
+
+---
+
+## 把 `BootstrapInspireRearm` 接进自定义循环时要注意输出叶
+
+`BootstrapInspireRearm(Engine, LoopKey, SkipOrder?) → Bool` 是"有界重扫"的
+既有原语（见 `kernel-runtime-logic` 同名条目）。但在**非自举**的调试链
+（`DbgInspireLoop`）里直接加它，实测两种情况都失败：
+
+| `Rearmed` 声明 | 现象 |
+|---|---|
+| `String ... Common` | `[PDLS] unbound ... l1(0B)` → `0xE06D7363`（Bool 位置拿到 String 崩） |
+| `Bool 0 ... Login` | 同上，`unbound` 依旧，`[RARM]`（扫描指纹）一次都不打印 |
+
+`unbound` 的准确含义（`PollingDriven_Base.cpp` 的 `[PDLS] unbound` 分支）：
+**节点的 `QuestionTreeNode` 是空的**，即工厂没有为它建参数叶。
+`l0(2B)` 语境段有值、`l1(0B)` 绑定信息为空——绑定名没落到叶子上。
+
+`BootstrapInspireLoop` / `BootstrapInspireBuild` 里同名节点能工作，是因为
+它们跑在**自举专用引擎**上，`LoopKey` 是 `SuperIndex 164099`（LoopPost 键）
+这类 EES 项，且 Range 由自举流水线的其他节点预建。
+`DbgInspireLoop` 走的是沙盒主引擎，两者的语境体系不同，
+**不能只照搬 `.lan` 节点名就期望等价**。
+
+结论：自定义调试链要做有界重扫，要么补齐这套语境/预建 Range，
+要么走别的路径；直接粘一个 `BootstrapInspireRearm` 节点是不够的。
+
+---
+
+## 在 `.lan` 里把链路展开两遍，并不能得到"两轮捕获"
+
+想法很直接：捕获→构造→路由→构建，再写一遍（`BCR2/DictBuilt2/BKDom2/Produced2`），
+末节点串到下一个捕获器即可"结构上"重扫一次。
+
+实测不成立，原因在**串联语义**：
+
+```text
+DbgCatchKeyedPending ( Tractable )        ← 第一个捕获器，能跑
+BootstrapConstructSolution ( TraUntractable )
+...
+BootstrapBuildKeyedSolution ( TraUntractable )
+DbgCatchKeyedPending ( TraUntractable )   ← 第二个捕获器，永远等不到
+```
+
+- 只有**链首**（无图内前驱）的 `Tractable` 节点会被派单；
+- 后续所有 `TraUntractable` 节点都在等图内前驱落定，
+  而 `TraUntractable` 一旦派单失败会回到等待语义、不再自动推进
+  （见 `kernel-runtime-logic` 里"确定性失败不计重试额度"那条）；
+- 结果是第二个捕获器 `[CATCH]` 一次都不打印（实测 `anyhit` 仍为 1），
+  链路在第一个 `Produced` 处静止，和展开一遍没有区别。
+
+**要点**：`.lan` 里"串行写在同一个 `{}` 块里"表达的是**图内前驱依赖**，
+不是"顺序执行两次"。想重复执行必须让后一段重新成为"无前驱的链首"
+（例如并行块 `[ ]` 各自开头），而这在本链里会与"必须等上一步产出"直接矛盾。
+所以这个方向本身自相矛盾，不是配置写错了。
+
+---
+
+## 61 条父子分解全量核验沉淀的四条脚本硬性规范（2026-12-09）
+
+### 1. 单参算子的 `Domain` 括号铁律：标量域裸写 vs `ElementOrderSet` 域加 `( )`
+- **标量域单参算子（严禁加 `( )`）**：`CopyElement`（`&UniversalSet` 原样深拷贝）、`BoolNot`（`&BoolSet`）、`UIntToSuperIndex`（`&UIntSet`）的 `Domain` 直接接收单个标量元素。若误写成 `( Src )`，编译器会构造 1 元 `ElementOrder`（`Size = 16`）：
+  - `BoolNot ( Flag )` / `UIntToSuperIndex ( Val )` 因 `16 != sizeof(bool)` / `16 != sizeof(unsigned int)` 未通过域集合校验被永久打回 `Tractable`；
+  - `CopyElement ( DoneS ) Out` 会把 16 字节 `ElementOrder` 容器头拷贝进 `Out` 而非 `DoneS` 本体！
+  正确写法：`CopyElement DoneS Out TraUntractable`。
+- **`ElementOrderSet` 域单参算子（必须加 `( )`，且严禁传 `EmptyElement`）**：`ImGuiCore_Base` / `Monitor_Base` 等插件原语若声明 `Domain = &ElementOrderSet` 并通过 `GetEleOrder(Domain, 0)` 取首参（如 `ImGuiIsValid`、`ImGuiNewFrame`、`ImGuiRender`、`ImGuiDestroy`、`MonitorReport`），即使只有 1 个句柄参数也**必须**写成 `( Handle )`（如 `ImGuiIsValid ( RepostAddr ) ValidFlag Tractable`）。若误传 `EmptyElement`，`PollingDrivenMainFunction` 的空域门控（`Mp->Domain != &NullElementSet`）会直接抛异常将其永久退回 `Tractable`。
+
+### 2. `&NullElementSet` 无参算子必须写 `EmptyElement`，严禁写 `( )`
+- `ESM_Base.cpp` 中 `NullElementSetTest` 判据为 `Ele.Size == 0 && Ele.KeySpace == nullptr`（仅 `EmptyElement` 满足；通配任意元素的集合是 `&UniversalSet` 而非 `&NullElementSet`）。
+- 对无参原语（如 `ServiceQuestionFlowMaintain`、`MonitorReset`、`MonitorEvaluate`、`ZeroPollingVersion`、`NewUIntElement`、`NewOrderedPair`），`.lan` 的 `Domain` 行必须写 `EmptyElement`（并在 `.pi` 声明 `EmptyElement EmptyElement Null Unlimited Common`），写成空序 `( )` 会因 `KeySpace != nullptr` 被拒。
+
+### 3. 图2 启发性子节点状态规范：有前驱一律 `Untractable`，禁写 `Pending`
+- 图1（前置待消费图）首节点恒为 `Pending`（`0x003`）。
+- 图2（后置生产图）中凡存在图内前驱的启发性子任务占位节点，状态**必须**写 `Untractable`（部署为 `0x104 = QN_Untractable | QN_Inspire`，前驱全部落定且输出写回 EES 后自动晋升 `Pending|0x100` 触发捕获与子图替换）。若在图2 串行后继上误写 `Pending`，子节点会在前驱尚未产出参数时提前并发抢跑，读到占位初值或空槽。
+
+### 4. `.pi` 中 `Bool <0|1> Unlimited Login` 与 `0xFF00` 保留机件项 `BSDM` 的 1 字节撞键防护
+- `0xFF00` 语境中 `SuperIndex(1)`（`BSDM` 自举字典管理器）、`SuperIndex(2)`（`Engine`）、`SuperIndex(3)`（`ACM`）的字节流分别是 **1 字节 `[0x01]`、`[0x02]`、`[0x03]`**。
+- `.pi` 若声明 `RunFrameOk Bool 1 Unlimited Login`，旧编译器直接把 1 字节 `Bool(1)`（即 `[0x01]`！）作为 `SLPD_BaseInformation`（EES 项键）；一旦 `ImGuiNewFrame` 等算子向 `RunFrameOk` 写入 `Bool(false)`，就会直接把 `0xFF00` 中的 `BSDM` 覆盖成 1 字节 `[0x00]`，导致整个自举捕获链瞬间失明死锁！
+- 内核现已在 `Solution_Language.cpp` 与 `SeedSandboxLoginVarsInner` 中为所有非 `Common` 的 `Bool` 参数自动分配 `[0x40000, 0x80000)` 区间的全局唯一 4 字节 `UInt` 槽键（最低位编码 `0/1` 初值并在播种期物化为 1 字节 `Bool` 值），彻底隔离 `1..3` 保留机件键。编写 `.pi` 时仍须确保输出槽声明类型与原语真实返回类型一致（返回 `Bool` 的原语声明 `Bool 0 Unlimited Login`）。

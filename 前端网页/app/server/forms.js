@@ -165,8 +165,8 @@ function writeReceipt(dir, seq, value) {
 function createForms(appDir, opts = {}) {
   const bus = new EventEmitter();
   const log = (opts.log || (() => {}));
-  const pending = new Map();   // `${dirKey}/${seq}` -> form
-  const seen = new Map();      // form 文件路径 -> mtimeMs
+  const pending = new Map();   // `${dirKey}/${seq}.form` -> form
+  const seen = new Map();      // `${dirKey}/${seq}.form` -> mtimeMs（防已提交但尚未被内核删掉的旧文件重入）
   let timer = null;
 
   function scanDir(dirKey, dir) {
@@ -183,8 +183,8 @@ function createForms(appDir, opts = {}) {
         const st = fs.statSync(p);
         const cached = pending.get(key);
         if (cached && cached.mtimeMs === st.mtimeMs) continue;
-        if (!cached && seen.get(p) === st.mtimeMs) continue;
-        seen.set(p, st.mtimeMs);
+        if (!cached && seen.get(key) === st.mtimeMs) continue;
+        seen.set(key, st.mtimeMs);
         const form = parseFormFile(fs.readFileSync(p));
         form.dirKey = dirKey;
         form.seq = parseInt(n, 10);
@@ -197,9 +197,12 @@ function createForms(appDir, opts = {}) {
         log('form parse failed: ' + p + ' ' + e.message);
       }
     }
-    // 内核/外部删除的表单同步移出待填队列
+    // 内核/外部删除的表单同步移出待填队列与已见集合（允许沙盒重置后同 seq 重发）
     for (const key of [...pending.keys()]) {
       if (key.startsWith(dirKey + '/') && !alive.has(key)) pending.delete(key);
+    }
+    for (const key of [...seen.keys()]) {
+      if (key.startsWith(dirKey + '/') && !alive.has(key)) seen.delete(key);
     }
   }
 
@@ -247,18 +250,20 @@ function createForms(appDir, opts = {}) {
       return { forms: sorted() };
     },
 
-    /** 提交回执：value 或 values[0] → receipts/<seq>.rcpt */
+    /** 提交回执：value 或多字段 values → receipts/<seq>.rcpt */
     submit({ dirKey, seq, value, values } = {}) {
       const key = dirKey || 'main';
       const f = find(key, seq);
       const dir = exchangeDirs(appDir).get(key);
       if (!dir) return { ok: false, error: 'unknown_dir' };
       const v = value != null ? String(value)
-        : (Array.isArray(values) ? String(values.find((x) => x != null && x !== '') ?? '') : '');
+        : (Array.isArray(values)
+          ? (values.length <= 1 ? String(values[0] ?? '') : values.map((x) => String(x ?? '')).join('\n'))
+          : '');
       try {
         writeReceipt(dir, Number(seq), v);
         pending.delete(key + '/' + seq + '.form');
-        return { ok: true, seq: Number(seq), value: v, title: f && f.title, kind: f && f.kind };
+        return { ok: true, seq: Number(seq), value: v, values: Array.isArray(values) ? values.map((x) => String(x ?? '')) : [v], title: f && f.title, kind: f && f.kind };
       } catch (e) {
         return { ok: false, error: e.message };
       }

@@ -26,7 +26,7 @@
 	TraUntractable
 
 	CopyElement
-	( PkTitle )
+	PkTitle
 	BTC
 	TraUntractable
 
@@ -36,7 +36,7 @@
 	TraUntractable
 
 	CopyElement
-	( PkVal )
+	PkVal
 	BFC
 	TraUntractable
 

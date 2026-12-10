@@ -1,0 +1,37 @@
+{
+	ServiceVerifyParent
+	( InCode )
+	VerifyDone
+	Pending
+}
+{
+	ServiceUIntStr
+	( InCode )
+	CodeStr
+	Tractable
+
+	ServicePack
+	( TagStrC CodeStr )
+	Pkg
+	TraUntractable
+
+	ServiceEncode
+	( Pkg )
+	WireBytes
+	TraUntractable
+
+	ServiceDecode
+	( WireBytes )
+	DecodedPkg
+	TraUntractable
+
+	ServiceVerifyChild
+	( InCode )
+	ChildOut
+	Untractable
+
+	CopyElement
+	ChildOut
+	VerifyDone
+	TraUntractable
+}

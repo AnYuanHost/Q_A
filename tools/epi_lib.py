@@ -95,7 +95,14 @@ def run(spec_path):
     manifest_path = spec_path + '.manifest.json'
     manifest = {}
     if os.path.exists(manifest_path):
-        manifest = json.load(open(manifest_path, encoding='utf-8'))
+        raw_manifest = json.load(open(manifest_path, encoding='utf-8'))
+        while isinstance(raw_manifest, dict) and isinstance(raw_manifest.get('si'), dict):
+            raw_manifest = raw_manifest['si']
+        if isinstance(raw_manifest, dict):
+            manifest = {
+                k: v for k, v in raw_manifest.items()
+                if isinstance(v, int) and k not in ('entry', 'context', 'offset')
+            }
 
     si_of = dict(existing)
     created = 0

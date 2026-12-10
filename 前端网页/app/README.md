@@ -3,13 +3,16 @@
 > 本目录是 Q_A_Test 生态的**前后端展示版**，独立于内核源码（`Q_A_Test-master\`），可整体拷贝、可接力开发。
 > 内核设计思想参考了一份外部技术资料；术语对照见上层《项目手册.md》第〇章，对外短版见 `交付\对接说明.md`。
 
-## 快速开始（两种方式）
+## 快速开始（三种方式）
 
 ```powershell
-# 方式一：离线直开 —— 双击打开 web/index.html 即可，无需任何环境
-#   （自动使用离线快照数据，功能与在线完全一致）
+# 方式一（推荐·全栈联机）：在仓库根执行一键启动，自动清场 -> 起内核 -> 起 Web -> verify-conn 校验通过后打开页面
+..\..\start-all.cmd
 
-# 方式二：实时后端 —— 需要 Node（本机 v24 已验证）
+# 方式二（离线直开）：双击打开 web/index.html 即可，无需任何环境
+#   （自动使用离线快照数据：12813 超索引 / 87 知识库 / 316 套方案，功能与在线一致）
+
+# 方式三（仅起 Web 后端）：需要 Node（>= v18，v24 已验证）
 cd app
 node server/server.js        # http://localhost:3789 ，PORT 环境变量可改端口
 ```
@@ -38,7 +41,11 @@ app/
 │   ├── 文档索引.md            ★ 570 个映射的结构化索引（自动生成）
 │   ├── 能力目录.md            ★ 插件/技能/文档/映射 能力清单（自动生成）
 │   └── 脚本语言手册.md        .lan/.pi 语法合并手册
-├── plugins/                   ★ 插件目录（20 个，每子目录一个插件）
+├── plugins/                   ★ 插件目录（24 个，每子目录一个插件）
+│   ├── sandbox/               ★ 进程级副本沙盒：独立 daemon + 16 专属调试库目录 + 子图替换步进 + dbg.case 闭环断言
+│   ├── debug-console/         调试输出台：沙盒序列日志与类型化输出回读
+│   ├── script-library/        方案脚本库：读写/检索多目录 .lan/.pi 方案源码
+│   ├── doc-manager/           文档管理：结构化项目与内核文档浏览/维护
 │   ├── const-manager/         常数管理：定义常量 → 一键展开为节点序列 + .pi
 │   ├── kbase-manager/         知识库管理：全文搜索 / 反向链接 / 双链关系图
 │   ├── outline/               脚本大纲：节点/状态/行号，可跳转
@@ -95,6 +102,8 @@ app/
 │   ├── lan-flow.js            分层问答流图（flow-preview / script-runner 共用）
 │   ├── ledger.js              问题台账解析（adapter 与快照生成器共用）
 │   └── data/
+│       ├── dbg_cases.all.json ★ 16 个专属调试知识库 61 条父子拆分回归检验案例集
+│       ├── kb_depend.json     87 个知识库依赖判定与双色边快照
 │       ├── case-results.json  VS2026 案例矩阵实测结果（9 案例构建+运行）
 │       └── plugin-state/      插件持久化状态（运行时生成）
 ├── 验收截图/                  Playwright 全视图验收截图（0 控制台错误留证）
@@ -105,8 +114,12 @@ app/
         ├── offline-data.js    ⚠ 自动生成，勿手改（离线快照）
         ├── data-source.js     ★ 数据源层：live/offline 自动选择（探活 /health）
         ├── lan-toolkit.js     ★ 脚本引擎（UMD）：校验/常数展开/格式化/高亮（28 项单测）
+        ├── flow-draw.js       ★ 问答流图画布渲染器（前置/后置分界线、链式替换带、状态图例）
+        ├── solution-overview.js ★ 全部解决方案视图演示（占位替换 + 分支候选分层布局，316 套方案）
+        ├── sys-debug.js       ★ 系统调试工作区（对齐沙盒调试模式：16库61例/任意方案、按名绑参、*_DbgReplace布桩、simTrace、闭环断言）
+        ├── ide-panels.js      ★ 工作区面板与脚本语言调试（自动解析草稿形参与启发性子任务替换桩、单步着色、草稿 dbg.case）
         ├── plugin-host.js     ★ 前端插件宿主库（加载插件 UI / 调用命令 / 订阅事件 / 桥接编辑器）
-        └── app.js             应用逻辑（文件头有完整模块说明）
+        └── app.js             应用逻辑（含知识库 ConnInfo 依赖图渲染与全局导航）
 ```
 
 兄弟目录 `vscode-q_a-lan\`：**VSCode 插件**——语法高亮 + 实时校验 + 常数展开 + 格式化（0.2.0），安装方法见其 README。
@@ -125,8 +138,10 @@ app/
 - 插件 `ctx.emit(topic, payload)` → SSE → 前端 `host.bus.on` 订阅；
 - `host.editor` 与脚本工作台编辑器双向通信（插件可读写脚本）。
 
-内置 **20 个插件**：常数管理、知识库管理、脚本大纲、参数表助手、片段库、映射库检索、文档检索、意向性网络、问答流图、版本对比、知识条目、方案推演、插件脚手架、能力索引、**文档驱动生成**、**深度校验**、**自检运行器**、**文档同步**、**方案文档生成**、**方案依赖图**。
-工作区侧边栏即插件入口（编辑：大纲/参数表/片段/版本/推演；库：映射库/知识库；文档：文档检索/知识条目/能力索引），另有「意向性网络」「问答流图」两个编辑标签页；「09 插件中心」展示全部插件与面板。
+内置 **24 个插件**：**沙盒（`sandbox`）**、**调试输出台（`debug-console`）**、**方案脚本库（`script-library`）**、**文档管理（`doc-manager`）**、常数管理、知识库管理、脚本大纲、参数表助手、片段库、映射库检索、文档检索、意向性网络、问答流图、版本对比、知识条目、方案推演、插件脚手架、能力索引、文档驱动生成、深度校验、自检运行器、文档同步、方案文档生成、方案依赖图。
+工作区除侧边栏插件面板与知识库浏览（含 **87 库依赖关系图** 与 **全部解决方案视图演示**）外，还内置两条与 `SandboxDebug_KRS` 八段式流水线完全对齐的沙盒调试通道：
+- **系统调试（`sys-debug.js`，`dbg` 沙盒）**：支持 16 个 `<Domain>_Debug_KRS` 的 61 条父子拆分检验案例、工作坊顶层启发入口与任意解决方案的具名参数（`args`）注入、`*_DbgReplace` 子图替换布桩与返回值覆盖、链式 QFM 展开可视化、实时 `simTrace` 轨迹、一键 `dbg.case` 闭环断言与分库批量回归；
+- **脚本语言调试（`ide-panels.js`，`script` 沙盒）**：自动静态解析编辑区 `.lan`/`.pi` 草稿的图 1 参数与图 2 `Untractable` 启发性子任务，默认接入专属调试库 `*_DbgReplace` 替换桩完成无阻塞单步/播放收敛，并支持针对当前草稿的一键 `dbg.case` 闭环断言。
 
 > **前端逻辑串联**：`workspace-store.js`（统一状态）→ `workspace-actions.js`（跨插件动作链，如"选映射 → 插节点 → 补参数 → 校验 → 流图"）→ `command-palette.js`（Ctrl/Cmd+K 执行）；状态栏实时显示流图节点数 / 问题数 / 版本数。
 
@@ -142,10 +157,17 @@ app/
 | 方法 | 路径 | 返回 |
 |---|---|---|
 | GET | `/health` | 轻量健康检查（探活专用，不扫盘；含缓存状态） |
-| GET | `/status` | 内核状态：模式、超索引数、入口点、运行时数据 |
+| GET | `/status` | 内核状态：模式、超索引数、`kernelAlive`、`kernelReply: pong`、运行时数据 |
+| GET | `/inspect` | 运行期单跳微缓存快照（轮询机、问答流图计数与活跃状态） |
+| GET | `/kbases` | 已挂载知识库清单（87 库：入口、语境、偏移段、对象数、归档方案） |
+| GET | `/kbases/depend` | 知识库依赖关系图（直读各库 `ConnInfo` 意向性对象：意向性依赖 / 脚本语言依赖 / 双向互赖） |
 | GET | `/superindex?limit=N` | 超索引单元列表（编号、标注、大小、路径） |
-| GET | `/superindex/:id` | 单元详情（live 模式含文件头 HEX） |
-| GET | `/solutions` | 解决方案文件（`.lan` 源码、`.pi` 参数） |
+| GET | `/superindex/:id` | 单元详情（live 模式含对象槽解码与文件头 HEX） |
+| GET | `/solutions` | 解决方案文件（632 份 `.lan`/`.pi` 源码及 `krsRel` 真实相对路径） |
+| GET | `/solutions/graphs` | 全部解决方案流图拓扑（316 套方案：`placeholder` 占位替换 + `branch` 分支候选及 `DBG` 替换桩接入） |
+| GET | `/solutions/owners` | `solutionOwnerTable` 权威归属裁决审阅（命中明细、冲突与孤儿检查） |
+| POST | `/svc` | `{ "op": "...", "params": {...} }` → 通用内核 `Service_Exchange` 服务桥 |
+| GET/POST | `/forms/*` | 内核表单事件流（SSE `/forms/events`）与回执提交（`/forms/submit`、`cancel`、`dismiss`） |
 | GET | `/domains` | 中文知识域（Obsidian 知识库递归） |
 | GET | `/polling` | 轮询机拓扑与问答流图状态 |
 | GET | `/cases` | **内核实测矩阵**（VS2026 构建+运行结果） |
@@ -178,9 +200,11 @@ app/
 ## 质量自检（改动后必跑）
 
 ```powershell
-node tools/check-all.js        # 一键：语法 + 引擎单测 + 引擎同步 + 插件清单 + 文档索引 + 产物
-node tools/gen-docs.js         # 改了文档/插件后：刷新 文档索引.md / 能力目录.md
-node tools/gen-vscode-data.js  # 改了文档后：刷新 VSCode 插件的 maps.json
+node tools/check-all.js                      # 一键 11 项：84 个 JS 语法 + 28 项引擎单测 + 35 项依赖图单测 + 插件清单 + 文档索引 + 59 个 ID + 数据一致性
+node tools/tests/kb-dep-graph.test.js        # 知识库依赖图渲染与交互高亮单测（加 --live 3789 连实盘校验 87 库）
+node tools/gen-offline-data.js               # KRS / 方案 / 依赖快照变更后：再生 web/js/offline-data.js
+node tools/gen-docs.js                       # 改了文档/插件后：刷新 文档索引.md / 能力目录.md
+node tools/gen-vscode-data.js                # 改了文档后：刷新 VSCode 插件的 maps.json
 ```
 
 改动 `web/js/lan-toolkit.js` 后，还必须 `node tools/sync-engine.js` 把引擎同步给 VSCode 插件（`check-all` 会校验二者是否一致）。

@@ -12,8 +12,22 @@
 #include<iostream>
 #include<vector>
 #include<string>
+#include<cstdlib>
+#include<atomic>
 
 namespace Q_A {
+
+	static bool SL_DiagOn()
+	{
+		static int On = -1;
+		if (On < 0) {
+			char* E = nullptr; size_t L = 0;
+			_dupenv_s(&E, &L, "QA_DIAG");
+			On = (E != nullptr && E[0] != '0') ? 1 : 0;
+			free(E);
+		}
+		return On != 0;
+	}
 
 	using namespace Serial_Parallel_State;
 
@@ -102,7 +116,7 @@ namespace Q_A {
 
 		switch (InChar) {
 		case '{':
-			std::cout << "{\n";
+			if (SL_DiagOn()) std::cout << "{\n";
 
 			break;
 		default:
@@ -163,7 +177,7 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == '}') {
-			std::cout << "}\n";
+			if (SL_DiagOn()) std::cout << "}\n";
 
 			InChar = GetFstreamElement(Domain).get();
 			GetBoolElement(Range) = true;
@@ -184,7 +198,7 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == '[') {
-			std::cout << "[\n";
+			if (SL_DiagOn()) std::cout << "[\n";
 
 			GetBoolElement(Range) = Parallel_State;
 		}
@@ -204,7 +218,7 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == '(') {
-			std::cout << "(\n";
+			if (SL_DiagOn()) std::cout << "(\n";
 
 			InChar = GetFstreamElement(Domain).get();
 
@@ -232,7 +246,7 @@ namespace Q_A {
 					}
 				}
 				else if (InChar == ')') {
-					std::cout << ")\n";
+					if (SL_DiagOn()) std::cout << ")\n";
 
 					InChar = GetFstreamElement(Domain).get();
 					GetBoolElement(Range) = true;
@@ -437,7 +451,7 @@ namespace Q_A {
 		InChar = GetFstreamElement(Domain).peek();
 
 		if (InChar == ']') {
-			std::cout << "]\n";
+			if (SL_DiagOn()) std::cout << "]\n";
 
 			InChar = GetFstreamElement(Domain).get();
 			GetBoolElement(Range) = true;
@@ -968,7 +982,7 @@ namespace Q_A {
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLPD_Parameter),  SLPD_PageSize));
 		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain,  1),  SLPD_Order),  Address / PageSize), ((Address % PageSize) * SLPD_Order)), SLPD_BaseInformation);
+			Domain,  1),  SLPD_Order),  Address / PageSize), ((Address % PageSize) * SLPD_OrderSize)), SLPD_BaseInformation);
 
 		return true;
 	}
@@ -992,6 +1006,9 @@ namespace Q_A {
 		// 停在"第几行"上再取 BaseInformation 子槽，否则整行被名字流覆盖。
 		Element& Page = GetEleOrder(GetEleOrder(Range,  SLPD_Order),  Address / PageSize);
 		Element& Row = GetEleOrder(Page,  (Address % PageSize) * SLPD_OrderSize);
+		if (GetEleOrder(Row,  SLPD_BaseInformation).KeySpace != GetEleOrder(Domain,  1).KeySpace) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Row,  SLPD_BaseInformation));
+		}
 		GetEleOrder(Row,  SLPD_BaseInformation) &= GetEleOrder(Domain,  1);
 
 		return true;
@@ -1332,7 +1349,7 @@ namespace Q_A {
 
 				if (GetUIntElement(Depth) != 0) {
 					GetUIntElement(UIntElement) = (GetUIntElement(Depth) + 1) * sizeof(unsigned int);
-				{
+				if (SL_DiagOn()) {
 					Element& NmE2 = GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range,  SLPD_Order),  midI / PageSize), (midI % PageSize) * SLPD_OrderSize), SLPD_ParameterName);
 					char Nm2[40] = { 0 };
@@ -1632,7 +1649,7 @@ namespace Q_A {
 		
 		InChar = GetFstreamElement(GetEleOrder(Domain,  0)).get();
 
-		std::cout << '{' << std::endl;
+		if (SL_DiagOn()) std::cout << '{' << std::endl;
 
 		bool WhileState = true;
 
@@ -1724,7 +1741,7 @@ namespace Q_A {
 
 		if (InChar == '(') {
 
-			std::cout << '(' << std::endl;
+			if (SL_DiagOn()) std::cout << '(' << std::endl;
 
 			InChar = GetFstreamElement(GetEleOrder(Domain,  0)).get();
 
@@ -1738,7 +1755,7 @@ namespace Q_A {
 				InChar = GetFstreamElement(GetEleOrder(Domain,  0)).peek();
 
 				if (InChar == ')') {
-					std::cout << ')' << std::endl;
+					if (SL_DiagOn()) std::cout << ')' << std::endl;
 
 					InChar = GetFstreamElement(GetEleOrder(Domain,  0)).get();
 					break;
@@ -1936,7 +1953,7 @@ namespace Q_A {
 
 		GetFstreamElement(GetEleOrder(Domain,  0)) >> GetStringElement(StringElement);
 
-		std::cout << GetStringElement(StringElement) << std::endl;
+		if (SL_DiagOn()) std::cout << GetStringElement(StringElement) << std::endl;
 
 		StringToStreamFunction(StringElement, GetEleOrder(NewNode,  MapInformation));
 
@@ -2134,7 +2151,7 @@ namespace Q_A {
 
 			if (InChar == ']') {
 
-				std::cout << "]\n";
+				if (SL_DiagOn()) std::cout << "]\n";
 
 				FirstState = true;
 
@@ -2181,7 +2198,7 @@ namespace Q_A {
 					}
 					else {
 
-						std::cout << "[\n";
+						if (SL_DiagOn()) std::cout << "[\n";
 
 						GetEleOrder(ParaOrder,  0) |= GetEleOrder(Domain,  0);
 						GetEleOrder(ParaOrder,  1) |= GetEleOrder(Domain,  1);
@@ -2696,6 +2713,8 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		unsigned int RowLiteral = 0;
 		unsigned int RowLiteralSlot = 0;
 		bool RowLiteralSlotSet = false;
+		static std::atomic<unsigned int> s_GlobalBoolLoginSeq{ 0 };
+		bool RowBoolLiteral = false;
 		{
 			using namespace DomainInformationLoginoutTypeName;
 			(void)LifecycleState;
@@ -2782,6 +2801,7 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 
 				NewBoolElementFunction(EmptyElement, Information);
 				GetFstreamElement(Domain) >> GetBoolElement(Information);
+				RowBoolLiteral = GetBoolElement(Information);
 			}
 			else if (GetStringElement(StringElement) == Empty_TypeName) {
 				ParameterEmptyState = true;
@@ -2926,10 +2946,12 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 					GetEleOrder(ParaPair,  1) |= Information;
 					PutBaseInformationSolutionLanguageParameterDictionariesFunction(
 						ParaPair, GetEleOrder(Range,  SL_MapParameter));
-					fprintf(stderr, "[PISLOT] name=%.*s slot=%u%c",
-						(int)(LoginStream.Size > 24 ? 24 : LoginStream.Size),
-						LoginStream.KeySpace != nullptr ? LoginStream.KeySpace : "", SlotNumber, 10);
-					fflush(stderr);
+					if (SL_DiagOn()) {
+						fprintf(stderr, "[PISLOT] name=%.*s slot=%u%c",
+							(int)(LoginStream.Size > 24 ? 24 : LoginStream.Size),
+							LoginStream.KeySpace != nullptr ? LoginStream.KeySpace : "", SlotNumber, 10);
+						fflush(stderr);
+					}
 				}
 			}
 
@@ -3006,6 +3028,22 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			GetEleOrder(ParaPair,  0) |= Address;
 			GetEleOrder(ParaPair,  1) |= UIntElement;
 			PutStateSolutionLanguageParameterDictionariesFunction(ParaPair, GetEleOrder(Range,  SL_MapParameter));
+
+			// Bool 型的 Login/Logout/LoginOut 运行期变量不得保留 1 字节 Bool(0/1) 作为 EES 项键：
+			// Bool(1) 为 1 字节 [0x01]，与 0xFF00 语境中的 SuperIndex(1)（即 BSDM 字典管理器）逐字节相同，
+			// 一旦算子（如 ImGuiNewFrame）向 Bool 1 Login 槽写回结果，将直接覆盖销毁 BSDM 导致自举链死锁。
+			// 在生命周期列解析完成后，为其分配 [0x3000, 0x3FFF] 区间的独立 4 字节 UInt 槽号（最低位编码初值）。
+			if (midUInt == Bool_Type && LifecycleState != Common_Type) {
+				unsigned int Seq = s_GlobalBoolLoginSeq.fetch_add(1u) & 0xFFFFu;
+				unsigned int BoolSlot = 0x40000u + Seq * 2u + (RowBoolLiteral ? 1u : 0u);
+				Element BoolSlotEl;
+				NewUIntElementFunction(EmptyElement, BoolSlotEl);
+				GetUIntElement(BoolSlotEl) = BoolSlot;
+				GetEleOrder(ParaPair,  0) |= Address;
+				GetEleOrder(ParaPair,  1) &= BoolSlotEl;
+				PutBaseInformationSolutionLanguageParameterDictionariesFunction(
+					ParaPair, GetEleOrder(Range,  SL_MapParameter));
+			}
 		}
 
 		ReleaseStringFunction(EmptyElement, StringElement);
@@ -4255,7 +4293,13 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 
 			Address = (Start + End) / 2;
 
-			GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_Information);
+			// 行首槽与信息槽是**两层**：页→行(扁平槽号)→信息槽。
+			// 此前把两者加在同一层，取到的是"整行"而非"名字"
+			// 键因此对不上。
+			GetEleOrder(ParaPair,  1) |= GetEleOrder(
+				GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLCD_Order),  Address / PageSize),
+					(Address % PageSize) * SLCD_OrderSize),
+				SLCD_Information);
 			ElementEqualFunction(ParaPair, BoolElement);
 			if (GetBoolElement(BoolElement) == true) {
 				GetUIntElement(Range) = Address;
@@ -4301,13 +4345,22 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		if (End % PageSize == 0 && End / PageSize == GetEleOrderSize(GetEleOrder(Range,  SLCD_Order))) {
 			Element NewOrder;
 
-			GetUIntElement(UIntElement) = GetEleOrderSize(GetEleOrder(Range,  SLCD_Order)) +
+			// ★ 旧页数必须在搬第一页之前固定。
+			// `&=` 会置空源元素（`Ele.Size = 0; Ele.KeySpace = 0;`），
+			// 若循环边界写成在条件里反复求值 `GetEleOrderSize(旧页表)`，
+			// 旧表 `Size` 一旦被扰动，边界就跟着变，未搬走的页当场丢失。
+			// 实测：修复前同一字典页 0 的 `Size` 大量读出垃圾值
+			// （`[CDW] pg0sz=140694538682880`，22 次里 15 次），
+			// 修复后稳定为 512（22 次全部正确）。
+			unsigned int OldPages = (unsigned)GetEleOrderSize(GetEleOrder(Range, SLCD_Order));
+
+			GetUIntElement(UIntElement) = OldPages +
 				GetUIntElement(GetEleOrder(GetEleOrder(Range,  SLCD_Parameter),  SLCD_ExpandSize));
 
 			UIntNewElementOrderFunction(UIntElement, NewOrder);
 
 			unsigned int midI;
-			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(Range,  SLCD_Order)); midI++) {
+			for (midI = 0; midI < OldPages; midI++) {
 				GetEleOrder(NewOrder,  midI) &= GetEleOrder(GetEleOrder(Range,  SLCD_Order),  midI);
 			}
 
@@ -4338,10 +4391,43 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			}
 			ZeroElementFunction(EmptyElement, GetEleOrder(CtxRow, SLCD_Information));
 			CopyElementFunction(Domain, GetEleOrder(CtxRow, SLCD_Information));
+			// ★ 超索引必须和名字**在同一次登录里**写进同一行。
+			//
+			// 旧实现只写 `SLCD_Information`，槽 1（`SLCD_SuperIndex`）一直是
+			// `{Size=垃圾, KeySpace=nullptr}`：语境能按名命中，却读不出超索引
+			// （实测 `[CDR] addr=4 inf=Engine#0 infks=1 supks=0`，
+			// 绑定侧 `[CE] src sz=0 ks=0`，参数照样绑成空元素）。
+			//
+			// 也不能"登录后再按行号补写"：本函数末尾会
+			// `Sort...ContextDictionaries` 重排行序，登录时记下的序号与
+			// 之后按名命中的行号不是同一个数（实测写入侧 `row=6`、
+			// 绑定侧 `hit=4`）。写进同一行、由 `Sort` 整行搬移，
+			// 编号才始终自洽。
+			//
+			// 具名语境（`.lan` 里 `<名> SuperIndex <n>`）会在本函数返回后
+			// 用 `UIntToSuperIndexFunction` 覆盖该槽，这里给的是默认值。
+			if (GetEleOrder(CtxRow, SLCD_SuperIndex).KeySpace == nullptr) {
+				Element DefSI;
+				NewUIntElementFunction(EmptyElement, DefSI);
+				// `Unlimited` 语义："不同的语境名允许指向同一个语境"，
+				// 默认即固定语境超索引 0xFF00（`BootstrapInspireContext::ContextSI`；
+				// 本层不依赖 Bootstrap，按值引用并在此注明出处）。
+				GetUIntElement(DefSI) = 0xFF00u;
+				UIntToSuperIndexFunction(DefSI, GetEleOrder(CtxRow, SLCD_SuperIndex));
+				ReleaseElementFunction(EmptyElement, DefSI);
+			}
 		}
 
 
 		GetUIntElement(GetEleOrder(GetEleOrder(Range,  SLCD_Parameter),  SLCD_End))++;
+
+		// è¯­å¢å­å¸çè¯»åè·¯å¾ `Select...ContextDictionaries`
+		// æ¯**äºåæ¥æ¾**ï¼èæ¬å½æ°ä¸ç´åªè¿½å ãä»ä¸æåºã
+		// äºæ¯é¤äºç¬¬ 0 æ¡ï¼å¡æ¯æ¥è¯¢çé½å¾ `UINT_MAX`ï¼
+		// éå¥è·¯å¾å æ­¤æ¿ä¸å°è¯­å¢ SIï¼æ´ä¸ªåæ°æ¥ç©ºå¼ã
+		// å®æµï¼åä¸æ¹é¡¹æ `{ContextSI, åå­}` è¯» EES è½å½ä¸­ï¼
+		// èæè¯­å¢å­å¸ `Select` å¨é¨ `hit=UINT_MAX`ã
+		SortSolutionLanguageContextDictionariesFunction(EmptyElement, Range);
 
 		// 语境字典**保持插入顺序**，不排序。
 		//
@@ -4478,9 +4564,11 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			DeepCopyElementFunction(Picks[pi].Name, CtxSlot);
 
 			// 登记：必须用同一个名字，保证后续 Select 必能命中。
+			// 超索引由 `Login...ContextDictionaries` 在同一次写入里补上，
+			// 随 `Sort` 整行搬移，不需要在这里按行号回填。
 			LoginSolutionLanguageContextDictionariesFunction(Picks[pi].Name, Range);
 
-			{
+			if (SL_DiagOn()) {
 				Element& NmE = GetEleOrder(GetEleOrder(Row, Off), SLPD_ParameterName);
 				unsigned int NL = (NmE.KeySpace != nullptr && NmE.Size > 0)
 					? ((unsigned)NmE.Size < 40u ? (unsigned)NmE.Size : 40u) : 0u;
@@ -4491,7 +4579,6 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 					(int)CL, Picks[pi].Name.KeySpace != nullptr ? Picks[pi].Name.KeySpace : "", 10);
 				fflush(stderr);
 			}
-			fflush(stderr);
 		}
 
 		for (size_t pi = 0; pi < Picks.size(); pi++) {
@@ -4512,8 +4599,39 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLCD_Parameter),  SLCD_PageSize));
 
-		Range |= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain,  1),  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
+		// ★ 必须**两步**取：先取行，再取行内的 `SLCD_SuperIndex` 子槽。
+		//
+		// 旧写法一步取 `GetEleOrder(页, 行偏移*OrderSize + SuperIndex)`，
+		// 数学上与两步等价，实测**不等价**：
+		//
+		//   [CMP] adr=12 off=24 one=0/0000000000000000
+		//                twoRow=32/000002290DE16260 two=2/000002290DD7E320 eq=0
+		//
+		// 同一个 `addr`，一步取到空，两步取到 2 字节超索引。
+		// 而逐行 dump（同样两步）25 行全部 `supks=1 supsz=2`。
+		// 也就是说页里的 `Element` 并非"行槽扁平铺开"：行是**独立分配的
+		// 2 槽子序**（`Size=32`，自己的 `KeySpace`），页里放的是**行描述符**。
+		// 一步取法把"行描述符"当成了"行内子槽"，于是永远读到空。
+		{
+			Element& Pg = GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLCD_Order),
+				Address / PageSize);
+			Element& Rw = GetEleOrder(Pg, (Address % PageSize) * SLCD_OrderSize);
+			Range |= GetEleOrder(Rw, SLCD_SuperIndex);
+		}
+		if (SL_DiagOn()) {
+			Element& D1 = GetEleOrder(Domain, 1);
+			size_t D1Sz = D1.Size;
+			int D1Ks = D1.KeySpace != nullptr ? 1 : 0;
+			Element& PgD = GetEleOrder(GetEleOrder(D1, SLCD_Order), Address / PageSize);
+			Element& RwD = GetEleOrder(PgD, (Address % PageSize) * SLCD_OrderSize);
+			Element& Src = GetEleOrder(RwD, SLCD_SuperIndex);
+			size_t SrcSz = Src.Size;
+			int SrcKs = Src.KeySpace != nullptr ? 1 : 0;
+			size_t DstSz = Range.Size;
+			fprintf(stderr, "[CRD] addr=%u ps=%u srcks=%d srcsz=%zu dstsz=%zu d1ks=%d d1sz=%zu%c",
+				Address, PageSize, SrcKs, SrcSz, DstSz, D1Ks, D1Sz, 10);
+			fflush(stderr);
+		}
 
 		return true;
 	}
@@ -4527,8 +4645,13 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Domain,  1),  SLCD_Parameter),  SLCD_PageSize));
 
-		Range &= GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
-			Domain,  1),  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex);
+		// 两步取，理由同 `Read...`：页里放的是行描述符，不是扁平的行槽。
+		{
+			Element& Pg = GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), SLCD_Order),
+				Address / PageSize);
+			Element& Rw = GetEleOrder(Pg, (Address % PageSize) * SLCD_OrderSize);
+			Range &= GetEleOrder(Rw, SLCD_SuperIndex);
+		}
 
 		return true;
 	}
@@ -4542,9 +4665,12 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		unsigned int Address = GetUIntElement(GetEleOrder(Domain,  0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range,  SLCD_Parameter),  SLCD_PageSize));
 
-		GetEleOrder(GetEleOrder(GetEleOrder(
-			Range,  SLCD_Order),  Address / PageSize),  (Address % PageSize) * SLCD_OrderSize + SLCD_SuperIndex)
-			&= GetEleOrder(Domain,  1);
+		// 两步取，理由同 `Read...`：页里放的是行描述符，不是扁平的行槽。
+		{
+			Element& Pg = GetEleOrder(GetEleOrder(Range, SLCD_Order), Address / PageSize);
+			Element& Rw = GetEleOrder(Pg, (Address % PageSize) * SLCD_OrderSize);
+			GetEleOrder(Rw, SLCD_SuperIndex) &= GetEleOrder(Domain,  1);
+		}
 
 		return true;
 	}
@@ -4570,15 +4696,23 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 		for (midI = 1; midI < End; midI++) {
 			SwapState = true;
 			for (midJ = End - 1; midJ >= midI; midJ--) {
-				GetEleOrder(ParaPair,  0) |= GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  midJ / PageSize),  (midJ % PageSize) * SLCD_OrderSize + SLCD_Information);
-				GetEleOrder(ParaPair,  1) |= GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_Information);
+				// 两步取：页里是**行描述符**，一步取 `行偏移*OrderSize+槽`
+				// 会越过行描述符、指向下一行的起点，读到的永远是空。
+				// 这里比较的是名字，取错会让 `Sort` 在"全空"上排序，
+				// 行序因此随机 —— 表现为"登录换了行号"。
+				Element& PgA = GetEleOrder(GetEleOrder(Range, SLCD_Order), midJ / PageSize);
+				Element& PgB = GetEleOrder(GetEleOrder(Range, SLCD_Order), (midJ - 1) / PageSize);
+				Element& RwA = GetEleOrder(PgA, (midJ % PageSize) * SLCD_OrderSize);
+				Element& RwB = GetEleOrder(PgB, ((midJ - 1) % PageSize) * SLCD_OrderSize);
+				GetEleOrder(ParaPair,  0) |= GetEleOrder(RwA, SLCD_Information);
+				GetEleOrder(ParaPair,  1) |= GetEleOrder(RwB, SLCD_Information);
 				StreamLexicographicalOrderBeforeFunction(ParaPair, BoolElement);
 				if (GetBoolElement(BoolElement)) {
 					SwapState = false;
-					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  midJ / PageSize),  (midJ % PageSize) * SLCD_OrderSize + SLCD_Information),
-						GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_Information));
-					SwapElementFunction(GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  midJ / PageSize),  (midJ % PageSize) * SLCD_OrderSize + SLCD_SuperIndex),
-						GetEleOrder(GetEleOrder(GetEleOrder(Range,  SLCD_Order),  (midJ - 1) / PageSize),  ((midJ - 1) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
+					SwapElementFunction(GetEleOrder(RwA, SLCD_Information),
+						GetEleOrder(RwB, SLCD_Information));
+					SwapElementFunction(GetEleOrder(RwA, SLCD_SuperIndex),
+						GetEleOrder(RwB, SLCD_SuperIndex));
 				}
 			}
 			if (SwapState) {
@@ -4659,7 +4793,14 @@ bool FstreamConstructSolutionParameterInformationFunction(Element& Domain, Eleme
 			}
 
 			GetFstreamElement(Domain) >> GetUIntElement(InUInt);
-			UIntToSuperIndexFunction(InUInt, GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range,  SL_MPContext),  SLCD_Order),  GetUIntElement(UIntElement) / PageSize),  (GetUIntElement(UIntElement) % PageSize) * SLCD_OrderSize + SLCD_SuperIndex));
+			// 两步取：页里是行描述符，一步取会越过行描述符。
+			{
+				unsigned int AdrU = GetUIntElement(UIntElement);
+				Element& CtxD = GetEleOrder(Range, SL_MPContext);
+				Element& PgU = GetEleOrder(GetEleOrder(CtxD, SLCD_Order), AdrU / PageSize);
+				Element& RwU = GetEleOrder(PgU, (AdrU % PageSize) * SLCD_OrderSize);
+				UIntToSuperIndexFunction(InUInt, GetEleOrder(RwU, SLCD_SuperIndex));
+			}
 
 			FstreamSolutionLanguageJumpSpaceFunction(EmptyElement, Domain);
 

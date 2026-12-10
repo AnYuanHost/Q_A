@@ -209,4 +209,11 @@ namespace Q_A {
 	bool ReleaseRecursionSuperIndexFunction(Element& Domain, Element& Range);
 
 	extern Map ReleaseRecursionSuperIndex;
+
+	// 轮次闸门对外接口：落定登记、本轮已完成判定，
+	// 以及「输出已写回 EES」这一更细的判据。
+	bool PdZRoundAddDone(unsigned int Addr);
+	bool PdZRoundHit(unsigned int Addr);
+	bool PdZRoundKeyReady(unsigned int PreAddr);
+	void PdZRoundMarkKeyReady(unsigned int Addr);
 }

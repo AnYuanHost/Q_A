@@ -8,15 +8,20 @@
 	ContextMaintainEnsure
 	( CtxUInt CtxSI )
 	Ready
-	Tractable
+	Untractable
 
 	ContextMaintainPut
 	( CtxUInt NameS CtxSI Value )
 	PutDone
-	TraUntractable
+	Untractable
 
 	ContextMaintainGet
 	( CtxUInt NameS CtxSI )
 	Got
+	Untractable
+
+	CopyElement
+	Got
+	Report
 	TraUntractable
 }

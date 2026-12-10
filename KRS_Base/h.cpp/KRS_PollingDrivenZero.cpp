@@ -37,11 +37,22 @@ namespace Q_A {
 		static int Dbg = -1;
 		if (Dbg < 0) {
 			char* E = nullptr; size_t EL = 0;
-			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr && E[0] != '0') ? 1 : 0;
 			if (E) free(E);
 		}
 		if (!Dbg) return;
 		va_list A; va_start(A, Fmt); vfprintf(stderr, Fmt, A); va_end(A); fflush(stderr);
+	}
+
+	static bool PDZ_DiagOn()
+	{
+		static int Dbg = -1;
+		if (Dbg < 0) {
+			char* E = nullptr; size_t EL = 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr && E[0] != '0') ? 1 : 0;
+			if (E) free(E);
+		}
+		return Dbg != 0;
 	}
 
 	using namespace KRSPDZ_MS_Parameter;
@@ -913,7 +924,7 @@ namespace Q_A {
 		__except (EXCEPTION_EXECUTE_HANDLER) { E.Label[0] = 0; }
 	}
 	// 跨 TU 读取：seq > AfterSeq 的条目按序拷贝到 Addrs/Labels（label 以
-	// ' ' 结尾，越界截断），返回条数。volatile 读竞态只可能丢最新一
+	// '\0' 结尾，越界截断），返回条数。volatile 读竞态只可能丢最新一
 	// 条——调用方（沙盒 step）读取时派单已停于本轮，无实际竞态。
 	unsigned int PDZAllotLogRead(unsigned long long AfterSeq,
 		unsigned int* Addrs, unsigned long long* Seqs,
@@ -1577,10 +1588,7 @@ static unsigned int SLMSlotBorn[8192];
 			ReadKRSSolutionManagerFunction(Para, Sol);
 			if (NullElementSetTest(Sol, NullElementSet)) { RPLStage = 0; return 2; }
 			RPLStage = 2;
-			{
-				// 状态与形状同时打印：只看到 return 3 无法区分
-				// "被别的流程改成 Replacing" 与 "读到的根本不是解法"。
-				// __try 内不允许 C++ 异常处理，这里只做形状读取。
+			if (PDZ_DiagOn()) {
 				unsigned int St9 = GetUIntElement(GetEleOrder(Sol, SolutionState));
 				unsigned int RN9 = NullElementSetTest(GetEleOrder(Sol, Solution_RemoveNode), NullElementSet)
 					? 0xDEADu : GetEleOrderSize(GetEleOrder(Sol, Solution_RemoveNode));
@@ -1922,13 +1930,34 @@ static unsigned int SLMSlotBorn[8192];
 	// 也属于"调用方即将按 DrainN 配平"的范畴；这里再 DrainSelf 一次会额外
 	// 解掉不属于本相位的层，使调用方重锁与 _Count 脱钩（实证 [WD] qfm=<tid>/-1）。
 	// 残留深度由调用方统一的「重锁 + 精确配平」收口。
+	// `__except` 的过滤表达式里**只能做纯数据访问**：
+	// 跨模块调用（PollingDrivenMainStageGet 在 Polling_Base）会让整趟
+	// 运行提前截断、`built=1` 归零。所以 stage 在 `__try` 体内读进
+	// 文件级 volatile，过滤器只打印那个值。
+	static volatile unsigned int g_PDMainStageSeen = 0;
+
+	unsigned int PollingDrivenMainStageGet();
+	extern volatile unsigned int gPDMainStage;
+	extern volatile unsigned int gPDConstructStep;
 	__declspec(noinline) static int PDMainGuarded(Element& PDElement)
 	{
 		__try {
+			// 先置专用哨兵 99：`__except` 里打出 99 说明"已进入 __try、
+			// 崩在调用约定/参数那一段"；仍打出上一次的旧值（如 6）说明
+			// 连本 `__try` 都没进来，崩溃在 AllotPD 更早的位置。
+			// 这两者修法完全不同，而单看旧值无法区分。
+			g_PDMainStageSeen = 99;
 			PollingDrivenMainFunction(EmptyElement, PDElement);
 			return 1;
 		}
-		__except (EXCEPTION_EXECUTE_HANDLER) {
+		__except ((fprintf(stderr, "[PDMX] seh code=0x%08X pdms=%u live=%u cst=%u addr=%p%c",
+			(unsigned int)GetExceptionCode(),
+			(unsigned int)g_PDMainStageSeen,
+			(unsigned int)gPDMainStage,
+			(unsigned int)gPDConstructStep,
+			GetExceptionInformation() ?
+				GetExceptionInformation()->ExceptionRecord->ExceptionAddress : nullptr,
+			10), fflush(stderr)), EXCEPTION_EXECUTE_HANDLER) {
 			return 0;
 		}
 	}
@@ -1979,26 +2008,98 @@ static unsigned int SLMSlotBorn[8192];
 
 
 		Element* PDZQFMMap = &GetEleOrder(Range, KRSPDZ_QuestionMap);
-
+		// 当前派单节点的 MI 缓存（**清零前**记录）：节点被
+		// `ZeroElementFunction(TractableNode)` 之后再也读不到 MI，
+		// 而后面所有诊断/豁免都靠它判断"这是不是捕获器"。
+		char PDZCurMI[24] = { 0 };
+		// 派单期一次算好 arena 上界，门控里不再重复解引用 PDZQFMMap。
+		unsigned int CachedQEnd = UINT_MAX;
+		// 本图**实际分配过的地址**位图：前驱表里的地址可能指向另一张图
+		// 的节点，仅用 `addr < QFM_End` 判断会放行不存在的槽，
+		// 随后 `ReadQuestionFlowMapFunction` 直接 AV
+		// （实测 `[PP1] a=0 p=8 hit=0` → `[PDMX] seh code=0xC0000005`，
+		// `MathUIntAdd` 因此永远派不出去）。
+		static unsigned char PDZValidAddr[4096];
+		unsigned int PDZValidAddrN = 0;
+		{
+			try {
+				Element& CP = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
+				if (CP.KeySpace != nullptr && GetEleOrderSize(CP) > QuestionFlowMap_Struct::QFM_End) {
+					CachedQEnd = GetUIntElement(GetEleOrder(CP, QuestionFlowMap_Struct::QFM_End));
+					unsigned int PS6 = GetUIntElement(GetEleOrder(CP, QuestionFlowMap_Struct::QFM_PageSize));
+					Element& ORD = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Order);
+					if (PS6 != 0 && CachedQEnd <= 4096 && ORD.KeySpace != nullptr) {
+						memset(PDZValidAddr, 0, sizeof(PDZValidAddr));
+						for (unsigned int A6 = 0; A6 < CachedQEnd; A6++) {
+							unsigned int Pg6 = A6 / PS6;
+							if (Pg6 >= GetEleOrderSize(ORD)) break;
+							Element& PG6 = GetEleOrder(ORD, Pg6);
+							if (PG6.KeySpace == nullptr || A6 % PS6 >= GetEleOrderSize(PG6)) continue;
+							Element& SL6 = GetEleOrder(PG6, A6 % PS6);
+							if (!NullElementSetTest(SL6, NullElementSet)) {
+								PDZValidAddr[A6] = 1;
+								PDZValidAddrN++;
+							}
+						}
+					}
+				}
+			}
+			catch (...) {}
+		}
+		if (PDZ_DiagOn()) {
+			static unsigned int s_VaLog = 0;
+			if (s_VaLog < 12) {
+				s_VaLog++;
+				fprintf(stderr, "[VALA] end=%u n=%u bit0=%d bit8=%d%c",
+					CachedQEnd, PDZValidAddrN,
+					(int)PDZValidAddr[0], (int)PDZValidAddr[8], 10);
+				fflush(stderr);
+			}
+		}
 		Element PDElement;
 		Element TractableNode;
 
 		PDZLastActiveStage = 7;
 		FirstTractableQuestionFlowMapFunction(*PDZQFMMap, CycleAddress);
+		// 派单用的是哪张图：两张图（业务 / 递归）end 不同且地址空间重叠，
+		// "节点在链头却零派单"最常见的原因就是派单选错了图。
+		if (PDZ_DiagOn()) {
+			static void* s_LastKs = nullptr;
+			void* CurKs = PDZQFMMap->KeySpace;
+			static unsigned int s_AqLog = 0;
+			if (CurKs != s_LastKs || s_AqLog < 40) {
+				s_LastKs = CurKs;
+				s_AqLog++;
+				unsigned int QE = 0, QPS = 0;
+				try {
+					Element& QP = GetEleOrder(*PDZQFMMap, QuestionFlowMap_Struct::QFM_Parameter);
+					if (QP.KeySpace != nullptr) {
+						QE = GetUIntElement(GetEleOrder(QP, QuestionFlowMap_Struct::QFM_End));
+						QPS = GetUIntElement(GetEleOrder(QP, QuestionFlowMap_Struct::QFM_PageSize));
+					}
+				}
+				catch (...) {}
+				fprintf(stderr, "[ALLOTQ] ks=%p end=%u ps=%u head=%u%c",
+					CurKs, QE, QPS, GetUIntElement(CycleAddress), 10);
+				fflush(stderr);
+			}
+		}
 		SvcDiagF("[ALOT] eng=%p qfm=%p head=%u\n",
 			(void*)Range.KeySpace, (void*)PDZQFMMap->KeySpace,
 			GetUIntElement(CycleAddress));
-		fflush(stdout);
-		// 链头指纹：head 恒定且零派单时，唯一能区分"链头空槽/状态不符/
-		// 派发后回退"的信息就是链头节点的原始状态字与 MI。
 		static int ALotHeadDiag = -1;
-		// 沙盒插件 spawn daemon 时会删掉 QA_DIAG，链头指纹改用独立开关，
-		// 否则"业务图有可执行节点却零派单"这件事在沙盒里永远看不见。
 		if (ALotHeadDiag < 0) {
 			char* DE = nullptr; size_t DL = 0;
-			ALotHeadDiag = ((_dupenv_s(&DE, &DL, "QA_DIAG") == 0 && DE != nullptr) ||
-				(_dupenv_s(&DE, &DL, "QA_QFMDIAG") == 0 && DE != nullptr)) ? 1 : 0;
+			_dupenv_s(&DE, &DL, "QA_DIAG");
+			int H = (DE != nullptr && DE[0] != '0') ? 1 : 0;
 			free(DE);
+			if (!H) {
+				DE = nullptr; DL = 0;
+				_dupenv_s(&DE, &DL, "QA_QFMDIAG");
+				H = (DE != nullptr && DE[0] != '0') ? 1 : 0;
+				free(DE);
+			}
+			ALotHeadDiag = H;
 		}
 		if (ALotHeadDiag && GetUIntElement(CycleAddress) != UINT_MAX) {
 			Element HNode;
@@ -2062,10 +2163,40 @@ static unsigned int SLMSlotBorn[8192];
 			ReadQuestionFlowMapFunction(ParaPair, TractableNode);
 
 			unsigned int ANState = 0;
-			bool ANStateOk = SafeReadQuestionNodeState(TractableNode, ANState);
-			// [ALOV] chain-walk fingerprint: nodes actually visited this allot pass.
-			// A Tractable business node that "exists but never dispatches" can only
-			// be told apart (not-in-chain / broken link / unreadable state) by this.
+			// 必须读**完整**状态字：基础态版本（& 0x7）把 Inspire 位剥掉了，
+			// 于是下面 `ANState & QN_Inspire` 恒为假 —— 占位（0x102/0x104）
+			// 会被当普通工作节点派单、PDMain 找不到算子参数、cst=9 抛、ok=0。
+			// 实测 `[ALOE] a=15 st=0x2` 与 `[DRIFT] old=0x102` 的矛盾即源于此。
+			bool ANStateOk = SafeReadQuestionNodeStateFull(TractableNode, ANState);
+			// 派单前的原始基础态（改写为 Wait 之前抓下来，供失败回退用）。
+			unsigned int DispatchOrigBase = ANStateOk ? (ANState & 0x7u) : 0xFFu;
+			memset(PDZCurMI, 0, sizeof(PDZCurMI));
+			if (TractableNode.KeySpace != nullptr &&
+				TractableNode.Size >= (MapInformation + 1) * sizeof(Element)) {
+				try {
+					Element& M0 = GetEleOrder(TractableNode, MapInformation);
+					if (M0.KeySpace != nullptr && M0.Size > 0) {
+						unsigned int ML0 = M0.Size - 1 < 23 ? M0.Size - 1 : 23;
+						memcpy(PDZCurMI, M0.KeySpace, ML0);
+					}
+				}
+				catch (...) {}
+			}
+			// 链头节点若"存在但状态读不出来"，外观与"节点不存在"完全一样，
+			// 而两者要修的位置完全不同。这一行是唯一的区分点。
+			if (PDZ_DiagOn()) {
+				static unsigned int s_StLog = 0;
+				if (s_StLog < 20) {
+					s_StLog++;
+					fprintf(stderr, "[ANST] a=%u ok=%d st=0x%X nks=%d nsz=%u nn=%u%c",
+						GetUIntElement(CycleAddress), (int)ANStateOk, ANState,
+						(int)(TractableNode.KeySpace != nullptr),
+						(unsigned)TractableNode.Size,
+						ElementOrderSetTest(TractableNode, ElementOrderSet) ?
+							(unsigned)GetEleOrderSize(TractableNode) : 0u, 10);
+					fflush(stderr);
+				}
+			}
 			if (ALotHeadDiag) {
 				char VMI[48] = { 0 };
 				try {
@@ -2081,28 +2212,355 @@ static unsigned int SLMSlotBorn[8192];
 					GetUIntElement(CycleNextAddress), VMI);
 				fflush(stderr);
 			}
-			if (ANStateOk && ANState == QN_Tractable) {
+			if (PDZ_DiagOn()) {
+				static unsigned int s_Pre = 0;
+				if (ANStateOk && ANState == QN_Tractable && s_Pre < 40) {
+					s_Pre++;
+					char PMZ[40] = { 0 };
+					try {
+						Element& PMM = GetEleOrder(TractableNode, MapInformation);
+						if (PMM.KeySpace != nullptr && PMM.Size > 0) {
+							unsigned int PLL = PMM.Size - 1 < 39 ? PMM.Size - 1 : 39;
+							memcpy(PMZ, PMM.KeySpace, PLL);
+						}
+					}
+					catch (...) {}
+					bool HasAnte = false;
+					if (TractableNode.KeySpace != nullptr &&
+						TractableNode.Size >= (AntecedentQuestionOrder + 1) * sizeof(Element)) {
+						try {
+							HasAnte = ElementOrderSetTest(
+								GetEleOrder(TractableNode, AntecedentQuestionOrder), ElementOrderSet);
+						}
+						catch (...) { HasAnte = false; }
+					}
+					fprintf(stderr, "[DISP] a=%u st=0x%X ante=%d mi=%s%c",
+						GetUIntElement(CycleAddress), ANState, (int)HasAnte, PMZ, 10);
+					fflush(stderr);
+				}
+				static unsigned int s_D1 = 0;
+				if (s_D1 < 30) {
+					s_D1++;
+					fprintf(stderr, "[DISP1] a=%u ok=%d st=0x%X insp=%d%c",
+						GetUIntElement(CycleAddress), (int)ANStateOk, ANState,
+						(int)((ANState & QN_Inspire) != 0), 10);
+					fflush(stderr);
+					char CB[24] = { 0 };
+					try {
+						Element& C0 = GetEleOrder(TractableNode, MapInformation);
+						if (C0.KeySpace != nullptr && C0.Size > 8) {
+							unsigned int CL = C0.Size - 1 < 23 ? C0.Size - 1 : 23;
+							memcpy(CB, C0.KeySpace, CL);
+						}
+					}
+					catch (...) {}
+					fprintf(stderr, "[DISP1M] a=%u mi=%s%c",
+						GetUIntElement(CycleAddress), CB, 10);
+					fflush(stderr);
+				}
+			}
+			// ★ 这里必须比**基础态**，不能比整字。
+			//
+			// 占位节点带 Inspire 位（`0x102` = Tractable|Inspire），
+			// 用 `ANState == QN_Tractable`（=0x2）会把它们挡在门外，
+			// 于是内层"带 Inspire 位就跳过派单"的守卫**永远执行不到**——
+			// 编译器还会把那段当死代码消掉（实测 `[ALOI] skip-inspire`
+			// 这个字符串存在于 KRS_Base.lib，却完全不在 exe 里）。
+			//
+			// 后果链：占位被当普通节点派单 → PDMain 找不到算子参数 →
+			// `cst=9` 抛 → `ok=0` → 捕获器也认领不到它
+			//（实测 `[DRIFT] mi=ParadigmArithStep old=0x102 want=0x5`）。
+			if (ANStateOk && (ANState & 0x7u) == QN_Tractable) {
+				if (PDZ_DiagOn()) {
+					static unsigned int s_E0 = 0;
+					if (s_E0 < 24) {
+						s_E0++;
+						fprintf(stderr, "[ENTER] a=%u%c", GetUIntElement(CycleAddress), 10);
+						fflush(stderr);
+					}
+				}
+				if (ANState & QN_Inspire) {
+					if (PDZ_DiagOn()) {
+						static unsigned int s_SkipInsp = 0;
+						bool IsC2 = false;
+						try {
+							Element& I0 = GetEleOrder(TractableNode, MapInformation);
+							if (I0.KeySpace != nullptr && I0.Size > 8 &&
+								memcmp(I0.KeySpace, "DbgCatch", 8) == 0) IsC2 = true;
+						}
+						catch (...) {}
+						if (s_SkipInsp < 8 || IsC2) {
+							s_SkipInsp++;
+							char IMI[48] = { 0 };
+							try {
+								Element& IM = GetEleOrder(TractableNode, MapInformation);
+								if (IM.KeySpace != nullptr && IM.Size > 0) {
+									unsigned int IL = IM.Size - 1 < 47 ? IM.Size - 1 : 47;
+									memcpy(IMI, IM.KeySpace, IL);
+								}
+							}
+							catch (...) {}
+							fprintf(stderr, "[ALOI] skip-inspire a=%u st=0x%X mi=%s%c",
+								GetUIntElement(CycleAddress), ANState, IMI, 10);
+							fflush(stderr);
+						}
+					}
+					ZeroElementFunction(EmptyElement, TractableNode);
+					GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+					continue;
+				}
 				// ── 轮次闸门（一次 step = 一层）──────────────────────────
 				// 本轮已完成的节点若出现在本候选的图内前驱里，说明它是串行
 				// 后继：本轮不派发，留在 Tractable 链等下一次 step。
 				// 并行节点（前驱都不在本轮完成集合里）照常同轮完成。
 				{
 					extern bool PdZRoundHit(unsigned int Addr);
+					extern bool PdZRoundKeyReady(unsigned int PreAddr);
 					extern std::atomic<unsigned int> gPDZRoundDoneN;
 					extern std::atomic<unsigned int> gPDZRoundHeld;
-					if (gPDZRoundDoneN.load() != 0 &&
-						ElementOrderSetTest(GetEleOrder(TractableNode, AntecedentQuestionOrder),
-							ElementOrderSet)) {
+					// 前驱门控无条件生效：旧口径只在
+					// `gPDZRoundDoneN != 0`（本步已有节点落定）时才拦。
+					// 于是本步第**一个**被派发的节点永远不受约束：
+					// 一轮里先派了消费者（读到上一代的空值），
+					// 生产者在同一轮后面才跑，两边都不报错。
+					// 现在只要有前驱且前驱本步已落定，就拦下来留给下一步。
+					// 前驱序的形状预检：`ElementOrderSetTest` 只看"是不是序"，
+					// 不保证子槽可寻址。残留描述符（KeySpace 已释放、Size 却
+					// 仍是旧值）会让下面的 `GetEleOrder(RAnte, AA)` 直接踩空指针
+					// （实测 `[GV] av=addr=0x28` 紧跟 `[ANTE]` 打印之后）。
+					// 只在"确实有前驱序"时才做形状预检。**无前驱的节点
+					// （`n=0`，KeySpace 本就为 nullptr）必须放行**——否则
+					// 捕获器 `DbgCatchKeyedPending` 这类无前驱的源头节点会被
+					// 当成"描述符可疑"跳过，`[CATCH]` 一次都不打印，
+					// 整条 BCR 链死锁。
+					// ★ 这里**不再**用"形状可疑"来跳过节点。
+					// 空前驱序（0/1 项，`Size` 只有 16/32 字节）是**合法**的
+					// "本节点没有图内前驱"，而捕获器正是这种源头节点：
+					// 旧写法把它判成"描述符可疑"并 `continue`，
+					// `[ENTER] a=0` 之后直接跳到下一个节点，`[ANTE]` 永不打印，
+					// 整条 BCR 链死锁（实证 `[ENTER] a=0` → 直接 `[ANST] a=8`）。
+					// 越界风险已由下面遍历处的 `min(项数, Size/16)` 上界控制。
+					// 门控入口必须用**项数**判断"是否真有前驱"：
+					// `ElementOrderSetTest` 对空序（0 项 / 1 项）同样成立，
+					// 于是捕获器这类无前驱的源头节点被判成"有前驱要等"，
+					// 永远不派单（实测 `[DISP] a=0 mi=DbgCatchKeyedPending
+					// ante=1`，此后 `[CATCHE]` 一次都不打印）。
+					bool HasRealAnte = false;
+					{
+						Element& AQ0 = GetEleOrder(TractableNode, AntecedentQuestionOrder);
+						if (TractableNode.KeySpace != nullptr &&
+							ElementOrderSetTest(AQ0, ElementOrderSet) &&
+							AQ0.KeySpace != nullptr) {
+							unsigned int A0N = GetEleOrderSize(AQ0);
+							unsigned int A0C = (unsigned int)(AQ0.Size / sizeof(Element));
+							if (A0C < A0N) A0N = A0C;
+							HasRealAnte = A0N >= 2;
+						}
+					}
+					if (HasRealAnte) {
 						Element& RAnte = GetEleOrder(TractableNode, AntecedentQuestionOrder);
+						static unsigned int s_AnteLog = 0;
+						if (PDZ_DiagOn() && s_AnteLog < 24) {
+							s_AnteLog++;
+							char AMI[40] = { 0 };
+							try {
+								Element& AM2 = GetEleOrder(TractableNode, MapInformation);
+								if (AM2.KeySpace != nullptr && AM2.Size > 0) {
+									unsigned int AL2 = AM2.Size - 1 < 39 ? AM2.Size - 1 : 39;
+									memcpy(AMI, AM2.KeySpace, AL2);
+								}
+							}
+							catch (...) {}
+							unsigned int AN0 = GetEleOrderSize(RAnte);
+							unsigned int AC0 = (unsigned int)(RAnte.Size / sizeof(Element));
+							if (AC0 < AN0 && AC0 >= 2) AN0 = AC0;
+							fprintf(stderr, "[ANTE] a=%u mi=%s n=%u cap=%u sz=%u",
+								GetUIntElement(CycleAddress), AMI, AN0, AC0,
+								(unsigned)RAnte.Size);
+							for (unsigned int AA = 0; AA + 1 < AN0 && AA < 20; AA += 2) {
+								try {
+									Element& AAE = GetEleOrder(RAnte, AA);
+									if (NullElementSetTest(AAE, NullElementSet)) continue;
+									if (AAE.KeySpace == nullptr) continue;
+									fprintf(stderr, " [%u sz=%u]", AA, (unsigned)AAE.Size);
+								}
+								catch (...) {}
+							}
+							fprintf(stderr, "%c", 10);
+							fflush(stderr);
+						}
 						bool RBlocked = false;
-						for (unsigned int RA = 0; RA + 1 < GetEleOrderSize(RAnte); RA += 2) {
+						// 上界同时受 `Size` 与项数约束：残留描述符的项数可能
+						// 大于实际缓冲，只按其一项会越界读页表
+						// （实测 `[GV] av=addr=0x28` 就在下面那次 GetEleOrder）。
+						unsigned int RAnteN = GetEleOrderSize(RAnte);
+						unsigned int RAnteCap = (unsigned int)(RAnte.Size / sizeof(Element));
+						if (RAnteCap < RAnteN && RAnteCap >= 2) RAnteN = RAnteCap;
+						// 空序（`n=0` 或 `n=1`）不是真前驱：`ElementOrderSetTest`
+						// 对空序也成立，于是捕获器这类**无前驱的源头节点**会
+						// 进入门控并被判为"有前驱要等"，永远不派单
+						// （实测 `[DISP] a=0 mi=DbgCatchKeyedPending ante=1`
+						// 之后没有任何派单，`[CATCHE]` 一次都不打印）。
+						// 用循环条件 `RAnteN >= 2` 表达，而不是 `continue`
+						// ——后者在这是外层 while 的 continue，会跳过派单本身。
+						for (unsigned int RA = 0; RAnteN >= 2 && RA + 1 < RAnteN; RA += 2) {
 							Element& RAE = GetEleOrder(RAnte, RA);
 							if (NullElementSetTest(RAE, NullElementSet)) continue;
 							if (RAE.KeySpace == nullptr || RAE.Size < sizeof(unsigned int)) continue;
-							if (PdZRoundHit(GetUIntElement(RAE))) { RBlocked = true; break; }
+							// 描述符可能指向已释放的页（`Size` 仍是旧值）：
+							// 解引用就是 `[GV] av=addr=0x28`，而 try/catch 接不住
+							// SEH。前驱只是"是否延后一轮"的提示，读不到就按
+							// 不存在处理——宁可让节点早跑一轮，也不要整链崩。
+							//
+							// 判据收紧到"必须是一个裸 UInt 叶子"：前驱槽的合法
+							// 形态只有 `Size == sizeof(unsigned int)`。实测残留槽
+							// 是 `sz=4` 但 KeySpace 已失效，先拷到本地再读，
+							// `CopyElementFunction` 会踩从而抛错，而不是让
+							// `GetUIntElement` 直接 AV。
+							if (RAE.Size != sizeof(unsigned int)) continue;
+							// 再把值拷出来读：`CopyElementFunction` 会踩到坏
+							// KeySpace 从而抛错，`GetUIntElement(RAE)` 则直接 AV。
+							unsigned int PreAddrProbe = UINT_MAX;
+							{
+								Element UProbe;
+								NewUIntElementFunction(EmptyElement, UProbe);
+								bool Copied = false;
+								try { CopyElementFunction(RAE, UProbe); Copied = true; }
+								catch (...) { Copied = false; }
+								if (Copied && UProbe.KeySpace != nullptr &&
+									UProbe.Size == sizeof(unsigned int)) {
+									PreAddrProbe = GetUIntElement(UProbe);
+								}
+								ReleaseElementFunction(EmptyElement, UProbe);
+							}
+							// 无效前驱哨兵不参与门控。
+							// 图工厂在"有前驱槽但对不上任何生产者"时会把
+							// 槽填成 `UINT_MAX`（`[ANTE] a=3 n=2 p4294967295`
+							// 实证：`BKDom` 是 `Common` 共享槽，图上没有生产者
+							// 边）。拿它当"永不落定的前驱"会让节点被永久拦截。
+							//
+							// **不能**再用 `PdZRoundKeyReady`（"输出已写回
+							// EES"）当判据：实测所有节点的写回都发生在
+							// `[FIN] done` 之后的收尾段，而本门控在派单段
+							// （`FIN` 之前）执行——那个标志在派单段恒为假，
+							// 于是任何有前驱的节点被永久拦住：
+							// `[GATE] hold a=3 mi=BootstrapBuildKeyedSolution
+							//  p2=hit1/rdy0` 每轮重复，R 一路空转到几百，
+							// 构建段一次都没跑起来。
+							//
+							// 正确语义：前驱**尚未落定**就必须拦。
+							//
+							// 判据三层，任一成立即等：
+							//   1) `PdZRoundHit`  —— 前驱本轮刚落定，值还没写回；
+							//   2) 前驱状态不是 Processed/Success/Tractable/Zero
+							//      —— 还在 Pending/Untractable/TraUntractable/Wait；
+							//   3) 前驱从未把输出写回过（`!PdZRoundKeyReady`）
+							//      —— 它虽被晋升成 Tractable，但本轮还没跑，
+							//      共享槽里仍是初值。
+							//
+							// 第 3 条是这次的关键：`[PRED] a=6 p=5 st=0x2 base=2`
+							// 显示 a=5（Construct）被判成"已落定"而放行 a=6，
+							// 可 a=5 本轮一次都没跑，BCR 还是空的 ——
+							// `[RTD] bcr-in sz=0` 就是它造成的。
+							{
+								unsigned int PreAddr2 = PreAddrProbe;
+								if (PDZ_DiagOn()) {
+									static unsigned int s_Pp = 0;
+									if (s_Pp < 30) {
+										s_Pp++;
+										fprintf(stderr, "[PP0] a=%u p=%u%c",
+											GetUIntElement(CycleAddress), PreAddr2, 10);
+										fflush(stderr);
+									}
+								}
+								// 前驱地址必须落在**当前 QFM 的 arena 内**：
+								// 两套 QFM（原图 / 替换后的图）地址空间重叠，
+								// 拿 a=8 去当前 QFM 解析会读到另一个图的节点，
+								// 于是"前驱"变成了一个毫不相关的 Tractable 节点。
+								// 实测 `[BL] trhead a=0` 所在 QFM 的 `end=9`，
+								// 而 a=8 属于 `end=10` 的那张图。
+								// arena 上界改成**在派单开始时算好一次**并缓存：
+								// 每次进这里重新 `GetEleOrder(*PDZQFMMap, ...)` 会在
+								// 两张图交替时踩到结构不一致的槽——实测
+								// `[PP1] a=3 p=2 hit=0` 之后立刻
+								// `[GV] av=addr=0x28`，崩的就是这一行。
+								if (CachedQEnd != UINT_MAX && PreAddr2 >= CachedQEnd) continue;
+								// 地址必须在本图**真实分配过**：仅靠范围判断会
+								// 放行另一张图残留的地址，随后读槽即 AV。
+								if (PDZValidAddrN > 0 && PreAddr2 < 4096 &&
+									PDZValidAddr[PreAddr2] == 0) continue;
+								// 自我引用不算前驱：残留/装配错误的前驱序里可能
+							// 存着自己的地址，那会让节点永远等自己落定。
+							// 实测捕获器 `[DISP] a=4 mi=DbgCatchKeyedPending`
+							// 之后没有 `[DISP2]`，而同轮 a=1/3/5/7 都到了。
+							if (PreAddr2 == GetUIntElement(CycleAddress)) continue;
+							// 前驱本轮被门控挡下（一次都没跑）：消费者必须一起
+							// 延后，否则它读到的还是前驱的旧状态 0x2 而当"已落定"。
+							// 已被替换/消费的占位地址不再是节点：跳过，
+							// 不要拿它去 QFM 里解析（会抛 C++ 异常）。
+							{
+								extern bool PdZIsConsumed(unsigned int Addr);
+								if (PdZIsConsumed(PreAddr2)) continue;
+							}
+							{
+								extern bool PdZRoundWasHeld(unsigned int Addr);
+								if (PdZRoundWasHeld(PreAddr2)) { RBlocked = true; break; }
+							}
+							if (PdZRoundHit(PreAddr2)) { RBlocked = true; break; }
+								if (PDZ_DiagOn()) {
+									static unsigned int s_Pp2 = 0;
+									if (s_Pp2 < 30) {
+										s_Pp2++;
+										fprintf(stderr, "[PP1] a=%u p=%u hit=0%c",
+											GetUIntElement(CycleAddress), PreAddr2, 10);
+										fflush(stderr);
+									}
+								}
+								// 无效/跨图前驱：跳过它，但**不跳过整个门控**。
+								// 早先这里直接 `continue`，把后面的 arena 与
+								// "地址是否真实分配过"检查一并跳过，
+								// 于是节点带着指向别图的地址去派单，
+								// `PDMain` 读它时 AV（`[PP1] a=0 p=8` →
+								// `[PDMX] seh code=0xC0000005`）。
+								continue;
+							}
 						}
 						if (RBlocked) {
+							{
+								extern void PdZRoundMarkHeld(unsigned int Addr);
+								PdZRoundMarkHeld(GetUIntElement(CycleAddress));
+							}
 							gPDZRoundHeld.fetch_add(1);
+							if (PDZ_DiagOn()) {
+								static unsigned int s_GateLog = 0;
+								bool IsC3 = (memcmp(PDZCurMI, "DbgCatch", 8) == 0);
+								if (s_GateLog < 40) {
+									s_GateLog++;
+									char GMI[40] = { 0 };
+									try {
+										Element& GM = GetEleOrder(TractableNode, MapInformation);
+										if (GM.KeySpace != nullptr && GM.Size > 0) {
+											unsigned int GL = GM.Size - 1 < 39 ? GM.Size - 1 : 39;
+											memcpy(GMI, GM.KeySpace, GL);
+										}
+									}
+									catch (...) {}
+									fprintf(stderr, "[GATE] hold a=%u mi=%s c=%d doneN=%u:",
+										GetUIntElement(CycleAddress), GMI, (int)IsC3,
+										gPDZRoundDoneN.load());
+									for (unsigned int RD = 0; RD + 1 < GetEleOrderSize(RAnte) && RD < 12; RD += 2) {
+										Element& RDE = GetEleOrder(RAnte, RD);
+										if (NullElementSetTest(RDE, NullElementSet)) continue;
+										if (RDE.KeySpace == nullptr || RDE.Size < sizeof(unsigned int)) continue;
+										unsigned int PDA = GetUIntElement(RDE);
+										fprintf(stderr, " p%u=hit%d/rdy%d",
+											PDA, (int)PdZRoundHit(PDA),
+											(int)PdZRoundKeyReady(PDA));
+									}
+									fprintf(stderr, "%c", 10);
+									fflush(stderr);
+								}
+							}
 							ZeroElementFunction(EmptyElement, TractableNode);
 							GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
 							continue;
@@ -2110,14 +2568,90 @@ static unsigned int SLMSlotBorn[8192];
 					}
 				}
 				if (AllotStackRem < 262144ull) {
-					SvcDiagF("[STK] skip-dispatch rem=%llu a=%u\n", AllotStackRem,
-						GetUIntElement(CycleAddress));
+					fprintf(stderr, "[STK] skip-dispatch rem=%llu a=%u%c", AllotStackRem,
+						GetUIntElement(CycleAddress), 10);
 					fflush(stderr);
 					ZeroElementFunction(EmptyElement, TractableNode);
 					break;
 				}
+				// 派单前清理前驱表：把指向"本图未分配地址"的项摘掉。
+				// 否则 `PDMain` 自己遍历前驱时会读不存在的槽并 AV
+				// （实测 `[PP1] a=0 p=8` 之后 `[PDMX] seh code=0xC0000005`，
+				// 而 `a=0` 已通过门控即将派单）。
+				if (PDZValidAddrN > 0 && TractableNode.KeySpace != nullptr &&
+					TractableNode.Size >= (AntecedentQuestionOrder + 1) * sizeof(Element)) {
+					try {
+						Element& AN7 = GetEleOrder(TractableNode, AntecedentQuestionOrder);
+						if (ElementOrderSetTest(AN7, ElementOrderSet) && AN7.KeySpace != nullptr) {
+							unsigned int AN7N = GetEleOrderSize(AN7);
+							unsigned int AN7C = (unsigned int)(AN7.Size / sizeof(Element));
+							if (AN7C < AN7N) AN7N = AN7C;
+							for (unsigned int A7 = 0; A7 + 1 < AN7N; A7 += 2) {
+								Element& E7 = GetEleOrder(AN7, A7);
+								if (E7.KeySpace == nullptr || E7.Size != sizeof(unsigned int)) continue;
+								unsigned int P7 = GetUIntElement(E7);
+								bool Drop = (P7 < 4096 && PDZValidAddr[P7] == 0);
+								// 已被替换掉的占位地址同样要摘掉：它不再是节点，
+								// `PDMain` 读它必崩（实测 `[PP1] a=0 p=8` 之后
+								// `[PDMX] seh code=0xC0000005`，而 a=8 正是
+								// `ParadigmArithStep` 占位被替换前的地址）。
+								if (!Drop) {
+									extern bool PdZIsConsumed(unsigned int Addr);
+									if (PdZIsConsumed(P7)) Drop = true;
+								}
+								if (Drop) {
+									ZeroElementFunction(EmptyElement, E7);
+									ZeroElementFunction(EmptyElement, GetEleOrder(AN7, A7 + 1));
+								}
+							}
+						}
+					}
+					catch (...) {}
+				}
+				if (PDZ_DiagOn()) {
+					static unsigned int s_D2 = 0;
+					bool IsC5 = (memcmp(PDZCurMI, "DbgCatch", 8) == 0);
+					static unsigned int s_Z = 0;
+					if (s_Z < 24) {
+						s_Z++;
+						fprintf(stderr, "[DISP3] a=%u curmi=%s%c",
+							GetUIntElement(CycleAddress), PDZCurMI, 10);
+						fflush(stderr);
+					}
+					if (s_D2 < 24 || IsC5) {
+						if (s_D2 < 24) s_D2++;
+						fprintf(stderr, "[DISP2] a=%u reached-dispatch c=%d%c",
+							GetUIntElement(CycleAddress), (int)IsC5, 10);
+						fflush(stderr);
+					}
+				}
 				PDZLastActiveStage = 10;
 				PDZLastActiveNode = GetUIntElement(CycleAddress);
+				if (PDZ_DiagOn()) {
+					static unsigned int s_AloE = 0;
+					bool IsCatch = false;
+					try {
+						Element& EM0 = GetEleOrder(TractableNode, MapInformation);
+						if (EM0.KeySpace != nullptr && EM0.Size > 8 &&
+							memcmp(EM0.KeySpace, "DbgCatch", 8) == 0) IsCatch = true;
+					}
+					catch (...) {}
+					if (s_AloE < 24 || IsCatch) {
+						s_AloE++;
+						char EMI[40] = { 0 };
+						try {
+							Element& EM = GetEleOrder(TractableNode, MapInformation);
+							if (EM.KeySpace != nullptr && EM.Size > 0) {
+								unsigned int EL = EM.Size - 1 < 39 ? EM.Size - 1 : 39;
+								memcpy(EMI, EM.KeySpace, EL);
+							}
+						}
+						catch (...) {}
+						fprintf(stderr, "[ALOE] a=%u mi=%s st=0x%X%c",
+							PDZLastActiveNode, EMI, ANState, 10);
+						fflush(stderr);
+					}
+				}
 				PDZCaptureActiveMI(GetEleOrder(TractableNode, MapInformation));
 				// 静默栅：收尾阶段阻断业务节点派发——白名单内
 				// 基础设施/收尾图节点仍放行。节点保持 QN_Tractable
@@ -2176,6 +2710,16 @@ static unsigned int SLMSlotBorn[8192];
 				PDZLastActiveStage = 17;
 				try {
 					PDMOk = PDMainGuarded(PDElement);
+					if (PDZ_DiagOn()) {
+						static unsigned int s_Pd = 0;
+						bool IsC6 = (memcmp(PDZCurMI, "DbgCatch", 8) == 0);
+						if (s_Pd < 24 || IsC6) {
+							if (s_Pd < 24) s_Pd++;
+							fprintf(stderr, "[PDMR] a=%u ok=%d mi=%s%c",
+								PDZLastActiveNode, PDMOk, PDZCurMI, 10);
+							fflush(stderr);
+						}
+					}
 				}
 				catch (...) { PDMOk = 0; }
 				PDZLastActiveStage = 18;
@@ -2215,6 +2759,26 @@ static unsigned int SLMSlotBorn[8192];
 					// 上限在竞争期内必耗尽，节点僵死成永久 Wait、链断。
 					// 改为时间窗内重试（90s 覆盖最长持项），512 次保险丝
 					// 防止确定性失败空转；超时仍驻 Wait 由收尾/看门狗回收。
+					// 占位语义的节点（原态是 Pending/TraUntractable）失败是**确定性**的：
+					// 它的 MI 是方案名，PD 永远构造不出那个算子，重试多少次都一样。
+					// 这类节点必须立刻回到等待语义（由捕获链认领），
+					// 绝不能消耗重试额度后在 Wait 里僵死——否则
+					// `BootstrapInspireRearm` / `MathUIntAdd` 会永久停在 `st=0x5`。
+					if (DispatchOrigBase == QN_Pending ||
+						DispatchOrigBase == QN_TraUntractable ||
+						DispatchOrigBase == QN_Untractable) {
+						unsigned int Hold = QN_TraUntractable;
+						if (DispatchOrigBase == QN_Pending) Hold = QN_Pending;
+						else if (DispatchOrigBase == QN_Untractable) Hold = QN_Untractable;
+						try { Hold |= GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & ~0x7u; }
+						catch (...) {}
+						GetUIntElement(UIntElement) = Hold;
+						PDMarkNodeSafe(UIntElement, PDElement);
+						ZeroElementFunction(EmptyElement, PDElement);
+						ZeroElementFunction(EmptyElement, TractableNode);
+						GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
+						continue;
+					}
 					{
 						PDRetryEnt& REnt = PDRetryMap[PDRetryKey(PDZQFMMap->KeySpace, RetryAddr)];
 						unsigned long long RNow = PDZNowMs();
@@ -2231,9 +2795,17 @@ static unsigned int SLMSlotBorn[8192];
 							// 上（实证 ContextMaintainPut 声明 0x7、部署后恒 0x2，
 							// 下游 ContextMaintainGet 永远等不到前驱结算）。
 							// 只有原本就可执行（Tractable/Wait）的才回 Tractable。
-							unsigned int RetryOrig = QN_Tractable;
-							try { RetryOrig = GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7u; }
-							catch (...) {}
+							// 必须用**派单前**缓存的原状态：派单时已经把节点
+							// 改写成 `QN_Wait`（0x5），到这里再读只会得到 0x5，
+							// 于是 TraUntractable 永远回退成 Tractable，
+							// 节点丢掉"等图内前驱落定"的语义、又不在等待链上，
+							// 结果是"既不被捕获、构造也失败"——`mi=BootstrapInspireRearm`
+							// 与 `mi=MathUIntAdd` 都停在 `st=0x5`、MI 仍是方案名。
+							unsigned int RetryOrig = DispatchOrigBase;
+							if (RetryOrig == 0xFFu) {
+								try { RetryOrig = GetUIntElement(GetEleOrder(TractableNode, MapActiveState)) & 0x7u; }
+								catch (...) { RetryOrig = QN_Tractable; }
+							}
 							unsigned int RetryState =
 								(RetryOrig == QN_TraUntractable) ? QN_TraUntractable :
 								(RetryOrig == QN_Untractable) ? QN_Untractable :

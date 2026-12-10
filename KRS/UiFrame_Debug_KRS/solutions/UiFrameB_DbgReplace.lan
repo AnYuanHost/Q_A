@@ -1,0 +1,12 @@
+{
+	UiFrameB
+	( Engine )
+	FrameBDone
+	Pending
+}
+{
+	UiFrameDebugSim
+	( SimKeyS SimDefaultOut )
+	FrameBDone
+	Tractable
+}

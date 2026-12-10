@@ -8,10 +8,15 @@
 	MonitorEvaluate
 	EmptyElement
 	Added
-	TraUntractable
+	Tractable
 
 	MonitorReport
-	EmptyElement
+	( Since )
 	Alerts
+	TraUntractable
+
+	CopyElement
+	Added
+	Samples
 	TraUntractable
 }

@@ -9,9 +9,21 @@ const path = require('path');
 const engine = require('../../web/js/lan-toolkit.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const KRS = path.join(ROOT, 'Q_A_Test-master', 'KRS');
+const KRS_CANDIDATES = [
+  process.env.KRS_DIR,
+  path.join(ROOT, 'Q_A_Test-master', 'KRS'),
+  path.join(ROOT, '..', 'KRS'),
+].filter(Boolean);
+const KRS = KRS_CANDIDATES.find((p) => {
+  try { return fs.statSync(p).isDirectory(); } catch { return false; }
+}) || KRS_CANDIDATES[KRS_CANDIDATES.length - 1];
 
-function collect() {
+const CACHE_TTL_MS = 15000;
+let _cache = { at: 0, value: null };
+
+function collect(force) {
+  const now = Date.now();
+  if (!force && _cache.value && now - _cache.at < CACHE_TTL_MS) return _cache.value;
   const files = [];
   const walk = (d) => {
     let es = [];
@@ -44,15 +56,18 @@ function collect() {
   const shared = [...usage.entries()].filter(([, fs2]) => fs2.length > 1).map(([map, files2]) => ({ map, files: files2 }));
   shared.sort((a, b) => b.files.length - a.files.length);
 
-  return { plans, shared, totals: { plans: plans.length, maps: usage.size, shared: shared.length } };
+  const res = { plans, shared, totals: { plans: plans.length, maps: usage.size, shared: shared.length } };
+  _cache = { at: Date.now(), value: res };
+  return res;
 }
 
 module.exports = {
   activate() {
     return {
       commands: {
-        async graph() { return collect(); },
-        async shared() { const c = collect(); return { shared: c.shared, totals: c.totals }; },
+        async graph({ refresh } = {}) { return collect(!!refresh); },
+        async shared({ refresh } = {}) { const c = collect(!!refresh); return { shared: c.shared, totals: c.totals }; },
+        async refresh() { return collect(true); },
       },
     };
   },

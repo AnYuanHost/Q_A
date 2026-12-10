@@ -8,7 +8,7 @@ Pending
 SubAgentProbe
 ( AgentId )
 ProbeDone
-Pending
+Untractable
 SubAgentFetch
 ( AgentId TaskId )
 FetchDone

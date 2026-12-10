@@ -1,0 +1,22 @@
+{
+	AssistVerifyParent
+	( ProbeSeed )
+	VerifyDone
+	Pending
+}
+{
+	KBOpFindLibrary
+	( Engine ZeroC )
+	LibCtx
+	Tractable
+
+	AssistVerifyChild
+	( LibCtx )
+	ChildOut
+	Untractable
+
+	CopyElement
+	ChildOut
+	VerifyDone
+	TraUntractable
+}

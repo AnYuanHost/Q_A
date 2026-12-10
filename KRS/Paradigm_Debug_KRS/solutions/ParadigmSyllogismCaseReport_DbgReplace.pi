@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+Report UInt 6 Unlimited Login
+FieldMask UInt 1 Unlimited Common
+ExpectedValid UInt 8104 Unlimited Common
+Verdict UInt 8105 Unlimited Common
+SimKeyS String ParadigmSyllogismCaseReport Unlimited Common
+SimDefaultOut UInt 9101 Unlimited Common

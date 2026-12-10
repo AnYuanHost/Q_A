@@ -26,6 +26,35 @@ def objs(ctx):
     return [dict(r) if isinstance(r, list) else r for r in (rows or [])]
 
 
+def alive():
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            ok, _, _ = epi.call('service.ping', {}, timeout=8, verbose=False)
+        return bool(ok)
+    except Exception:
+        return False
+
+
+def objs_retry(ctx, tries=2):
+    """枚举对象，失败重试。
+
+    校验跑满 71 个库时，`kbase.objects` + `kbase.object` 累计约 140 次
+    调用，足以把内核推到不可应答（实测最后一个库必然读不到，
+    于是它被误报成 MISSING —— 那是校验器自己把内核耗死，不是数据缺失）。
+    这里失败先探活、再重试；仍失败才认为真的读不到。
+    """
+    last = None
+    for _ in range(tries):
+        r = objs(ctx)
+        if r:
+            return r
+        last = r
+        if not alive():
+            # 内核不在了，重试也没意义——让调用方看到"未判定"而不是"缺失"
+            break
+    return last
+
+
 def obj_of(ctx, si):
     with contextlib.redirect_stdout(io.StringIO()):
         ok, o, _ = epi.call('kbase.object', {'context': ctx, 'si': si}, verbose=False)
@@ -63,25 +92,53 @@ def read_flags(ctx, si):
     return hi, hs
 
 
+def load_expect():
+    """写入真值基准。
+
+    优先 `kb_conninfo_truth.json`——它是 `kb_conninfo_fill.py` 每次实际
+    写入时落盘的，覆盖全部库。**不能只认 `_kb_depend_result.json`**：
+    那份是 11 月的全量判定快照，不含后来新增的库，拿它当基准会让新补的
+    布尔槽一律判成"判定与读取不一致"（实测 8 个库全红，而槽里读回的就是
+    刚写进去的 \\x01）。
+    """
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = {}
+    legacy = os.path.join(here, '_kb_depend_result.json')
+    if os.path.exists(legacy):
+        for r in json.load(open(legacy, encoding='utf-8')):
+            out[r['lib']] = (bool(r.get('has_intent')), bool(r.get('has_script')))
+    truth = os.path.join(here, 'kb_conninfo_truth.json')
+    if os.path.exists(truth):
+        for r in json.load(open(truth, encoding='utf-8')):
+            out[r['lib']] = (bool(r.get('has_intent')), bool(r.get('has_script')))
+    return out
+
+
 def main():
-    res = json.load(open(os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), '_kb_depend_result.json'),
-        encoding='utf-8'))
-    expect = {r['lib']: (r['has_intent'], r['has_script']) for r in res}
+    expect = load_expect()
 
     print('%-24s %-6s %-9s %-11s %-11s %s' %
           ('知识库', 'ctx', 'ConnInfo', '意向性(判定/读)', '脚本(判定/读)', '一致'))
     print('-' * 96)
     bad = 0
     missing = []
+    unknown = []
     for d in libs():
         ctx, nm = d['context'], d.get('name')
+        lst = objs_retry(ctx)
         si = None
-        for x in objs(ctx):
+        for x in (lst or []):
             if (x.get('name') or '') in CONN:
                 si = x.get('si')
                 break
         if not si:
+            # 区分两种情况，别把"内核读不到"当成"库里没有"：
+            # 后者要补对象，前者只需重启内核再跑一次校验。
+            if not lst:
+                unknown.append(nm)
+                print('%-24s %-6d %-9s %-11s %-11s %s' %
+                      (str(nm)[:24], ctx, 'UNREAD', '-', '-', '内核不可应答'))
+                continue
             missing.append(nm)
             print('%-24s %-6d %-9s %-11s %-11s %s' %
                   (str(nm)[:24], ctx, 'MISSING', '-', '-', 'NG'))
@@ -98,11 +155,14 @@ def main():
                '%s/%s' % ('Y' if es else '-', 'Y' if hs else '-'),
                'OK' if ok else 'NG'))
     print('-' * 96)
-    print('库 %d，缺失 ConnInfo %d，判定与读取不一致 %d'
-          % (len(libs()), len(missing), bad))
+    print('库 %d，缺失 ConnInfo %d，判定与读取不一致 %d%s'
+          % (len(libs()), len(missing), bad,
+             ('，内核不可应答 %d' % len(unknown)) if unknown else ''))
     if missing:
         print('缺失:', missing)
-    return 0 if (not missing and bad == 0) else 1
+    if unknown:
+        print('未判定（重启内核后重跑本校验即可）:', unknown)
+    return 0 if (not missing and bad == 0 and not unknown) else 1
 
 
 if __name__ == '__main__':

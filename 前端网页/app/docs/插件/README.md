@@ -48,10 +48,14 @@ app/
 
 ***
 
-## 插件清单
+## 插件清单（24 个）
 
 | 插件 | 能力 | 文档 |
 |---|---|---|
+| `sandbox` | 进程级副本沙盒：独立 daemon + 16 专属调试库 `*_DbgReplace` 子图替换步进 + `dbg.case` 闭环断言 | [sandbox](sandbox.md) |
+| `debug-console` | 调试输出台：沙盒序列日志与类型化输出回读 | — |
+| `script-library` | 方案脚本库：跨标准目录、专属调试库与示例目录读写 `.lan/.pi` | — |
+| `doc-manager` | 文档管理：结构化项目与内核手册浏览维护 | — |
 | `const-manager` | 常数：定义 → 一键展开节点序列 + `.pi` | [案例：常数插件](案例_常数插件.md) |
 | `kbase-manager` | 知识库：统计 / 全文搜索 / 反向链接 / 双链图 | [kbase-manager](kbase-manager.md) |
 | `outline` | 脚本大纲：节点/状态/行号，可跳转 | [outline](outline.md) |

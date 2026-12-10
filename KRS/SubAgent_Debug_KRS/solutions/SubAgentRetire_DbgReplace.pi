@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+RetireDone String RetireDone Unlimited Login
+AgentId UInt 0 Unlimited Common
+SimKeyS String SubAgentRetire Unlimited Common
+SimDefaultOut String SimOut_SubAgentRetire Unlimited Common

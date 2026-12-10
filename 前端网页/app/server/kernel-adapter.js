@@ -89,13 +89,13 @@ const KBASE_LIST_OFF = process.env.QA_NO_KBASE_LIST_CACHE === '1';
  *   kbase.merged                        只读查询，会被 kbase.merge 前缀误判
  * 只读 op 被误判不会报错，但会让降频形同虚设。 */
 const KBASE_MUTATING_OPS = new Set([
-  'assist.kb.create', 'assist.kb.load', 'assist.kb.unload',
+  'assist.kb.create', 'assist.kb.depend', 'assist.kb.load', 'assist.kb.unload',
   'assist.kb.unmount', 'assist.kb.unregister',
   'kbase.merge', 'kbase.unreg',
-  'kb.obj.create', 'kb.obj.put', 'kb.obj.remove', 'kb.obj.slot.remove',
+  'kb.obj.create', 'kb.obj.put', 'kb.obj.remove', 'kb.obj.slot.remove', 'kb.obj.adopt', 'kb.obj.resync',
   'ws.commit', 'ws.snapshot.restore', 'ws.route.register',
-  'ws.sol.archive', 'ws.sol.pack', 'ws.sol.compile',
-  'ws.kb.create', 'ws.version',
+  'ws.sol.archive', 'ws.sol.pack',
+  'ws.kb.create',
 ]);
 function kbaseMutating(op) {
   if (KBASE_MUTATING_OPS.has(op)) return true;
@@ -104,6 +104,95 @@ function kbaseMutating(op) {
 }
 
 function invalidateKbaseList() { KBASE_LIST_CACHE.at = 0; KBASE_LIST_CACHE.value = null; }
+
+/** 统一 kbase.list 降频入口：所有内部与外部调用共享同一份 TTL 缓存与在飞 Promise，
+ *  避免绕过缓存导致 daemon 每次调用净增 ~4535 个堆对象。 */
+async function callKbaseList(params = {}, timeoutMs = 8000) {
+  if (!serviceExchange) return null;
+  const svc = serviceExchange;
+  if (KBASE_LIST_OFF) return svc.call('kbase.list', params || {}, { timeoutMs });
+  const now = Date.now();
+  const hit = KBASE_LIST_CACHE.value;
+  if (hit !== null && now - KBASE_LIST_CACHE.at < KBASE_LIST_TTL_MS) return hit;
+  if (KBASE_LIST_CACHE.inflight) return KBASE_LIST_CACHE.inflight;
+  KBASE_LIST_CACHE.inflight = (async () => {
+    try {
+      const r = await svc.call('kbase.list', params || {}, { timeoutMs });
+      if (r && r.ok) { KBASE_LIST_CACHE.value = r; KBASE_LIST_CACHE.at = Date.now(); }
+      return r;
+    } finally {
+      KBASE_LIST_CACHE.inflight = null;
+    }
+  })();
+  return KBASE_LIST_CACHE.inflight;
+}
+
+/** inspect.snapshot 在飞合并 + 120ms 微缓存：200ms 持续刷新与仪表盘并发请求共享同一次 IPC，
+ *  避免单轮打两次交换目录请求及超时时双倍累加 hungStrikes。 */
+const INSPECT_SNAP_CACHE = { at: 0, value: null, inflight: null };
+async function callInspectSnapshot() {
+  if (!serviceExchange) return null;
+  const now = Date.now();
+  if (!CACHE_OFF && INSPECT_SNAP_CACHE.value && now - INSPECT_SNAP_CACHE.at < 120) {
+    return INSPECT_SNAP_CACHE.value;
+  }
+  if (INSPECT_SNAP_CACHE.inflight) return INSPECT_SNAP_CACHE.inflight;
+  INSPECT_SNAP_CACHE.inflight = (async () => {
+    try {
+      const svc = serviceExchange;
+      const r = await svc.call('inspect.snapshot', {}, { timeoutMs: 1500 });
+      if (r && r.ok) {
+        const pl = (r.payload && typeof r.payload === 'object' && !Array.isArray(r.payload))
+          ? r.payload
+          : Object.fromEntries((Array.isArray(r.payload) ? r.payload : [])
+            .filter((p) => Array.isArray(p) && p.length === 2));
+        INSPECT_SNAP_CACHE.value = pl;
+        INSPECT_SNAP_CACHE.at = Date.now();
+        return pl;
+      }
+      return null;
+    } finally {
+      INSPECT_SNAP_CACHE.inflight = null;
+    }
+  })();
+  return INSPECT_SNAP_CACHE.inflight;
+}
+
+function mockPollingState() {
+  return {
+    mode: 'mock',
+    machines: [
+      { name: 'KRSPollingDrivenZero', role: '零轮询机 · 智能体根结构', state: 'idle', round: 0 },
+      { name: 'PollingDriven_Base', role: '轮询机 · 询问可执行问答节点', state: 'waiting', round: 0 },
+      { name: 'PDZ_KRS_Pipe', role: '轮询机 ↔ KRS 数据管道', state: 'linked', round: 0 },
+    ],
+    questionFlow: [
+      { state: '不可执行', count: 0 },
+      { state: '可执行', count: 0 },
+      { state: '等待', count: 0 },
+      { state: '执行完成', count: 0 },
+    ],
+    note: '真实轮次需内核接入后上报（插件接口就绪前为静态结构展示）',
+  };
+}
+
+async function staticInspectFallback() {
+  return asyncTtlCache('inspectStatic', async () => {
+    const sols = await adapter.listSolutions();
+    const flowFile = sols.find((s) => /ServiceInspireLoop\.lan$/i.test(s.file))
+      || sols.find((s) => /\.lan$/i.test(s.file) && s.source);
+    const pol = mockPollingState();
+    return {
+      contexts: buildContexts(sols),
+      flow: flowFile && flowFile.source
+        ? buildSolutionFlow(flowFile.source, flowFile.file)
+        : { nodes: [], edges: [], source: null },
+      machines: pol.machines,
+      questionFlow: pol.questionFlow,
+      pollingNote: pol.note,
+    };
+  }, 30000);
+}
 
 /* 全库 SI→显示名 名表：跨库 ghost/序偶补名的服务端缓存。
  * 一次性逐语境 kbase.objects 汇总（daemon 串行 ~150ms/ctx），60s TTL——
@@ -135,12 +224,13 @@ function readManualDescs(dir) {
 }
 
 async function kbSnapshot() {
+  if (!serviceExchange) throw new Error('service mode disabled');
   if (KB_SNAP.snap && Date.now() - KB_SNAP.at < 60000) return KB_SNAP.snap;
   if (KB_SNAP.inflight) return KB_SNAP.inflight;
   KB_SNAP.inflight = (async () => {
     try {
-      const svc = require('./service-exchange');
-      const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
+      const svc = serviceExchange;
+      const lr = await callKbaseList({}, 8000);
       const rows = (lr && lr.ok ? lr.payload : []);
       if (!rows.length) throw new Error('empty kbase.list');
       // kbase.dirs：登记 SI → 库目录名（读手册用）；失败不阻断快照
@@ -153,9 +243,10 @@ async function kbSnapshot() {
       const names = {};
       const descs = {};   // 全库 SI → 手册描述（跨库 ghost 节点兜底显示）
       const bases = new Array(rows.length);
-      // 分批并发：daemon 串行处理总量不变，并发只省客户端排队等待
-      for (let i = 0; i < rows.length; i += 6) {
-        await Promise.all(rows.slice(i, i + 6).map(async (b, j) => {
+      // 分批小并发+批间让步：daemon 串行认领请求，每批 3 个并在批间让步 10ms，
+      // 避免后台快照在 3s 预热期一次性积压 6 个 .req 把前台 ws.sol.list / ping 挤到超时
+      for (let i = 0; i < rows.length; i += 3) {
+        await Promise.all(rows.slice(i, i + 3).map(async (b, j) => {
           const idx = i + j;
           const entries = [];
           const dir = dirByEntry.get(Number(b.id)) ||
@@ -183,6 +274,7 @@ async function kbSnapshot() {
           }
           bases[idx] = { row: b, entries };
         }));
+        if (i + 3 < rows.length) await new Promise((r) => setTimeout(r, 10));
       }
       const snap = { bases, names, descs, at: Date.now() };
       KB_SNAP.snap = snap; KB_SNAP.at = snap.at;
@@ -440,6 +532,7 @@ function ownerMapsWarm() {
       .then(() => {
         _asyncCache.delete('solutions');
         _asyncCache.delete('solArchives');
+        _asyncCache.delete('solutionGraphs');
       })
       .catch(() => { });
   }, OWNER_WARM_DELAY_MS);
@@ -458,6 +551,7 @@ function listSolutionsFromStandardDirOnly() {
     const item = {
       file: f.name,
       dir: f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '.',
+      krsRel: 'Data/KRS_Solution/' + f.rel,
       size: f.size,
       modified: f.mtime,
       base: null,
@@ -485,6 +579,10 @@ warmOnBoot();
 function invalidateScanCache() { _scanCache.clear(); }
 
 function listTxtUnits() {
+  if (!_scanCache.has(KRS_DIR)) {
+    warmScanKrs(KRS_DIR).catch(() => { });
+    return [];
+  }
   return ttlCache('units', () => {
     const files = scanKrs(KRS_DIR).filter((f) => f.name.endsWith('.txt'));
     return files
@@ -535,11 +633,10 @@ function buildKnowledgeBases() {
   const KIND_ORDER = { units: 0, solution: 1, obsidian: 2, files: 3 };
   const bases = [];
   for (const [dirRel, fs_] of groups) {
-    // `KRS/Data` 是数据根，不是知识库：它下面的子目录是各库的数据副本
-    // （`KRS/Data/KRS_Base` 与 `KRS/KRS_Base` 装的是同一批对象）。当成独立
-    // 知识库会让归属表出现 "krs-base / data-krs-base" 这种同名双份，
-    // 方案的归属就会在两个同号库里摇摆。
-    if (dirRel === 'Data' || dirRel.startsWith('Data/')) continue;
+    // `KRS/Data`、交换目录、`_snapshots` 快照备份目录等不是知识库：
+    // 纳入会导致离线清单虚增数十个备份库、且污染 solutionOwnerHits 归属裁决与拖慢扫描。
+    const topSeg = dirRel.split('/')[0];
+    if (topSeg === 'Data' || topSeg === 'Service_Exchange' || topSeg === 'Service_Exchange_Test' || topSeg === 'Test_KRS' || topSeg.startsWith('_')) continue;
     // units 判定看"是否存在对象单元"（数值 SI 名单元或 merged.txt 合并存储），
     // 不能用 every(.txt)——库目录的附属文件（意向性对象手册.md 等）会把整个库误判为 files
     const kind = /obsidian/i.test(dirRel) ? 'obsidian'
@@ -595,11 +692,17 @@ function decodeText(b) {
   try { return utf8s.decode(b); } catch { return gbk.decode(b); }
 }
 
-/** 紧凑超索引字节 → SI 数值；无法识别返回 null */
+/** 紧凑超索引字节 → SI 数值（与 C++ Math_Base.cpp::SuperIndexToUIntFunction 1..4 字节双射 base-256 严格一致） */
 function decodeSIBytes(b) {
-  if (b.length === 2 && b[0] === 0xff) return 0x10000 + b[1] - 1;
-  if (b.length === 3 && b[1] === 0xff) return (b[0] + 2) * 0x10000 + b[2] - 2;
-  return null;
+  if (!b || b.length < 1 || b.length > 4) return null;
+  const MUL = [1, 256, 65536, 16777216];
+  let base = 1;
+  let out = 0;
+  for (let i = 0; i < b.length; i++) {
+    out += b[i] * MUL[b.length - 1 - i] + base - 1;
+    base *= 256;
+  }
+  return out;
 }
 
 /** 元素流 → 元素数组（[u32 长度][内容] 序列，截断容忍） */
@@ -628,9 +731,9 @@ function parseUnitPairs(buf) {
   return pairs;
 }
 
-/** 单元的 ShowStream 质料（显示名）；无该质性或质料为空返回 null */
-function unitShowName(buf) {
-  for (const p of parseUnitPairs(buf)) {
+/** 从已解析序偶数组中取 ShowStream 显示名 */
+function pairsShowName(pairs) {
+  for (const p of pairs) {
     const qsi = decodeSIBytes(p.q);
     if (qsi !== null && (qsi & 0xffff) === 4) {
       const t = decodeText(p.m).replace(/\0+$/, '').trim();
@@ -640,7 +743,12 @@ function unitShowName(buf) {
   return null;
 }
 
-/** 全部单元的 SI → 显示名（解析各自 ShowStream 质性，供质性/质料引用解名） */
+/** 单元的 ShowStream 质料（显示名）；无该质性或质料为空返回 null */
+function unitShowName(buf) {
+  return pairsShowName(parseUnitPairs(buf));
+}
+
+/** 全部单元的 SI → 显示名（含 <SI>.txt 与 merged.txt；长 TTL 缓存，由 invalidate() 主动失效） */
 function unitNameMap() {
   return ttlCache('unitNames', () => {
     const map = new Map();
@@ -650,15 +758,61 @@ function unitNameMap() {
         if (n && !map.has(u.superIndex)) map.set(u.superIndex, n);
       } catch { /* 读取失败的单元跳过 */ }
     }
+    for (const f of scanKrs(KRS_DIR)) {
+      if (f.name !== 'merged.txt') continue;
+      const topSeg = f.rel.split('/')[0];
+      if (topSeg === 'Data' || topSeg === 'Service_Exchange' || topSeg === 'Service_Exchange_Test' || topSeg === 'Test_KRS' || topSeg.startsWith('_')) continue;
+      try {
+        const objs = parseObjectFile('merged.txt', fs.readFileSync(path.join(KRS_DIR, f.rel)));
+        for (const o of objs) {
+          if (o.si == null || map.has(o.si)) continue;
+          const n = pairsShowName(o.pairs);
+          if (n) map.set(o.si, n);
+        }
+      } catch { /* ignore */ }
+    }
     return map;
-  });
+  }, SCAN_TTL_MS);
 }
 
-/** 质料元素 → 展示结构：SI 引用 / GBK 文本 / 复合结构 / 原始字节 */
+/** 全部已知意向性对象 SI 集合（与 C++ Service.cpp::MatIsSI 同口径：区分 2..4 字节 SI 引用与短文本/UInt） */
+function knownUnitSis() {
+  return ttlCache('knownUnitSis', () => {
+    const set = new Set(Object.keys(KNOWN_SUPER_INDEX).map(Number).filter(Number.isFinite));
+    for (const u of listTxtUnits()) {
+      if (Number.isFinite(u.superIndex)) set.add(u.superIndex);
+    }
+    for (const f of scanKrs(KRS_DIR)) {
+      if (f.name !== 'merged.txt') continue;
+      const topSeg = f.rel.split('/')[0];
+      if (topSeg === 'Data' || topSeg === 'Service_Exchange' || topSeg === 'Service_Exchange_Test' || topSeg === 'Test_KRS' || topSeg.startsWith('_')) continue;
+      try {
+        const elems = splitElems(fs.readFileSync(path.join(KRS_DIR, f.rel)));
+        let i = 0;
+        while (i + 1 < elems.length) {
+          const siElem = elems[i], cntElem = elems[i + 1];
+          if (cntElem.length !== 4 || siElem.length < 1 || siElem.length > 4) { i++; continue; }
+          const n = cntElem.readUInt32LE(0);
+          if (!n || n > 100000 || i + 2 + n * 2 > elems.length) { i++; continue; }
+          const si = decodeSIBytes(siElem);
+          if (si !== null) set.add(si);
+          i += 2 + n * 2;
+        }
+      } catch { /* ignore */ }
+    }
+    return set;
+  }, SCAN_TTL_MS);
+}
+
+/** 质料元素 → 展示结构：SI 引用 / UTF-8|GBK 文本 / 原始字节 */
 function decodeMaterial(b, nameOf) {
   if (!b.length) return { type: 'empty' };
-  const si = decodeSIBytes(b);
-  if (si !== null) return { type: 'si', si, name: nameOf(si) || null };
+  if (b.length >= 2 && b.length <= 4) {
+    const si = decodeSIBytes(b);
+    if (si !== null && knownUnitSis().has(si)) {
+      return { type: 'si', si, name: nameOf(si) || null };
+    }
+  }
   if ([...b].every((x) => x === 0 || x >= 0x20)) {
     const t = decodeText(b).replace(/\0+$/, '');
     if (t.trim()) return { type: 'text', text: t };
@@ -724,9 +878,25 @@ function parseObjectFile(name, buf) {
  *  前端探活不再因为「后端在忙」而判离线。 */
 const OBJ_READ_CONCURRENCY = Number(process.env.QA_OBJ_READ_CONCURRENCY || 16);
 async function _unitObjectsUncachedAsync(dirRel) {
-  const files = kbaseFiles(dirRel).filter((x) => x.name.endsWith('.txt'));
+  const allFiles = kbaseFiles(dirRel);
   const out = [];
+  const seenSi = new Set();
   const fsp = fs.promises;
+  const mergedFile = allFiles.find((x) => x.name === 'merged.txt');
+  if (mergedFile) {
+    try {
+      const buf = await fsp.readFile(path.join(KRS_DIR, mergedFile.rel));
+      for (const o of parseObjectFile('merged.txt', buf)) {
+        if (o.si != null) seenSi.add(o.si);
+        out.push(o);
+      }
+    } catch { /* fallback to loose files */ }
+  }
+  const files = allFiles.filter((x) => {
+    if (!/^\d+\.txt$/i.test(x.name)) return false;
+    const si = Number(path.basename(x.name, '.txt'));
+    return Number.isFinite(si) && !seenSi.has(si);
+  });
   let idx = 0;
   const worker = async () => {
     while (idx < files.length) {
@@ -734,7 +904,11 @@ async function _unitObjectsUncachedAsync(dirRel) {
       let buf;
       try { buf = await fsp.readFile(path.join(KRS_DIR, f.rel)); } catch { continue; }
       const objs = parseObjectFile(f.name, buf);
-      for (const o of objs) out.push(o);
+      for (const o of objs) {
+        if (o.si != null && seenSi.has(o.si)) continue;
+        if (o.si != null) seenSi.add(o.si);
+        out.push(o);
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(OBJ_READ_CONCURRENCY, files.length || 1) }, worker));
@@ -827,6 +1001,14 @@ const OWNER_LIB_RANK = {
   // 监控/示例库排在最后：ImGui 控件示例（CounterWindow/FormInput/ListPanel）
   // 同时归档在 ImGuiCore_KRS 与 Monitor_KRS，归属必须是控件库而不是监控示例。
   Monitor_KRS: 45,
+  // 调试库优先级排在业务库之后，确保正式方案归属恒归本体库，专属替换方案归 *_Debug_KRS。
+  SandboxDebug_KRS: 50,
+  Calc_Debug_KRS: 55, Math_Debug_KRS: 55, LogicSyllogism_Debug_KRS: 55,
+  Paradigm_Debug_KRS: 55, SubAgent_Debug_KRS: 55, ImGui_Debug_KRS: 55,
+  Monitor_Debug_KRS: 55, UiFrame_Debug_KRS: 55, Context_Debug_KRS: 55,
+  Filter_Debug_KRS: 55, Assist_Debug_KRS: 55, Workshop_Debug_KRS: 55,
+  Service_Debug_KRS: 55, ZeroPolling_Debug_KRS: 55,
+  QuestionFlowMaintain_Debug_KRS: 55, Constant_Debug_KRS: 55,
 };
 function ownerLibRank(dirRel) {
   const name = String(dirRel || '').split('/').pop();
@@ -980,19 +1162,34 @@ const LAN_MAP_RE = /^([A-Z][A-Za-z0-9_]+)$/;
 
 /** 方案源 .lan → 该方案用到的映射名集合（stem 小写为键） */
 function sourceLanMaps() {
-  const dir = path.join(KRS_DIR, 'Data', 'KRS_Solution');
-  let files = [], key = '';
+  const dirs = [path.join(KRS_DIR, 'Data', 'KRS_Solution')];
   try {
-    files = scanKrs(dir).filter((f) => /\.lan$/i.test(f.name));
-    key = fs.statSync(dir).mtimeMs + ':' + files.length;
-  } catch { return new Map(); }
+    for (const ent of fs.readdirSync(KRS_DIR, { withFileTypes: true })) {
+      if (!ent.isDirectory()) continue;
+      if (/_Debug_KRS$/i.test(ent.name)) dirs.push(path.join(KRS_DIR, ent.name, 'solutions'));
+      else if (ent.name === 'ImGui_KRS') dirs.push(path.join(KRS_DIR, ent.name, 'examples'));
+    }
+  } catch { /* ignore */ }
+  const entries = [];
+  let keyParts = [];
+  for (const d of dirs) {
+    try {
+      const st = fs.statSync(d);
+      if (!st.isDirectory()) continue;
+      const fsList = scanKrs(d).filter((f) => /\.lan$/i.test(f.name));
+      keyParts.push(d + '@' + st.mtimeMs + ':' + fsList.length);
+      for (const f of fsList) entries.push({ name: f.name, abs: path.join(d, f.rel) });
+    } catch { /* skip missing */ }
+  }
+  if (!entries.length) return new Map();
+  const key = keyParts.join('|');
   if (LAN_MAPS.key === key && LAN_MAPS.map) return LAN_MAPS.map;
   const map = new Map();
-  for (const f of files) {
+  for (const f of entries) {
     const stem = path.basename(f.name, path.extname(f.name)).toLowerCase();
     const set = new Set();
     let txt = '';
-    try { txt = fs.readFileSync(path.join(KRS_DIR, f.rel), 'utf8'); } catch { /* 读不到当无映射 */ }
+    try { txt = fs.readFileSync(f.abs, 'utf8'); } catch { /* 读不到当无映射 */ }
     for (const raw of txt.split('\n')) {
       const s = raw.trim();
       if (!s || s === '{' || s === '}' || s === '[' || s === ']' || s === '][' || s.startsWith('(')) continue;
@@ -1005,8 +1202,253 @@ function sourceLanMaps() {
   return map;
 }
 
+/** 从 KRS_Base/65558.txt（内核知识库字典意向性对象 KRIR 记录流）直接解析登记库元数据：{id, name, dir, depends}。
+ *  这使冷启动与离线快照生成均能直接从内核登记意向性对象定位每库目录与依赖声明。 */
+function registeredKbEntryTable() {
+  return ttlCache('regKbEntries', () => {
+    const byEntry = new Map();
+    const byDir = new Map();
+    const byName = new Map();
+    const addRec = (rec) => {
+      byEntry.set(String(rec.id), rec);
+      if (rec.dir && !byDir.has(rec.dir)) byDir.set(rec.dir, rec);
+      if (rec.name && !byName.has(rec.name)) byName.set(rec.name, rec);
+    };
+    addRec({ id: 2, name: '系统内核知识库', dir: 'KRS_Base', depends: [] });
+    let buf;
+    try { buf = fs.readFileSync(path.join(KRS_DIR, 'KRS_Base', '65558.txt')); } catch { buf = null; }
+    if (buf) {
+      let stream = null;
+      for (const p of parseUnitPairs(buf)) {
+        if (decodeSIBytes(p.q) === 65538) { stream = p.m; break; }
+      }
+      if (stream && stream.length >= 16) {
+        const cnt = (stream.readUInt32LE(0) & 0x7fffffff) >>> 0;
+        let off = 16;
+        for (let i = 0; i < cnt && off + 4 <= stream.length; i++) {
+          const sLen = stream.readUInt32LE(off); off += 4;
+          if (off + sLen + 4 > stream.length) break;
+          const ent = decodeSIBytes(stream.subarray(off, off + sLen)); off += sLen;
+          const kLen = stream.readUInt32LE(off); off += 4;
+          if (off + kLen > stream.length) break;
+          const krir = stream.subarray(off, off + kLen); off += kLen;
+          if (krir.length >= 8 && krir.subarray(0, 4).toString('ascii') === 'KRIR') {
+            const fcnt = krir.readUInt16LE(6);
+            let ko = 8, name = null, dir = null;
+            const depends = [];
+            for (let f = 0; f < fcnt && ko + 5 <= krir.length; f++) {
+              const tag = krir[ko];
+              const flen = krir.readUInt32LE(ko + 1);
+              ko += 5;
+              if (ko + flen > krir.length) break;
+              const fbuf = krir.subarray(ko, ko + flen);
+              ko += flen;
+              if (tag === 1) {
+                name = decodeText(fbuf).replace(/\0+$/, '').trim() || null;
+              } else if (tag === 2) {
+                const fstr = decodeText(fbuf).replace(/\0+$/, '').replace(/\\/g, '/').replace(/\/+$/, '');
+                dir = fstr.split('/').pop() || null;
+              } else if (tag === 6 && fbuf.length >= 4) {
+                const dcnt = fbuf.readUInt32LE(0);
+                let doff = 4;
+                for (let d = 0; d < dcnt && doff + 4 <= fbuf.length; d++) {
+                  const dlen = fbuf.readUInt32LE(doff); doff += 4;
+                  if (doff + dlen > fbuf.length) break;
+                  const dsi = decodeSIBytes(fbuf.subarray(doff, doff + dlen));
+                  doff += dlen;
+                  if (dsi && dsi >= 2 && dsi !== ent && !depends.includes(dsi)) depends.push(dsi);
+                }
+              }
+            }
+            if (ent && dir) addRec({ id: ent, name: name || dir, dir, depends });
+          }
+        }
+      }
+    }
+    return { byEntry, byDir, byName };
+  }, SCAN_TTL_MS);
+}
+
+/** 解析 KRS_Base 中连接信息目标映射质性（IntentionalDependencyTargets / ScriptLanguageDependencyTargets）的 SI */
+function connInfoTargetQualities() {
+  return ttlCache('connTargetQuals', () => {
+    let qIntentTargets = null, qScriptTargets = null;
+    for (const f of kbaseFiles('KRS_Base').filter((x) => /^\d+\.txt$/i.test(x.name))) {
+      const si = Number(path.basename(f.name, '.txt'));
+      if (!Number.isFinite(si) || si < 66170) continue;
+      let buf;
+      try { buf = fs.readFileSync(path.join(KRS_DIR, f.rel)); } catch { continue; }
+      for (const p of parseUnitPairs(buf)) {
+        const q = decodeSIBytes(p.q);
+        if (q === 786463 || q === 65540 || q === 786464) {
+          const v = decodeText(p.m).replace(/\0+$/, '').trim();
+          if (v === 'IntentionalDependencyTargets' || v === '意向性依赖目标') qIntentTargets = si;
+          else if (v === 'ScriptLanguageDependencyTargets' || v === '脚本语言依赖目标') qScriptTargets = si;
+        }
+      }
+    }
+    return { qIntentTargets, qScriptTargets };
+  }, 60000);
+}
+
+/** 直接从各知识库的「连接信息」（ConnInfo）意向性对象与全库对象引用中提取两类依赖数据。
+ *  优先读取内存语义快照（SEM.snap），未就绪时直接读取各库 merged.txt/<SI>.txt 意向性对象，
+ *  确保前端拿到的数据真实源自每个知识库的依赖关系意向性对象。 */
+async function readIntentionalityDependObjects(rows) {
+  const reg = registeredKbEntryTable();
+  const { qIntentTargets, qScriptTargets } = connInfoTargetQualities();
+  let semSnap = null;
+  try { semSnap = require('./semantic-snapshot').snap(); } catch { semSnap = null; }
+
+  const validIds = new Set(rows.map((r) => String(r.id)));
+  const idByName = new Map(rows.map((r) => [String(r.name || ''), String(r.id)]));
+  const dirOfRow = (r) => {
+    if (r.dir) return String(r.dir);
+    const hit = reg.byEntry.get(String(r.id)) || reg.byName.get(String(r.name || ''));
+    return hit ? hit.dir : null;
+  };
+
+  // 读取每库磁盘意向性对象（用于读取 ConnInfo + 当 KB_SNAP 未就绪时直接计算精确跨库 SI 引用）
+  const objsById = new Map();
+  await Promise.all(rows.map(async (r) => {
+    const dir = dirOfRow(r);
+    if (!dir) return;
+    try { objsById.set(String(r.id), await unitObjects(dir)); } catch { /* ignore */ }
+  }));
+
+  const connIntent = new Map();   // id -> Map<toId, count>
+  const connScript = new Map();   // id -> Map<toId, count>
+  const connFlags = new Map();    // id -> {si, hasIntent, hasScript, hasTargetSlots}
+  let connCount = 0;
+
+  const parseTargetJson = (txt) => {
+    const m = new Map();
+    if (!txt) return m;
+    try {
+      const obj = JSON.parse(txt);
+      if (obj && typeof obj === 'object') {
+        for (const [k, v] of Object.entries(obj)) {
+          const n = Number(v);
+          if (!Number.isFinite(n) || n <= 0) continue;
+          const tid = validIds.has(String(k)) ? String(k) : (idByName.get(String(k)) || null);
+          if (tid) m.set(tid, n);
+        }
+      }
+    } catch { /* ignore malformed */ }
+    return m;
+  };
+
+  for (const r of rows) {
+    const id = String(r.id);
+    let foundConn = null;
+
+    // ① 优先从运行时语义快照读取 ConnInfo 对象
+    if (semSnap && semSnap.objects) {
+      for (const rec of Object.values(semSnap.objects)) {
+        if (String(rec.entry) !== id) continue;
+        if (rec.name === 'ConnInfo' || rec.name === '连接信息' || rec.stableId === 'ConnInfo') {
+          let hi = false, hs = false, itTxt = '', stTxt = '';
+          for (const p of (rec.pairs || [])) {
+            const mv = p.m || {};
+            if (p.q === 66170) {
+              if (mv.t === 'bool') hi = !!mv.v;
+              else if (mv.t === 'bytes' && mv.v) { const b = Buffer.from(String(mv.v), 'base64'); hi = b.length >= 1 && b[0] !== 0; }
+              else hi = !!mv.v;
+            } else if (p.q === 66171) {
+              if (mv.t === 'bool') hs = !!mv.v;
+              else if (mv.t === 'bytes' && mv.v) { const b = Buffer.from(String(mv.v), 'base64'); hs = b.length >= 1 && b[0] !== 0; }
+              else hs = !!mv.v;
+            } else if (qIntentTargets && p.q === qIntentTargets) {
+              itTxt = mv.t === 'bytes' ? Buffer.from(String(mv.v || ''), 'base64').toString('utf8').replace(/\0+$/, '') : String(mv.v || '');
+            } else if (qScriptTargets && p.q === qScriptTargets) {
+              stTxt = mv.t === 'bytes' ? Buffer.from(String(mv.v || ''), 'base64').toString('utf8').replace(/\0+$/, '') : String(mv.v || '');
+            }
+          }
+          foundConn = { si: rec.si, hi, hs, itMap: parseTargetJson(itTxt), stMap: parseTargetJson(stTxt), hasSlots: !!(itTxt || stTxt) };
+          break;
+        }
+      }
+    }
+
+    // ② 语义快照未就绪时直接从本库磁盘意向性对象（merged.txt / <SI>.txt）解析 ConnInfo
+    if (!foundConn) {
+      for (const o of (objsById.get(id) || [])) {
+        let isConn = false;
+        for (const p of o.pairs) {
+          const q = decodeSIBytes(p.q);
+          if (q !== null && ((q & 0xffff) === 4 || q === 786463 || q === 786464)) {
+            const t = decodeText(p.m).replace(/\0+$/, '').trim();
+            if (t === 'ConnInfo' || t === '连接信息') { isConn = true; break; }
+          }
+        }
+        if (!isConn) continue;
+        let hi = false, hs = false, itTxt = '', stTxt = '';
+        for (const p of o.pairs) {
+          const q = decodeSIBytes(p.q);
+          if (q === 66170) hi = p.m.length >= 1 && p.m[0] !== 0;
+          else if (q === 66171) hs = p.m.length >= 1 && p.m[0] !== 0;
+          else if (qIntentTargets && q === qIntentTargets) itTxt = decodeText(p.m).replace(/\0+$/, '').trim();
+          else if (qScriptTargets && q === qScriptTargets) stTxt = decodeText(p.m).replace(/\0+$/, '').trim();
+        }
+        foundConn = { si: o.si, hi, hs, itMap: parseTargetJson(itTxt), stMap: parseTargetJson(stTxt), hasSlots: !!(itTxt || stTxt) };
+        break;
+      }
+    }
+
+    if (foundConn) {
+      connCount++;
+      connFlags.set(id, {
+        si: foundConn.si,
+        hasIntent: foundConn.hi,
+        hasScript: foundConn.hs,
+        hasTargetSlots: foundConn.hasSlots,
+      });
+      connIntent.set(id, foundConn.hi ? foundConn.itMap : new Map());
+      connScript.set(id, foundConn.hs ? foundConn.stMap : new Map());
+    }
+  }
+
+  // ③ 磁盘对象级跨库 SI 引用直算（当 KB_SNAP 尚未预热完成时，直接从意向性对象序偶还原精确引用）
+  const knownSis = knownUnitSis();
+  const siOwnDisk = new Map(); // si -> [{id, size}]
+  for (const [id, list] of objsById) {
+    for (const o of list) {
+      if (o.si == null) continue;
+      if (!siOwnDisk.has(o.si)) siOwnDisk.set(o.si, []);
+      siOwnDisk.get(o.si).push({ id, size: o.pairs.length });
+    }
+  }
+  const diskOwnersOf = (si) => {
+    const c = siOwnDisk.get(si);
+    if (!c) return [];
+    const withC = c.filter((x) => x.size > 0);
+    return [...new Set((withC.length ? withC : c).map((x) => x.id))];
+  };
+  const diskIntent = new Map();
+  for (const r of rows) {
+    const id = String(r.id);
+    const ih = new Map();
+    for (const o of (objsById.get(id) || [])) {
+      const refs = new Set();
+      for (const p of o.pairs) {
+        if (p.m.length >= 2 && p.m.length <= 4) {
+          const msi = decodeSIBytes(p.m);
+          if (msi !== null && msi !== o.si && knownSis.has(msi)) refs.add(msi);
+        }
+      }
+      for (const ref of refs) {
+        const own = diskOwnersOf(ref);
+        if (own.length === 1 && own[0] !== id) ih.set(own[0], (ih.get(own[0]) || 0) + 1);
+      }
+    }
+    diskIntent.set(id, ih);
+  }
+
+  return { connCount, connFlags, connIntent, connScript, diskIntent };
+}
+
 /** 意向性依赖（实时）：KB_SNAP 里每库对象 refs 做精确 SI 归属。
- *  KB_SNAP 未就绪返回 null（调用方回退快照）。 */
+ *  KB_SNAP 未就绪返回 null（调用方回退 ConnInfo / 磁盘意向性对象直算）。 */
 async function computeIntentDeps(rows) {
   const snap = KB_SNAP.snap;
   if (!snap || !snap.bases || !snap.bases.length) return null;
@@ -1043,26 +1485,34 @@ async function computeIntentDeps(rows) {
   return out;
 }
 
-/** 脚本语言依赖（本地弱口径，仅作快照补充）：档案扫描 + 源 .lan 映射 */
+/** 脚本语言依赖（本地权威归属扫描）：solutionOwnerTable + 源 .lan 映射（不依赖 KB_SNAP 就绪） */
 async function computeScriptDepsLocal(rows) {
   const out = new Map();
-  const snap = KB_SNAP.snap;
-  if (!snap || !snap.bases || !snap.bases.length) return out;
   let ownerMap;
   try { ownerMap = await archiveOwnerMap(); } catch { return out; }
+  const reg = registeredKbEntryTable();
+  const snap = KB_SNAP.snap;
   const dirById = new Map();
-  for (const { row } of snap.bases) if (row.dir) dirById.set(String(row.id), String(row.dir));
-  for (const r of rows) if (r.dir) dirById.set(String(r.id), String(r.dir));
+  if (snap && snap.bases) {
+    for (const { row } of snap.bases) if (row.dir) dirById.set(String(row.id), String(row.dir));
+  }
+  for (const r of rows) {
+    const id = String(r.id);
+    if (r.dir) dirById.set(id, String(r.dir));
+    else {
+      const hit = reg.byEntry.get(id) || reg.byName.get(String(r.name || ''));
+      if (hit && hit.dir) dirById.set(id, hit.dir);
+    }
+  }
   const idByDir = new Map();
   for (const [id, dir] of dirById) if (!idByDir.has(dir)) idByDir.set(dir, id);
 
-  const prov = new Map();             // stem -> Set<库目录名>
+  const prov = new Map();             // stem -> 库目录名（唯一权威归属）
   const libStems = new Map();         // 库目录名 -> [stem]
   for (const [stem, hit] of ownerMap) {
-    const dir = String(hit.baseName || '');
+    const dir = String(hit.dirRel || hit.baseName || '').split('/').pop();
     if (!dir) continue;
-    if (!prov.has(stem)) prov.set(stem, new Set());
-    prov.get(stem).add(dir);
+    prov.set(stem, dir);
     if (!libStems.has(dir)) libStems.set(dir, []);
     libStems.get(dir).push(stem);
   }
@@ -1073,11 +1523,10 @@ async function computeScriptDepsLocal(rows) {
     const sh = new Map();
     for (const stem of (libStems.get(dir) || [])) {
       for (const mp of (lanMaps.get(stem) || [])) {
-        for (const pdir of (prov.get(mp.toLowerCase()) || [])) {
-          if (pdir === dir) continue;
-          const pid = idByDir.get(pdir);
-          if (pid != null) sh.set(pid, (sh.get(pid) || 0) + 1);
-        }
+        const pdir = prov.get(mp.toLowerCase());
+        if (!pdir || pdir === dir) continue;
+        const pid = idByDir.get(pdir);
+        if (pid != null) sh.set(pid, (sh.get(pid) || 0) + 1);
       }
     }
     out.set(id, sh);
@@ -1167,27 +1616,46 @@ function buildKbEntries(base) {
   const abs = (rel) => path.join(KRS_DIR, rel);
 
   if (base.kind === 'units') {
-    const idset = new Set(listTxtUnits().map((u) => u.superIndex));
     const names = unitNameMap();
+    const manualDescs = readManualDescs(base.dirRel);
     const nameOf = (si) => names.get(si) || (KNOWN_SUPER_INDEX[si] && KNOWN_SUPER_INDEX[si].label) || null;
-    const entries = files.map((f) => {
-      const si = Number(path.basename(f.name, '.txt'));
-      const known = KNOWN_SUPER_INDEX[si];
+    const bySi = new Map();
+    const objFiles = files.filter((f) => /^\d+\.txt$/i.test(f.name) || f.name === 'merged.txt');
+    for (const f of objFiles) {
       let buf = null;
-      try { buf = fs.readFileSync(abs(f.rel)); } catch { /* 按无解析处理 */ }
-      const name = buf ? unitShowName(buf) : null;
-      return {
-        id: String(si), si,
-        kind: known ? 'known' : 'unit',
-        name: name || (known && known.label) || null,
-        label: `${si} · ${name || (known ? known.label : '未命名对象')}`,
-        sub: buf ? `${parseUnitPairs(buf).length} 意向性序偶` : 'KRS 序列化对象',
-        path: f.rel, size: f.size, modified: f.mtime,
-        pairs: buf ? parseUnitDetail(buf, nameOf) : [],
-        refs: Number.isFinite(si) && buf ? inferUnitRefsFromBuf(buf, si, idset) : [],
-      };
-    });
-    return entries.sort((a, b) => a.si - b.si);
+      try { buf = fs.readFileSync(abs(f.rel)); } catch { continue; }
+      for (const o of parseObjectFile(f.name, buf)) {
+        const si = o.si;
+        if (si == null || !Number.isFinite(si) || bySi.has(si)) continue;
+        const known = KNOWN_SUPER_INDEX[si];
+        const name = pairsShowName(o.pairs) || names.get(si) || (known && known.label) || null;
+        const desc = manualDescs.get(si) || null;
+        const refs = new Set();
+        const pairs = o.pairs.map((p) => {
+          const qsi = decodeSIBytes(p.q);
+          const m = decodeMaterial(p.m, nameOf);
+          if (m.type === 'si' && m.si !== si) refs.add(String(m.si));
+          return {
+            qHex: p.q.toString('hex'),
+            qSI: qsi,
+            qName: qsi !== null ? nameOf(qsi) || null : null,
+            m,
+          };
+        });
+        bySi.set(si, {
+          id: String(si), si,
+          kind: known ? 'known' : 'unit',
+          name,
+          desc,
+          label: `${si} · ${name || desc || '未命名对象'}`,
+          sub: `${o.pairs.length} 意向性序偶`,
+          path: f.rel, size: f.name === 'merged.txt' ? 0 : f.size, modified: f.mtime,
+          pairs,
+          refs: [...refs],
+        });
+      }
+    }
+    return [...bySi.values()].sort((a, b) => a.si - b.si);
   }
 
   if (base.kind === 'obsidian') {
@@ -1271,7 +1739,7 @@ const adapter = {
   mode: MODE === 'kernel' ? 'kernel' : (serviceExchange ? 'service' : 'mock'),
 
   /** 通用服务调用：service 模式下直接走交换目录协议 */
-  async serviceCall(op, params) {
+  async serviceCall(op, params, opts) {
     if (!serviceExchange) {
       const e = new Error('service 模式未启用：set KERNEL_MODE=service 或 SERVICE_EXCHANGE_DIR');
       e.code = 503; throw e;
@@ -1279,33 +1747,26 @@ const adapter = {
     // kbase.list 降频：内核侧每次调用净增约 4535 个堆对象（见
     // Doc/项目资料/kbase.list内存净增问题记录.md）。这里按 TTL 复用结果，
     // 并以写操作主动失效来避免过期数据。
-    if (op === 'kbase.list' && !KBASE_LIST_OFF) {
-      const now = Date.now();
-      const hit = KBASE_LIST_CACHE.value;
-      if (hit !== null && now - KBASE_LIST_CACHE.at < KBASE_LIST_TTL_MS) return hit;
-      if (KBASE_LIST_CACHE.inflight) return KBASE_LIST_CACHE.inflight;
-      KBASE_LIST_CACHE.inflight = (async () => {
-        try {
-          const r = await serviceExchange.call(op, params || {});
-          if (r && r.ok) { KBASE_LIST_CACHE.value = r; KBASE_LIST_CACHE.at = Date.now(); }
-          return r;
-        } finally {
-          KBASE_LIST_CACHE.inflight = null;
-        }
-      })();
-      return KBASE_LIST_CACHE.inflight;
+    if (op === 'kbase.list') {
+      return callKbaseList(params || {}, 8000);
     }
     // kbase.object 的 bytes 质料须零损失：raw 模式取回 Buffer 再转 base64
-    const r = await serviceExchange.call(op, params || {},
-      op === 'kbase.object' ? { raw: true } : {});
+    const callOpts = Object.assign({}, opts || {}, op === 'kbase.object' ? { raw: true } : {});
+    const r = await serviceExchange.call(op, params || {}, callOpts);
     if (r && op === 'kbase.object' && r.payload) {
       r.payload = require('./service-exchange').kbaseObjectToWire(r.payload);
     }
-    // 写操作成功后失效：kbase.list 降频缓存与全库快照都要重建
-    if (r && r.ok && kbaseMutating(op)) invalidateKbaseList();
-    if (r && r.ok && /^(kb\.obj|assist\.|kbase\.merge|kbase\.unreg)/.test(op)) {
-      invalidateKbSnap();
-      require('./semantic-snapshot').markDirty();   // 语义快照同周期重建
+    // 写操作成功后失效：kbase.list 降频缓存、全库快照与异步图缓存都要按范围重建
+    if (r && r.ok && kbaseMutating(op)) {
+      if (/^(ws\.(commit|snapshot\.restore|sol\.archive|sol\.pack|kb\.create)|assist\.kb\.|kbase\.(merge|unreg))/.test(op)) {
+        adapter.invalidate();
+      } else {
+        _cache.clear();
+        _asyncCache.delete('kbDependGraph');
+        invalidateKbaseList();
+        invalidateKbSnap();
+        try { require('./semantic-snapshot').markDirty(); } catch { }
+      }
     }
     return r;
   },
@@ -1370,32 +1831,51 @@ const adapter = {
 
   async getSuperIndex(id) {
     if (adapter.mode === 'kernel') return kernelCall(`/api/v1/superindex/${id}`);
+    await ensureKrsScan();
     const hit = listTxtUnits().find((x) => x.superIndex === id);
     if (!hit) { const e = new Error(`super index ${id} 不存在`); e.code = 404; throw e; }
+    const out = { ...hit };
     // 尝试读取文件：解析意向性序偶 + 显示名，并保留文件头十六进制作为序列化证据
     try {
-      const buf = fs.readFileSync(path.join(KRS_DIR, hit.path));
+      const buf = fs.readFileSync(path.join(KRS_DIR, out.path));
       const names = unitNameMap();
       const nameOf = (si) => names.get(si) || (KNOWN_SUPER_INDEX[si] && KNOWN_SUPER_INDEX[si].label) || null;
-      hit.name = unitShowName(buf) || null;
-      hit.pairs = parseUnitDetail(buf, nameOf);
-      hit.headerHex = buf.subarray(0, 32).toString('hex').replace(/(..)/g, '$1 ').trim();
-      hit.headerAscii = buf.subarray(0, 32).toString('latin1').replace(/[^\x20-\x7e]/g, '.');
+      out.name = unitShowName(buf) || null;
+      out.pairs = parseUnitDetail(buf, nameOf);
+      out.headerHex = buf.subarray(0, 32).toString('hex').replace(/(..)/g, '$1 ').trim();
+      out.headerAscii = buf.subarray(0, 32).toString('latin1').replace(/[^\x20-\x7e]/g, '.');
     } catch { /* 只读失败不影响元数据展示 */ }
-    return hit;
+    return out;
   },
 
 /** 归属审阅：逐个方案给出「在哪些库被声明/归档」与「最终裁决 + 冲突」。
    *  用于发现三类问题：① 脚本存在但没有任何库登记（无归属）；
    *  ② 同一方案在多个库都有档案（冲突）；③ 归属表里指向已不存在的脚本。 */
   async auditSolutionOwners() {
+    await ensureKrsScan();
     const { map, conflicts } = await solutionOwnerTable();
     const hits = await solutionOwnerHits();
     const dir = path.join(KRS_DIR, 'Data', 'KRS_Solution');
-    const diskStems = new Set(
+    const stdDiskStems = new Set(
       scanKrs(dir).filter((f) => /\.(lan|pi)$/i.test(f.name))
         .map((f) => f.name.replace(/\.(lan|pi)$/i, '').toLowerCase())
     );
+    const libDiskStems = new Set();
+    for (const b of buildKnowledgeBases()) {
+      if (!b.dirRel) continue;
+      for (const rel of [b.dirRel, b.dirRel + '/examples', b.dirRel + '/solutions']) {
+        const d2 = path.join(KRS_DIR, rel);
+        try {
+          if (!fs.statSync(d2).isDirectory()) continue;
+          for (const f of scanKrs(d2)) {
+            if (/\.(lan|pi)$/i.test(f.name)) {
+              libDiskStems.add(f.name.replace(/\.(lan|pi)$/i, '').toLowerCase());
+            }
+          }
+        } catch { /* ignore */ }
+      }
+    }
+    const diskStems = new Set([...stdDiskStems, ...[...libDiskStems].filter((s) => map.has(s))]);
     const withMerged = (list) => (list || []).map((c) => Object.assign({}, c, {
       inMerged: mergedObjectSis(c.dirRel).has(c.si),
     }));
@@ -1449,8 +1929,19 @@ const adapter = {
       if (_asyncCache.has('solOwners')) {
         ({ map: ownerMap, conflicts: ownerConflicts } = await solutionOwnerTable());
       } else {
-        ownerDegraded = true;
-        ownerMapsWarm();
+        // _unitObjectsUncachedAsync 已跳过 merged.txt 覆盖的散文件，全量归属表仅需 ~150ms：
+        // 直接带 5s 上限等待一次，使冷启动首次请求即可完整收录全部 *_Debug_KRS 调试解决方案。
+        const resolved = await Promise.race([
+          solutionOwnerTable().catch(() => null),
+          new Promise((r) => setTimeout(() => r(null), 5000).unref()),
+        ]);
+        if (resolved) {
+          ownerMap = resolved.map;
+          ownerConflicts = resolved.conflicts;
+        } else {
+          ownerDegraded = true;
+          ownerMapsWarm();
+        }
       }
       const out = [];
       // 扫描范围 = 标准归档目录（历史行为，整目录收）＋ 各库自己的目录
@@ -1472,7 +1963,11 @@ const adapter = {
       if (hasSolDir) {
         for (const f of scanKrs(SOLUTION_DIR)) {
           if (/\.(lan|pi)$/i.test(f.name)) {
-            candidates.push({ f, inStd: true, abs: path.join(SOLUTION_DIR, f.rel), dirTag: f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '.' });
+            candidates.push({
+              f, inStd: true, abs: path.join(SOLUTION_DIR, f.rel),
+              dirTag: f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '.',
+              krsRel: 'Data/KRS_Solution/' + f.rel,
+            });
           }
         }
       }
@@ -1484,6 +1979,7 @@ const adapter = {
         if (!b.dirRel) continue;
         libDirs.add(b.dirRel);
         libDirs.add(b.dirRel + '/examples');
+        libDirs.add(b.dirRel + '/solutions');
       }
       for (const rel of libDirs) {
         const dir = path.join(KRS_DIR, rel);
@@ -1495,6 +1991,7 @@ const adapter = {
           candidates.push({
             f, inStd: false, abs: path.join(dir, f.rel),
             dirTag: rel,
+            krsRel: rel + '/' + f.rel,
           });
         }
       }
@@ -1521,11 +2018,12 @@ const adapter = {
       warmSourcesAtomically(picked);
       const readWorker = async () => {
         while (pickIdx < picked.length) {
-          const { f, abs, dirTag, base, stemKey } = picked[pickIdx++];
+          const { f, abs, dirTag, krsRel, base, stemKey } = picked[pickIdx++];
           const st = await statOne(abs);
           const item = {
             file: f.name,
             dir: dirTag,
+            krsRel,
             size: st.size,
             modified: st.mtime,
           };
@@ -1718,6 +2216,7 @@ const adapter = {
       it.ownSigs = new Set();
       it.postKeys = new Set();
       it.placeholders = [];   // [{label, dom, rng, sig}]
+      it.heuristicSlots = []; // [{label, sig}] 后置图中全部 Pending/Untractable 启发槽（供 *_DbgReplace 同构分支候选匹配）
       it.postRefs = [];       // [{key,label,dom,rng,sig,self}] 投递型关系
       it.selfRef = false;
       // 自指的来源：'post' = 投递算子投回了自己（BootstrapPostIf/PostInspireQuestion
@@ -1743,6 +2242,9 @@ const adapter = {
             if (!n) continue;
             const nSigTok = sigTok(n);
             const selfHit = pToks.has(nSigTok);
+            if (n.state === 'Untractable' || n.state === 'Pending') {
+              it.heuristicSlots.push({ label: n.label, sig: sig(n) });
+            }
             // 占位符候选：label 恰好是另一个方案的 stem
             // （自指不能 continue 跳过——它的投递键仍要收，否则自指方案
             //  的 postKeys 恒空，投递型关系就永远算不出来。）
@@ -1881,6 +2383,16 @@ const adapter = {
     // 反过来，早先也有人试图只靠投递算子签名去连边（见上面弯路 c），
     // 那是拿签名当键比，必然不等；正确键在 .pi 绑定表里。
     const byStem = new Map(items.map((x) => [x.stem, x]));
+    // 专属调试知识库的子图替换方案（*_DbgReplace）：图 1 启发性节点与父方案后置图待消费的
+    // Pending/Untractable 占位节点严格同构，沙盒调试期按路由择一替换，属于同构分支候选（rel='branch'）。
+    const dbgReplaceBySig = new Map();
+    for (const it of items) {
+      if (!/_DbgReplace$/i.test(it.stem)) continue;
+      const s0 = it.parentSigs && it.parentSigs.length ? it.parentSigs[0] : null;
+      if (!s0) continue;
+      if (!dbgReplaceBySig.has(s0)) dbgReplaceBySig.set(s0, []);
+      dbgReplaceBySig.get(s0).push(it);
+    }
     const edgeMap = new Map(); // "from|to|kind" -> edge
     const addEdge = (from, to, kind, item) => {
       const ek = from + '|' + to + '|' + kind;
@@ -1896,6 +2408,21 @@ const adapter = {
         const cSig = c.parentSigs && c.parentSigs.length ? c.parentSigs[0] : null;
         addEdge(p.stem, c.stem, 'placeholder',
           { sig: ph.sig, childSig: cSig, ok: ph.sig === cSig, key: ph.label });
+      }
+      if (!/_DbgReplace$/i.test(p.stem)) {
+        for (const hs of (p.heuristicSlots || [])) {
+          for (const dbg of (dbgReplaceBySig.get(hs.sig) || [])) {
+            if (dbg.stem === p.stem) continue;
+            addEdge(p.stem, dbg.stem, 'branch', {
+              sig: hs.sig,
+              childSig: dbg.parentSigs[0],
+              ok: true,
+              key: dbg.stem,
+              symbol: 'DBG',
+              binding: 'DbgReplace',
+            });
+          }
+        }
       }
       for (const pr of (p.postRefs || [])) {
         const c = byStem.get(pr.key);
@@ -2087,7 +2614,7 @@ const adapter = {
       };
     }
 
-    for (const it of items) { delete it.lanSrc; delete it.piSrc; delete it.ownSigs; delete it.postKeys; delete it.postRefs; }
+    for (const it of items) { delete it.lanSrc; delete it.piSrc; delete it.ownSigs; delete it.postKeys; delete it.postRefs; delete it.heuristicSlots; }
     // 源码没补齐就如实上报：前端据此提示并自动重取，
     // 上层也不要把它当成"可缓存十分钟"的成品（见 listSolutionGraphs）。
     return { items, edges, degraded: missingSources > 0, missingSources };
@@ -2111,8 +2638,7 @@ const adapter = {
     // 首屏为此转一分钟。清单本身不含 entries，用登记行足够；快照在后台预热，
     // 详情接口（/kbases/:id）自然会用到它。
     try {
-      const svc = require('./service-exchange');
-      const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
+      const lr = await callKbaseList({}, 8000);
       const payload = lr && lr.ok ? lr.payload : null;
       if (Array.isArray(payload) && payload.length) {
         const rows = payload.map((b) => snapRow(b, false));
@@ -2232,28 +2758,95 @@ const adapter = {
    * `listKnowledgeBases()` 的 `depends` 字段里供其他视图使用。
    */
   async kbDependGraph() {
-    const rows = await this.listKnowledgeBases();
-    const snap = readKbDependSnapshot();
-    const liveIntent = await computeIntentDeps(rows);
-    const snapDeps = snapshotDeps(snap, rows);
-    const localScript = await computeScriptDepsLocal(rows);
+    const prev = _asyncCache.get('kbDependGraph');
+    if (prev && prev.value && prev.value.basis && prev.value.basis.mode === 'snapshot' && KB_SNAP.snap) {
+      _asyncCache.delete('kbDependGraph');
+    }
+    return asyncTtlCache('kbDependGraph', () => this._buildKbDependGraph(), 15000);
+  },
 
-    // intent：实时优先；script：快照为主 + 本地补充（按 (from,to) 累加次数）
-    const intentSrc = liveIntent || snapDeps.intent;
-    const scriptSrc = new Map();
-    for (const src of [snapDeps.script, localScript]) {
-      for (const [from, tos] of (src || new Map())) {
-        if (!scriptSrc.has(from)) scriptSrc.set(from, new Map());
-        const m = scriptSrc.get(from);
-        for (const [to, n] of tos) m.set(to, (m.get(to) || 0) + n);
+  async _buildKbDependGraph() {
+    await ensureKrsScan();
+    let rows = await this.listKnowledgeBases();
+    const snap = readKbDependSnapshot();
+    const reg = registeredKbEntryTable();
+    if (rows.every((r) => r.source === 'mock')) {
+      if (reg.byEntry.size > 1) {
+        const snapCtx = new Map(((snap && snap.items) || []).map((d) => [String(d.entry), d.ctx]));
+        rows = [...reg.byEntry.values()].map((rec) => ({
+          id: rec.id,
+          name: rec.name,
+          dir: rec.dir,
+          context: snapCtx.has(String(rec.id)) ? snapCtx.get(String(rec.id)) : null,
+          mounted: true,
+          system: Number(rec.id) === 2,
+          depends: rec.depends || [],
+        }));
+      } else if (snap && Array.isArray(snap.items) && snap.items.length) {
+        rows = snap.items.map((d) => ({
+          id: d.entry,
+          name: d.lib,
+          dir: d.dir || null,
+          context: d.ctx != null ? d.ctx : null,
+          mounted: d.ctx != null,
+          system: Number(d.entry) === 2,
+          depends: [],
+        }));
       }
     }
 
-    const items = rows.map((r) => ({
-      id: r.id, name: r.name, context: r.context != null ? r.context : null,
-      mounted: !!r.mounted, system: !!r.system, depends: r.depends || [],
-      intent: [], script: [], hasIntent: false, hasScript: false, judged: false,
-    }));
+    const liveIntent = await computeIntentDeps(rows);
+    const objDeps = await readIntentionalityDependObjects(rows);
+    const localScript = await computeScriptDepsLocal(rows);
+    const snapDeps = snapshotDeps(snap, rows);
+
+    // 1. 意向性依赖：实时 KB_SNAP refs 优先 → 每库 ConnInfo (66170 + IntentionalDependencyTargets) → 磁盘意向性对象直算 → 快照兜底
+    const intentSrc = new Map();
+    for (const r of rows) {
+      const id = String(r.id);
+      const cf = objDeps.connFlags.get(id);
+      if (liveIntent && liveIntent.has(id)) {
+        intentSrc.set(id, liveIntent.get(id));
+      } else if (cf && cf.hasTargetSlots && objDeps.connIntent.has(id)) {
+        intentSrc.set(id, objDeps.connIntent.get(id));
+      } else if (objDeps.diskIntent.has(id) && objDeps.diskIntent.get(id).size > 0) {
+        intentSrc.set(id, objDeps.diskIntent.get(id));
+      } else if (cf && !cf.hasIntent) {
+        intentSrc.set(id, new Map());
+      } else if (snapDeps.intent.has(id)) {
+        intentSrc.set(id, snapDeps.intent.get(id));
+      } else {
+        intentSrc.set(id, new Map());
+      }
+    }
+
+    // 2. 脚本语言依赖：每库 ConnInfo (66171 + ScriptLanguageDependencyTargets) 优先 → 本地权威档案扫描 → 快照兜底（绝不重复累加）
+    const scriptSrc = new Map();
+    for (const r of rows) {
+      const id = String(r.id);
+      const cf = objDeps.connFlags.get(id);
+      if (cf && cf.hasTargetSlots && objDeps.connScript.has(id)) {
+        scriptSrc.set(id, objDeps.connScript.get(id));
+      } else if (cf && !cf.hasScript) {
+        scriptSrc.set(id, new Map());
+      } else if (localScript.has(id) && localScript.get(id).size > 0) {
+        scriptSrc.set(id, localScript.get(id));
+      } else if (snapDeps.script.has(id)) {
+        scriptSrc.set(id, snapDeps.script.get(id));
+      } else {
+        scriptSrc.set(id, new Map());
+      }
+    }
+
+    const items = rows.map((r) => {
+      const cf = objDeps.connFlags.get(String(r.id));
+      return {
+        id: r.id, name: r.name, context: r.context != null ? r.context : null,
+        mounted: !!r.mounted, system: !!r.system, depends: r.depends || [],
+        connInfoSI: cf ? cf.si : null,
+        intent: [], script: [], hasIntent: false, hasScript: false, judged: false,
+      };
+    });
     const itemById = new Map(items.map((it) => [String(it.id), it]));
 
     const edges = new Map();   // "from>to" -> 聚合：同一条边可能两类条件都满足
@@ -2304,12 +2897,15 @@ const adapter = {
     return {
       available: judged.length > 0,
       basis: {
-        mode: liveIntent ? 'live' : 'snapshot',
-        intent: liveIntent ? 'KB_SNAP refs（实时）' : 'tools/_kb_depend_result.json',
-        script: snap.items ? 'tools/_kb_depend_result.json + 本地档案扫描'
-          : '本地档案扫描（弱口径）',
-        at: liveIntent ? new Date().toISOString()
-          : (snap.at ? new Date(snap.at).toISOString() : null),
+        mode: (liveIntent || objDeps.connCount > 0) ? 'live' : 'snapshot',
+        intent: liveIntent
+          ? `KB_SNAP 实时对象引用 + ConnInfo 意向性对象（${objDeps.connCount} 库）`
+          : `ConnInfo 意向性对象（66170 + 目标槽，${objDeps.connCount} 库）+ 磁盘对象引用`,
+        script: objDeps.connCount > 0
+          ? `ConnInfo 意向性对象（66171 + 目标槽，${objDeps.connCount} 库）+ 权威档案扫描`
+          : '本地权威档案扫描',
+        connInfoObjects: objDeps.connCount,
+        at: new Date().toISOString(),
         snapshotAt: snap.at ? new Date(snap.at).toISOString() : null,
         file: snap.file
           ? path.relative(path.dirname(KRS_DIR), snap.file).replace(/\\/g, '/') : null,
@@ -2360,11 +2956,18 @@ const adapter = {
   },
 
   /** 轻量健康检查：探活专用，不扫盘（前端 data-source 的 probe 也走这里） */
-  /** 清空 TTL 缓存：工作区提交/回滚改写 KRS 后调用，使知识库/方案/超索引视图立即反映新数据 */
+  /** 清空全层级缓存：工作区提交/回滚/归档改写 KRS 后调用，使知识库/方案/超索引/语义快照立即反映新数据 */
   invalidate() {
-    const n = _cache.size;
+    const n = _cache.size + _asyncCache.size;
     _cache.clear();
+    _asyncCache.clear();
+    invalidateScanCache();
+    _srcCache.clear();
+    INSPECT_SNAP_CACHE.at = 0;
+    INSPECT_SNAP_CACHE.value = null;
     invalidateKbaseList();
+    invalidateKbSnap();
+    try { require('./semantic-snapshot').markDirty(); } catch { }
     return { cleared: n };
   },
 
@@ -2422,75 +3025,39 @@ const adapter = {
 
   async getPollingState() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/polling');
-    // ① 真实内核服务：inspect.snapshot 载荷中的轮询机与问题流状态
+    // ① 真实内核服务：inspect.snapshot 载荷中的轮询机与问题流状态（共享在飞请求）
     try {
-      const svc = require('./service-exchange');
-      const r = await svc.call('inspect.snapshot', {}, { timeoutMs: 1500 });
-      if (r && r.ok && r.payload && typeof r.payload === 'object') {
-        const pl = r.payload;
-        if (Array.isArray(pl.machines) || Array.isArray(pl.questionFlow)) {
-          return {
-            mode: 'kernel',
-            machines: Array.isArray(pl.machines) ? pl.machines : [],
-            questionFlow: Array.isArray(pl.questionFlow) ? pl.questionFlow : [],
-            note: '内核服务 inspect.snapshot 实时上报',
-          };
-        }
+      const pl = await callInspectSnapshot();
+      if (pl && (Array.isArray(pl.machines) || Array.isArray(pl.questionFlow))) {
+        return {
+          mode: 'kernel',
+          machines: Array.isArray(pl.machines) ? pl.machines : [],
+          questionFlow: Array.isArray(pl.questionFlow) ? pl.questionFlow : [],
+          note: '内核服务 inspect.snapshot 实时上报',
+        };
       }
     } catch { /* 服务未运行 → 静态兜底 */ }
-    // mock：给出结构化的轮询机视图（语义来自 Doc 文档，数值为演示值）
-    return {
-      mode: 'mock',
-      machines: [
-        { name: 'KRSPollingDrivenZero', role: '零轮询机 · 智能体根结构', state: 'idle', round: 0 },
-        { name: 'PollingDriven_Base', role: '轮询机 · 询问可执行问答节点', state: 'waiting', round: 0 },
-        { name: 'PDZ_KRS_Pipe', role: '轮询机 ↔ KRS 数据管道', state: 'linked', round: 0 },
-      ],
-      questionFlow: [
-        { state: '不可执行', count: 0 },
-        { state: '可执行', count: 0 },
-        { state: '等待', count: 0 },
-        { state: '执行完成', count: 0 },
-      ],
-      note: '真实轮次需内核接入后上报（插件接口就绪前为静态结构展示）',
-    };
+    return mockPollingState();
   },
 
   /**
    * 内核检视快照：语境注册表 / 问答流图 / 轮询机。
-   *   ① 内核服务在线 → service-exchange 文件协议 inspect.snapshot（真实运行时数据）
-   *   ② 离线兜底     → KRS 静态扫描：语境=.pi 组列聚合；流图=.lan 数据流；轮询机=结构快照
+   *   ① 内核服务在线 → 单次 inspect.snapshot（不再重复二次 IPC 与逐轮全量解析 223 份 .pi）
+   *   ② 离线/缺字段兜底 → 30s 缓存的 KRS 静态底图
    */
   async getInspect() {
     if (adapter.mode === 'kernel') return kernelCall('/api/v1/inspect');
-    // 静态底图（内核未提供的字段兜底用）
-    const sols = await adapter.listSolutions();
-    const flowFile = sols.find((s) => /ServiceInspireLoop\.lan$/i.test(s.file))
-      || sols.find((s) => /\.lan$/i.test(s.file) && s.source);
-    const pol = await adapter.getPollingState();
-    const stat = {
-      contexts: buildContexts(sols),
-      flow: flowFile && flowFile.source
-        ? buildSolutionFlow(flowFile.source, flowFile.file)
-        : { nodes: [], edges: [], source: null },
-      machines: pol.machines,
-      questionFlow: pol.questionFlow,
-      pollingNote: pol.note,
-    };
-    // ① 真实内核服务（ServiceInspireLoop 路由 inspect.snapshot 后生效）
     try {
-      const svc = require('./service-exchange');
-      const r = await svc.call('inspect.snapshot', {}, { timeoutMs: 1500 });
-      if (r && r.ok) {
-        // payload 经 toJs 还原：序偶表已是对象；兼容旧序偶数组形态
-        const pl = (r.payload && typeof r.payload === 'object' && !Array.isArray(r.payload))
-          ? r.payload
-          : Object.fromEntries((Array.isArray(r.payload) ? r.payload : [])
-            .filter((p) => Array.isArray(p) && p.length === 2));
+      const pl = await callInspectSnapshot();
+      if (pl) {
+        if (pl.contexts != null && pl.flow != null && pl.machines != null && pl.questionFlow != null) {
+          return { source: 'kernel', ...pl };
+        }
+        const stat = await staticInspectFallback();
         return { source: 'kernel', ...stat, ...pl };
       }
     } catch { /* 服务未运行 / op 未知 → 落到静态快照 */ }
-    // ② 静态快照
+    const stat = await staticInspectFallback();
     return {
       source: 'mock',
       ...stat,
@@ -2555,14 +3122,15 @@ const adapter = {
 
   /* ---- W3 工作区提交链（ws.* 服务 op，service 模式专属） ---- */
 
-  /** 单对象详情 {si,name,size,pairs:[{q,t,v}]}——优先命中语义快照（零 svc） */
+  /** 单对象详情 {si,name,size,pairs:[{q,t,v}]}——优先命中语义快照（含跨库 ghost 按 SI 零 IPC 直取） */
   async getKBaseObject(context, si) {
     try {
       const sem = require('./semantic-snapshot');
       if (sem.snap()) {
         const s = sem.snap();
         const key = (s.ctxEntry[context] || '') + ':' + si;
-        const o = s.objects[key];
+        const altKey = s.indexes && s.indexes.bySi ? s.indexes.bySi[Number(si)] : null;
+        const o = s.objects[key] || (altKey && s.objects[altKey]);
         if (o) {
           return {
             source: 'sem-snapshot', snapshotId: s.snapshotId,
@@ -2625,6 +3193,7 @@ const adapter = {
       e.payload = r.payload;
       throw e;
     }
+    adapter.invalidate();
     return { source: 'kernel', ...r.payload };
   },
 
@@ -2633,6 +3202,7 @@ const adapter = {
     const svc = require('./service-exchange');
     const r = await svc.call('ws.snapshot.restore', payload, { timeoutMs: 60000 });
     if (!r || !r.ok) { const e = new Error((r && r.err) || 'restore_failed'); e.code = 502; throw e; }
+    adapter.invalidate();
     return { source: 'kernel', ...r.payload };
   },
 };

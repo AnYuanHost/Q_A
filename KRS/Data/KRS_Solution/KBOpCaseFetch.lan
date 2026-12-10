@@ -31,12 +31,12 @@
 	TraUntractable
 
 	CopyElement
-	( Out1_2 )
+	Out1_2
 	CaseIndex
 	TraUntractable
 
 	CopyElement
-	( Out2_2 )
+	Out2_2
 	ExpectOut
 	TraUntractable
 }

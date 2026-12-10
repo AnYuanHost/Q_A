@@ -11,7 +11,7 @@
 	Untractable
 
 	CopyElement
-	( MoodCodeOut )
+	MoodCodeOut
 	MoodIn
 	TraUntractable
 
@@ -21,17 +21,17 @@
 	Untractable
 
 	CopyElement
-	( MoodCode )
+	MoodCode
 	MoodIn2
 	TraUntractable
 
 	CopyElement
-	( FigureCode )
+	FigureCode
 	FigIn2
 	TraUntractable
 
 	CopyElement
-	( Verdict )
+	Verdict
 	VerdictIn2
 	TraUntractable
 

@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+InitDone String StageInitDone Unlimited Login
+WinW String InitW Unlimited Common
+WinH String InitH Unlimited Common
+TitleS String InitTitle Unlimited Common
+SimKeyS String ImGuiStageInit Unlimited Common
+SimDefaultOut String SimOut_ImGuiStageInit Unlimited Common

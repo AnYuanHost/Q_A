@@ -5,3 +5,5 @@ SubZpdHandleS String SubZpdHandle Unlimited Common
 AgentId UInt 0 Unlimited Common
 BootDoneS String BootDone Unlimited Common
 BootDone String BootDone Unlimited Login
+EnrollDone String EnrollDoneSlot Unlimited Login
+KickDone String KickDoneSlot Unlimited Login

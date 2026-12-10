@@ -1,7 +1,12 @@
-﻿---
+---
 name: kernel-service-protocol
 description: Q_A 内核与前端之间的服务数据交换协议——交换目录文件布局、TLV 类型包编码、请求/响应语义、原子认领与防重放规则。实现位于 Service_Base/h.cpp/Service.cpp。
 ---
+
+> **强制前置**：本 Skill 涉及结构槽位、坐标系、单位、赋值语义、命名、
+> 容器不变式、时序、验证判据中任意一类时，**先过
+> `.devin/rules/alignment.md` 的验算清单**。该文件是跨领域契约，
+> 本文件是领域机制与实例；两者冲突时以契约为准。
 
 # kernel-service-protocol —— 前后端交互数据文件格式
 
@@ -1163,8 +1168,8 @@ CopyElementFunction(GetEleOrder(GetEleOrder(*gSandboxVarBind, 0), 1), CtxSI);
 比日志更直接：
 
 ```
-AOutS si=917520 data='NwA=' -> "7 "   ← 输入侧正确
-BOutS si=917521 data='MwA=' -> "3 "   ← 输入侧正确
+AOutS si=917520 data='NwA=' -> "7\0"   ← 输入侧正确
+BOutS si=917521 data='MwA=' -> "3\0"   ← 输入侧正确
 ```
 
 据此排除了「表达式解析错」，把范围收敛到「`CalcIntInit` 从未执行」——
@@ -3111,3 +3116,149 @@ RecursionReplace   / Replace
 **另一个坑**：手工 `mkdir` 出 `sandbox\dbg\KRS\Service_Exchange` 会让两个 daemon
 抢所有权，日志刷 `[INST] another daemon already owns ... -- exit`，实例直接不可用。
 要清理就 `stop-all` 后把整个 `webapp\app\data\sandbox` 删掉，重新 `start-all`。
+
+## 沙盒调试：知识库封装与 loadTask（2026-11-22）
+
+### 症状
+审计"沙盒调试能做哪些事"时，知识库里查不到任何 `sandbox.*`：14 个 op 名
+只存在于 `ServiceDaemon.cpp` 的 `Op == "sandbox.x"` 硬编码分支里，全库唯一
+一处提及是 `CaseFixture_KRS` 里的一句散文注释。与此同时前端
+`sandbox.load` 一直在调 `sandbox.loadTask`，而 daemon 从未实现它。
+
+### 定位手法
+三方对账，不读日志：把 `Op == "sandbox.*"` 的分支名、`main.js` 里的调用名、
+知识库登记项各抽成集合，两两求差。
+
+```powershell
+python -X utf8 tools/sandbox_debug_audit.py --verbose
+```
+
+差集立刻暴露两类问题：实现有而声明无（不可审计）、前端有而实现无
+（每次白跑一次往返 + 一条误导性的 unknown_op）。
+
+### 根因
+调试 op 走的是 daemon 硬编码分派，**从来没进过路由表，也没进过知识库**。
+所以它既不能被脚本组合，也不能被审计，更不能被下游知道。
+
+### 修复
+1. `SandboxDebug_KRS`（offset `0x550000`）：12 个 op + 7 个阶段 + 3 个故障层
+   + 3 条链 + 4 个启发性问题。每个 op 记 params / payload / 前置条件 /
+   实现函数 / 门控，使"知识库 ↔ daemon"可机械对账。
+2. 补上 `sandbox.loadTask`：`inspire.start → task.register → task.post → step`
+   一次交换，任一步失败即返回该步错误码，不在半装配的引擎上继续跑。
+3. `step=0`：只装配不泵帧。引擎有既知收敛缺陷时，"装配是否成功"仍可独立判定。
+
+### 验证
+```powershell
+# 起一个隔离沙盒 daemon（复制 KRS 子集，别复用主交换目录）
+python -X utf8 tools/sandbox_probe.py <交换目录> sandbox.status
+python -X utf8 tools/sandbox_probe.py <交换目录> sandbox.loadTask   "{\"name\":\"CalculatorStart\",\"stem\":\"CalculatorStart\",\"step\":0}"
+```
+实测：`code=3`（153ms）→ `code=1`（4.8s），随后 `sandbox.step` 报该节点 `done`。
+
+### 两个看不见的坑
+
+**一、`task.register` 的 Domain 是 4 槽，不是 2 槽。**
+`[0]=Env [1]=Name [2]=Archive [3]=Stem`。只给 2 槽时 `Stem` 读到空串，
+于是 `MaterializeSandboxSLM(0, "")` 返回 false，外层只看到 `code=3`
+（物化失败）——**Domain 形状问题在返回值里完全看不出来**。
+识别指纹：`[REG] enter stem= arch=0`（stem 为空）+ 耗时极短（150ms 级，
+说明根本没走到编译）。给全 4 槽后耗时升到秒级，说明真的开始物化了。
+
+**二、审"任何以 sandbox. 开头的字节"会把人类可读文本当成 op 名。**
+阶段对象的 `stage-ops` 质料里写着 `sandbox.step × N` 这类序列，
+按值前缀扫描会报出 4 条幽灵入口。必须按质量过滤：只读 `op-type`
+对象的 `op-name` 成员。
+
+### 附带发现：object_count 不可作为写入完成判据
+`epi_lib` 建库中途失败会留下已创建的对象（KRS 没有删除 op），
+于是"库内对象数 == spec 对象数"这条校验会**永久**报红，
+反而掩盖真正的问题。改成按 manifest 的 SI 逐条确认"该在的都在"。
+另外 manifest 的 `context` 是建库当时的编号，库重载后会变
+（实测 65281 → 72），查询必须用 `kbase.list` 的实时 `context`，
+否则会误报"全部对象未落地"。
+
+## 无界面调试：按名传参跑案例（2026-11-22）
+
+### 症状
+"抛调试启发任务 → 参数化被测方案 → 跑 → 比对结果"这套流程散在三个脚本里，
+每个都有硬伤：`paradigm_sandbox_e2e.py` 必须先把 web server 拉起来；
+`kb_case_drive.py` 只会泵 N 轮，对不对要人眼看日志；
+`_calc_drive*.py` 把键表写死在脚本里，换一个被测方案就得复制一份。
+没有一层承载"这个方案吃什么、该吐什么"。
+
+### 定位手法
+先问"缺的到底是哪一段"，不要一上来就写驱动：
+
+1. 抛任务：`sandbox.inspire.start` + `task.register` + `task.post` —— **已有**；
+2. 参数化：`sandbox.task.post` 的 `args` —— 已有，但只支持**位置序**；
+3. 执行：`sandbox.step` —— 已有；
+4. 比对：**完全没有**，散在各脚本的 `if got != 7` 里。
+
+结论：复用 1/3，补齐 2 的语义、新写 4。
+
+### 根因（四个，逐个都足以让流程跑不通）
+
+**一、入口白名单挡死了"任意方案"。**
+`ServiceSandboxTaskPostFunction` 用 `SvcInspireEntryAllowed` 卡一道 13 条的白名单
+（系统调试下拉的那 13 个键）。调试任意方案必然被拒，指纹
+`[ENTRY] post rejected key=<stem>`，返回 `code=6`。
+不能在全局放宽——白名单的意义就是防止误投。改为 **Domain[5] 显式放行**：
+`sandbox.dbg.case` 置位，`sandbox.task.post` 不置位、行为不变。
+
+**二、没归档的方案取不到 spec，于是没有任何变量绑定。**
+`DbgSeedSandboxTaskVars` 只在 `DbgDictFindKey` 命中时被调用，而字典只收
+**已归档**的解法。调试的对象通常只是 `KRS/Data/KRS_Solution/<stem>.lan`
+里的一份源文件。结果：任务抛出去了、链跑了，但 `sandbox.vars` 恒空。
+修法：`DbgRouteFindSpec` 从**路由表**取同一个 SLM 构造 spec 对
+（`spec = {DomainTree, RangeTree}`，取图1 里 MI 与键名相同的节点）。
+
+**三、`sandbox.vars` 的载荷在打包层被判空。**
+`ServiceSandboxVarsFunction` 产出正确（`[VARDUMP] outN=3`），但
+`SvcVarsArr` 里每项 `GetEleOrderSize(R)==0`，全被 `<7` 挡掉，线上是 `vars: []`。
+案例断言只需要 `{名字 → UInt}`，所以**不再走这条管道**，
+按绑定的 `{ctxSI, 项键}` 直接读 EES。绕开比修打包层更短、更不容易连带。
+
+**四、输出槽在绑定里没有名字。**
+绑定的名字取自 spec 叶子描述符的 `LP[1]`，而输出槽（`.pi` 里写成 `Login`
+的那个）在 RangeTree 里是**裸槽位**：实测 `OperandA`/`OperandB` 有名、
+`OperandResult` 无名。按名查找对它必然失败，指纹
+`[READVAR] row[0] rn=OperandA` / `row[1] rn=OperandB` 之后就没了。
+修法：两趟匹配——先按名，失败再按**无名项位次**兜底。
+
+### 另外两个必踩的坑
+
+**`Pack(1, ...)` 不能省。** 往 `ObjPkg` 里放 Bool 时若直接传裸 `Element`，
+`PackPair` 里 `&=` 搬运的是裸元素，编码器按 `PackageType` 读不到类型码，
+输出 **Tag 0（Empty）**。表现极具误导性：同一份载荷里 UInt 字段全对，
+只有 Bool 字段（`finished`/`ok`/`present`）在线上是 `null`。
+正确写法：`MakeBoolE(v, Raw); Pack(1, Raw, P); ObjPkg({...,{"ok",&P}})`。
+
+**沙盒布置不能跳库。** 为了把布置时间从分钟级压到十几秒而跳过
+`UiFrame_KRS`/`ImGuiCore_KRS`/`_snapshots`，`--sandbox` 启动时会在
+`BEPDlg` 阶段直接 SEH（`av=addr=0`，紧跟 `[BEPDlg-w] solinfo ok`）——
+BEPD 对话框要按名解析解法档案，缺库就解不到。慢一点可以接受，起不来不行。
+
+### 修复（已落地）
+- `sandbox.dbg.case`：一次交换完成布防 → 按名绑参 → 登记 → 投递 →
+  泵进 → 读值 → 比对，返回 `{passed, failed, rounds, finished, expectSeen, ok, reports[]}`；
+  `stopOnExpect`（默认开）让"期望槽一出现就停"，否则一个 3+4 的算术案例
+  也要跑满轮数、数分钟。
+- `tools/dbg_case_run.py`：布置私有沙盒 + 直接起 `--sandbox` daemon +
+  走交换目录，**全程无 web、无浏览器、无插件 HTTP 桥**。
+- `tools/dbg_cases.default.json`：声明式用例表（stem / rounds / args / expect）。
+
+### 验证
+```powershell
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.default.json
+python -X utf8 tools/dbg_case_run.py --stem ParadigmArithStep \
+    --arg OperandA=3 --arg OperandB=4 --expect OperandResult=7 --rounds 0
+```
+`rounds=0` 实测 7.7s 稳定返回，报告结构完整；`[VARSEED] dom=2 rng=1`
+证明两个操作数叶与一个输出叶都被找到并绑定。
+
+### 残留（如实记录）
+`rounds>0` 时泵进不可靠：每轮 step 可能吃掉 60 秒（表单/等待型 PD 的长轮询
+上限），40 轮的用例永远跑不完；且输出槽在方案真正部署前读回是"不存在"，
+断言表现为 `present=false` 而不是值不对。两者都是既有的引擎收敛问题，
+不是本流程引入的。

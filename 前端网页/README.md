@@ -3,7 +3,7 @@
 > 受 **AnYuanHost** 邀请，为"庞杂系统 / Q_A_Test" 内核项目开发的**前后端展示版**与配套工具链。
 > 内核设计思想参考了一份**外部技术资料**（存于 `参考资料\`，仅内部参考、**不随交付分发**；已去个人化）。
 > 展示版 = 生态的一部分，后续落地直接在其上演进；接口层可替换（内核插件就绪后零改动接入）。
-> 最后更新：2026-10-17（第 27 次：复刻 Deubg_Test 命令行（buf.obj）+ 内核 CLI）
+> 最后更新：2026-12-10（全栈核验优化 + 87 知识库 `ConnInfo` 依赖直读 + 16 个专属调试库 105 套调试方案登记 + 系统调试与脚本语言调试全面对齐沙盒调试模式）
 
 ---
 
@@ -34,13 +34,14 @@ zyq\
 ## 二、快速开始
 
 ```powershell
-# 控制台 · 离线（双击即开，无需任何环境，自动用离线快照）
+# 推荐：在仓库根目录一键拉起内核服务 + Web 后端并通过 verify-conn 连通性闸门
+..\start-all.cmd
+
+# 控制台 · 离线（双击即开，无需任何环境，自动用离线快照：87 库 / 316 套方案 / 12813 超索引）
 #   双击  app\web\index.html
 
-# 控制台 · 实时（需 Node）
+# 控制台 · 仅启动 Node 服务端（已有内核 daemon 在线或离线降级调试时）
 node app\server\server.js           # → http://localhost:3789
-
-# 内核 exe（Execute / Test）：双击 exe 运行即可（CWD 必须 = exe 所在 x64\debug\）
 ```
 
 ## 三、交付物清单（15 项）
@@ -57,14 +58,14 @@ node app\server\server.js           # → http://localhost:3789
 | 8 | 给对方的技术提案 | `app\docs\常数扩展提案.md` | ⏳ 待对方选型（A/B） |
 | 9 | 对接说明（给 AnYuanHost） | `交付\对接说明.md` | ✅ 可直接转发 |
 | 10 | 《2.1 行业背景》Word 文档 | `交付\2.1行业背景.docx` | ✅ 已生成（含论文 1.1 学术脉络） |
-| 11 | **一键自检工具** | `app\tools\check-all.js` | ✅ 8 项检查全过 |
+| 11 | **一键自检工具** | `app\tools\check-all.js` | ✅ **11 项检查全过**（84 个 JS 语法、28 项引擎单测、35 项依赖图单测、59 个 DOM ID、数据一致性 12813·93·632） |
 | 12 | **浏览器实测记录** | `app\验收截图\` + `app\tools\tests\` | ✅ live/offline 双模式 0 错误 |
 | 13 | **一页版项目简介** | `交付\项目简介.md` | ✅ 面向答辩 / 评审 |
 | 14 | 外部参考资料（已去个人化） | `参考资料\` | ⚠️ 仅供内部参考，不随交付分发 |
 | 15 | **创新创业项目商业计划书** | `交付\项目计划书.md`（源）/ `交付\项目计划书.docx` | ✅ 按模板扩写（十章 + 财务，6 表） |
 | 16 | **工作区 IDE（工业风）** | `app\web\js\workbench.js`、`ide-panels.js`、`index.html#view-script` | ✅ 活动栏 / 侧边栏 / 标签页 / 问题·输出面板 |
 | 17 | **意向性网络编辑器** | `app\web\js\intentionality-editor.js` + `plugins\intentionality` | ✅ 质性/质料编辑、双链导入、关系图 |
-| 18 | **插件体系（通信库 + 14 个插件）** | `app\plugins\`、`app\server\plugin-host.js`、`app\web\js\plugin-host.js`、`app\docs\插件\` | ✅ 14 个插件，实测通过 |
+| 18 | **插件体系（通信库 + 24 个插件）** | `app\plugins\`、`app\server\plugin-host.js`、`app\web\js\plugin-host.js`、`app\docs\插件\` | ✅ 24 个内置插件（含 `sandbox` 进程级副本沙盒与 `*_DbgReplace` 子图替换调试、`debug-console`、`doc-manager`、`script-library`），实测通过 |
 | 19 | **本轮交付说明（清单）** | `交付\本次交付说明.md` | ✅ 成果清单 + 上手入口 + 验证数据 |
 | 20 | **内核插件体系（C++ DLL）** | `app\cpp\plugin\` | ✅ SDK + 宿主 + 3 个示例插件（const/kbase/status），编译与 HTTP 实测通过 |
 | 21 | **内核命令行复刻** | `app\cpp\cli\` | ✅ 忠实复刻 `Deubg_Test/buf.obj`（A/B/C + flush 时机），扩展 `qa_cli.exe`（hello/echo/buf/krs/plugin） |
@@ -83,7 +84,7 @@ node app\server\server.js           # → http://localhost:3789
 
 ## 五、当前状态（一句话）
 
-**9 个问题：8 项已闭环/绕过，仅 ISS-03（GitHub 网络间歇）为持续观察项**；**PR #1（内核修补）与 PR #2（生态侧交付 `Ecosystem/`）均已发出**，等待对方评估。详见 `项目手册.md` 第四、五章。
+**前后端与 C++ 服务守护进程（`Service_Base.exe --daemon`）已通过 `Service_Exchange` 正式联通**；全仓 **87 个知识库**（含 `SandboxDebug_KRS` 与 16 个 `<Domain>_Debug_KRS`）的 `ConnInfo` 意向性依赖图、**316 套解决方案**（632 份 `.lan/.pi`）的全部解决方案流图、以及对齐沙盒调试八段式流水线的**系统调试（`dbg` 沙盒）** 与 **脚本语言调试（`script` 沙盒）** 均已在开发树与发布包双环境实测闭环。详见 `项目手册.md` 第六章最新记录。
 
 ## 六、命令速查
 

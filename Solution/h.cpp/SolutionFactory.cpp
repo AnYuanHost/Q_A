@@ -7,7 +7,21 @@
 #include"Math/h.cpp/All_Math.h"
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 
+#include<cstdlib>
+
 namespace Q_A {
+
+    static bool SF_DiagOn()
+    {
+        static int On = -1;
+        if (On < 0) {
+            char* E = nullptr; size_t L = 0;
+            _dupenv_s(&E, &L, "QA_DIAG");
+            On = (E != nullptr && E[0] != '0') ? 1 : 0;
+            free(E);
+        }
+        return On != 0;
+    }
 
     bool SolutionFactoryTest(Element& Ele, Set& S)
     {
@@ -182,7 +196,7 @@ namespace Q_A {
         using namespace SolutionLanguageExplainManager_Struct;
         using namespace SolutionLanguageParameterDictionaries_Struct;
 
-        {
+        if (SF_DiagOn()) {
             Element& SrcD = GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_MapParameter);
             unsigned int SO = GetEleOrderSize(GetEleOrder(SrcD, SLPD_Order));
             unsigned int SE = GetUIntElement(GetEleOrder(GetEleOrder(SrcD, SLPD_Parameter), SLPD_End));
@@ -203,12 +217,11 @@ namespace Q_A {
                 }
             }
             fprintf(stderr, "%c", 10);
-            fflush(stderr);
         }
         CopySolutionLanguageParameterDictionariesFunction(GetEleOrder(GetEleOrder(
             Range, SF_SolutionInformation), SL_MapParameter), GetEleOrder(
                 Range, SF_ParameterDictionaries));
-        {
+        if (SF_DiagOn()) {
             Element& DstD = GetEleOrder(Range, SF_ParameterDictionaries);
             unsigned int DO = GetEleOrderSize(GetEleOrder(DstD, SLPD_Order));
             fprintf(stderr, "[CPD2] dst pages=%u", DO);
@@ -223,7 +236,6 @@ namespace Q_A {
                 }
             }
             fprintf(stderr, "%c", 10);
-            fflush(stderr);
         }
 
         CopySolutionLanguageContextDictionariesFunction(GetEleOrder(GetEleOrder(
@@ -278,6 +290,23 @@ namespace Q_A {
         return Ele.Size == 0 && Ele.KeySpace != nullptr;
     }
 
+    // 单个裸缓冲元素的深拷（接收方自己持有缓冲）。
+    //
+    // `CopyElementFunction` 只复制 {Size, KeySpace} 描述符，两个位置共用
+    // 同一块缓冲；任一侧被 ZeroElementFunction 清理，另一侧内容立刻变空。
+    // 凡是"把内容交给活得更久的对象"都必须走这里。
+    // ★ 禁止按 `Src.Size % sizeof(Element) == 0` 早退：15/31/47 字符的参数名或
+    // 语境加工名（如 `"OperandResult#0\0"` 恰好 16B）正是 `sizeof(Element)` 的
+    // 整数倍，早退会把它们的语境键/参数名静默丢成空元素，导致输出叶 `l0(0B)` 未绑定。
+    static void CopyOwned(Element& Src, Element& Dst)
+    {
+        ZeroElementFunction(EmptyElement, Dst);
+        if (Src.KeySpace == nullptr || Src.Size == 0) return;
+        Dst.KeySpace = new char[Src.Size];
+        Dst.Size = Src.Size;
+        memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
+    }
+
     static void CopyTreeOwning(Element& Src, Element& Dst)
     {
         ZeroElementFunction(EmptyElement, Dst);
@@ -298,8 +327,10 @@ namespace Q_A {
             // 判错（实测：拷贝后 IsLeafPair=0）。叶子的 `Size` 恒为 0 是
             // 定义的一部分，不是可选项。
             Dst.Size = 0;
+            // 叶子对偶的两槽 `{绑定/语境SI, 参数名/项键}` 恒为裸字节缓冲（或空槽），
+            // 必须走 CopyOwned 逐字节深拷，避免 16B/32B 字符串名落入下方序分支被解引用。
             for (unsigned int I = 0; I < LeafPairSlots; I++) {
-                CopyTreeOwning(((Element*)Src.KeySpace)[I], ((Element*)Dst.KeySpace)[I]);
+                CopyOwned(((Element*)Src.KeySpace)[I], ((Element*)Dst.KeySpace)[I]);
             }
             return;
         }
@@ -319,24 +350,6 @@ namespace Q_A {
         }
 
         // ③ 裸缓冲元素：逐字节拷。
-        Dst.KeySpace = new char[Src.Size];
-        Dst.Size = Src.Size;
-        memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
-    }
-
-    // 单个元素的深拷（接收方自己持有缓冲）。
-    //
-    // `CopyElementFunction` 只复制 {Size, KeySpace} 描述符，两个位置共用
-    // 同一块缓冲；任一侧被 ZeroElementFunction 清理，另一侧内容立刻变空。
-    // 凡是"把内容交给活得更久的对象"都必须走这里。
-    static void CopyOwned(Element& Src, Element& Dst)
-    {
-        ZeroElementFunction(EmptyElement, Dst);
-        // 只把"确实是裸缓冲"当可拷内容。Size==0 且 KeySpace!=nullptr 是
-        // **叶子对偶**（内容在两个槽里，不在这个缓冲里），拿它逐字节拷正好
-        // 拷 0 字节、却把接收方留在"KeySpace 非空、Size 0"的非法形态上。
-        if (Src.KeySpace == nullptr || Src.Size == 0) return;
-        if (Src.Size % sizeof(Element) == 0 && GetEleOrderSize(Src) > 0) return;
         Dst.KeySpace = new char[Src.Size];
         Dst.Size = Src.Size;
         memcpy(Dst.KeySpace, Src.KeySpace, Src.Size);
@@ -445,12 +458,21 @@ namespace Q_A {
         // 一律以空元素起头，`( EmptyElement )` 于是产出 {空, 参数名}。
         Element& NodeParameter = GetEleOrder(Domain, Domain_NodeParameter);
         unsigned int NodeParameterN = GetEleOrderSize(NodeParameter);
-        {
+        if (SF_DiagOn()) {
+            static unsigned int s_En = 0;
+            if (s_En < 60) {
+                s_En++;
+                fprintf(stderr, "[DTEn] sz=%u ks=%d N=%u%c",
+                    (unsigned)NodeParameter.Size,
+                    NodeParameter.KeySpace != nullptr ? 1 : 0,
+                    NodeParameterN, 10);
+                fflush(stderr);
+            }
+        }
+        if (SF_DiagOn()) {
             static unsigned int sBt = 0;
             if (sBt < 60) {
                 sBt++;
-                // A leaf pair holds exactly two slots; an order holds
-                // N. Never index past what the descriptor supports.
                 unsigned int Slots = 0;
                 if (NodeParameter.KeySpace != nullptr) {
                     Slots = (NodeParameter.Size == 0) ? 2 : NodeParameterN;
@@ -467,7 +489,6 @@ namespace Q_A {
                         S1.Size, S1.KeySpace != nullptr ? 1 : 0);
                 }
                 fprintf(stderr, "%c", 10);
-                fflush(stderr);
             }
         }
         // 叶子对偶的判据：`Size == 0 && KeySpace != nullptr`，内容是**恒定的
@@ -502,15 +523,40 @@ namespace Q_A {
             // 非法描述符。上层看到"KeySpace 非空"就以为有内容，实际一项都没有
             // （实测 [PO] rgN=0 rgsz=0 rgks=1）。真空叶子的正确形态是
             // `{Size=0, KeySpace=nullptr}`。
+            if (SF_DiagOn()) {
+                fprintf(stderr, "[DTNul] sz=%u ks=%d take-null-return%c",
+                    (unsigned)NodeParameter.Size,
+                    NodeParameter.KeySpace != nullptr ? 1 : 0, 10);
+                fflush(stderr);
+            }
             ZeroElementFunction(EmptyElement, Range);
             return true;
         }
         // 非叶子的 `NodeParameter` 必定是一个序，它的子项数才是 `NodeParameterN`；
         // 叶子对偶的 `NodeParameterN` 恒为 0，**不能**参与这里的判断。
-        if (!IsLeafPair && NodeParameterN < 2) {
-            // 单项"序"不是合法形态：参数树要么是叶子对偶 {空, 名字}，
-            // 要么是一个带子项的序，单项的只可能是上游被写坏的残留。
-            // 同样必须产出 `{Size=0, KeySpace=nullptr}`，不能留半个序。
+        if (SF_DiagOn()) {
+            static unsigned int s_Sp = 0;
+            if (s_Sp < 500) {
+                s_Sp++;
+                fprintf(stderr, "[DTSp] leaf=%d nprmN=%u nprmsz=%u%c",
+                    (int)IsLeafPair, NodeParameterN,
+                    (unsigned)NodeParameter.Size, 10);
+                fflush(stderr);
+            }
+        }
+        if (!IsLeafPair && NodeParameterN < 1) {
+            // 只有**0 项**才是"上游写坏的残留"，必须产出
+            // `{Size=0, KeySpace=nullptr}`，不能留半个序。
+            //
+            // ★ 1 项序是**合法形态**，不能一起清掉：`.lan` 的
+            // **平铺写法**（不带参数括号）每行一个记号，单参数节点
+            // 必然解析成单项序。实测 `BootstrapInspireInitialize.lan`
+            // 里的 `UIntSuccessor / One / One / TraUntractable`
+            // 就是这种写法，它的参数树是 `nprmN=1 nprmsz=16`，
+            // 被旧守卫 `N < 2` 判成残留后整棵树被清空 ——
+            // 于是运行时 `DomainTree` 是 0 项，取参数即抛
+            // `[PDMX] cst=14`，节点 `ok=0`，后继永远 `rdy0`，
+            // 整条初始化链死在这里（`[DTG] inn=1 outn=0 outsz=0 odks=0`）。
             ZeroElementFunction(EmptyElement, Range);
             return true;
         }
@@ -574,8 +620,66 @@ namespace Q_A {
                         GetEleOrder(ParaPair, 0) |= NodeName;
                     }
                 }
+                // ★ 参数字典的行号必须**按名字查**，不能沿用 `.lan` 的文件顺序号。
+                //
+                // 参数字典在每次 `Login...(ParameterDictionaries)` 末尾都会
+                // `Sort...ParameterDictionaries` 重排成**名字字母序**，而
+                // `SelectSolutionLanguageParameterDictionaries` 是按字母序做
+                // 二分查找的。`.lan` 解出来的 `Domain_UInt` 是**该方案 .pi 的
+                // 文件顺序号**，两者不是一个坐标系。
+                //
+                // 实测（`DbgInspireLoop.pi`）：文件顺序 `Engine=0`，而字典里
+                // `row=0` 是 `ACM`、`Engine` 在 `row=4`。绑定于是拿着 0/1 去读
+                // ACM/BCR 两行，`Engine` 与 `DbgRoutes` 双双绑成空元素，
+                // 下游 `[CATCH] bad-domain engks=nullptr`、`[RTD] routes n=0`。
+                {
+                    Element& PD0 = GetEleOrder(Domain, Domain_ParameterDictionaries);
+                    Element SelRow;
+                    NewUIntElementFunction(EmptyElement, SelRow);
+                    GetUIntElement(SelRow) = UINT_MAX;
+                    GetEleOrder(ParaPair, 1) |= PD0;
+                    SelectSolutionLanguageParameterDictionariesFunction(ParaPair, SelRow);
+                    unsigned int HitRow = GetUIntElement(SelRow);
+                    if (HitRow != UINT_MAX) {
+                        GetUIntElement(GetEleOrder(Domain, Domain_UInt)) = HitRow;
+                    }
+                    ReleaseElementFunction(EmptyElement, SelRow);
+                    ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+                }
                 GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
-                SelectSolutionLanguageContextDictionariesFunction(ParaPair, GetEleOrder(Domain, Domain_UInt));
+                // ★ 命中的**语境行号**必须另存，绝不能写回 `Domain_UInt`。
+                //
+                // `Domain_UInt` 在这里是**参数字典的行号**（第 648 行的
+                // `ParamIndex`、以及上游递归写入的当前项序号）。旧实现把它
+                // 直接当 `Select` 的输出槽，于是参数行号被语境行号覆盖，
+                // 紧接着按"参数行号"去读参数字典时读的是另一行 ——
+                // `( Engine DbgRoutes )` 两个参数于是都取不到自己的语境键，
+                // 绑成空元素传出（实测 [CATCH] bad-domain engks=nullptr）。
+                Element CtxRowSel;
+                NewUIntElementFunction(EmptyElement, CtxRowSel);
+                GetUIntElement(CtxRowSel) = UINT_MAX;
+                // ★ 查语境字典的键必须是该参数行的 `SLPD_ContextInformation`，
+                // 不能是参数名本身。
+                //
+                // `.pi` 里写 `Unlimited` 的参数在部署期会被 `[CTXALLOC]` 改名
+                // （实测 `param=Engine -> ctx=Engine#0`），参数行与语境字典
+                // 记的都是**加工名**。拿原始参数名 `Engine` 去二分查找，
+                // `hit` 恒为 `UINT_MAX`（实测 `[CD] hit=4294967295 key="Engine"`），
+                // 于是整条参数被当"不是参数引用"判成真空叶。
+                {
+                    unsigned int RowIdx = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
+                    Element CtxKeyProbe;
+                    ZeroElementFunction(EmptyElement, CtxKeyProbe);
+                    if (ReadParamContextKey(GetEleOrder(Domain, Domain_ParameterDictionaries),
+                        RowIdx, CtxKeyProbe) &&
+                        CtxKeyProbe.KeySpace != nullptr && CtxKeyProbe.Size != 0) {
+                        ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+                        GetEleOrder(ParaPair, 0) |= CtxKeyProbe;
+                    }
+                    ZeroElementFunction(EmptyElement, CtxKeyProbe);
+                }
+                SelectSolutionLanguageContextDictionariesFunction(ParaPair, CtxRowSel);
+
 
                 // 名不经两个字典（语境表、参数表）== 这不是参数引用。典型
                 // 就是脚本里"无参数"的节点：它的参数树是 `( EmptyElement )`，
@@ -583,7 +687,8 @@ namespace Q_A {
                 // —— 那会让整份方案部署失败、整条链一条节点都不进图。
                 // 正确形态是**真空叶子**（{Size=0, KeySpace=nullptr}），
                 // 与"无参数树"分支产出的形状一致。
-                if (GetUIntElement(GetEleOrder(Domain, Domain_UInt)) == UINT_MAX) {
+                if (GetUIntElement(CtxRowSel) == UINT_MAX) {
+                    ReleaseElementFunction(EmptyElement, CtxRowSel);
                     ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ParaPair));
                     // 同上：真空叶子必须是 `{Size=0, KeySpace=nullptr}`。
                     // `NewOrderedPairFunction` + `Size = 0` 会留下一个
@@ -610,9 +715,15 @@ namespace Q_A {
                     Element& LeafHalf = GetEleOrder(Domain, Domain_ZeroElement);
                     Element CtxKey;
                     ZeroElementFunction(EmptyElement, CtxKey);
+                        // 目标参数名（路由表）：[CK]/[CD] 两处探针共用该判据。原先各自用
+                        // 静态配额（前 20 / 前 12），启动阶段就被别的参数用光，
+                        // DbgRoutes 一条都打不出来。
+                        bool WantCk = false;
                     bool HaveKey = false;
+                    unsigned int ParamIndexUsed = UINT_MAX;
                     {
                         unsigned int ParamIndex = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
+                        ParamIndexUsed = ParamIndex;
                         Element& ParamDict = GetEleOrder(Domain, Domain_ParameterDictionaries);
                         Element Probe;
                         ZeroElementFunction(EmptyElement, Probe);
@@ -634,12 +745,15 @@ namespace Q_A {
                             }
                             ZeroElementFunction(EmptyElement, NameProbe);
                         }
+                    WantCk = (HaveKey && CtxKey.KeySpace != nullptr &&
+                        CtxKey.Size > 1 && (memcmp(CtxKey.KeySpace, "DbgRoutes", 9) == 0 ||
+                        memcmp(CtxKey.KeySpace, "Engine", 6) == 0));
                     }
-                    {
+                    if (SF_DiagOn()) {
                         static unsigned int sCk = 0;
-                        if (sCk < 20) {
+                        if (WantCk || sCk < 3) {
                             sCk++;
-                            unsigned int PI = GetUIntElement(GetEleOrder(Domain, Domain_UInt));
+                            unsigned int PI = ParamIndexUsed;
                             Element& PD2 = GetEleOrder(Domain, Domain_ParameterDictionaries);
                             unsigned int PS2 = 0, EN2 = 0;
                             try {
@@ -660,28 +774,35 @@ namespace Q_A {
                                         (C.KeySpace && C.Size < 12 && C.Size > 0) ? C.KeySpace : "");
                                 }
                                 fprintf(stderr, "%c", 10);
-                                fflush(stderr);
                             }
-                            fprintf(stderr, "[CK] idx=%u pdPS=%u pdEnd=%u have=%d key=\"%.*s\"%c",
-                                PI, PS2, EN2, HaveKey ? 1 : 0,
+                            fprintf(stderr, "[CK] param=%u idx=%u pdPS=%u pdEnd=%u have=%d key=\"%.*s\"%c",
+                                ParamIndexUsed, PI, PS2, EN2, HaveKey ? 1 : 0,
                                 (int)(CtxKey.Size < 24 ? CtxKey.Size : 24),
                                 CtxKey.KeySpace != nullptr ? CtxKey.KeySpace : "-", 10);
-                            fflush(stderr);
                         }
                     }
                     if (HaveKey) {
                         ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-                        ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
-                        GetEleOrder(ParaPair, 0) |= CtxKey;
+                        // ★ 不能对 `ParaPair[1]` 调 `ZeroElementFunction`。
+                        //
+                        // 它此前已用 `|=` 与 `Domain_ContextDictionaries`
+                        // **浅绑定**（只搬描述符、不搬所有权）。清空它
+                        // `delete` 的不是临时槽，而是语境字典本身的缓冲。
+                        // 重新 `|=` 一次即覆盖描述符，无需先清。
                         GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+                        GetEleOrder(ParaPair, 0) |= CtxKey;
                         // 命中行号必须另存：`Domain_UInt` 仍是**参数行号**，
                         // 后面的 `SLPD_ContextInformation` / 参数名读取都要用它。
                         Element CtxRow;
                         NewUIntElementFunction(EmptyElement, CtxRow);
                         SelectSolutionLanguageContextDictionariesFunction(ParaPair, CtxRow);
-                        {
+                        if (SF_DiagOn()) {
                             static unsigned int sCd = 0;
-                            if (sCd < 12) {
+                            bool Want2 = WantCk;
+                            if (!Want2 && CtxKey.KeySpace != nullptr) {
+                                if (memcmp(CtxKey.KeySpace, "Engine", 6) == 0) Want2 = true;
+                            }
+                            if (Want2 || sCd < 3) {
                                 sCd++;
                                 Element& CD = GetEleOrder(Domain, Domain_ContextDictionaries);
                                 unsigned int Pg = GetUIntElement(GetEleOrder(GetEleOrder(CD, SolutionLanguageContextDictionaries_Struct::SLCD_Parameter), SolutionLanguageContextDictionaries_Struct::SLCD_PageSize));
@@ -698,14 +819,13 @@ namespace Q_A {
                                         N0.Size, N0.KeySpace != nullptr ? 1 : 0);
                                 }
                                 fprintf(stderr, "%c", 10);
-                                fflush(stderr);
                             }
                         }
                         if (GetUIntElement(CtxRow) != UINT_MAX) {
                             ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
-                            ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
-                            GetEleOrder(ParaPair, 0) |= CtxRow;
+                            // 同上：`ParaPair[1]` 与语境字典浅绑定，不能清空。
                             GetEleOrder(ParaPair, 1) |= GetEleOrder(Domain, Domain_ContextDictionaries);
+                            GetEleOrder(ParaPair, 0) |= CtxRow;
                             ReadSolutionLanguageContextDictionariesFunction(
                                 ParaPair, LeafHalf);
                         }
@@ -713,6 +833,7 @@ namespace Q_A {
                     }
                     ZeroElementFunction(EmptyElement, CtxKey);
                 }
+                ReleaseElementFunction(EmptyElement, CtxRowSel);
 
                 // ★ 必须深拷。`CopyElementFunction` 只复制描述符
                 // {Size, KeySpace}，`Range[0]` 于是与临时槽 `Domain_ZeroElement`
@@ -721,7 +842,7 @@ namespace Q_A {
                 // 写前先清槽：`|=` 会把 Size/KeySpace 直接覆盖成源描述符，
                 // 不清的话旧内容既不释放也不再可达。
                 ZeroElementFunction(EmptyElement, GetEleOrder(Range, 0));
-                {
+                if (SF_DiagOn()) {
                     static unsigned int sCe = 0;
                     if (sCe < 20) {
                         sCe++;
@@ -731,18 +852,16 @@ namespace Q_A {
                             GetUIntElement(GetEleOrder(Domain, Domain_UInt)),
                             GetBoolElement(GetEleOrder(Domain, Domain_Bool)) ? 1 : 0);
                         fprintf(stderr, "%c", 10);
-                        fflush(stderr);
                     }
                 }
                 CopyOwned(GetEleOrder(Domain, Domain_ZeroElement), GetEleOrder(Range, 0));
-                {
+                if (SF_DiagOn()) {
                     static unsigned int sCe2 = 0;
                     if (sCe2 < 20) {
                         sCe2++;
                         Element& L0 = GetEleOrder(Range, 0);
                         fprintf(stderr, "[CE2] dst sz=%u ks=%d%c", L0.Size,
                             L0.KeySpace != nullptr ? 1 : 0, 10);
-                        fflush(stderr);
                     }
                 }
 
@@ -795,7 +914,7 @@ namespace Q_A {
 
                 ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_ZeroElement));
 
-                {
+                if (SF_DiagOn()) {
                     static unsigned int sLf = 0;
                     if (sLf < 40) {
                         sLf++;
@@ -808,7 +927,6 @@ namespace Q_A {
                             L1.KeySpace != nullptr ? 1 : 0,
                             (int)(L1.Size < 16 ? L1.Size : 16),
                             L1.KeySpace != nullptr ? L1.KeySpace : "-", 10);
-                        fflush(stderr);
                     }
                 }
             }
@@ -817,7 +935,30 @@ namespace Q_A {
 
         // 普通参数序：逐项递归，产同长子序。
         GetUIntElement(GetEleOrder(Domain, Domain_UInt)) = GetEleOrderSize(GetEleOrder(Domain, Domain_NodeParameter));
+        // 指纹：进入"普通参数序"分支时的计数值与建序后的实际大小。
+        // `[DTG] inn=1 outn=0 outsz=0 odks=0` 说明有 1 个输入项但产出为空，
+        // 而这条分支本应建出同长子序——先确认 NewOrder 用的计数值对不对。
+        if (SF_DiagOn()) {
+            static unsigned int s_Or = 0;
+            if (s_Or < 400) {
+                s_Or++;
+                fprintf(stderr, "[DTOr] cnt=%u pre=%u nprm=%u%c",
+                    GetUIntElement(GetEleOrder(Domain, Domain_UInt)),
+                    (unsigned)Range.Size,
+                    (unsigned)GetEleOrder(Domain, Domain_NodeParameter).Size, 10);
+                fflush(stderr);
+            }
+        }
         UIntNewElementOrderFunction(GetEleOrder(Domain, Domain_UInt), Range);
+        if (SF_DiagOn()) {
+            static unsigned int s_Or2 = 0;
+            if (s_Or2 < 400) {
+                s_Or2++;
+                fprintf(stderr, "[DTOr] post sz=%u n=%u%c",
+                    (unsigned)Range.Size, (unsigned)GetEleOrderSize(Range), 10);
+                fflush(stderr);
+            }
+        }
 
         Element NodeParameterCopy;
         CopyTreeOwning(GetEleOrder(Domain, Domain_NodeParameter), NodeParameterCopy);
@@ -832,6 +973,13 @@ namespace Q_A {
             // [SD] src(N=2 a1sz=7 a1k=1) dst(N=0)。
             ZeroElementFunction(EmptyElement, GetEleOrder(Domain, Domain_NodeParameter));
             GetEleOrder(Domain, Domain_NodeParameter) |= GetEleOrder(NodeParameterCopy, midI);
+            // 递归的每一层都要拿到**当前项的序号**。上面第 855 行把这个槽写成
+            // 了"参数个数"，递归里读出 `SLPD_ContextInformation` 时用的就是它：
+            // 个数恒等于 N，除以页大小后落在最后一页的同一行，`(Engine DbgRoutes)`
+            // 于是两项都取到同一个（通常不存在的）语境行、绑成空。
+            // 实测 [BT] names=Engine,DbgRoutes 名称全对，但 [CK]/[CD] 里一个
+            // Engine 都没有，[CATCH] 收到 engks=nullptr。
+            GetUIntElement(GetEleOrder(Domain, Domain_UInt)) = midI;
             RecursionSolutionFactoryConstructRealityInformationFunction(Domain, GetEleOrder(Range, midI));
             // 递归只产出叶子对偶的第一半（语境超索引），第二半（检索
             // 信息）必须在这里补上，否则叶子是 {超索引, 空}，PD 侧取值
@@ -896,8 +1044,31 @@ namespace Q_A {
         // AimNode.DomainTree 是图节点的**浅视图**，ParaOrder 若与它共享缓冲，
         // 递归里对 Domain_ZeroElement 的写入会顺着这条链改写图节点本身。
         // 先把它深拷进 ParaOrder，递归操作的是这份私有副本。
-        CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), DomainTree),
-            GetEleOrder(ParaOrder, Domain_NodeParameter));
+        // 指纹：`AimNode.DomainTree` 与拷入 `ParaOrder` 后的项数。
+        // `UIntSuccessor ( One One )` 这类**输入输出同名**节点运行时
+        // `DomainTree` 是 0 项，导致参数树建不出来、`cst=14` 取参即抛。
+        // 先分清"图节点里就是 0 项"与"拷丢了"。
+        {
+            try {
+                Element& SrcDT = GetEleOrder(GetEleOrder(Domain, 0), DomainTree);
+                unsigned int SN = ElementOrderSetTest(SrcDT, ElementOrderSet)
+                    ? (unsigned)GetEleOrderSize(SrcDT) : 0u;
+                CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), DomainTree),
+                    GetEleOrder(ParaOrder, Domain_NodeParameter));
+                if (SF_DiagOn()) {
+                    Element& DstDT = GetEleOrder(ParaOrder, Domain_NodeParameter);
+                    unsigned int DN2 = ElementOrderSetTest(DstDT, ElementOrderSet)
+                        ? (unsigned)GetEleOrderSize(DstDT) : 0u;
+                    fprintf(stderr, "[DTF] srcsz=%u srcn=%u dstn=%u%c",
+                        (unsigned)SrcDT.Size, SN, DN2, 10);
+                    fflush(stderr);
+                }
+            }
+            catch (...) {
+                CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), DomainTree),
+                    GetEleOrder(ParaOrder, Domain_NodeParameter));
+            }
+        }
 
         {
             // Range 侧必须先清成空元素：`AimNode.DomainTree` 读进来时是一个
@@ -907,6 +1078,31 @@ namespace Q_A {
             ZeroElementFunction(EmptyElement, GetEleOrder(Range, DomainTree));
         }
         RecursionSolutionFactoryConstructRealityInformationFunction(ParaOrder, GetEleOrder(Range, DomainTree));
+        // 产物侧指纹：`[DTF]` 打的是**输入**（Domain_NodeParameter），
+        // 这里打**产出**（Range.DomainTree）。两者项数不一致即说明
+        // 递归构造在"有输入、无产出"上出了问题——
+        // 实测 `UIntSuccessor ( One One )` 写回图时 `DomainTree` 已是 0 项
+        //（`[QFP] addr=4 dtn=0`），而输入侧是 1 项（`[DTF] srcn=1`）。
+        if (SF_DiagOn()) {
+            try {
+                Element& OD = GetEleOrder(Range, DomainTree);
+                unsigned int ON = ElementOrderSetTest(OD, ElementOrderSet)
+                    ? (unsigned)GetEleOrderSize(OD) : 0u;
+                Element& ID = GetEleOrder(ParaOrder, Domain_NodeParameter);
+                unsigned int IN2 = ElementOrderSetTest(ID, ElementOrderSet)
+                    ? (unsigned)GetEleOrderSize(ID) : 0u;
+                fprintf(stderr, "[DTG] inn=%u outn=%u outsz=%u odks=%d%c",
+                    IN2, ON, (unsigned)OD.Size, OD.KeySpace != nullptr ? 1 : 0, 10);
+                fflush(stderr);
+            }
+            catch (...) {}
+        }
+
+        // Range 侧与 DomainTree 侧必须做同样的前置清零。
+        // AimNode.RangeTree 从图槽读进来时同样是 {Size=0, KeySpace=非空,
+        // 子项=0} 的非法描述符：递归里靠 |= 填子项，在这种既有描述符上不生效,
+        // 于是产出恒为 0 项（实测所有节点 rt 均为 0，读输出槽永远 miss）。
+        { ZeroElementFunction(EmptyElement, GetEleOrder(Range, RangeTree)); }
 
         CopyTreeOwning(GetEleOrder(GetEleOrder(Domain, 0), RangeTree),
             GetEleOrder(ParaOrder, Domain_NodeParameter));
@@ -943,9 +1139,10 @@ namespace Q_A {
         unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap), SLNO_Parameter), SLNO_PageSize));
         // 第二图节点数指纹：构建只产出 1 个节点（[BBI] add=1）而脚本写着 4 个时，
         // 唯一能区分"解析未读到"与"工厂循环提前退出"的就是这里的 End/PageSize。
-        fprintf(stderr, "[C2ND] end=%u page=%u addn=%u%c", End, PageSize,
-            (unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)), 10);
-        fflush(stderr);
+        if (SF_DiagOn()) {
+            fprintf(stderr, "[C2ND] end=%u page=%u addn=%u%c", End, PageSize,
+                (unsigned int)GetEleOrderSize(GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode)), 10);
+        }
 
         GetUIntElement(UIntElement) = End;
         UIntNewElementOrderFunction(UIntElement, GetEleOrder(GetEleOrder(Range, SF_Solution), Solution_AddNode));
@@ -970,12 +1167,12 @@ namespace Q_A {
             GetEleOrder(ParaOrder, 1) |= GetEleOrder(Range, SF_QuestionFlowMap);
             ReadQuestionFlowMapFunction(ParaOrder, AimNode);
 
-            fprintf(stderr, "[C2ND] it=%u%c", midI, 10); fflush(stderr);
+            if (SF_DiagOn()) { fprintf(stderr, "[C2ND] it=%u%c", midI, 10); fflush(stderr); }
             GetUIntElement(UIntElement) = midI;
             GetEleOrder(ParaOrder, 0) |= UIntElement;
             GetEleOrder(ParaOrder, 1) |= GetEleOrder(GetEleOrder(Range, SF_SolutionInformation), SL_SecoundMap);
             ReadSolutionLanguageNodeOrderFunction(ParaOrder, OneNode);
-            fprintf(stderr, "[C2ND] it=%u read-ok%c", midI, 10); fflush(stderr);
+            if (SF_DiagOn()) { fprintf(stderr, "[C2ND] it=%u read-ok%c", midI, 10); fflush(stderr); }
 
             SolutionFactoryConstructRealityMapInformationFunction(OneNode, AimNode);
 
@@ -1008,7 +1205,43 @@ namespace Q_A {
                 GetEleOrder(PutDom, 0) |= GetEleOrder(GetEleOrder(
                     GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
                 GetEleOrder(PutDom, 1) |= AimNode;
+                // 写回前指纹：`DomainTree`/`RangeTree` 的项数。
+                // 整链 `BootstrapInspireLoop` 的 BuildKeyed 节点声明了 21 个
+                // 参数，但运行时其参数树只建出 2 项。二分点就在这里：
+                // 写回前若已经是 2 项，问题在 `.lan` 解析/节点序；
+                // 若是 21 项而读回只有 2 项，问题在 Put/Read 这一对。
+                {
+                    try {
+                        Element& DT = GetEleOrder(AimNode, QuestionNode_Struct::DomainTree);
+                        Element& RT = GetEleOrder(AimNode, QuestionNode_Struct::RangeTree);
+                        // 地址是 UInt 叶子（Size=4），必须用 GetUIntElement 读**值**；
+                        // 用 GetEleOrderSize 会得到 4/16=0，看起来像"地址全是 0"。
+                        unsigned int AddV = 0;
+                        {
+                            Element& AE = GetEleOrder(GetEleOrder(
+                                GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
+                            if (AE.KeySpace != nullptr && AE.Size >= sizeof(unsigned int))
+                                AddV = GetUIntElement(AE);
+                        }
+                        printf("[C2NW] it=%u add=%u dtsz=%u dtn=%u rtsz=%u rtn=%u%c",
+                            midI, AddV,
+                            (unsigned)DT.Size,
+                            ElementOrderSetTest(DT, ElementOrderSet) ?
+                                (unsigned)GetEleOrderSize(DT) : 0u,
+                            (unsigned)RT.Size,
+                            ElementOrderSetTest(RT, ElementOrderSet) ?
+                                (unsigned)GetEleOrderSize(RT) : 0u, 10);
+                        fflush(stdout);
+                    }
+                    catch (...) {}
+                }
                 try {
+                    extern void PdZUnmarkConsumed(unsigned int Addr);
+                    Element& AE0 = GetEleOrder(GetEleOrder(
+                        GetEleOrder(Range, SF_Solution), Solution_AddNode), midI);
+                    if (AE0.KeySpace != nullptr && AE0.Size >= sizeof(unsigned int)) {
+                        PdZUnmarkConsumed(GetUIntElement(AE0));
+                    }
                     PutQuestionFlowMapFunction(PutDom, GetEleOrder(Range, SF_QuestionFlowMap));
                 }
                 catch (...) {}

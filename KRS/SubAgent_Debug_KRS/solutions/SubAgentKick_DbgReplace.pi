@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+KickDone String KickDone Unlimited Login
+AgentId UInt 0 Unlimited Common
+SimKeyS String SubAgentKick Unlimited Common
+SimDefaultOut String SimOut_SubAgentKick Unlimited Common

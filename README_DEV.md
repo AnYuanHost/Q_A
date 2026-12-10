@@ -33,11 +33,11 @@
 | Python | 3.9+ | `tools/` 下的回归与运维脚本 |
 | Node.js | 18+ | 仅前端需要 |
 
-MSBuild 常见路径：
+MSBuild 常见路径（推荐优先使用 **64 位 `amd64\MSBuild.exe`** 搭配 `/p:PreferredToolArchitecture=x64`，避免 LTCG 全程序优化链接阶段触发 32 位链接器 2GB 堆上限 `C1002 / LNK1158`）：
 
 ```
-C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe
-C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe
+C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\amd64\MSBuild.exe
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\amd64\MSBuild.exe
 ```
 
 用 `where msbuild` 或 VS Installer 确认自己的实际路径，后文命令按需替换。
@@ -100,24 +100,31 @@ MSBuild Q_A.sln -p:Configuration=Release -p:Platform=x64 -m
 
 ### 2.2 单项目构建（日常迭代推荐）
 
-```
-MSBuild Bootstrap_Base\Bootstrap_Base.vcxproj -p:Configuration=Release -p:Platform=x64
-MSBuild Service_Base\Service_Base.vcxproj  -p:Configuration=Release -p:Platform=x64
+编译前务必先执行 `stop-all.cmd` 释放运行中进程的文件锁与系统虚拟提交内存：
+
+```powershell
+stop-all.cmd
+MSBuild Bootstrap_Base\Bootstrap_Base.vcxproj -p:Configuration=Release -p:Platform=x64 -p:PreferredToolArchitecture=x64 -m:1 -nr:false
+MSBuild Service_Base\Service_Base.vcxproj     -p:Configuration=Release -p:Platform=x64 -p:PreferredToolArchitecture=x64 -m:1 -nr:false
 ```
 
 这两个是最常改动的项目：
 
-- `Bootstrap_Base` —— 自举/捕获/构建链路
-- `Service_Base` —— 服务宿主、沙盒泵、各类运行时算子
+- `Bootstrap_Base` —— 自举/捕获/筛选/构建与 `SolutionReplace` 子图替换链路
+- `Service_Base` —— 服务宿主、沙盒调试流水线（`sandbox.*`）、191 个插件 `Map` 同模块薄转发与 `*DebugSim` 模拟原语
 
-### 2.3 把产物放进运行时目录
+### 2.3 把产物放进运行时目录（双配置同步铁律）
 
-**工程默认输出到各自目录下的 `x64\Release\`，不是仓库根的 `x64\Release\`。**
-构建完成后需要手工复制：
+**工程默认输出到各自目录下的 `x64\<Config>\`，不是仓库根的 `x64\<Config>\`。**
+且主宿主运行 `x64\Release\Service_Base.exe`，而 `CoreKRSBridgeKRSMaps` 符号桥接与打包脚本加载的插件 DLL 来自 **`x64\Debug\*.dll`**。因此改动公共静态库（如 `Math`、`Solution`、`Bootstrap_Lib`、`Fast_CMD`）或插件 DLL 后，需同步 `Release` 与 `Debug` 两套产物：
 
 ```powershell
 Copy-Item Bootstrap_Base\x64\Release\Bootstrap_Base.exe x64\Release\ -Force
-Copy-Item Service_Base\x64\Release\Service_Base.exe   x64\Release\ -Force
+Copy-Item Service_Base\x64\Release\Service_Base.exe     x64\Release\ -Force
+# 若修改了公共库或插件 DLL，同步重编 Debug|x64 并更新 x64\Debug\*.dll：
+MSBuild Service_Base\Service_Base.vcxproj -p:Configuration=Debug -p:Platform=x64 -p:PreferredToolArchitecture=x64 -m:1 -nr:false
+Copy-Item Service_Base\x64\Debug\Service_Base.dll       x64\Debug\   -Force
+Copy-Item Workshop_Base\x64\Debug\Workshop_Base.dll     x64\Debug\   -Force
 ```
 
 忘记这一步会导致"改了代码但行为没变"——非常常见的困惑来源。
@@ -186,13 +193,16 @@ python tools\svc.py service.ping '{}'
 |---|---|
 | `service.ping` | 存活探测 |
 | `kbase.list` / `kbase.objects` / `kbase.object` | 查看知识库与其对象 |
-| `inspect.flow` / `inspect.machine` | 查看问答流图 / 机件图状态 |
-| `ws.sol.compile` | 编译一份 `.lan`+`.pi` 为可执行方案 |
-| `ws.sol.archive` | 把方案归档进知识库 |
-| `ws.route.register` | 注册任务键到解法（服务分发用） |
-| `assist.kb.load` / `assist.kb.create` | 装载 / 创建知识库 |
-| `sandbox.inspire.start` | 启动沙盒调试循环 |
-| `sandbox.task.post` / `sandbox.step` | 投递任务 / 步进一轮 |
+| `kbase.merge` / `kb.obj.adopt` / `kb.obj.resync` | 合并存储持久化 / 散落对象收编 / ISID 区间同步 |
+| `inspect.snapshot` / `inspect.flow` / `inspect.machine` | 查看运行快照 / 问答流图 / 机件图状态 |
+| `ws.sol.compile` / `ws.sol.archive` | 编译 `.lan`+`.pi` / 归档为 16 对象组并收编根对象入 `SubEES` |
+| `ws.route.register` / `ws.route.list` | 注册或查询服务路由表 |
+| `assist.kb.load` / `assist.kb.create` / `assist.kb.depend` | 装载 / 创建知识库 / 更新并持久化 `65558.txt` `KRIR` 依赖序 |
+| `sandbox.inspire.start` | 启动沙盒启发调试循环（支持 `attach: 0` 按需路由极速重臂） |
+| `sandbox.entry.list` / `sandbox.task.list` | 查询顶层启发任务入口字典与已装载任务清单 |
+| `sandbox.task.register` / `sandbox.task.post` | 注册任务解法 / 按名绑参（`args`）+ 子图替换布桩（`stubs`）投递任务 |
+| `sandbox.loadTask` / `sandbox.step` / `sandbox.exit` | 启发流水线单步装载（扁平返回 `qflow/vars/simTrace`）/ 步进一轮 / 退出清理 |
+| `sandbox.dbg.case` | 八段式一体闭环断言（布防→替换布桩→登记→按名绑参→投递→泵进→输出槽与桩轨迹断言→收场） |
 
 完整的 op 列表见 `Service_Base/h.cpp/ServiceDaemon.cpp` 里的 `Op == "..."` 分支。
 
@@ -252,13 +262,17 @@ SuperIndex 编号。
 
 | 状态 | 含义 |
 |---|---|
-| `Pending` | 挂起：等待被投递/展开 |
-| `Tractable` | 可执行：前置已满足，本轮就会跑 |
-| `TraUntractable` | 追踪型不可执行：前置未满足，前驱完成后自动晋升 |
-| `Untractable` | 不可执行：需显式条件才能晋升 |
+| `Pending` | 挂起：前置图中的待解决问题声明，或后置图中抛出待捕获的启发性问题 |
+| `Tractable` | 可执行：无前驱依赖的原语节点，本轮直接派单执行 |
+| `TraUntractable` | 追踪型不可执行：有前驱依赖的原语节点，前驱全部完成后自动晋升为 `Tractable` |
+| `Untractable` | 启发性占位不可执行：前驱完成后晋升为 `Pending\|Inspire`，由自举捕获-筛选-构建流水线匹配子方案（或调试库 `*_DbgReplace` 替换方案）经 `SolutionReplace` 完成子图替换 |
 
-**新方案的图2 节点一律用 `TraUntractable`**，让引擎自动按依赖推进。用
-`Untractable` 会永久停住。
+编写约定：直接调用 C++ 映射原语的后置节点首层用 `Tractable`、有前驱的后续层用 `TraUntractable`；需要拆分为子方案解决的启发性占位节点用 `Untractable`（签名与目标子方案图 1 严格同构）。
+
+### 4.5 专属调试知识库（`<Domain>_Debug_KRS`）与依赖意向性对象（`ConnInfo`）
+
+- **专属领域调试库体系**：平台除 `SandboxDebug_KRS`（`entry=66206`，段 `0x550000`，登记全部 13 个 `sandbox.*` op 与 8 阶段调试规约）外，为 16 个功能知识库家族配套了专属 `<Domain>_Debug_KRS`（`Calc_Debug_KRS` .. `Constant_Debug_KRS`，`entry=66207..66222`，段 `0x600000..0x6F0000`）。每个专属调试库同时依赖被测本体库与 `SandboxDebug_KRS`，提供领域确定性模拟原语 `*DebugSim` 与替换方案 `KRS/<Domain>_Debug_KRS/solutions/<Child>_DbgReplace.{lan,pi}`，在检验父方案拆分逻辑时通过原生 `SolutionReplace` 替换后置图中的 `Untractable` 子任务并记录 `simTrace`。
+- **依赖关系意向性对象（`ConnInfo`）**：每个知识库维护一个 `ConnInfo`（`连接信息`）意向性对象，按实测跨库对象引用与方案脚本调用写入 `IntentionalDependencyType`（`66170`）、`ScriptLanguageDependencyType`（`66171`）布尔槽及 `66223` / `66224` 目标库计数槽，供前端知识库依赖图直接读取渲染。
 
 ### 4.4 参数绑定：`Login` vs `Common`（高频错误）
 
@@ -461,6 +475,23 @@ python tools\s4_regress_isolated.py
 
 失败时脚本会把现场（日志 + 表单 + 回执）归档到 `logs/fail-<用例>/`。
 
+#### 沙盒父子拆分回归与三方协议审计（改动内核 / 方案 / 调试前端必跑）
+
+```powershell
+# 1) 独立无头沙盒执行 16 个专属调试库的 61 条父子拆分与原语检验案例（不依赖 Web 服务）
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8
+
+# 2) 单例快捷验证（指定方案、按名绑参、子图替换桩与期望输出槽）
+python -X utf8 tools/dbg_case_run.py --stem CalcIntAdd --arg OperandA=15 --arg OperandB=12 --expect OperandResult=27
+
+# 3) 沙盒协议三方覆盖对账（内核在线时验证 C++ 实现 == SandboxDebug_KRS 声明 == 前端 main.js 调用，13 条精确相等）
+python -X utf8 tools/sandbox_debug_audit.py
+
+# 4) 知识库 ConnInfo 依赖对象一致性校验 + 前端生态 11 项全量自检
+python -X utf8 tools/kb_depend_verify.py
+node "前端网页/app/tools/check-all.js"
+```
+
 #### 知识库功能完备性闸门（发布前必跑）
 
 ```powershell
@@ -473,13 +504,11 @@ python -X utf8 tools/kb_selftest.py --verbose     # 带进度/失败明细
 
 | 层 | 判据 | 基线 |
 |---|---|---|
-| `l1` | 每个库 `kbase.list` 可枚举、`mounted=true`、`context≠0`、`kbase.objects` 非空 | 70 库 / 0 失败 |
-| `l2` | 每个归档方案 `ws.sol.list` 的 `hasLan` 与 `hasPi` 都为真 | 157 方案 / 0 失败 |
-| `l3` | 每个 `.lan` 都能过 `ws.sol.compile`（用有效宿主库，不写库） | 223 源 / 0 失败 |
+| `l1` | 每个库 `kbase.list` 可枚举、`mounted=true`、`context≠0`、`kbase.objects` 非空 | 87 库 / 0 失败 |
+| `l2` | 每个归档方案 `ws.sol.list` 的 `hasLan` 与 `hasPi` 都为真 | 全量归档方案 / 0 失败 |
+| `l3` | 每个 `.lan` 都能过 `ws.sol.compile`（用有效宿主库，不写库） | 316 套源 / 0 失败 |
 
-退出码：0 全通过、1 有失败、2 内核不可达（先 `start-all`）。
-
-**它验的是"能力"不是"链路"。** `DbgInspireLoop` 那条业务链目前尚未收敛，把它写进验收会让稳定版本永远出不来；三层的判据都是"能力存在且可调用"，与链路是否收敛无关，适合做发布闸门。
+退出码：0 全通过、1 有失败、2 内核不可达（先 `start-all` 或起独占 `--daemon`）。
 
 **两个已知的 `ws.sol.list` 缺陷（脚本内已规避，不是数据问题）**：
 
@@ -506,13 +535,17 @@ python -X utf8 tools/kb_selftest.py --verbose     # 带进度/失败明细
     kernel-runtime-logic/      ← 内核启动、EES、知识库对象存取、脚本编译加载
     kernel-service-protocol/   ← 服务交换协议、投递/捕获/构建链路、排障期号
     solution-script-writing/   ← .lan/.pi 写法、参数绑定、共享槽所有权
-    plugin-development/        ← 插件/知识库/前端
-    problem-solving/           ← 通用排障手法与案例
+    plugin-development/        ← 插件映射转发、专属调试库、方案归属与 Web 控制台规范
+    problem-solving/           ← 通用排障手法与根因案例库
+  rules/
+    alignment.md               ← 八类强制对齐验算标准（改槽位/坐标/赋值前必验）
+    packaging.md               ← 版本打包规则（小版本 W<x.y> 与大版本归档）
   mcp_config.json              ← MCP 服务端配置（**需改成本机路径**）
   mcp_config.local.json        ← 本地覆盖
   config.local.json            ← 权限白名单
-  rules/packaging.md           ← 版本打包规则
-AGENTS.md                      ← 项目规约：构建约定、验证要求、历史踩坑清单
+.agents/
+  skills/qa-project-atlas/     ← 全仓资料全景与跨格式直读工具（scripts/qa_docs.py）
+AGENTS.md                      ← 项目规约：构建约定、流图渲染口径、分支合并制度、历史踩坑清单
 ```
 
 ### 7.1 使用前必须改的路径
@@ -589,46 +622,31 @@ MCP 连不上时编辑器通常会明确报 "server failed to start"。
 本项目自带打包脚本：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\package-service.ps1 -Ver W4.70
+powershell -ExecutionPolicy Bypass -File tools\package-service.ps1 -Ver W6.36
 ```
 
-产物在 `dist/Q_A_Service_W4.70/` 与其 `.zip`。脚本会：
+产物在 `dist/Q_A_Service_W6.36/` 与其 `.zip`。脚本会：
 
-- 复制内核 exe、KRS 知识库、前端、启动/停止脚本
+- 复制内核 `x64\Release\*.exe`、`x64\Debug\*.dll`、87 个 KRS 知识库（含 16 个 `*_Debug_KRS` 与 `SandboxDebug_KRS`）、前端（含 `dbg_cases.all.json` 与离线快照）、启动/停止脚本（逐文件 MD5 对账）
 - 排除沙盒副本、`node_modules`、日志
-- 自动只保留最新 3 个版本
+- 自动只保留最新 3 个日常迭代版本
 
-版本号规则见 `.devin/rules/packaging.md`（三段式 `A.B.C`，日常迭代属 C 段）。
+版本号规则见 `.devin/rules/packaging.md`（日常小版本 `W<x.y>`，大版本归档至 `dist/history/`）。
 
 ---
 
 ## 9. 上手检查清单
 
-本包**已做过完整验证**：解压到 `D:\AGI\Q_A\_vfy2\AI0001\Q_A` 后，
-
-```
-MSBuild Q_A.sln -p:Configuration=Release -p:Platform=x64 -m
-```
-
-- 编译错误 **0** 个
-- 生成 `Service_Base.exe` / `Bootstrap_Base.exe` / `Q_A_Start.exe` /
-  `Q_A_MCP.exe` / `Constant_Base.exe` / `Context_Base.exe` /
-  `Workshop_Base.exe` / `Test.exe`
-- `Service_Base.exe --daemon` 启动成功，`service.ping` 返回 `pong`
-- `kbase.list` 正常列出全部知识库（系统内核库 119 对象、自举构建库 289 对象等）
-
-你按下面顺序做完，说明环境同样是通的：
+你按下面顺序做完，说明全栈环境是通的：
 
 1. 确认目录名是 `Q_A` 且深度为两层（见 1.2）
-2. `MSBuild Q_A.sln -p:Configuration=Release -p:Platform=x64 -m` 构建成功
-3. 产物已在 `x64\Release\`（solution 级构建会自动放到这里；单项目构建需手工复制，见 2.3）
-4. `cd x64\Release && .\Service_Base.exe --daemon` 能起来
-5. `python tools\svc.py service.ping '{}'` 返回成功
-6. `python tools\svc.py kbase.list '{}'` 能看到知识库
-7. `python tools\pi_si_type_audit.py` 输出无冲突
-8. `python tools\s4_regress_isolated.py`（`S4_STEPS=900`）跑通算例
-9. 前端用 `start-all.cmd` 起（它负责 `verify-conn` 与打开页面）
-10. `python -X utf8 tools\kb_selftest.py` 输出 `RESULT: PASS`
+2. `MSBuild Q_A.sln -p:Configuration=Release -p:Platform=x64 -m` 与 `Debug|x64` 构建成功，产物已在 `x64\Release\` 与 `x64\Debug\`（单项目构建需手工复制，见 2.3）
+3. `python -X utf8 tools\dbg_case_run.py --case tools\dbg_cases.all.json --batch-size 8` 输出 `RESULT: PASS (61/61 用例通过)`
+4. `node "前端网页\app\tools\check-all.js"` 输出 `11 PASS / 0 FAIL`
+5. `start-all.cmd --no-browser` 与 `verify-conn.cmd` 输出 `PASS`（`mode=service`、`kernelAlive=True`、`ping=pong`）
+6. （独占守护进程下）`python -X utf8 tools\sandbox_debug_audit.py` 输出 `RESULT: PASS 实现 == 声明 == 调用（13 条）`
+7. （独占守护进程下）`python -X utf8 tools\kb_selftest.py` 输出 `RESULT: PASS`
+8. 测试或收工后执行 `stop-all.cmd`（退出码 `0` 证明无残留内核或端口监听）
 
 > 注：solution 级构建把 exe 直接输出到仓库根的 `x64\Release\`；单项目构建
 > （`MSBuild Service_Base\Service_Base.vcxproj ...`）则输出到

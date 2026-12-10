@@ -1,12 +1,12 @@
 {
 	QuestionFlowMaintain
-	( )
+	EmptyElement
 	MaintainReport
 	Pending
 }
 {
 	ServiceQuestionFlowMaintain
-	( )
+	EmptyElement
 	MaintainReport
 	Tractable
 }

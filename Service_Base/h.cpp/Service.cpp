@@ -21,6 +21,17 @@
 
 extern "C" int MemProbeLiveQuery(void* P);
 namespace Q_A {
+	static bool SvcRouteDiagOn()
+	{
+		static int Dbg = -1;
+		if (Dbg < 0) {
+			char* E = nullptr; size_t EL = 0;
+			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr && E[0] != '0') ? 1 : 0;
+			if (E) free(E);
+		}
+		return Dbg != 0;
+	}
+
 	namespace {
 	constexpr unsigned int SvcRouteFlagWrite = 1;
 	constexpr unsigned int SvcRouteFlagInfra = 2;
@@ -431,16 +442,20 @@ void ReleaseOrderDeep(Element& E)
 				if (Op == List.substr(Start, End - Start)) Match = true;
 				Start = End + 1;
 			}
-			fprintf(stderr, "[CLM] op=%s match=%d deny=%d file=%s\n",
-				Op.c_str(), (int)Match, (int)Deny, Path.c_str());
-			fflush(stderr);
+			if (SvcRouteDiagOn()) {
+				fprintf(stderr, "[CLM] op=%s match=%d deny=%d file=%s\n",
+					Op.c_str(), (int)Match, (int)Deny, Path.c_str());
+				fflush(stderr);
+			}
 			if (Match == Deny) {
 				ZeroElementFunction(EmptyElement, Package);	// 解码结果丢弃，文件保留
 				return false;
 			}
 		}
 		DeleteFileA(Path.c_str());
-		fprintf(stderr, "[RL] s%d\n", 5); fflush(stderr);
+		if (SvcRouteDiagOn()) {
+			fprintf(stderr, "[RL] s%d\n", 5); fflush(stderr);
+		}
 		return true;
 	}
 
@@ -1865,13 +1880,20 @@ void ReleaseOrderDeep(Element& E)
 			Element& SO = GetEleOrder(Domain, 1);
 			// Domain[1] ���ڼ�������ģʽ������ = �ռ����޸��ٶ���ʱ����ʾ�κνڵ㣩��
 			// ��ȱʡ���޸òۣ�ʱ����ȫͼ��inspect �Ⱦɵ�����Ϊ���䡣
-			ScopeOn = true;
 			for (unsigned int si = 0; si < GetEleOrderSize(SO); si++) {
 				Element& SE = GetEleOrder(SO, si);
 				if (SE.KeySpace != nullptr && SE.Size == sizeof(unsigned int)) {
 					ScopeAddrs.insert(GetUIntElement(SE));
 				}
 			}
+			// 只有收到至少一个有效 UInt 时才启用 scope。
+			// 此前只要有下标 1 且它的形状能过
+			// ElementOrderSetTest 就置 ScopeOn=true，于是一个
+			// 「2 槽但第 1 槽为空」的调用方（引擎装配期的
+			// FakeEng 包装就是这种）会得到 ScopeOn=true + 空地址集，
+			// 「不在 scope 内」对每个节点都成立，整张图被过滤成 nodes=[]。
+			// 实测：RecursionMap 有 10 个节点，快照却恒为空。
+			ScopeOn = !ScopeAddrs.empty();
 		}
 		auto InScope = [&](unsigned int Addr) -> bool {
 			return !ScopeOn || ScopeAddrs.count(Addr) != 0;
@@ -2062,6 +2084,26 @@ void ReleaseOrderDeep(Element& E)
 		for (auto& E : EStore) ReleaseElementFunction(EmptyElement, E);
 		ReleaseElementFunction(EmptyElement, UIntE);
 		return true;
+	}
+
+	// ServiceInspectQFlowFunction 的 SEH 壳。
+	//
+	// 它按 End 遍历整张 QuestionFlowMap，逐节点取标签/状态/后继，
+	// 中间任何一层为空都会解引用 nullptr+偏移。函数体内没有
+	// __try，而访问违例不是 C++ 异常，catch(...) 接不到——表现是
+	// Range 只被填了一部分（实测 snapn=2，正常应是 4 项），上层
+	// 看到 flow.nodes=[] 却不知道是这里中途崩了。
+	__declspec(noinline) bool ServiceInspectQFlowGuardedFunction(Element& Domain, Element& Range)
+	{
+		__try {
+			return ServiceInspectQFlowFunction(Domain, Range);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER) {
+			fprintf(stderr, "[QFLOWse] av code=0x%08X%c", (unsigned int)GetExceptionCode(), 10);
+			fflush(stderr);
+			ZeroElementFunction(EmptyElement, Range);
+			return false;
+		}
 	}
 
 	// ===== 系统调试链式流图：按"任务链"出图而非整图过滤 =====
@@ -3224,7 +3266,7 @@ Element ChArr, NArr, EArr, CntArr;
 
 		// 首项固定 ServiceLoop（pair0，BuildKeyed 最后构建）。
 		{
-			fprintf(stderr, "[RL] s%d\n", 1); fflush(stderr);
+			if (SvcRouteDiagOn()) { fprintf(stderr, "[RL] s%d\n", 1); fflush(stderr); }
 		Element SLM;
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 			if (SvcRouteLoadSLM(0x80000 + 40, SLM)) {
@@ -3234,23 +3276,26 @@ Element ChArr, NArr, EArr, CntArr;
 				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 			}
 		}
-		fprintf(stderr, "[RL] s%d\n", 2); fflush(stderr);
+		if (SvcRouteDiagOn()) { fprintf(stderr, "[RL] s%d\n", 2); fflush(stderr); }
 		std::vector<ServiceRouteEntry> Entries;
 		ServiceRouteEntriesRead(Entries);
-		fprintf(stderr, "[RL] s%d\n", 3); fflush(stderr);
+		if (SvcRouteDiagOn()) { fprintf(stderr, "[RL] s%d\n", 3); fflush(stderr); }
 		for (auto& E : Entries) {
 			Element SLM;
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 			if (SvcRouteLoadSLM(E.ArchiveSI, SLM)) {
 				SvcRouteAppend(Range, E.Op.c_str(), SLM, E.Flags);
-				fprintf(stderr, "[SvcRoute] %s si=%u loaded\n", E.Op.c_str(), E.ArchiveSI);
+				if (SvcRouteDiagOn()) {
+					fprintf(stderr, "[SvcRoute] %s si=%u loaded\n", E.Op.c_str(), E.ArchiveSI);
+					fflush(stderr);
+				}
 			}
 			else {
 				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 				fprintf(stderr, "[SvcRoute] %s si=%u LOAD-FAILED folder=%s\n",
 					E.Op.c_str(), E.ArchiveSI, SvcRouteLibFolder(E.ArchiveSI));
+				fflush(stderr);
 			}
-			fflush(stderr);
 		}
 		// 末项固定 ServiceDefault（未知 op 兜底）。
 		{
@@ -3345,19 +3390,6 @@ Element ChArr, NArr, EArr, CntArr;
 		return true;
 	}
 
-	// Route-table diagnostics gate (QA_DIAG). Declared locally because this
-	// translation unit has no shared helper for it.
-	static bool SvcRouteDiagOn()
-	{
-		static int Dbg = -1;
-		if (Dbg < 0) {
-			char* E = nullptr; size_t EL = 0;
-			Dbg = (_dupenv_s(&E, &EL, "QA_DIAG") == 0 && E != nullptr) ? 1 : 0;
-			if (E) free(E);
-		}
-		return Dbg != 0;
-	}
-
 	// SLM 的异构内部结构深拷贝会 AV（已有 OPAV/RAP 实证）。
 	// DeepCopyElementFunction 碰到这种对象时抛的是 SEH 而不是 C++ 异常，
 	// 所以调用处的 catch(...) 接不住，直接把整个 step 打断。
@@ -3371,8 +3403,17 @@ Element ChArr, NArr, EArr, CntArr;
 	bool ServiceRouteDomainFunction(Element& Domain, Element& Range)
 	{
 		Element& Routes = GetEleOrder(Domain, 1);
-		unsigned int N = ElementOrderSetTest(Routes, ElementOrderSet) ?
+		// 路由表按**容量**建（256 槽 × sizeof(Element)），元素个数恒为
+		// 4096 —— 但真正登记过的只有前 gDbgRoutesCount 个。旧写法把整个
+		// 容量当条目数扫，于是 badshape=4080、[RT] names 后半段全是
+		// `<badN>`，BKDom 的宽度也只取决于"扫到多少"，与真实条目无关。
+		// 条目是**前缀连续**的（登记只追加不挖洞），故扫到第一个不满
+		// 2 个子槽的槽即可停。
+		unsigned int Cap = ElementOrderSetTest(Routes, ElementOrderSet) ?
 			GetEleOrderSize(Routes) : 0;
+		// 全容量 256 槽仅 4KB 头结构，直接扫满 Cap 并由下方 Valid 循环过滤无效/空槽，
+		// 避免中间任何空洞或退休槽截断后续新登记的路由。
+		unsigned int N = Cap;
 		// Compact valid {key,SLM} pairs: sparse route slots would leave
 		// empty elements in BKDom, and PDExecProbe stage-7 treats any
 		// empty domain element as an unbound leaf and skips the map.
@@ -3387,11 +3428,51 @@ Element ChArr, NArr, EArr, CntArr;
 				GetEleOrder(E, 1).KeySpace == nullptr) continue;
 			Valid++;
 		}
+		{
+			// ä¸¤è·¯åå¼è®°ï¼Routes æ¯èæ¬ä¼ è¿æ¥ç DbgRoutesï¼BC æ¯ BCRã
+			// æ­¤ååªç BCï¼valid=0 æ¶åä¸æ¸âè·¯ç±è¡¨æ²¡ä¼ è¿æ¥âåâä¼ è¿æ¥ä½æ¡ç®ä¸åæ ¼âã
+			unsigned int BadShape = 0, BadKey = 0, BadVal = 0;
+			for (unsigned int mi = 0; mi < N; mi++) {
+				Element& E = GetEleOrder(Routes, mi);
+				if (!ElementOrderSetTest(E, ElementOrderSet) || GetEleOrderSize(E) < 2) { BadShape++; continue; }
+				if (GetEleOrder(E, 0).KeySpace == nullptr) { BadKey++; continue; }
+				if (GetEleOrder(E, 1).KeySpace == nullptr) { BadVal++; continue; }
+			}
+			if (SvcRouteDiagOn()) {
+				fprintf(stderr, "[RTD] routes n=%u valid=%u badshape=%u badkey=%u badval=%u rks=%p%c",
+					N, Valid, BadShape, BadKey, BadVal, (void*)Routes.KeySpace, 10);
+				fflush(stderr);
+			}
+		}
 		Element U;
+		// ★ 交付形状：**一个**元素。
+		//
+		// `.lan` 每个节点只能声明**一个**输出名（`ServiceRouteDomain
+		// ( BCR DbgRoutes Engine ACM ) BKDom`），解决方案工厂据此在
+		// 节点 Range 里建**一个**输出叶。旧口径在这里建三元序
+		// `{BCR, BKDom, Engine}`，算子输出 3 槽而输出叶只有 1 个：
+		// 派单收尾按 1 个叶写回，写进 EES 的是那 3 槽序的**描述符本身**
+		// （48B = 3×sizeof(Element)），而不是 BKDom 的内容——
+		// 实证 `[PDT] [1] sz=512`（算子输出正确）对
+		// `[RETS] rsz=48 k1=BKDom`（写回 48B）。
+		//
+		// 正确的分层是用户指出的那一层：**元素内部布局**由生产方与
+		// 消费方自行约定，与 `.lan` 的实参表无关。因此把三样东西
+		// 打包进**一个**序里：
+		//     [0]            = BCR        （捕获结果，便于直接回写）
+		//     [1 .. 1+2N-1]  = {键, SLM} × N
+		//     [1+2N]         = Engine
+		// 消费端 `BootstrapBuildKeyedSolution` 按同一约定拆开
+		// （`[BKE] expand` 分支）。
+		// `+ 2`：尾部两格分别是 Engine 与 ACM。压缩域必须在元素内部
+		// 携带地址分配器——`BootstrapBuildKeyedSolution` 在
+		// `BsBuildInspireGuarded` 的 `askaddr` 段之后就会用分配器扩图，
+		// 空分配器直接 AV（实测 `[BBI] guarded-fail code=0xC0000005`
+		// 紧跟在 `[BBS] askaddr` 之后，构建一次都完不成）。
 		MakeUInt(1 + Valid * 2 + 2, U);
 		UIntNewElementOrderFunction(U, Range);
 		ReleaseElementFunction(EmptyElement, U);
-		{
+		if (SvcRouteDiagOn()) {
 			Element& BC = GetEleOrder(Domain, 0);
 			fprintf(stderr, "[RTD] bcr-in sz=%u isord=%d ks=%p dsz=%u\n",
 				ElementOrderSetTest(BC, ElementOrderSet) ? GetEleOrderSize(BC) : 0,
@@ -3401,15 +3482,37 @@ Element ChArr, NArr, EArr, CntArr;
 		}
 		try { DeepCopyElementFunction(GetEleOrder(Domain, 0), GetEleOrder(Range, 0)); }
 		catch (...) { GetEleOrder(Range, 0) |= GetEleOrder(Domain, 0); }
-		fprintf(stderr, "[RTD] out r0ks=%p r0sz=%u bcks=%p\n",
-			(void*)GetEleOrder(Range, 0).KeySpace,
-			GetEleOrder(Range, 0).Size,
-			(void*)GetEleOrder(Domain, 0).KeySpace);
-		fflush(stderr);
-		// Always-on: the route table is the single source of build pairs, so
-		// "the key is registered but the domain does not carry it" must be
-		// visible without an env switch (the sandbox does not inherit QA_DIAG).
+		// ★ 必须**写回** BCR：Range[0] 拿到的是 BCR 的副本，而脚本里
+		// BCR 是 Common 共享槽——捕获器写在 Range 上的垫底/命中项
+		// 只有写回之后才对下一轮可见。旧口径只拷不写，BCR 永远停在
+		// 首次播种的空白项上：交付出去的 BCR 长度是 4（空序描述符），
+		// BootstrapConstructSolution 读到 `bcr n=0`，BK 拿到空 BCR 后
+		// 在 BootstrapBuildKeyedSolution 里踩 AV。
 		{
+			Element& R0 = GetEleOrder(Range, 0);
+			Element& BCSlot = GetEleOrder(Domain, 0);
+			if (R0.KeySpace != nullptr) {
+				bool Owned = false;
+				try {
+					Element BC;
+					DeepCopyElementFunction(R0, BC);
+					ZeroElementFunction(EmptyElement, BCSlot);
+					BCSlot &= BC;
+					Owned = true;
+				}
+				catch (...) { Owned = false; }
+				if (!Owned) {
+					fprintf(stderr, "[RTD] bcr write-back failed%c", 10);
+					fflush(stderr);
+				}
+			}
+		}
+		if (SvcRouteDiagOn()) {
+			fprintf(stderr, "[RTD] out r0ks=%p r0sz=%u bcks=%p\n",
+				(void*)GetEleOrder(Range, 0).KeySpace,
+				GetEleOrder(Range, 0).Size,
+				(void*)GetEleOrder(Domain, 0).KeySpace);
+			fflush(stderr);
 			char PB[512]; unsigned int PP = 0;
 			PP += (unsigned int)sprintf_s(PB + PP, sizeof(PB) - PP, "[RT] valid=%u:", Valid);
 			for (unsigned int ri = 0; ri < N && PP < sizeof(PB) - 40; ri++) {
@@ -3461,6 +3564,7 @@ Element ChArr, NArr, EArr, CntArr;
 			RB[RP++] = 10; RB[RP] = 0;
 			fputs(RB, stderr); fflush(stderr);
 		}
+		// 键对从 [1] 起写（[0] 是 BCR），每组 {键, SLM}。
 		unsigned int W = 1;
 		for (unsigned int midI = 0; midI < N; midI++) {
 			Element& E = GetEleOrder(Routes, midI);
@@ -3472,18 +3576,70 @@ Element ChArr, NArr, EArr, CntArr;
 				GetEleOrder(E, 0).KeySpace == nullptr ||
 				NullElementSetTest(GetEleOrder(E, 1), NullElementSet) ||
 				GetEleOrder(E, 1).KeySpace == nullptr) continue;
-			// Deep-copy into BKDom: '|=' only aliases the DbgRoutes checkout
+			// Deep-copy into Range: '|=' only aliases the DbgRoutes checkout
 			// buffers - they are freed when the leaf checkout is relieved, so
-			// BKDom would hold dangling name/SLM pointers and the build node
-			// AVs on ElementEqual (BootstrapBuildKeyedSolution +compare).
+			// the build node would hold dangling name/SLM pointers and AV
+			// on ElementEqual (BootstrapBuildKeyedSolution +compare).
 			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 0), GetEleOrder(Range, W)))
 				GetEleOrder(Range, W) |= GetEleOrder(E, 0);
 			if (!SvcRouteDeepCopyGuarded(GetEleOrder(E, 1), GetEleOrder(Range, W + 1)))
 				GetEleOrder(Range, W + 1) |= GetEleOrder(E, 1);
 			W += 2;
 		}
-		GetEleOrder(Range, W) |= GetEleOrder(Domain, 2);
-		GetEleOrder(Range, W + 1) |= GetEleOrder(Domain, 3);
+		// 空 BKDom 在框架里物理上等于 null 元素（KeySpace=null）：此时
+		// 下游 BK 会把 BCR 当 BKDom 位置读，形状必须始终是一个合法序。
+		if (SvcRouteDiagOn()) {
+			fprintf(stderr, "[BKW2] n=%u valid=%u:", (unsigned)GetEleOrderSize(Range), Valid);
+			for (unsigned int bi = 0; bi < GetEleOrderSize(Range) && bi < 6; bi++) {
+				Element& BE = GetEleOrder(Range, bi);
+				fprintf(stderr, " [%u sz=%u ", bi, (unsigned)BE.Size);
+				if (BE.KeySpace != nullptr) {
+					for (unsigned int kc = 0; kc < BE.Size && kc < 20; kc++) {
+						unsigned char ch = (unsigned char)BE.KeySpace[kc];
+						fputc((ch >= 32 && ch < 127) ? (int)ch : (int)'?', stderr);
+					}
+				}
+				fputc(']', stderr);
+			}
+			fputc(10, stderr); fflush(stderr);
+		}
+		// Engine 与 ACM 是 0xFF00 语境中的会话期单例（QuestionFlowMap 与 EES 本体）；
+		// 若在此对 Engine/ACM 做 DeepCopyElementFunction，会把整个 QuestionFlowMap
+		// 深拷贝成游离副本，导致下游 BootstrapBuildKeyedSolution 把新节点建在副本上
+		// 而真实引擎流图毫无变化，且 PMapSet/Map 函数指针表按 16 字节对齐会被误拆。
+		// 此处直接传递 Engine 浅视图，并为 ACM 构造绑定真实 QuestionFlowMap 的 1 槽描述符。
+		{
+			Element& AcmSlot = GetEleOrder(Range, 2 + Valid * 2);
+			Element& LiveEng = GetEleOrder(Domain, 2);
+			if (ElementOrderSetTest(LiveEng, ElementOrderSet) &&
+				LiveEng.KeySpace != nullptr &&
+				GetEleOrderSize(LiveEng) > KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap &&
+				GetEleOrder(LiveEng, KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap).KeySpace != nullptr) {
+				Element AU;
+				NewUIntElementFunction(EmptyElement, AU);
+				GetUIntElement(AU) = 1;
+				UIntNewElementOrderFunction(AU, AcmSlot);
+				ReleaseElementFunction(EmptyElement, AU);
+				GetEleOrder(AcmSlot, 0) |=
+					GetEleOrder(LiveEng, KRSPollingDrivenZero_Struct::KRSPDZ_QuestionMap);
+			}
+			else {
+				AcmSlot |= GetEleOrder(Domain, 3);
+			}
+		}
+		{
+			Element& EngSlot = GetEleOrder(Range, 1 + Valid * 2);
+			EngSlot |= GetEleOrder(Domain, 2);
+		}
+		if (SvcRouteDiagOn()) {
+			fprintf(stderr, "[RTD] out1 bcr=%u n=%u(nk=%u) eng=%u%c",
+				(unsigned)GetEleOrder(Range, 0).Size,
+				(unsigned)Range.Size,
+				ElementOrderSetTest(Range, ElementOrderSet) ?
+					(unsigned)GetEleOrderSize(Range) : 0u,
+				(unsigned)GetEleOrder(Range, 1 + Valid * 2).Size, 10);
+			fflush(stderr);
+		}
 		return true;
 	}
 
@@ -3525,6 +3681,8 @@ __declspec(dllexport) Q_A::Map ServiceInspectContexts(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectContextsFunction);
 	__declspec(dllexport) Q_A::Map ServiceInspectQFlow(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectQFlowFunction);
+	__declspec(dllexport) Q_A::Map ServiceInspectQFlowGuarded(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectQFlowGuardedFunction);
 	__declspec(dllexport) Q_A::Map ServiceInspectMachine(
 		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::ServiceInspectMachineFunction);
 	__declspec(dllexport) Q_A::Map ServiceRouteLoad(
@@ -3574,7 +3732,7 @@ namespace Q_A {
 
 	bool ServiceFormSubmitFunction(Element& Domain, Element& Range)
 	{
-		fprintf(stderr, "[MAP] FormSubmit enter\n"); fflush(stderr);
+		if (SvcRouteDiagOn()) { fprintf(stderr, "[MAP] FormSubmit enter\n"); fflush(stderr); }
 		std::string Dir = StreamToString(GetEleOrder(Domain, 0));
 		if (Dir.empty()) Dir = "..\\..\\KRS\\Service_Exchange";
 		CreateDirectoryA(Dir.c_str(), nullptr);
@@ -3646,8 +3804,10 @@ namespace Q_A {
 									NewUIntElementFunction(EmptyElement, Range);
 								}
 								GetUIntElement(Range) = FS;
-								fprintf(stderr, "[MAP] FormSubmit replay seq=%u\n", FS);
-								fflush(stderr);
+								if (SvcRouteDiagOn()) {
+									fprintf(stderr, "[MAP] FormSubmit replay seq=%u\n", FS);
+									fflush(stderr);
+								}
 								return true;
 							}
 						}
@@ -3660,8 +3820,10 @@ namespace Q_A {
 						NewUIntElementFunction(EmptyElement, Range);
 					}
 					GetUIntElement(Range) = FS;
-					fprintf(stderr, "[MAP] FormSubmit reuse seq=%u\n", FS);
-					fflush(stderr);
+					if (SvcRouteDiagOn()) {
+						fprintf(stderr, "[MAP] FormSubmit reuse seq=%u\n", FS);
+						fflush(stderr);
+					}
 					return true;
 				}
 			}
@@ -3673,7 +3835,7 @@ namespace Q_A {
 
 		Element Out;
 		CopyElementFunction(GetEleOrder(Domain, 1), Out);
-		{
+		if (SvcRouteDiagOn()) {
 			unsigned int PT = PackageType(Out);
 			fprintf(stderr, "[MAP] FormPkg type=%u sz=%u\n", PT, Out.Size);
 			if (PT == TagOrder) {
@@ -3682,7 +3844,7 @@ namespace Q_A {
 				fprintf(stderr, "[MAP] FormPkg n=%u\n", N);
 				for (unsigned int I = 0; I < N && I < 6; I++) {
 					Element& CH = GetEleOrder(C, I);
-					fprintf(stderr, "[MAP] FormPkg[%u] sz=%u ks=%d tag=%u\n",						I, CH.Size, CH.KeySpace != nullptr, PackageType(CH));
+					fprintf(stderr, "[MAP] FormPkg[%u] sz=%u ks=%d tag=%u\n", I, CH.Size, CH.KeySpace != nullptr, PackageType(CH));
 					if (CH.KeySpace != nullptr && CH.Size >= 2 * sizeof(Element)) {
 						Element& C0 = GetEleOrder(CH, 0);
 						Element& C1 = GetEleOrder(CH, 1);
@@ -3716,10 +3878,7 @@ namespace Q_A {
 		ReleaseElementFunction(EmptyElement, Out);
 		std::string Target = FDir + "\\" + std::to_string(Seq) + ".form";
 		std::string Tmp = Target + ".tmp";
-		{
-			// 目录必须每次打出来：SvcDir 是 .pi 的字面量，解析成相对路径后
-			// 由内核的当前工作目录决定落点——写成功却"找不到文件"时，
-			// 唯一能分辨的就是这一行。
+		if (SvcRouteDiagOn()) {
 			char Cwd[MAX_PATH] = { 0 };
 			GetCurrentDirectoryA(MAX_PATH, Cwd);
 			fprintf(stderr, "[MAP] FormSubmit dir=%s target=%s cwd=%s%c",
@@ -3749,7 +3908,7 @@ namespace Q_A {
 	extern bool SvcSandboxWaitYield();
 	bool ServiceFormReceiptFunction(Element& Domain, Element& Range)
 	{
-		fprintf(stderr, "[MAP] FormReceipt enter\n"); fflush(stderr);
+		if (SvcRouteDiagOn()) { fprintf(stderr, "[MAP] FormReceipt enter\n"); fflush(stderr); }
 		std::string Dir = StreamToString(GetEleOrder(Domain, 0));
 		if (Dir.empty()) Dir = "..\\..\\KRS\\Service_Exchange";
 		unsigned int TimeoutMs = GetEleOrder(Domain, 1).Size == sizeof(unsigned int) ?

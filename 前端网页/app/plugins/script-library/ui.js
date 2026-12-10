@@ -4,6 +4,9 @@
 (function () {
   'use strict';
 
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
   window.QAPluginHost.registerUI('script-library', (host) => {
     const el = document.createElement('div');
     el.className = 'plug-panel';
@@ -63,7 +66,7 @@
           const d = document.createElement('div');
           d.className = 'plug-item';
           d.innerHTML =
-            `<b>${s.name}</b> <span>SI=${s.archiveSI}${op ? ' → <b>' + op + '</b>' : ''}</span>` +
+            `<b>${esc(s.name)}</b> <span>SI=${esc(s.archiveSI)}${op ? ' → <b>' + esc(op) + '</b>' : ''}</span>` +
             `<div style="float:right">` +
             (op ? `<button class="ws-btn ws-btn-small" data-a="run">执行</button>` : '') +
             `<button class="ws-btn ws-btn-small" data-a="src">源</button>` +

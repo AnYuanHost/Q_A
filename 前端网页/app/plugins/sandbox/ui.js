@@ -17,9 +17,10 @@
       '</div>' +
       '<div class="plug-list" id="sb-list"></div>' +
       '<div class="plug-row" id="sb-runrow" hidden>' +
-      '  <input class="ide-input" id="sb-archive" placeholder="档案SI(如 655400) 或留空用脚本名" style="width:220px">' +
-      '  <input class="ide-input" id="sb-name" placeholder="脚本名(如 ServicePing)" style="width:140px">' +
+      '  <input class="ide-input" id="sb-archive" placeholder="档案SI(如 655400) 或留空用脚本名" style="width:200px">' +
+      '  <input class="ide-input" id="sb-name" placeholder="脚本/案例名(如 CalcIntAdd)" style="width:150px">' +
       '  <button class="ws-btn ws-btn-small" id="sb-run">试运行</button>' +
+      '  <button class="ws-btn ws-btn-small ws-btn-accent" id="sb-dbgcase" title="按沙盒调试模式执行闭环断言">案例断言</button>' +
       '</div>' +
       '<div class="plug-out" id="sb-out" hidden></div>';
 
@@ -33,7 +34,8 @@
         el.querySelector('#sb-list').innerHTML = items.length
           ? items.map((s) => {
             const st = s.running ? '运行中 pid=' + (s.pids || []).join(',') : (s.status || 'stopped');
-            return '<div class="plug-item"><b>' + esc(s.id) + '</b><span>' + esc(st) + '</span>' +
+            if (s.running && !current) { current = s.id; el.querySelector('#sb-runrow').hidden = false; }
+            return '<div class="plug-item' + (current === s.id ? ' is-active' : '') + '" data-pick="' + esc(s.id) + '"><b>' + esc(s.id) + '</b><span>' + esc(st) + '</span>' +
               '<span class="plug-ops">' +
               '<a href="#" data-op="start" data-id="' + esc(s.id) + '">启动</a> ' +
               '<a href="#" data-op="stop" data-id="' + esc(s.id) + '">停止</a> ' +
@@ -68,9 +70,17 @@
 
     el.querySelector('#sb-list').addEventListener('click', (ev) => {
       const a = ev.target.closest('a[data-op]');
-      if (!a) return;
-      ev.preventDefault();
-      op(a.dataset.id, a.dataset.op);
+      if (a) {
+        ev.preventDefault();
+        op(a.dataset.id, a.dataset.op);
+        return;
+      }
+      const row = ev.target.closest('[data-pick]');
+      if (row) {
+        current = row.dataset.pick;
+        el.querySelector('#sb-runrow').hidden = false;
+        refresh();
+      }
     });
 
     el.querySelector('#sb-create').addEventListener('click', async () => {
@@ -106,6 +116,51 @@
           }).join('\n');
         host.status('sandbox.run 完成：' + ticks + ' 轮快照');
       } catch (e) { host.status('sandbox.run 失败：' + e.message); }
+    });
+
+    el.querySelector('#sb-dbgcase').addEventListener('click', async () => {
+      if (!current) { host.status('请先点选运行中的沙盒（如 dbg 或 script）'); return; }
+      const out = el.querySelector('#sb-out');
+      const n = el.querySelector('#sb-name').value.trim();
+      if (!n) { host.status('请填方案名或检验案例 id（如 CalcIntAdd 或 calc-decomp-add）'); return; }
+      try {
+        host.status('执行案例闭环断言…');
+        const cat = await host.call('sandbox', 'debugCatalog', { stem: n });
+        const hitCase = (cat && Array.isArray(cat.cases))
+          ? cat.cases.find((c) => c.id === n || c.stem === n || c.name === n)
+          : null;
+        const req = hitCase ? {
+          id: current,
+          name: hitCase.name,
+          stem: hitCase.stem,
+          rounds: hitCase.rounds || 32,
+          args: hitCase.args || {},
+          stubs: hitCase.stubs || {},
+          expect: hitCase.expect || {},
+          expectStubs: hitCase.expectStubs || [],
+        } : {
+          id: current,
+          name: n,
+          stem: n,
+          rounds: 32,
+          stubs: (cat && cat.inspection && Array.isArray(cat.inspection.heuristicChildren))
+            ? Object.fromEntries(cat.inspection.heuristicChildren.filter((h) => h.hasStub).map((h) => [h.taskKey, h.stubStem]))
+            : {},
+        };
+        const r = await host.call('sandbox', 'dbgCase', req);
+        const p = (r && r.payload) || {};
+        out.hidden = false;
+        out.textContent = `[${hitCase ? hitCase.id : n}] code=${p.code} finished=${p.finished} rounds=${p.rounds}` +
+          ` passed=${p.passed || 0} failed=${p.failed || 0} stubPassed=${p.stubPassed || 0} stubFailed=${p.stubFailed || 0}\n` +
+          ((p.reports || []).map((x) => `  [${x.ok ? 'OK' : 'FAIL'}] ${x.name}: expect=${x.expect} got=${x.got}`).join('\n')) +
+          ((p.stubReports || []).length ? '\n' + (p.stubReports || []).map((x) => `  [${x.ok ? 'STUB' : 'MISS'}] ${x.taskKey}: calls=${x.calls}`).join('\n') : '') +
+          ((p.simTrace || []).length ? '\n  simTrace: ' + (p.simTrace || []).map((t) => `${t.domainLib}:${t.taskKey}×${t.calls}(out=${t.lastOut})`).join(', ') : '');
+        host.status(`案例断言完成：passed=${p.passed || 0}/${(p.passed || 0) + (p.failed || 0)} · stubPassed=${p.stubPassed || 0}`);
+      } catch (e) {
+        out.hidden = false;
+        out.textContent = String(e.message || e);
+        host.status('案例断言失败：' + e.message);
+      }
     });
 
     host.bus.on('sandbox-trace', (p) => { if (p) refresh(); });

@@ -1,0 +1,12 @@
+{
+	MonitorVerifyChild
+	( InVal )
+	OutVal
+	Pending
+}
+{
+	UIntAdd
+	( InVal One )
+	OutVal
+	Tractable
+}

@@ -54,6 +54,7 @@ module.exports = {
           fs.mkdirSync(dir, { recursive: true });
           const f = files(id, name || id, description, withUi !== false);
           for (const [fn, content] of Object.entries(f)) fs.writeFileSync(path.join(dir, fn), content, 'utf8');
+          try { require('../../server/plugin-host.js').invalidateManifests(); } catch { }
           return { ok: true, id, dir: path.relative(APP, dir).replace(/\\/g, '/'), files: Object.keys(f) };
         },
 

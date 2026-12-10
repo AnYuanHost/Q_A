@@ -58,23 +58,28 @@ function ensure() {
   for (const n of _notes) for (const t of n.links) if (byTitle.has(t)) _links.push({ from: n.file, to: byTitle.get(t) });
 }
 
-function krsUnits() {
-  const out = [];
+const UNIT_TTL_MS = 30000;
+let _unitCount = { at: 0, count: null };
+
+function countKrsUnits(force) {
+  const now = Date.now();
+  if (!force && _unitCount.count !== null && now - _unitCount.at < UNIT_TTL_MS) {
+    return _unitCount.count;
+  }
+  let count = 0;
   const walk = (dir) => {
     let entries = [];
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     for (const e of entries) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) { walk(p); continue; }
+      if (e.isDirectory()) { walk(path.join(dir, e.name)); continue; }
       if (!e.name.endsWith('.txt')) continue;
       const id = Number(path.basename(e.name, '.txt'));
-      if (!Number.isFinite(id)) continue;
-      let size = 0; try { size = fs.statSync(p).size; } catch { /* ignore */ }
-      out.push({ superIndex: id, file: path.relative(KRS, p).replace(/\\/g, '/'), size });
+      if (Number.isFinite(id)) count++;
     }
   };
   walk(KRS);
-  return out.sort((a, b) => a.superIndex - b.superIndex);
+  _unitCount = { at: Date.now(), count };
+  return count;
 }
 
 module.exports = {
@@ -83,9 +88,9 @@ module.exports = {
       commands: {
         async stats() {
           ensure();
-          const units = krsUnits();
+          const units = countKrsUnits(false);
           return {
-            units: units.length,
+            units,
             notes: _notes.length,
             links: _links.length,
             placeholders: _notes.filter((n) => n.size === 0).length,
@@ -93,7 +98,12 @@ module.exports = {
           };
         },
 
-        async refresh() { _notes = null; _links = null; ensure(); return { ok: true, notes: _notes.length }; },
+        async refresh() {
+          _notes = null; _links = null;
+          _unitCount = { at: 0, count: null };
+          ensure();
+          return { ok: true, notes: _notes.length, units: countKrsUnits(true) };
+        },
 
         async search({ q, limit } = {}) {
           ensure();

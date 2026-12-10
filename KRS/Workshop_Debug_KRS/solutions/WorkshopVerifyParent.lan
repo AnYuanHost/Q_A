@@ -1,0 +1,22 @@
+{
+	WorkshopVerifyParent
+	( SeedVal )
+	VerifyDone
+	Pending
+}
+{
+	WorkshopDebugOutput
+	( DbgTag )
+	WsOut
+	Tractable
+
+	WorkshopVerifyChild
+	( SeedVal )
+	ChildOut
+	Untractable
+
+	CopyElement
+	ChildOut
+	VerifyDone
+	TraUntractable
+}

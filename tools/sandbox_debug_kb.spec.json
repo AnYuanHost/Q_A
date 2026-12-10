@@ -1,0 +1,2814 @@
+{
+ "lib": {
+  "name": "沙盒调试知识库",
+  "folder": "..\\..\\KRS\\SandboxDebug_KRS",
+  "offset": 5570560,
+  "depends": [
+   65623,
+   66205,
+   66200
+  ]
+ },
+ "objects": [
+  {
+   "id": "debug-type",
+   "name": "p08:type:debug-type"
+  },
+  {
+   "id": "op-type",
+   "name": "p08:type:op-type"
+  },
+  {
+   "id": "stage-type",
+   "name": "p08:type:stage-type"
+  },
+  {
+   "id": "layer-type",
+   "name": "p08:type:layer-type"
+  },
+  {
+   "id": "chain-type",
+   "name": "p08:type:chain-type"
+  },
+  {
+   "id": "issue-type",
+   "name": "p08:type:issue-type"
+  },
+  {
+   "id": "sim-primitive-type",
+   "name": "p08:type:sim-primitive-type"
+  },
+  {
+   "id": "replace-sol-type",
+   "name": "p08:type:replace-sol-type"
+  },
+  {
+   "id": "decomp-case-type",
+   "name": "p08:type:decomp-case-type"
+  },
+  {
+   "id": "op-name",
+   "name": "p08:q:op-name"
+  },
+  {
+   "id": "op-params",
+   "name": "p08:q:op-params"
+  },
+  {
+   "id": "op-payload",
+   "name": "p08:q:op-payload"
+  },
+  {
+   "id": "op-pre",
+   "name": "p08:q:op-pre"
+  },
+  {
+   "id": "op-impl",
+   "name": "p08:q:op-impl"
+  },
+  {
+   "id": "op-gate",
+   "name": "p08:q:op-gate"
+  },
+  {
+   "id": "stage-order",
+   "name": "p08:q:stage-order"
+  },
+  {
+   "id": "stage-ops",
+   "name": "p08:q:stage-ops"
+  },
+  {
+   "id": "stage-pass",
+   "name": "p08:q:stage-pass"
+  },
+  {
+   "id": "layer-id",
+   "name": "p08:q:layer-id"
+  },
+  {
+   "id": "layer-symptom",
+   "name": "p08:q:layer-symptom"
+  },
+  {
+   "id": "layer-probe",
+   "name": "p08:q:layer-probe"
+  },
+  {
+   "id": "layer-misjudge",
+   "name": "p08:q:layer-misjudge"
+  },
+  {
+   "id": "chain-stages",
+   "name": "p08:q:chain-stages"
+  },
+  {
+   "id": "chain-pass",
+   "name": "p08:q:chain-pass"
+  },
+  {
+   "id": "issue-layer",
+   "name": "p08:q:issue-layer"
+  },
+  {
+   "id": "sim-map-name",
+   "name": "p08:q:sim-map-name"
+  },
+  {
+   "id": "sim-owner-kb",
+   "name": "p08:q:sim-owner-kb"
+  },
+  {
+   "id": "sim-target-kb",
+   "name": "p08:q:sim-target-kb"
+  },
+  {
+   "id": "stub-bind-rule",
+   "name": "p08:q:stub-bind-rule"
+  },
+  {
+   "id": "op-status",
+   "name": "p08:c:op-status"
+  },
+  {
+   "id": "op-run",
+   "name": "p08:c:op-run"
+  },
+  {
+   "id": "op-vars",
+   "name": "p08:c:op-vars"
+  },
+  {
+   "id": "op-inspire.start",
+   "name": "p08:c:op-inspire.start"
+  },
+  {
+   "id": "op-entry.list",
+   "name": "p08:c:op-entry.list"
+  },
+  {
+   "id": "op-task.list",
+   "name": "p08:c:op-task.list"
+  },
+  {
+   "id": "op-task.register",
+   "name": "p08:c:op-task.register"
+  },
+  {
+   "id": "op-task.post",
+   "name": "p08:c:op-task.post"
+  },
+  {
+   "id": "op-load",
+   "name": "p08:c:op-load"
+  },
+  {
+   "id": "op-step",
+   "name": "p08:c:op-step"
+  },
+  {
+   "id": "op-exit",
+   "name": "p08:c:op-exit"
+  },
+  {
+   "id": "op-loadTask",
+   "name": "p08:c:op-loadTask"
+  },
+  {
+   "id": "op-dbg.case",
+   "name": "p08:c:op-dbg.case"
+  },
+  {
+   "id": "stage-status",
+   "name": "p08:c:stage-status"
+  },
+  {
+   "id": "stage-arm",
+   "name": "p08:c:stage-arm"
+  },
+  {
+   "id": "stage-stub",
+   "name": "p08:c:stage-stub"
+  },
+  {
+   "id": "stage-register",
+   "name": "p08:c:stage-register"
+  },
+  {
+   "id": "stage-post",
+   "name": "p08:c:stage-post"
+  },
+  {
+   "id": "stage-pump",
+   "name": "p08:c:stage-pump"
+  },
+  {
+   "id": "stage-observe",
+   "name": "p08:c:stage-observe"
+  },
+  {
+   "id": "stage-exit",
+   "name": "p08:c:stage-exit"
+  },
+  {
+   "id": "layer-l1",
+   "name": "p08:c:layer-l1"
+  },
+  {
+   "id": "layer-l2",
+   "name": "p08:c:layer-l2"
+  },
+  {
+   "id": "layer-l3",
+   "name": "p08:c:layer-l3"
+  },
+  {
+   "id": "chain-script",
+   "name": "p08:c:chain-script"
+  },
+  {
+   "id": "chain-task",
+   "name": "p08:c:chain-task"
+  },
+  {
+   "id": "chain-run",
+   "name": "p08:c:chain-run"
+  },
+  {
+   "id": "chain-stub-decomp",
+   "name": "p08:c:chain-stub-decomp"
+  },
+  {
+   "id": "issue-op-missing",
+   "name": "p08:c:issue-op-missing"
+  },
+  {
+   "id": "issue-no-progress",
+   "name": "p08:c:issue-no-progress"
+  },
+  {
+   "id": "issue-slot-empty",
+   "name": "p08:c:issue-slot-empty"
+  },
+  {
+   "id": "issue-map-crash",
+   "name": "p08:c:issue-map-crash"
+  },
+  {
+   "id": "sim-calc",
+   "name": "p08:c:sim-calc"
+  },
+  {
+   "id": "sim-math",
+   "name": "p08:c:sim-math"
+  },
+  {
+   "id": "sim-logic",
+   "name": "p08:c:sim-logic"
+  },
+  {
+   "id": "sim-paradigm",
+   "name": "p08:c:sim-paradigm"
+  },
+  {
+   "id": "sim-subagent",
+   "name": "p08:c:sim-subagent"
+  },
+  {
+   "id": "sim-imgui",
+   "name": "p08:c:sim-imgui"
+  },
+  {
+   "id": "sim-monitor",
+   "name": "p08:c:sim-monitor"
+  },
+  {
+   "id": "sim-uiframe",
+   "name": "p08:c:sim-uiframe"
+  },
+  {
+   "id": "sim-context",
+   "name": "p08:c:sim-context"
+  },
+  {
+   "id": "sim-filter",
+   "name": "p08:c:sim-filter"
+  },
+  {
+   "id": "sim-assist",
+   "name": "p08:c:sim-assist"
+  },
+  {
+   "id": "sim-workshop",
+   "name": "p08:c:sim-workshop"
+  },
+  {
+   "id": "sim-service",
+   "name": "p08:c:sim-service"
+  },
+  {
+   "id": "sim-zeropolling",
+   "name": "p08:c:sim-zeropolling"
+  },
+  {
+   "id": "sim-qfm",
+   "name": "p08:c:sim-qfm"
+  },
+  {
+   "id": "sim-constant",
+   "name": "p08:c:sim-constant"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "p08:type:debug-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:debug-type",
+   "q": 786464,
+   "data": "调试类型"
+  },
+  {
+   "obj": "p08:type:debug-type",
+   "q": 786466,
+   "data": "本库所有调试对象的顶层类型。"
+  },
+  {
+   "obj": "p08:type:debug-type",
+   "q": 786463,
+   "data": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:op-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:op-type",
+   "q": 786464,
+   "data": "调试操作类型"
+  },
+  {
+   "obj": "p08:type:op-type",
+   "q": 786466,
+   "data": "一个服务操作（sandbox.*）：参数、载荷、前置条件。"
+  },
+  {
+   "obj": "p08:type:op-type",
+   "q": 786463,
+   "data": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:type:stage-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:stage-type",
+   "q": 786464,
+   "data": "调试阶段类型"
+  },
+  {
+   "obj": "p08:type:stage-type",
+   "q": 786466,
+   "data": "调试链上的一个阶段：装载/投递/泵进/观测/收场。"
+  },
+  {
+   "obj": "p08:type:stage-type",
+   "q": 786463,
+   "data": "p08:type:stage-type"
+  },
+  {
+   "obj": "p08:type:layer-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:layer-type",
+   "q": 786464,
+   "data": "故障层级类型"
+  },
+  {
+   "obj": "p08:type:layer-type",
+   "q": 786466,
+   "data": "故障归属的层级：映射函数/脚本绑定/引擎调度。"
+  },
+  {
+   "obj": "p08:type:layer-type",
+   "q": 786463,
+   "data": "p08:type:layer-type"
+  },
+  {
+   "obj": "p08:type:chain-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:chain-type",
+   "q": 786464,
+   "data": "调试链类型"
+  },
+  {
+   "obj": "p08:type:chain-type",
+   "q": 786466,
+   "data": "把阶段串起来的一条完整调试流程。"
+  },
+  {
+   "obj": "p08:type:chain-type",
+   "q": 786463,
+   "data": "p08:type:chain-type"
+  },
+  {
+   "obj": "p08:type:issue-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:issue-type",
+   "q": 786464,
+   "data": "启发性问题类型"
+  },
+  {
+   "obj": "p08:type:issue-type",
+   "q": 786466,
+   "data": "把\"为什么不推进\"抛成可追溯的问答节点。"
+  },
+  {
+   "obj": "p08:type:issue-type",
+   "q": 786463,
+   "data": "p08:type:issue-type"
+  },
+  {
+   "obj": "p08:type:sim-primitive-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:sim-primitive-type",
+   "q": 786464,
+   "data": "模拟原语类型"
+  },
+  {
+   "obj": "p08:type:sim-primitive-type",
+   "q": 786466,
+   "data": "由专属调试知识库（*_Debug_KRS）提供的确定性可执行模拟原语（*DebugSim），用于在替换解决方案后图中生成确定性输出并记录调用轨迹。"
+  },
+  {
+   "obj": "p08:type:sim-primitive-type",
+   "q": 786463,
+   "data": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:type:replace-sol-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:replace-sol-type",
+   "q": 786464,
+   "data": "替换解决方案类型"
+  },
+  {
+   "obj": "p08:type:replace-sol-type",
+   "q": 786466,
+   "data": "由专属调试知识库提供的子图替换解决方案（*_DbgReplace）：图 1 与父方案 Untractable 启发占位同构匹配，图 2 调用模拟原语完成确定性闭环。"
+  },
+  {
+   "obj": "p08:type:replace-sol-type",
+   "q": 786463,
+   "data": "p08:type:replace-sol-type"
+  },
+  {
+   "obj": "p08:type:decomp-case-type",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:type:decomp-case-type",
+   "q": 786464,
+   "data": "父子拆分检验案例类型"
+  },
+  {
+   "obj": "p08:type:decomp-case-type",
+   "q": 786466,
+   "data": "通过子图替换检验父解决方案拆分为子任务过程正确性的声明式检验案例。"
+  },
+  {
+   "obj": "p08:type:decomp-case-type",
+   "q": 786463,
+   "data": "p08:type:decomp-case-type"
+  },
+  {
+   "obj": "p08:q:op-name",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:op-name",
+   "q": 786464,
+   "data": "操作名"
+  },
+  {
+   "obj": "p08:q:op-name",
+   "q": 786466,
+   "data": "服务 op 的完整名称，如 sandbox.task.post。"
+  },
+  {
+   "obj": "p08:q:op-name",
+   "q": 786463,
+   "data": "p08:q:op-name"
+  },
+  {
+   "obj": "p08:q:op-params",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:op-params",
+   "q": 786464,
+   "data": "参数表"
+  },
+  {
+   "obj": "p08:q:op-params",
+   "q": 786466,
+   "data": "该 op 接受的 params 字段，逗号分隔，? 结尾表示可选。"
+  },
+  {
+   "obj": "p08:q:op-params",
+   "q": 786463,
+   "data": "p08:q:op-params"
+  },
+  {
+   "obj": "p08:q:op-payload",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:op-payload",
+   "q": 786464,
+   "data": "载荷字段"
+  },
+  {
+   "obj": "p08:q:op-payload",
+   "q": 786466,
+   "data": "成功时 payload 里的字段，逗号分隔。"
+  },
+  {
+   "obj": "p08:q:op-payload",
+   "q": 786463,
+   "data": "p08:q:op-payload"
+  },
+  {
+   "obj": "p08:q:op-pre",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:op-pre",
+   "q": 786464,
+   "data": "前置条件"
+  },
+  {
+   "obj": "p08:q:op-pre",
+   "q": 786466,
+   "data": "调用前必须成立的条件；不成立时的错误码。"
+  },
+  {
+   "obj": "p08:q:op-pre",
+   "q": 786463,
+   "data": "p08:q:op-pre"
+  },
+  {
+   "obj": "p08:q:op-impl",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:op-impl",
+   "q": 786464,
+   "data": "实现位置"
+  },
+  {
+   "obj": "p08:q:op-impl",
+   "q": 786466,
+   "data": "C++ 实现所在的函数或分支，用于审计对照。"
+  },
+  {
+   "obj": "p08:q:op-impl",
+   "q": 786463,
+   "data": "p08:q:op-impl"
+  },
+  {
+   "obj": "p08:q:op-gate",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:op-gate",
+   "q": 786464,
+   "data": "门控条件"
+  },
+  {
+   "obj": "p08:q:op-gate",
+   "q": 786466,
+   "data": "op 只在何种 daemon 模式下可用。"
+  },
+  {
+   "obj": "p08:q:op-gate",
+   "q": 786463,
+   "data": "p08:q:op-gate"
+  },
+  {
+   "obj": "p08:q:stage-order",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:stage-order",
+   "q": 786464,
+   "data": "阶段序号"
+  },
+  {
+   "obj": "p08:q:stage-order",
+   "q": 786466,
+   "data": "该阶段在调试链上的执行次序（0 起）。"
+  },
+  {
+   "obj": "p08:q:stage-order",
+   "q": 786463,
+   "data": "p08:q:stage-order"
+  },
+  {
+   "obj": "p08:q:stage-ops",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:stage-ops",
+   "q": 786464,
+   "data": "阶段内操作"
+  },
+  {
+   "obj": "p08:q:stage-ops",
+   "q": 786466,
+   "data": "该阶段用到的 op 序列。"
+  },
+  {
+   "obj": "p08:q:stage-ops",
+   "q": 786463,
+   "data": "p08:q:stage-ops"
+  },
+  {
+   "obj": "p08:q:stage-pass",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:stage-pass",
+   "q": 786464,
+   "data": "通过判据"
+  },
+  {
+   "obj": "p08:q:stage-pass",
+   "q": 786466,
+   "data": "判定该阶段成功的事实判据，不看日志。"
+  },
+  {
+   "obj": "p08:q:stage-pass",
+   "q": 786463,
+   "data": "p08:q:stage-pass"
+  },
+  {
+   "obj": "p08:q:layer-id",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:layer-id",
+   "q": 786464,
+   "data": "层级编号"
+  },
+  {
+   "obj": "p08:q:layer-id",
+   "q": 786466,
+   "data": "L1/L2/L3。"
+  },
+  {
+   "obj": "p08:q:layer-id",
+   "q": 786463,
+   "data": "p08:q:layer-id"
+  },
+  {
+   "obj": "p08:q:layer-symptom",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:layer-symptom",
+   "q": 786464,
+   "data": "层级症状"
+  },
+  {
+   "obj": "p08:q:layer-symptom",
+   "q": 786466,
+   "data": "该层故障的典型外部表现。"
+  },
+  {
+   "obj": "p08:q:layer-symptom",
+   "q": 786463,
+   "data": "p08:q:layer-symptom"
+  },
+  {
+   "obj": "p08:q:layer-probe",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:layer-probe",
+   "q": 786464,
+   "data": "层级探针"
+  },
+  {
+   "obj": "p08:q:layer-probe",
+   "q": 786466,
+   "data": "区分该层故障的最小验证手段。"
+  },
+  {
+   "obj": "p08:q:layer-probe",
+   "q": 786463,
+   "data": "p08:q:layer-probe"
+  },
+  {
+   "obj": "p08:q:layer-misjudge",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:layer-misjudge",
+   "q": 786464,
+   "data": "易误判为"
+  },
+  {
+   "obj": "p08:q:layer-misjudge",
+   "q": 786466,
+   "data": "该层故障最常被误记成哪一层。"
+  },
+  {
+   "obj": "p08:q:layer-misjudge",
+   "q": 786463,
+   "data": "p08:q:layer-misjudge"
+  },
+  {
+   "obj": "p08:q:chain-stages",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:chain-stages",
+   "q": 786464,
+   "data": "链阶段序"
+  },
+  {
+   "obj": "p08:q:chain-stages",
+   "q": 786466,
+   "data": "本链包含的阶段对象，用 -> 连接。"
+  },
+  {
+   "obj": "p08:q:chain-stages",
+   "q": 786463,
+   "data": "p08:q:chain-stages"
+  },
+  {
+   "obj": "p08:q:chain-pass",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:chain-pass",
+   "q": 786464,
+   "data": "链通过判据"
+  },
+  {
+   "obj": "p08:q:chain-pass",
+   "q": 786466,
+   "data": "整条链跑通的事实判据。"
+  },
+  {
+   "obj": "p08:q:chain-pass",
+   "q": 786463,
+   "data": "p08:q:chain-pass"
+  },
+  {
+   "obj": "p08:q:issue-layer",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:issue-layer",
+   "q": 786464,
+   "data": "问题层级"
+  },
+  {
+   "obj": "p08:q:issue-layer",
+   "q": 786466,
+   "data": "该问题应按哪一层排查。"
+  },
+  {
+   "obj": "p08:q:issue-layer",
+   "q": 786463,
+   "data": "p08:q:issue-layer"
+  },
+  {
+   "obj": "p08:q:sim-map-name",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:sim-map-name",
+   "q": 786464,
+   "data": "模拟映射名"
+  },
+  {
+   "obj": "p08:q:sim-map-name",
+   "q": 786466,
+   "data": "专属调试库对应的 C++ 模拟原语符号名（如 CalcDebugSim）。"
+  },
+  {
+   "obj": "p08:q:sim-map-name",
+   "q": 786463,
+   "data": "p08:q:sim-map-name"
+  },
+  {
+   "obj": "p08:q:sim-owner-kb",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:sim-owner-kb",
+   "q": 786464,
+   "data": "归属调试库"
+  },
+  {
+   "obj": "p08:q:sim-owner-kb",
+   "q": 786466,
+   "data": "提供该模拟原语与替换解决方案集的专属调试知识库目录名。"
+  },
+  {
+   "obj": "p08:q:sim-owner-kb",
+   "q": 786463,
+   "data": "p08:q:sim-owner-kb"
+  },
+  {
+   "obj": "p08:q:sim-target-kb",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:sim-target-kb",
+   "q": 786464,
+   "data": "被测本体库"
+  },
+  {
+   "obj": "p08:q:sim-target-kb",
+   "q": 786466,
+   "data": "该专属调试知识库所检验的本体功能知识库。"
+  },
+  {
+   "obj": "p08:q:sim-target-kb",
+   "q": 786463,
+   "data": "p08:q:sim-target-kb"
+  },
+  {
+   "obj": "p08:q:stub-bind-rule",
+   "q": 786462,
+   "dataSI": "p08:type:debug-type"
+  },
+  {
+   "obj": "p08:q:stub-bind-rule",
+   "q": 786464,
+   "data": "子图替换绑定规则"
+  },
+  {
+   "obj": "p08:q:stub-bind-rule",
+   "q": 786466,
+   "data": "登记与恢复子任务键→替换方案 SLM 路由的协议规则。"
+  },
+  {
+   "obj": "p08:q:stub-bind-rule",
+   "q": 786463,
+   "data": "p08:q:stub-bind-rule"
+  },
+  {
+   "obj": "p08:c:op-status",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-status",
+   "q": 786464,
+   "data": "沙盒状态"
+  },
+  {
+   "obj": "p08:c:op-status",
+   "q": 786466,
+   "data": "宿主自检：确认当前 daemon 是沙盒模式、交换目录在哪、引擎是否在跑。"
+  },
+  {
+   "obj": "p08:c:op-status",
+   "q": 786463,
+   "data": "p08:c:op-status"
+  },
+  {
+   "obj": "p08:c:op-status",
+   "q": "p08:q:op-name",
+   "data": "sandbox.status"
+  },
+  {
+   "obj": "p08:c:op-status",
+   "q": "p08:q:op-params",
+   "data": "—"
+  },
+  {
+   "obj": "p08:c:op-status",
+   "q": "p08:q:op-payload",
+   "data": "sandbox,pid,uptimeMs,engine,exchange"
+  },
+  {
+   "obj": "p08:c:op-status",
+   "q": "p08:q:op-pre",
+   "data": "daemon 以 --sandbox 启动"
+  },
+  {
+   "obj": "p08:c:op-status",
+   "q": "p08:q:op-impl",
+   "data": "Op == \"sandbox.status\"（宿主直组，无映射函数）"
+  },
+  {
+   "obj": "p08:c:op-status",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-run",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-run",
+   "q": 786464,
+   "data": "整链跑"
+  },
+  {
+   "obj": "p08:c:op-run",
+   "q": 786466,
+   "data": "不装箱、直接跑一条完整链到收敛：给定档案 SI 或脚本名，驱动 N 轮并返回逐轮快照。"
+  },
+  {
+   "obj": "p08:c:op-run",
+   "q": 786463,
+   "data": "p08:c:op-run"
+  },
+  {
+   "obj": "p08:c:op-run",
+   "q": "p08:q:op-name",
+   "data": "sandbox.run"
+  },
+  {
+   "obj": "p08:c:op-run",
+   "q": "p08:q:op-params",
+   "data": "archive? 或 name, rounds?, timeoutMs?"
+  },
+  {
+   "obj": "p08:c:op-run",
+   "q": "p08:q:op-payload",
+   "data": "code,ticks,timeout,trace,vars,solution"
+  },
+  {
+   "obj": "p08:c:op-run",
+   "q": "p08:q:op-pre",
+   "data": "内核已装载；SLM 可物化"
+  },
+  {
+   "obj": "p08:c:op-run",
+   "q": "p08:q:op-impl",
+   "data": "ServiceSandboxRunFunction（ServiceEngine.cpp）"
+  },
+  {
+   "obj": "p08:c:op-run",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-vars",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-vars",
+   "q": 786464,
+   "data": "变量转储"
+  },
+  {
+   "obj": "p08:c:op-vars",
+   "q": 786466,
+   "data": "按最近一次 run/load 捕获的绑定，重转语境项现值（调试侧栏数据源）。"
+  },
+  {
+   "obj": "p08:c:op-vars",
+   "q": 786463,
+   "data": "p08:c:op-vars"
+  },
+  {
+   "obj": "p08:c:op-vars",
+   "q": "p08:q:op-name",
+   "data": "sandbox.vars"
+  },
+  {
+   "obj": "p08:c:op-vars",
+   "q": "p08:q:op-params",
+   "data": "—"
+  },
+  {
+   "obj": "p08:c:op-vars",
+   "q": "p08:q:op-payload",
+   "data": "vars[name,context,si,size,addr,data]"
+  },
+  {
+   "obj": "p08:c:op-vars",
+   "q": "p08:q:op-pre",
+   "data": "至少跑过一次 run/load"
+  },
+  {
+   "obj": "p08:c:op-vars",
+   "q": "p08:q:op-impl",
+   "data": "ServiceSandboxVarsFunction（ServiceEngine.cpp）"
+  },
+  {
+   "obj": "p08:c:op-vars",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-inspire.start",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-inspire.start",
+   "q": 786464,
+   "data": "启发布防"
+  },
+  {
+   "obj": "p08:c:op-inspire.start",
+   "q": 786466,
+   "data": "装配调试引擎骨架：种下语境、路由表与信号量，供随后 register/post 使用。"
+  },
+  {
+   "obj": "p08:c:op-inspire.start",
+   "q": 786463,
+   "data": "p08:c:op-inspire.start"
+  },
+  {
+   "obj": "p08:c:op-inspire.start",
+   "q": "p08:q:op-name",
+   "data": "sandbox.inspire.start"
+  },
+  {
+   "obj": "p08:c:op-inspire.start",
+   "q": "p08:q:op-params",
+   "data": "attach?"
+  },
+  {
+   "obj": "p08:c:op-inspire.start",
+   "q": "p08:q:op-payload",
+   "data": "code"
+  },
+  {
+   "obj": "p08:c:op-inspire.start",
+   "q": "p08:q:op-pre",
+   "data": "内核已装载"
+  },
+  {
+   "obj": "p08:c:op-inspire.start",
+   "q": "p08:q:op-impl",
+   "data": "ServiceSandboxInspireStartFunction（ServiceEngine.cpp）"
+  },
+  {
+   "obj": "p08:c:op-inspire.start",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-entry.list",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-entry.list",
+   "q": 786464,
+   "data": "入口清单"
+  },
+  {
+   "obj": "p08:c:op-entry.list",
+   "q": 786466,
+   "data": "列出系统调试入口字典（工作坊知识库的同步产物），下拉框以它为准。"
+  },
+  {
+   "obj": "p08:c:op-entry.list",
+   "q": 786463,
+   "data": "p08:c:op-entry.list"
+  },
+  {
+   "obj": "p08:c:op-entry.list",
+   "q": "p08:q:op-name",
+   "data": "sandbox.entry.list"
+  },
+  {
+   "obj": "p08:c:op-entry.list",
+   "q": "p08:q:op-params",
+   "data": "—"
+  },
+  {
+   "obj": "p08:c:op-entry.list",
+   "q": "p08:q:op-payload",
+   "data": "code,items[name,target]"
+  },
+  {
+   "obj": "p08:c:op-entry.list",
+   "q": "p08:q:op-pre",
+   "data": "无"
+  },
+  {
+   "obj": "p08:c:op-entry.list",
+   "q": "p08:q:op-impl",
+   "data": "宿主直读 SvcInspireEntryPairs"
+  },
+  {
+   "obj": "p08:c:op-entry.list",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-task.list",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-task.list",
+   "q": 786464,
+   "data": "任务清单"
+  },
+  {
+   "obj": "p08:c:op-task.list",
+   "q": 786466,
+   "data": "列出当前允许投递的任务键及其在册状态。"
+  },
+  {
+   "obj": "p08:c:op-task.list",
+   "q": 786463,
+   "data": "p08:c:op-task.list"
+  },
+  {
+   "obj": "p08:c:op-task.list",
+   "q": "p08:q:op-name",
+   "data": "sandbox.task.list"
+  },
+  {
+   "obj": "p08:c:op-task.list",
+   "q": "p08:q:op-params",
+   "data": "—"
+  },
+  {
+   "obj": "p08:c:op-task.list",
+   "q": "p08:q:op-payload",
+   "data": "code,items"
+  },
+  {
+   "obj": "p08:c:op-task.list",
+   "q": "p08:q:op-pre",
+   "data": "入口字典可读"
+  },
+  {
+   "obj": "p08:c:op-task.list",
+   "q": "p08:q:op-impl",
+   "data": "宿主 + SvcInspireEntryAllowed"
+  },
+  {
+   "obj": "p08:c:op-task.list",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-task.register",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-task.register",
+   "q": 786464,
+   "data": "任务登记"
+  },
+  {
+   "obj": "p08:c:op-task.register",
+   "q": 786466,
+   "data": "把一个脚本/档案登记成可投递的任务键：物化 SLM、写入路由表、种语境与信号量。"
+  },
+  {
+   "obj": "p08:c:op-task.register",
+   "q": 786463,
+   "data": "p08:c:op-task.register"
+  },
+  {
+   "obj": "p08:c:op-task.register",
+   "q": "p08:q:op-name",
+   "data": "sandbox.task.register"
+  },
+  {
+   "obj": "p08:c:op-task.register",
+   "q": "p08:q:op-params",
+   "data": "name, stem?, archive?"
+  },
+  {
+   "obj": "p08:c:op-task.register",
+   "q": "p08:q:op-payload",
+   "data": "code"
+  },
+  {
+   "obj": "p08:c:op-task.register",
+   "q": "p08:q:op-pre",
+   "data": "inspire.start 已布防"
+  },
+  {
+   "obj": "p08:c:op-task.register",
+   "q": "p08:q:op-impl",
+   "data": "ServiceSandboxTaskRegisterFunction（ServiceEngine.cpp）"
+  },
+  {
+   "obj": "p08:c:op-task.register",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-task.post",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-task.post",
+   "q": 786464,
+   "data": "任务投递"
+  },
+  {
+   "obj": "p08:c:op-task.post",
+   "q": 786466,
+   "data": "按任务键抛出 Pending 占位，可带操作数 args 注入首图叶子。"
+  },
+  {
+   "obj": "p08:c:op-task.post",
+   "q": 786463,
+   "data": "p08:c:op-task.post"
+  },
+  {
+   "obj": "p08:c:op-task.post",
+   "q": "p08:q:op-name",
+   "data": "sandbox.task.post"
+  },
+  {
+   "obj": "p08:c:op-task.post",
+   "q": "p08:q:op-params",
+   "data": "name, count?, dup?, args?"
+  },
+  {
+   "obj": "p08:c:op-task.post",
+   "q": "p08:q:op-payload",
+   "data": "code"
+  },
+  {
+   "obj": "p08:c:op-task.post",
+   "q": "p08:q:op-pre",
+   "data": "任务键已登记"
+  },
+  {
+   "obj": "p08:c:op-task.post",
+   "q": "p08:q:op-impl",
+   "data": "ServiceSandboxTaskPostFunction（ServiceEngine.cpp）"
+  },
+  {
+   "obj": "p08:c:op-task.post",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-load",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-load",
+   "q": 786464,
+   "data": "装箱调试"
+  },
+  {
+   "obj": "p08:c:op-load",
+   "q": 786466,
+   "data": "装载一条解决方案到调试引擎（不投递），返回首帧快照。"
+  },
+  {
+   "obj": "p08:c:op-load",
+   "q": 786463,
+   "data": "p08:c:op-load"
+  },
+  {
+   "obj": "p08:c:op-load",
+   "q": "p08:q:op-name",
+   "data": "sandbox.load"
+  },
+  {
+   "obj": "p08:c:op-load",
+   "q": "p08:q:op-params",
+   "data": "archive? 或 name"
+  },
+  {
+   "obj": "p08:c:op-load",
+   "q": "p08:q:op-payload",
+   "data": "code,step,finished,inflight,vars,snap"
+  },
+  {
+   "obj": "p08:c:op-load",
+   "q": "p08:q:op-pre",
+   "data": "内核已装载"
+  },
+  {
+   "obj": "p08:c:op-load",
+   "q": "p08:q:op-impl",
+   "data": "ServiceSandboxLoadFunction（ServiceEngine.cpp）"
+  },
+  {
+   "obj": "p08:c:op-load",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-step",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-step",
+   "q": 786464,
+   "data": "泵一轮"
+  },
+  {
+   "obj": "p08:c:op-step",
+   "q": 786466,
+   "data": "驻留引擎泵一轮四相位，推进节点状态并回传活值与流图快照。"
+  },
+  {
+   "obj": "p08:c:op-step",
+   "q": 786463,
+   "data": "p08:c:op-step"
+  },
+  {
+   "obj": "p08:c:op-step",
+   "q": "p08:q:op-name",
+   "data": "sandbox.step"
+  },
+  {
+   "obj": "p08:c:op-step",
+   "q": "p08:q:op-params",
+   "data": "—"
+  },
+  {
+   "obj": "p08:c:op-step",
+   "q": "p08:q:op-payload",
+   "data": "code,step,finished,inflight,vars,snap"
+  },
+  {
+   "obj": "p08:c:op-step",
+   "q": "p08:q:op-pre",
+   "data": "已 load 或 task.post"
+  },
+  {
+   "obj": "p08:c:op-step",
+   "q": "p08:q:op-impl",
+   "data": "ServiceSandboxStepFunction（ServiceEngine.cpp）"
+  },
+  {
+   "obj": "p08:c:op-step",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-exit",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-exit",
+   "q": 786464,
+   "data": "收场"
+  },
+  {
+   "obj": "p08:c:op-exit",
+   "q": 786466,
+   "data": "释放调试引擎与本次会话的语境/信号量，回到未布防状态。"
+  },
+  {
+   "obj": "p08:c:op-exit",
+   "q": 786463,
+   "data": "p08:c:op-exit"
+  },
+  {
+   "obj": "p08:c:op-exit",
+   "q": "p08:q:op-name",
+   "data": "sandbox.exit"
+  },
+  {
+   "obj": "p08:c:op-exit",
+   "q": "p08:q:op-params",
+   "data": "—"
+  },
+  {
+   "obj": "p08:c:op-exit",
+   "q": "p08:q:op-payload",
+   "data": "code"
+  },
+  {
+   "obj": "p08:c:op-exit",
+   "q": "p08:q:op-pre",
+   "data": "无"
+  },
+  {
+   "obj": "p08:c:op-exit",
+   "q": "p08:q:op-impl",
+   "data": "ServiceSandboxExitFunction（ServiceEngine.cpp）"
+  },
+  {
+   "obj": "p08:c:op-exit",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-loadTask",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-loadTask",
+   "q": 786464,
+   "data": "装载并投递"
+  },
+  {
+   "obj": "p08:c:op-loadTask",
+   "q": 786466,
+   "data": "单 op 合并：inspire.start → task.register → task.post → step，一次交换完成装载与首帧。step=0 时只装配不泵帧——引擎既有缺陷下泵可能很久不收敛，但\"装配是否成功\"仍可独立判定。"
+  },
+  {
+   "obj": "p08:c:op-loadTask",
+   "q": 786463,
+   "data": "p08:c:op-loadTask"
+  },
+  {
+   "obj": "p08:c:op-loadTask",
+   "q": "p08:q:op-name",
+   "data": "sandbox.loadTask"
+  },
+  {
+   "obj": "p08:c:op-loadTask",
+   "q": "p08:q:op-params",
+   "data": "name, stem?, attach?, count?, step?"
+  },
+  {
+   "obj": "p08:c:op-loadTask",
+   "q": "p08:q:op-payload",
+   "data": "code,name,step[,stepSkipped]"
+  },
+  {
+   "obj": "p08:c:op-loadTask",
+   "q": "p08:q:op-pre",
+   "data": "内核已装载"
+  },
+  {
+   "obj": "p08:c:op-loadTask",
+   "q": "p08:q:op-impl",
+   "data": "Op == \"sandbox.loadTask\"（宿主顺序调用四个映射函数）"
+  },
+  {
+   "obj": "p08:c:op-loadTask",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": 786464,
+   "data": "案例断言跑"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": 786466,
+   "data": "无界面闭环断言与子图替换模拟驱动：一次交换内顺序完成启发布防、子任务替换桩预登记（stubs）、父任务登记、按名参数注入投递（args）、多轮泵进（经原生 SolutionReplace 完成 Untractable 子图替换）、期望槽比对（expect）与替换桩轨迹核验（expectStubs/simTrace），结束自动恢复路由隔离。"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": 786463,
+   "data": "p08:c:op-dbg.case"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-name",
+   "data": "sandbox.dbg.case"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-params",
+   "data": "name, stem?, rounds?, attach?, stopOnExpect?, args?, expect?, stubs?, expectStubs?"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-payload",
+   "data": "passed,failed,stubPassed,stubFailed,rounds,finished,expectSeen,ok,reports,stubReports,simTrace"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-pre",
+   "data": "内核已装载"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-impl",
+   "data": "Op == \"sandbox.dbg.case\"（ServiceDaemon.cpp 宿主闭环驱动）"
+  },
+  {
+   "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:stage-status",
+   "q": 786462,
+   "dataSI": "p08:type:stage-type"
+  },
+  {
+   "obj": "p08:c:stage-status",
+   "q": 786464,
+   "data": "自检阶段"
+  },
+  {
+   "obj": "p08:c:stage-status",
+   "q": 786466,
+   "data": "确认对面是沙盒 daemon 而不是主内核：两者共用同一套 op 名，误连会把调试写进正式库。"
+  },
+  {
+   "obj": "p08:c:stage-status",
+   "q": 786463,
+   "data": "p08:c:stage-status"
+  },
+  {
+   "obj": "p08:c:stage-status",
+   "q": "p08:q:stage-order",
+   "dataUInt": 0
+  },
+  {
+   "obj": "p08:c:stage-status",
+   "q": "p08:q:stage-ops",
+   "data": "sandbox.status"
+  },
+  {
+   "obj": "p08:c:stage-status",
+   "q": "p08:q:stage-pass",
+   "data": "payload.sandbox == true 且 exchange 指向沙盒目录"
+  },
+  {
+   "obj": "p08:c:stage-arm",
+   "q": 786462,
+   "dataSI": "p08:type:stage-type"
+  },
+  {
+   "obj": "p08:c:stage-arm",
+   "q": 786464,
+   "data": "布防阶段"
+  },
+  {
+   "obj": "p08:c:stage-arm",
+   "q": 786466,
+   "data": "装配调试引擎骨架（语境 + 路由表 + 信号量）。没有它，后面的 register 无处落脚。"
+  },
+  {
+   "obj": "p08:c:stage-arm",
+   "q": 786463,
+   "data": "p08:c:stage-arm"
+  },
+  {
+   "obj": "p08:c:stage-arm",
+   "q": "p08:q:stage-order",
+   "dataUInt": 1
+  },
+  {
+   "obj": "p08:c:stage-arm",
+   "q": "p08:q:stage-ops",
+   "data": "sandbox.inspire.start"
+  },
+  {
+   "obj": "p08:c:stage-arm",
+   "q": "p08:q:stage-pass",
+   "data": "code == 1，且随后 task.list 可读"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": 786462,
+   "dataSI": "p08:type:stage-type"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": 786464,
+   "data": "替换布桩阶段"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": 786466,
+   "data": "在被测父方案登记前，把父方案后图中的 Untractable 子任务键原地绑定至 *_Debug_KRS 提供的替换解决方案（*_DbgReplace），使后续捕获构建经 SolutionReplace 走模拟子图。"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": 786463,
+   "data": "p08:c:stage-stub"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": "p08:q:stage-order",
+   "dataUInt": 2
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": "p08:q:stage-ops",
+   "data": "sandbox.task.register(name=ChildKey, stem=*_DbgReplace) 或 dbg.case.stubs"
+  },
+  {
+   "obj": "p08:c:stage-stub",
+   "q": "p08:q:stage-pass",
+   "data": "DbgRoutes 中对应子任务键指向替换方案 SLM，且案例结束自动恢复原路由隔离"
+  },
+  {
+   "obj": "p08:c:stage-register",
+   "q": 786462,
+   "dataSI": "p08:type:stage-type"
+  },
+  {
+   "obj": "p08:c:stage-register",
+   "q": 786464,
+   "data": "登记阶段"
+  },
+  {
+   "obj": "p08:c:stage-register",
+   "q": 786466,
+   "data": "把待调脚本变成可投递的任务键。此阶段失败会导致 post 找不到键。"
+  },
+  {
+   "obj": "p08:c:stage-register",
+   "q": 786463,
+   "data": "p08:c:stage-register"
+  },
+  {
+   "obj": "p08:c:stage-register",
+   "q": "p08:q:stage-order",
+   "dataUInt": 3
+  },
+  {
+   "obj": "p08:c:stage-register",
+   "q": "p08:q:stage-ops",
+   "data": "sandbox.task.register 或 (loadTask 内部)"
+  },
+  {
+   "obj": "p08:c:stage-register",
+   "q": "p08:q:stage-pass",
+   "data": "code == 1，且 task.list 里出现该键"
+  },
+  {
+   "obj": "p08:c:stage-post",
+   "q": 786462,
+   "dataSI": "p08:type:stage-type"
+  },
+  {
+   "obj": "p08:c:stage-post",
+   "q": 786464,
+   "data": "投递阶段"
+  },
+  {
+   "obj": "p08:c:stage-post",
+   "q": 786466,
+   "data": "按任务键抛出 Pending 占位。args 在这里注入首图叶子操作数。"
+  },
+  {
+   "obj": "p08:c:stage-post",
+   "q": 786463,
+   "data": "p08:c:stage-post"
+  },
+  {
+   "obj": "p08:c:stage-post",
+   "q": "p08:q:stage-order",
+   "dataUInt": 4
+  },
+  {
+   "obj": "p08:c:stage-post",
+   "q": "p08:q:stage-ops",
+   "data": "sandbox.task.post 或 (loadTask 内部)"
+  },
+  {
+   "obj": "p08:c:stage-post",
+   "q": "p08:q:stage-pass",
+   "data": "code == 1，且首帧 snap 里出现挂起节点"
+  },
+  {
+   "obj": "p08:c:stage-pump",
+   "q": 786462,
+   "dataSI": "p08:type:stage-type"
+  },
+  {
+   "obj": "p08:c:stage-pump",
+   "q": 786464,
+   "data": "泵进阶段"
+  },
+  {
+   "obj": "p08:c:stage-pump",
+   "q": 786466,
+   "data": "反复 step 推进四相位，直到 finished。这是唯一会真正改变节点状态的阶段。"
+  },
+  {
+   "obj": "p08:c:stage-pump",
+   "q": 786463,
+   "data": "p08:c:stage-pump"
+  },
+  {
+   "obj": "p08:c:stage-pump",
+   "q": "p08:q:stage-order",
+   "dataUInt": 5
+  },
+  {
+   "obj": "p08:c:stage-pump",
+   "q": "p08:q:stage-ops",
+   "data": "sandbox.step × N"
+  },
+  {
+   "obj": "p08:c:stage-pump",
+   "q": "p08:q:stage-pass",
+   "data": "snap.finished == true；或 inflight 归零后仍不 finished（=卡死）"
+  },
+  {
+   "obj": "p08:c:stage-observe",
+   "q": 786462,
+   "dataSI": "p08:type:stage-type"
+  },
+  {
+   "obj": "p08:c:stage-observe",
+   "q": 786464,
+   "data": "观测阶段"
+  },
+  {
+   "obj": "p08:c:stage-observe",
+   "q": 786466,
+   "data": "取活值与流图，判断\"值对不对\"和\"链有没有按预期生长\"。"
+  },
+  {
+   "obj": "p08:c:stage-observe",
+   "q": 786463,
+   "data": "p08:c:stage-observe"
+  },
+  {
+   "obj": "p08:c:stage-observe",
+   "q": "p08:q:stage-order",
+   "dataUInt": 6
+  },
+  {
+   "obj": "p08:c:stage-observe",
+   "q": "p08:q:stage-ops",
+   "data": "sandbox.vars + inspect.flow"
+  },
+  {
+   "obj": "p08:c:stage-observe",
+   "q": "p08:q:stage-pass",
+   "data": "vars 里目标槽值等于期望；flow 里出现预期的子节点"
+  },
+  {
+   "obj": "p08:c:stage-exit",
+   "q": 786462,
+   "dataSI": "p08:type:stage-type"
+  },
+  {
+   "obj": "p08:c:stage-exit",
+   "q": 786464,
+   "data": "收场阶段"
+  },
+  {
+   "obj": "p08:c:stage-exit",
+   "q": 786466,
+   "data": "释放调试引擎。不做会留下孤儿引擎，下一条链会挂到上一个会话的地址空间上。"
+  },
+  {
+   "obj": "p08:c:stage-exit",
+   "q": 786463,
+   "data": "p08:c:stage-exit"
+  },
+  {
+   "obj": "p08:c:stage-exit",
+   "q": "p08:q:stage-order",
+   "dataUInt": 7
+  },
+  {
+   "obj": "p08:c:stage-exit",
+   "q": "p08:q:stage-ops",
+   "data": "sandbox.exit"
+  },
+  {
+   "obj": "p08:c:stage-exit",
+   "q": "p08:q:stage-pass",
+   "data": "code == 1，且随后 status 显示 engine=false"
+  },
+  {
+   "obj": "p08:c:layer-l1",
+   "q": 786462,
+   "dataSI": "p08:type:layer-type"
+  },
+  {
+   "obj": "p08:c:layer-l1",
+   "q": 786464,
+   "data": "L1 映射函数"
+  },
+  {
+   "obj": "p08:c:layer-l1",
+   "q": 786466,
+   "data": "C++ 映射函数自身的行为：参数绑定、槽位所有权、返回值形状。这一层的问题**必须优先用 C++ 测试验证**，不能拿脚本现象去猜。"
+  },
+  {
+   "obj": "p08:c:layer-l1",
+   "q": 786463,
+   "data": "p08:c:layer-l1"
+  },
+  {
+   "obj": "p08:c:layer-l1",
+   "q": "p08:q:layer-id",
+   "data": "L1"
+  },
+  {
+   "obj": "p08:c:layer-l1",
+   "q": "p08:q:layer-symptom",
+   "data": "op 返回 ok=true 但载荷字段缺失/类型错；或 SEH 崩溃"
+  },
+  {
+   "obj": "p08:c:layer-l1",
+   "q": "p08:q:layer-probe",
+   "data": "直接写 C++ 测试调该映射函数（如 Bootstrap_Base.exe filter），不经脚本与引擎"
+  },
+  {
+   "obj": "p08:c:layer-l1",
+   "q": "p08:q:layer-misjudge",
+   "data": "误记成\"脚本写错了\"或\"引擎没调度\""
+  },
+  {
+   "obj": "p08:c:layer-l2",
+   "q": 786462,
+   "dataSI": "p08:type:layer-type"
+  },
+  {
+   "obj": "p08:c:layer-l2",
+   "q": 786464,
+   "data": "L2 脚本绑定"
+  },
+  {
+   "obj": "p08:c:layer-l2",
+   "q": 786466,
+   "data": "`.lan`/`.pi` 的绑定：参数名、Login/Common 语境归属、共享槽所有权。这一层错的表现是\"值进不去/出不来\"，而映射函数本身是对的。"
+  },
+  {
+   "obj": "p08:c:layer-l2",
+   "q": 786463,
+   "data": "p08:c:layer-l2"
+  },
+  {
+   "obj": "p08:c:layer-l2",
+   "q": "p08:q:layer-id",
+   "data": "L2"
+  },
+  {
+   "obj": "p08:c:layer-l2",
+   "q": "p08:q:layer-symptom",
+   "data": "op 成功但语境项为空；或节点停在待前驱"
+  },
+  {
+   "obj": "p08:c:layer-l2",
+   "q": "p08:q:layer-probe",
+   "data": "ws.sol.compile 编译通过后，用最小脚本只做一次 put/get 验证绑定"
+  },
+  {
+   "obj": "p08:c:layer-l2",
+   "q": "p08:q:layer-misjudge",
+   "data": "误记成\"映射函数坏了\""
+  },
+  {
+   "obj": "p08:c:layer-l3",
+   "q": 786462,
+   "dataSI": "p08:type:layer-type"
+  },
+  {
+   "obj": "p08:c:layer-l3",
+   "q": 786464,
+   "data": "L3 引擎调度"
+  },
+  {
+   "obj": "p08:c:layer-l3",
+   "q": 786466,
+   "data": "引擎的派发、状态转换、语境生命周期：节点是否被派发、状态是否推进、交换协议是否完成。这一层的证据来自 step 快照与机件图，不是来自编译。"
+  },
+  {
+   "obj": "p08:c:layer-l3",
+   "q": 786463,
+   "data": "p08:c:layer-l3"
+  },
+  {
+   "obj": "p08:c:layer-l3",
+   "q": "p08:q:layer-id",
+   "data": "L3"
+  },
+  {
+   "obj": "p08:c:layer-l3",
+   "q": "p08:q:layer-symptom",
+   "data": "step 返回但 finished 恒 false；或 inflight 长期不归零"
+  },
+  {
+   "obj": "p08:c:layer-l3",
+   "q": "p08:q:layer-probe",
+   "data": "step 快照的 snapshot 逐轮对比：节点地址/状态/轮次有没有变化"
+  },
+  {
+   "obj": "p08:c:layer-l3",
+   "q": "p08:q:layer-misjudge",
+   "data": "误记成\"脚本没写对\"（于是反复改脚本，问题不变）"
+  },
+  {
+   "obj": "p08:c:chain-script",
+   "q": 786462,
+   "dataSI": "p08:type:chain-type"
+  },
+  {
+   "obj": "p08:c:chain-script",
+   "q": 786464,
+   "data": "脚本调试链"
+  },
+  {
+   "obj": "p08:c:chain-script",
+   "q": 786466,
+   "data": "把一段 .lan/.pi 装进沙盒并泵到收敛，用于验证脚本本身。"
+  },
+  {
+   "obj": "p08:c:chain-script",
+   "q": 786463,
+   "data": "p08:c:chain-script"
+  },
+  {
+   "obj": "p08:c:chain-script",
+   "q": "p08:q:chain-stages",
+   "data": "stage-status -> stage-arm -> stage-register -> stage-pump -> stage-observe -> stage-exit"
+  },
+  {
+   "obj": "p08:c:chain-script",
+   "q": "p08:q:chain-pass",
+   "data": "目标槽 vars 值等于期望，且 finished == true"
+  },
+  {
+   "obj": "p08:c:chain-task",
+   "q": 786462,
+   "dataSI": "p08:type:chain-type"
+  },
+  {
+   "obj": "p08:c:chain-task",
+   "q": 786464,
+   "data": "任务调试链"
+  },
+  {
+   "obj": "p08:c:chain-task",
+   "q": 786466,
+   "data": "从系统调试入口抛一个任务键，观察它启发出的子链是否生长。"
+  },
+  {
+   "obj": "p08:c:chain-task",
+   "q": 786463,
+   "data": "p08:c:chain-task"
+  },
+  {
+   "obj": "p08:c:chain-task",
+   "q": "p08:q:chain-stages",
+   "data": "stage-status -> stage-arm -> stage-register -> stage-post -> stage-pump -> stage-observe -> stage-exit"
+  },
+  {
+   "obj": "p08:c:chain-task",
+   "q": "p08:q:chain-pass",
+   "data": "flow 里出现该键对应的子节点，且其状态从挂起转为已落定"
+  },
+  {
+   "obj": "p08:c:chain-run",
+   "q": 786462,
+   "dataSI": "p08:type:chain-type"
+  },
+  {
+   "obj": "p08:c:chain-run",
+   "q": 786464,
+   "data": "整链调试链"
+  },
+  {
+   "obj": "p08:c:chain-run",
+   "q": 786466,
+   "data": "不装箱，直接跑一条完整链到收敛，用于回归既有链路。"
+  },
+  {
+   "obj": "p08:c:chain-run",
+   "q": 786463,
+   "data": "p08:c:chain-run"
+  },
+  {
+   "obj": "p08:c:chain-run",
+   "q": "p08:q:chain-stages",
+   "data": "stage-status -> sandbox.run -> stage-observe -> stage-exit"
+  },
+  {
+   "obj": "p08:c:chain-run",
+   "q": "p08:q:chain-pass",
+   "data": "code == 1（收敛）且 trace 逐轮 ticks 递增"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": 786462,
+   "dataSI": "p08:type:chain-type"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": 786464,
+   "data": "子图替换父子拆分检验链"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": 786466,
+   "data": "由专属调试知识库（*_Debug_KRS）提供模拟原语与替换解决方案（*_DbgReplace），交由本调试库在沙盒中通过 SolutionReplace 子图替换驱动父方案完整执行，检验父→子任务分解、参数绑定与后续汇聚逻辑。"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": 786463,
+   "data": "p08:c:chain-stub-decomp"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": "p08:q:chain-stages",
+   "data": "stage-status -> stage-arm -> stage-stub -> stage-register -> stage-post -> stage-pump -> stage-observe -> stage-exit"
+  },
+  {
+   "obj": "p08:c:chain-stub-decomp",
+   "q": "p08:q:chain-pass",
+   "data": "failed == 0（父方案输出槽全部命中期望）且 stubFailed == 0（全部被拆分启发性子任务均经子图替换命中模拟原语）"
+  },
+  {
+   "obj": "p08:c:issue-op-missing",
+   "q": 786462,
+   "dataSI": "p08:type:issue-type"
+  },
+  {
+   "obj": "p08:c:issue-op-missing",
+   "q": 786464,
+   "data": "操作为什么直接报 unknown_op"
+  },
+  {
+   "obj": "p08:c:issue-op-missing",
+   "q": 786466,
+   "data": "按 op 名逐条核对：daemon 的 `Op == \"sandbox.*\"` 分支集合 vs 前端 main.js 里的调用集合。两侧不等就是能力与声明脱节。"
+  },
+  {
+   "obj": "p08:c:issue-op-missing",
+   "q": 786463,
+   "data": "p08:c:issue-op-missing"
+  },
+  {
+   "obj": "p08:c:issue-op-missing",
+   "q": "p08:q:issue-layer",
+   "dataSI": "p08:c:layer-l2"
+  },
+  {
+   "obj": "p08:c:issue-no-progress",
+   "q": 786462,
+   "dataSI": "p08:type:issue-type"
+  },
+  {
+   "obj": "p08:c:issue-no-progress",
+   "q": 786464,
+   "data": "为什么 step 跑了但链不推进"
+  },
+  {
+   "obj": "p08:c:issue-no-progress",
+   "q": 786466,
+   "data": "先看 inflight：非 0 说明卡在派发（L3）；为 0 而不 finished 说明没有节点可派发（可能 L2 绑定或 L3 空域）。"
+  },
+  {
+   "obj": "p08:c:issue-no-progress",
+   "q": 786463,
+   "data": "p08:c:issue-no-progress"
+  },
+  {
+   "obj": "p08:c:issue-no-progress",
+   "q": "p08:q:issue-layer",
+   "dataSI": "p08:c:layer-l3"
+  },
+  {
+   "obj": "p08:c:issue-slot-empty",
+   "q": 786462,
+   "dataSI": "p08:type:issue-type"
+  },
+  {
+   "obj": "p08:c:issue-slot-empty",
+   "q": 786464,
+   "data": "为什么语境项取到空值"
+  },
+  {
+   "obj": "p08:c:issue-slot-empty",
+   "q": 786466,
+   "data": "先用 C++ 测试证明映射函数本身正确，再查 .pi 的 Login/Common 归属与共享槽所有权。"
+  },
+  {
+   "obj": "p08:c:issue-slot-empty",
+   "q": 786463,
+   "data": "p08:c:issue-slot-empty"
+  },
+  {
+   "obj": "p08:c:issue-slot-empty",
+   "q": "p08:q:issue-layer",
+   "dataSI": "p08:c:layer-l2"
+  },
+  {
+   "obj": "p08:c:issue-map-crash",
+   "q": 786462,
+   "dataSI": "p08:type:issue-type"
+  },
+  {
+   "obj": "p08:c:issue-map-crash",
+   "q": 786464,
+   "data": "为什么调用映射函数会崩"
+  },
+  {
+   "obj": "p08:c:issue-map-crash",
+   "q": 786466,
+   "data": "这是 L1 独占的判据：脱离引擎、脱离脚本，用最小 C++ 用例复现。"
+  },
+  {
+   "obj": "p08:c:issue-map-crash",
+   "q": 786463,
+   "data": "p08:c:issue-map-crash"
+  },
+  {
+   "obj": "p08:c:issue-map-crash",
+   "q": "p08:q:issue-layer",
+   "dataSI": "p08:c:layer-l1"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": 786464,
+   "data": "计算调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": 786466,
+   "data": "Calc_Debug_KRS 提供的子图替换模拟原语 CalcDebugSim，用于对 Calc_KRS / Calc_Service_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": 786463,
+   "data": "p08:c:sim-calc"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": "p08:q:sim-map-name",
+   "data": "CalcDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Calc_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": "p08:q:sim-target-kb",
+   "data": "Calc_KRS / Calc_Service_KRS"
+  },
+  {
+   "obj": "p08:c:sim-calc",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Calc_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": 786464,
+   "data": "数学调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": 786466,
+   "data": "Math_Debug_KRS 提供的子图替换模拟原语 MathDebugSim，用于对 Math_KRS / MathInit_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": 786463,
+   "data": "p08:c:sim-math"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": "p08:q:sim-map-name",
+   "data": "MathDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Math_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": "p08:q:sim-target-kb",
+   "data": "Math_KRS / MathInit_KRS"
+  },
+  {
+   "obj": "p08:c:sim-math",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Math_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": 786464,
+   "data": "三段论调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": 786466,
+   "data": "LogicSyllogism_Debug_KRS 提供的子图替换模拟原语 LogicDebugSim，用于对 Logic_Syllogism_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": 786463,
+   "data": "p08:c:sim-logic"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": "p08:q:sim-map-name",
+   "data": "LogicDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": "p08:q:sim-owner-kb",
+   "data": "LogicSyllogism_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": "p08:q:sim-target-kb",
+   "data": "Logic_Syllogism_KRS"
+  },
+  {
+   "obj": "p08:c:sim-logic",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=LogicSyllogism_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": 786464,
+   "data": "管理范式调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": 786466,
+   "data": "Paradigm_Debug_KRS 提供的子图替换模拟原语 ParadigmDebugSim，用于对 Paradigm_Core..View_KRS / CaseFixture_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": 786463,
+   "data": "p08:c:sim-paradigm"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": "p08:q:sim-map-name",
+   "data": "ParadigmDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Paradigm_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": "p08:q:sim-target-kb",
+   "data": "Paradigm_Core..View_KRS / CaseFixture_KRS"
+  },
+  {
+   "obj": "p08:c:sim-paradigm",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Paradigm_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": 786464,
+   "data": "子智能体调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": 786466,
+   "data": "SubAgent_Debug_KRS 提供的子图替换模拟原语 SubAgentDebugSim，用于对 SubAgent_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": 786463,
+   "data": "p08:c:sim-subagent"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": "p08:q:sim-map-name",
+   "data": "SubAgentDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": "p08:q:sim-owner-kb",
+   "data": "SubAgent_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": "p08:q:sim-target-kb",
+   "data": "SubAgent_KRS"
+  },
+  {
+   "obj": "p08:c:sim-subagent",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=SubAgent_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": 786464,
+   "data": "ImGui调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": 786466,
+   "data": "ImGui_Debug_KRS 提供的子图替换模拟原语 ImGuiDebugSim，用于对 ImGuiCore_KRS / ImGuiWidget_KRS / ImGuiTheme_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": 786463,
+   "data": "p08:c:sim-imgui"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": "p08:q:sim-map-name",
+   "data": "ImGuiDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": "p08:q:sim-owner-kb",
+   "data": "ImGui_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": "p08:q:sim-target-kb",
+   "data": "ImGuiCore_KRS / ImGuiWidget_KRS / ImGuiTheme_KRS"
+  },
+  {
+   "obj": "p08:c:sim-imgui",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=ImGui_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": 786464,
+   "data": "监控调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": 786466,
+   "data": "Monitor_Debug_KRS 提供的子图替换模拟原语 MonitorDebugSim，用于对 Monitor_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": 786463,
+   "data": "p08:c:sim-monitor"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": "p08:q:sim-map-name",
+   "data": "MonitorDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Monitor_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": "p08:q:sim-target-kb",
+   "data": "Monitor_KRS"
+  },
+  {
+   "obj": "p08:c:sim-monitor",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Monitor_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": 786464,
+   "data": "界面框架调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": 786466,
+   "data": "UiFrame_Debug_KRS 提供的子图替换模拟原语 UiFrameDebugSim，用于对 UiFrame_KRS / UiRender_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": 786463,
+   "data": "p08:c:sim-uiframe"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": "p08:q:sim-map-name",
+   "data": "UiFrameDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": "p08:q:sim-owner-kb",
+   "data": "UiFrame_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": "p08:q:sim-target-kb",
+   "data": "UiFrame_KRS / UiRender_KRS"
+  },
+  {
+   "obj": "p08:c:sim-uiframe",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=UiFrame_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": 786464,
+   "data": "语境调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": 786466,
+   "data": "Context_Debug_KRS 提供的子图替换模拟原语 ContextDebugSim，用于对 Context_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": 786463,
+   "data": "p08:c:sim-context"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": "p08:q:sim-map-name",
+   "data": "ContextDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Context_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": "p08:q:sim-target-kb",
+   "data": "Context_KRS"
+  },
+  {
+   "obj": "p08:c:sim-context",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Context_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": 786464,
+   "data": "筛选调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": 786466,
+   "data": "Filter_Debug_KRS 提供的子图替换模拟原语 FilterDebugSim，用于对 Filter_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": 786463,
+   "data": "p08:c:sim-filter"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": "p08:q:sim-map-name",
+   "data": "FilterDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Filter_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": "p08:q:sim-target-kb",
+   "data": "Filter_KRS"
+  },
+  {
+   "obj": "p08:c:sim-filter",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Filter_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": 786464,
+   "data": "辅助库调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": 786466,
+   "data": "Assist_Debug_KRS 提供的子图替换模拟原语 AssistDebugSim，用于对 Assist_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": 786463,
+   "data": "p08:c:sim-assist"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": "p08:q:sim-map-name",
+   "data": "AssistDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Assist_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": "p08:q:sim-target-kb",
+   "data": "Assist_KRS"
+  },
+  {
+   "obj": "p08:c:sim-assist",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Assist_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": 786464,
+   "data": "工作坊调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": 786466,
+   "data": "Workshop_Debug_KRS 提供的子图替换模拟原语 WorkshopDebugSim，用于对 Workshop_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": 786463,
+   "data": "p08:c:sim-workshop"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": "p08:q:sim-map-name",
+   "data": "WorkshopDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Workshop_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": "p08:q:sim-target-kb",
+   "data": "Workshop_KRS"
+  },
+  {
+   "obj": "p08:c:sim-workshop",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Workshop_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": 786464,
+   "data": "服务调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": 786466,
+   "data": "Service_Debug_KRS 提供的子图替换模拟原语 ServiceDebugSim，用于对 Service_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": 786463,
+   "data": "p08:c:sim-service"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": "p08:q:sim-map-name",
+   "data": "ServiceDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Service_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": "p08:q:sim-target-kb",
+   "data": "Service_KRS"
+  },
+  {
+   "obj": "p08:c:sim-service",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Service_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": 786464,
+   "data": "零轮询调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": 786466,
+   "data": "ZeroPolling_Debug_KRS 提供的子图替换模拟原语 ZeroPollingDebugSim，用于对 ZeroPollingRun_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": 786463,
+   "data": "p08:c:sim-zeropolling"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": "p08:q:sim-map-name",
+   "data": "ZeroPollingDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": "p08:q:sim-owner-kb",
+   "data": "ZeroPolling_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": "p08:q:sim-target-kb",
+   "data": "ZeroPollingRun_KRS"
+  },
+  {
+   "obj": "p08:c:sim-zeropolling",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=ZeroPolling_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": 786464,
+   "data": "流图维护调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": 786466,
+   "data": "QuestionFlowMaintain_Debug_KRS 提供的子图替换模拟原语 QfmDebugSim，用于对 QuestionFlowMaintain_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": 786463,
+   "data": "p08:c:sim-qfm"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": "p08:q:sim-map-name",
+   "data": "QfmDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": "p08:q:sim-owner-kb",
+   "data": "QuestionFlowMaintain_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": "p08:q:sim-target-kb",
+   "data": "QuestionFlowMaintain_KRS"
+  },
+  {
+   "obj": "p08:c:sim-qfm",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=QuestionFlowMaintain_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": 786464,
+   "data": "常量调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": 786466,
+   "data": "Constant_Debug_KRS 提供的子图替换模拟原语 ConstantDebugSim，用于对 Constant_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": 786463,
+   "data": "p08:c:sim-constant"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": "p08:q:sim-map-name",
+   "data": "ConstantDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": "p08:q:sim-owner-kb",
+   "data": "Constant_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": "p08:q:sim-target-kb",
+   "data": "Constant_KRS"
+  },
+  {
+   "obj": "p08:c:sim-constant",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=Constant_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  }
+ ]
+}

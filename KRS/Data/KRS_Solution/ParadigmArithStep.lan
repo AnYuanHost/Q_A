@@ -8,5 +8,5 @@
 	MathUIntAdd
 	( OperandA OperandB )
 	OperandResult
-	Pending
+	Untractable
 }

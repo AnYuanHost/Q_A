@@ -1,0 +1,12 @@
+{
+	ParadigmConclusionDerive
+	( PremiseLegal PremiseTotal RuleValid )
+	Derivable
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	Derivable
+	Tractable
+}

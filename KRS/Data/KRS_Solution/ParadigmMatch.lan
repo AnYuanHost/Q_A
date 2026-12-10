@@ -11,7 +11,7 @@
 	Tractable
 
 	CopyElement
-	( BestKey )
+	BestKey
 	ParadigmKey
 	TraUntractable
 }

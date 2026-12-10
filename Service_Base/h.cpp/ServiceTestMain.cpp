@@ -121,47 +121,71 @@ static const unsigned char MemProbePoison = 0xDD;
 // 浅释放 → 泄漏更多 → 表更满，形成恶性循环，最终每次查找扫满全表，
 // 表现为 daemon 假死（不再响应任何请求）。
 // 内存代价可接受：表只是指针数组，64MB 相对进程常驻是小项。
-static const unsigned int MemProbeLiveCap = 1u << 23;
+static unsigned int MemProbeLiveCap = 1u << 22;
 static void** MemProbeLive = nullptr;
 static unsigned int MemProbeLiveN = 0;
+static SRWLOCK MemProbeLock = SRWLOCK_INIT;
 static bool MemProbeLiveInit()
 {
 	if (MemProbeLive != nullptr) return true;
 	MemProbeLive = (void**)calloc(MemProbeLiveCap, sizeof(void*));
 	return MemProbeLive != nullptr;
 }
-static unsigned int MemProbeLiveSlot(void* P)
+static unsigned int MemProbeLiveSlotCap(void* P, unsigned int Cap)
 {
 	unsigned long long H = (unsigned long long)(size_t)P;
 	H ^= H >> 33; H *= 0xff51afd7ed558ccdULL; H ^= H >> 33;
-	return (unsigned int)(H & (MemProbeLiveCap - 1));
+	return (unsigned int)(H & (Cap - 1));
 }
-// ===== 探针表：删除必须用墓碑，不能置空 =====
-//
-// 这是本文件最隐蔽的一个缺陷，同时造成「泄漏」与「daemon 假死」两个症状：
-//
-// 开放寻址 + 线性探测的表，删除时若直接把槽位置 nullptr，会把探测链切断——
-// 后续查找本该越过该槽继续向后找，却在此处判定「空 = 不存在」而提前返回 false。
-//
-// 后果链：
-//   1. MemProbeLiveHas 把**仍活跃**的指针误判为已释放
-//   2. ReleaseOrderDeep 据此认为「这是外来视图，不能释放」→ 退化成浅释放
-//   3. 内层缓冲泄漏（实测每次 inspect.contexts 泄漏 ~1.9MB）
-//   4. 这些条目再也删不掉（Del 也找不到它们），表被渐渐塞满
-//   5. 表满后每次 Add/Has/Del 都要扫满 1M 个槽 → 单次请求数十亿次迭代
-//      → 表现为 daemon「假死」：不再响应任何请求，连 ping 都超时
-//
-// 实测指纹：inspect.contexts 连续调用第 4 次后 service.ping 超时，
-// mem.stats 的 leaks 单调上升（37万 → 47万 → 57万 → 68万）。
-//
-// 修法：删除时写墓碑（占位标记但不存指针），查找只在 nullptr 处终止，
-// 插入可复用墓碑。
+static unsigned int MemProbeLiveSlot(void* P)
+{
+	return MemProbeLiveSlotCap(P, MemProbeLiveCap);
+}
 static void* const MemProbeTombstone = (void*)(size_t)-1;
 static unsigned int MemProbeTombCount = 0;
 
+// 压实墓碑或按需倍增容量（必须在持 MemProbeLock 写锁下调用，仅用 calloc/free 不触发 operator new）
+static void MemProbeLiveRehashLocked()
+{
+	if (MemProbeLive == nullptr) return;
+	unsigned int NewCap = MemProbeLiveCap;
+	if (MemProbeLiveN * 2 >= MemProbeLiveCap && MemProbeLiveCap < (1u << 26)) {
+		NewCap = MemProbeLiveCap << 1;
+	}
+	void** NewTab = (void**)calloc(NewCap, sizeof(void*));
+	if (NewTab == nullptr) return;
+	unsigned int Moved = 0;
+	for (unsigned int I = 0; I < MemProbeLiveCap; I++) {
+		void* P = MemProbeLive[I];
+		if (P == nullptr || P == MemProbeTombstone) continue;
+		unsigned int S = MemProbeLiveSlotCap(P, NewCap);
+		for (unsigned int K = 0; K < NewCap; K++) {
+			unsigned int J = (S + K) & (NewCap - 1);
+			if (NewTab[J] == nullptr) {
+				NewTab[J] = P;
+				Moved++;
+				break;
+			}
+		}
+	}
+	free(MemProbeLive);
+	MemProbeLive = NewTab;
+	MemProbeLiveCap = NewCap;
+	MemProbeLiveN = Moved;
+	MemProbeTombCount = 0;
+}
+
 static void MemProbeLiveAdd(void* P)
 {
-	if (!MemProbeLiveInit()) return;
+	AcquireSRWLockExclusive(&MemProbeLock);
+	if (!MemProbeLiveInit()) {
+		ReleaseSRWLockExclusive(&MemProbeLock);
+		return;
+	}
+	if ((unsigned long long)(MemProbeLiveN + MemProbeTombCount) * 4ull >=
+		(unsigned long long)MemProbeLiveCap * 3ull) {
+		MemProbeLiveRehashLocked();
+	}
 	unsigned int I = MemProbeLiveSlot(P);
 	unsigned int FirstTomb = UINT_MAX;
 	for (unsigned int K = 0; K < MemProbeLiveCap; K++) {
@@ -174,19 +198,22 @@ static void MemProbeLiveAdd(void* P)
 			}
 			MemProbeLive[Target] = P;
 			MemProbeLiveN++;
+			ReleaseSRWLockExclusive(&MemProbeLock);
 			return;
 		}
-		if (S == P) return;
+		if (S == P) {
+			ReleaseSRWLockExclusive(&MemProbeLock);
+			return;
+		}
 		if (S == MemProbeTombstone && FirstTomb == UINT_MAX) FirstTomb = J;
 	}
 	if (FirstTomb != UINT_MAX) {
 		if (MemProbeTombCount > 0) MemProbeTombCount--;
 		MemProbeLive[FirstTomb] = P;
 		MemProbeLiveN++;
+		ReleaseSRWLockExclusive(&MemProbeLock);
 		return;
 	}
-	// 表彻底满：静默丢弃会让后续 Has 误判「已释放」，
-	// 进而让深释放退化成浅释放（泄漏）——所以这里必须留下痕迹。
 	static unsigned int Warned = 0;
 	if (Warned < 8) {
 		Warned++;
@@ -194,37 +221,57 @@ static void MemProbeLiveAdd(void* P)
 			MemProbeLiveN, MemProbeTombCount, 10);
 		fflush(stderr);
 	}
+	ReleaseSRWLockExclusive(&MemProbeLock);
 }
 
 static bool MemProbeLiveHas(void* P)
 {
-	if (MemProbeLive == nullptr) return false;
+	AcquireSRWLockShared(&MemProbeLock);
+	if (MemProbeLive == nullptr) {
+		ReleaseSRWLockShared(&MemProbeLock);
+		return false;
+	}
 	unsigned int I = MemProbeLiveSlot(P);
 	for (unsigned int K = 0; K < MemProbeLiveCap; K++) {
 		unsigned int J = (I + K) & (MemProbeLiveCap - 1);
 		void* S = MemProbeLive[J];
-		if (S == nullptr) return false;
-		if (S == P) return true;
-		// 墓碑：继续向后探测（原实现漏掉这一步，导致误判「不存在」）
+		if (S == nullptr) {
+			ReleaseSRWLockShared(&MemProbeLock);
+			return false;
+		}
+		if (S == P) {
+			ReleaseSRWLockShared(&MemProbeLock);
+			return true;
+		}
 	}
+	ReleaseSRWLockShared(&MemProbeLock);
 	return false;
 }
 
 static void MemProbeLiveDel(void* P)
 {
-	if (MemProbeLive == nullptr) return;
+	AcquireSRWLockExclusive(&MemProbeLock);
+	if (MemProbeLive == nullptr) {
+		ReleaseSRWLockExclusive(&MemProbeLock);
+		return;
+	}
 	unsigned int I = MemProbeLiveSlot(P);
 	for (unsigned int K = 0; K < MemProbeLiveCap; K++) {
 		unsigned int J = (I + K) & (MemProbeLiveCap - 1);
 		void* S = MemProbeLive[J];
-		if (S == nullptr) return;
+		if (S == nullptr) {
+			ReleaseSRWLockExclusive(&MemProbeLock);
+			return;
+		}
 		if (S == P) {
 			MemProbeLive[J] = MemProbeTombstone;
 			MemProbeTombCount++;
-			MemProbeLiveN--;
+			if (MemProbeLiveN > 0) MemProbeLiveN--;
+			ReleaseSRWLockExclusive(&MemProbeLock);
 			return;
 		}
 	}
+	ReleaseSRWLockExclusive(&MemProbeLock);
 }
 
 // 供服务处理器调用：判定某个指针是否由本分配器分配且尚未释放。
@@ -251,6 +298,7 @@ extern "C" __declspec(dllexport) unsigned int MemProbeBadFreeCount()
 extern "C" __declspec(dllexport) void MemProbeLiveStats(unsigned long long* Count, unsigned long long* Bytes)
 {
 	unsigned long long N = 0, B = 0;
+	AcquireSRWLockShared(&MemProbeLock);
 	if (MemProbeLive != nullptr) {
 		for (unsigned int I = 0; I < MemProbeLiveCap; I++) {
 			void* P = MemProbeLive[I];
@@ -263,6 +311,7 @@ extern "C" __declspec(dllexport) void MemProbeLiveStats(unsigned long long* Coun
 			B += H->Size;
 		}
 	}
+	ReleaseSRWLockShared(&MemProbeLock);
 	if (Count) *Count = N;
 	if (Bytes) *Bytes = B;
 }
@@ -354,6 +403,13 @@ void MemGuardArm(int On)
 	if (Allow < 0) { char* E = nullptr; size_t L = 0; _dupenv_s(&E, &L, "QA_MEMGUARD"); Allow = (E != nullptr) ? 1 : 0; free(E); }
 	MemGuardArmed = (On && Allow) ? 1 : 0;
 }
+// 锁簿记无锁快照（定义在 ServiceEngine.cpp）。文件作用域声明才会产生
+// 外部链接——写在函数体内的 `extern` 在 C++ 下不会，链接期会报 LNK2001。
+// 定义在 `namespace Q_A` 内，这里必须带上同一个命名空间，否则链接期
+// 解析的是全局 ::SvcLockSnapForVeh。
+namespace Q_A { void SvcLockSnapForVeh(long&, long&, long&, long&,
+	long&, long&, long&, long&); }
+
 static LONG CALLBACK MemGuardVeh(EXCEPTION_POINTERS* EP)
 {
 	if (EP->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION) return EXCEPTION_CONTINUE_SEARCH;
@@ -372,6 +428,20 @@ static LONG CALLBACK MemGuardVeh(EXCEPTION_POINTERS* EP)
 		for (unsigned short I = 0; I < N; I++)
 			fprintf(stderr, "[GV]   #%u %p rva=%llX\n", (unsigned int)I, Frames[I],
 				(unsigned long long)((char*)Frames[I] - (char*)HMod));
+		// 锁簿记快照：判断这次 AV 是不是"加锁/解锁簿记已经坏了"导致的。
+		// VEH 里**绝不能取锁**（会与被卡的线程一起堵死），只能无锁读 SRW
+		// 的 _Thread_id/_Count 两个字段——这正是区分两种根因的关键证据：
+		//   * 若异常时某把锁的 Cnt < 0 或 holder 已死 → 竞争/中毒，属并发问题；
+		//   * 若几把锁都干净（-1/0）→ 纯数据形状越界，与加锁无关。
+		try {
+			long Q1 = -1, Q2 = 0, K1 = -1, K2 = 0, S1 = -1, S2 = 0, V1 = -1, V2 = 0;
+			Q_A::SvcLockSnapForVeh(Q1, Q2, K1, K2, S1, S2, V1, V2);
+			fprintf(stderr,
+				"[GV] locks qfm=%ld/%ld krsw=%ld/%ld slm=%ld/%ld varb=%ld/%ld tid=%lu\n",
+				Q1, Q2, K1, K2, S1, S2, V1, V2,
+				(unsigned long)GetCurrentThreadId());
+		}
+		catch (...) {}
 		fflush(stderr);
 	}
 	return EXCEPTION_CONTINUE_SEARCH;

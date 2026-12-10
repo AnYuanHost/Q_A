@@ -1,0 +1,12 @@
+{
+	CalcCompute
+	( AInS BInS OpInS )
+	ComputeDone
+	Pending
+}
+{
+	CalcDebugSim
+	( SimKeyS SimDefaultOut )
+	ComputeDone
+	Tractable
+}

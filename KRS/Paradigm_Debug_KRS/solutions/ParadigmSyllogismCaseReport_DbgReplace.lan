@@ -1,0 +1,12 @@
+{
+	ParadigmSyllogismCaseReport
+	( FieldMask ExpectedValid Verdict )
+	Report
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	Report
+	Tractable
+}

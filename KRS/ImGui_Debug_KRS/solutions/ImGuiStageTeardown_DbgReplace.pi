@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TeardownDone String StageTeardownDone Unlimited Login
+WinHandle String WinHandle Unlimited Common
+SimKeyS String ImGuiStageTeardown Unlimited Common
+SimDefaultOut String SimOut_ImGuiStageTeardown Unlimited Common

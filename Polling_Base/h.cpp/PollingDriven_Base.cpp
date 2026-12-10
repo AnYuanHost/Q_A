@@ -1,4 +1,5 @@
-﻿#include "PollingDriven_Base.h"
+﻿#include <map>
+#include "PollingDriven_Base.h"
 #include <excpt.h>
 #ifndef EXCEPTION_EXECUTE_HANDLER
 #define EXCEPTION_EXECUTE_HANDLER 1
@@ -18,6 +19,11 @@
 	// 并把空 Range 写回项（BCR 类共享槽一旦写空即永久砖化）。
 	// 登记值带 {节点地址,MI名}——析构期可还原真实持有节点归因。
 	namespace Q_A {
+
+	// 构造期语句号：把 `live=2`（pre-construct）再细分到具体语句。
+	// 只写整数、无副作用 —— 供 KRS_Base 的 `__except` 过滤器直接读。
+	volatile unsigned int gPDConstructStep = 0;
+
 		extern unsigned int PDZDiagLastAllotNode();
 		extern const char* PDZDiagLastAllotMI();
 	}
@@ -58,8 +64,14 @@
 		if (On < 0) {
 			char* E = nullptr; size_t L = 0;
 			_dupenv_s(&E, &L, "QA_DIAG_PD");
-			On = (E != nullptr) ? 1 : 0;
+			On = (E != nullptr && E[0] != '0') ? 1 : 0;
 			free(E);
+			if (!On) {
+				E = nullptr; L = 0;
+				_dupenv_s(&E, &L, "QA_DIAG");
+				On = (E != nullptr && E[0] != '0') ? 1 : 0;
+				free(E);
+			}
 		}
 		return On != 0;
 	}
@@ -369,11 +381,14 @@ namespace Q_A {
 		unsigned int OrderSize;
 
 		Element DomainElement;
-		
+
+		gPDConstructStep = 1;
 		GetUIntElement(GetEleOrder(Domain, DomainUInt)) = 6;
 
+		gPDConstructStep = 2;
 		UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), DomainElement);
 
+		gPDConstructStep = 3;
 		GetEleOrder(DomainElement, EES) |= GetEleOrder(Domain, EES);
 		GetEleOrder(DomainElement, DomainUInt) |= GetEleOrder(Domain, DomainUInt);
 		GetEleOrder(DomainElement, EESParameter) |= GetEleOrder(Domain, EESParameter);
@@ -389,15 +404,19 @@ namespace Q_A {
 		//
 		// 正确判据就是叶子对偶的定义：`Size == 0 && KeySpace != nullptr`。
 		// 普通序则 `Size % sizeof(Element) == 0 && 子项数 > 0`。
+			gPDConstructStep = 4;
 			Element& TreeNode = GetEleOrder(Domain, QuestionTreeNode);
 			bool IsOrder = (TreeNode.KeySpace != nullptr &&
 				TreeNode.Size != 0 &&
 				TreeNode.Size % sizeof(Element) == 0 &&
 				GetEleOrderSize(TreeNode) > 0);
 			if (IsOrder) {
+			gPDConstructStep = 5;
 			OrderSize = GetEleOrderSize(GetEleOrder(Domain, QuestionTreeNode));
 			GetUIntElement(GetEleOrder(Domain, DomainUInt)) = OrderSize;
+			gPDConstructStep = 51;
 			UIntNewElementOrderFunction(GetEleOrder(Domain, DomainUInt), Range);
+			gPDConstructStep = 52;
 			for (midI = 0; midI < OrderSize; midI++){
 				if (PDProbeOn()) {
 					Element& It = GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
@@ -410,21 +429,53 @@ namespace Q_A {
 				// 逐元素域指纹：多元素域走的是"每个元素一个叶子"的分支，
 				// 这里能看到工厂产出被读回后究竟是不是空叶子（0B）。
 				{
-					static unsigned int s_Pdm = 0;
-					if (s_Pdm < 24) {
+					// 逐节点配额：全局配额会被先跑的节点吃光
+					static std::map<unsigned int, unsigned int> s_PdmByNode;
+					unsigned int& s_Pdm = s_PdmByNode[PDZDiagLastAllotNode()];
+					if (s_Pdm < 8) {
 						s_Pdm++;
+						gPDConstructStep = 53;
 						Element& _It = GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
-						fprintf(stderr, "[PDLS] tree node=%u mi=%s i=%u it(%uB) l0(%uB) l1(%uB)%c",
-							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(), midI,
-							_It.Size, GetEleOrder(_It, 0).Size, GetEleOrder(_It, 1).Size, 10);
-						fflush(stderr);
+						// ★ 这两次取子槽必须验形状：`_It` 可能是**叶子对偶**
+						// （`Size == 0`，内容在 `KeySpace` 指向的两个槽里），
+						// 此时 `GetEleOrder(_It, 0)` 走的是野指针。
+						// 实测 `[PDMX] seh code=0xC0000005 pdms=99 live=2 cst=53`
+						// —— cst=53 就是这个诊断块内部，**崩溃是诊断自己造成的**，
+						// 不是业务路径。这解释了为什么之前在外围加的所有守卫
+						// 都不命中（它们根本没被执行到）。
+						if (PDProbeOn()) {
+							unsigned int _l0 = 0, _l1 = 0;
+							if (_It.KeySpace != nullptr && GetEleOrderSize(_It) > 1) {
+								_l0 = GetEleOrder(_It, 0).Size;
+								_l1 = GetEleOrder(_It, 1).Size;
+							}
+							fprintf(stderr, "[PDLS] tree node=%u mi=%s i=%u it(%uB) l0(%uB) l1(%uB) qf=%p tn=%u%c",
+								PDZDiagLastAllotNode(), PDZDiagLastAllotMI(), midI,
+								_It.Size, _l0, _l1,
+								(void*)GetEleOrder(Domain, QuestionTreeNode).KeySpace,
+								ElementOrderSetTest(GetEleOrder(Domain, QuestionTreeNode),
+									ElementOrderSet) ?
+									(unsigned)GetEleOrderSize(
+										GetEleOrder(Domain, QuestionTreeNode)) : 0u,
+								10);
+							fflush(stderr);
+						}
 					}
+					gPDConstructStep = 54;
 				}
+				// 逐语句标记：`cst=5` 只说明崩在循环体内，无法区分
+				// "取子项" 与 "取输出槽（递归实参求值）"。
+				gPDConstructStep = 6;
+				Element& ChildOut = GetEleOrder(Range, midI);
+				gPDConstructStep = 7;
 				GetEleOrder(DomainElement, QuestionTreeNode) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
-				RecursionQuestionNodeConstructMapDomainPollingDrivenFunction(DomainElement, GetEleOrder(Range, midI));
+				gPDConstructStep = 8;
+				RecursionQuestionNodeConstructMapDomainPollingDrivenFunction(DomainElement, ChildOut);
+				gPDConstructStep = 9;
 			}
 		}
 		else {
+			gPDConstructStep = 10;
 			// Empty leaf (unbound output slot): nothing to resolve, skip the
 			// EES occupy/get pair entirely. Reading order slots on a null
 			// KeySpace dereferences a null pointer.
@@ -450,12 +501,16 @@ namespace Q_A {
 				!NullElementSetTest(GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1), NullElementSet)) {
 
 
+				gPDConstructStep = 11;
 				GetEleOrder(GetEleOrder(Domain, EESParameter), 0) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 0);
 				GetEleOrder(GetEleOrder(Domain, EESParameter), 1) |= GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1);
 
+				gPDConstructStep = 12;
 				GetEleOrder(GetEleOrder(Domain, EESParameter), 2) |= GetEleOrder(Domain, EES);
 				if (PDProbeOn()) { printf("[PDD] leaf get\n"); fflush(stdout); }
+				gPDConstructStep = 13;
 				try {
+					gPDConstructStep = 14;
 					GetMapElement(GetEleOrder(Domain, EESGetMap)).MapActive(
 						GetEleOrder(Domain, EESParameter),
 						Range
@@ -503,9 +558,9 @@ namespace Q_A {
 					// is what makes a primitive read an element instead of its
 					// content - so the leaf identity, not just the result size,
 					// has to be on the record.
-					{
+					if (PDProbeOn()) {
 						static unsigned int s_Pdg = 0;
-						if (s_Pdg < 60) {
+						if (s_Pdg < 2000) {
 							s_Pdg++;
 							Element& TN = GetEleOrder(Domain, QuestionTreeNode);
 							Element& K0 = GetEleOrder(TN, 0);
@@ -608,34 +663,31 @@ namespace Q_A {
 				// opened exclusively by the kernel and cannot be read from
 				// outside, so a fingerprint only written there is unreadable
 				// when it matters.
-				{
+				if (PDProbeOn()) {
 					static unsigned int s_Pdl = 0;
 					if (s_Pdl < 30) {
 						s_Pdl++;
-						// 叶子内字节：l0 是语境段、l1 是绑定信息名。只报"空/非空"
-						// 无法区分"l1 根本没建"与"l1 建了但内容是空的"——后者在
-						// 每个节点上都复现，指向工厂赋值而不是某个方案。
 						fprintf(stderr, "[PDLS] unbound node=%u mi=%s l0(%uB) l1(%uB) leafsz=%u h0=%u%c",
 							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
 							_s0sz, _s1sz, _t.Size,
 							(_s0sz >= 4 && _s0.KeySpace != nullptr) ? *(unsigned int*)_s0.KeySpace : 0u, 10);
 						fflush(stderr);
 					}
-				}
-				FILE* LF = nullptr; fopen_s(&LF, "svc_engine_crash.log", "a");
-				if (LF) {
-					fprintf(LF, "[PDL] unbound-leaf node=%u mi=%s l0null=%d l1null=%d l1sz=%u l1=",
-						PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
-						(int)(_s0sz == 0),
-						(int)(_s1sz == 0),
-						_s1sz);
-					if (_s1sz != 0 && _s1.KeySpace != nullptr) {
-						for (unsigned int bi = 0; bi < _s1sz && bi < 16; bi++) {
-							fprintf(LF, "%02X", (unsigned char)_s1.KeySpace[bi]);
+					FILE* LF = nullptr; fopen_s(&LF, "svc_engine_crash.log", "a");
+					if (LF) {
+						fprintf(LF, "[PDL] unbound-leaf node=%u mi=%s l0null=%d l1null=%d l1sz=%u l1=",
+							PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
+							(int)(_s0sz == 0),
+							(int)(_s1sz == 0),
+							_s1sz);
+						if (_s1sz != 0 && _s1.KeySpace != nullptr) {
+							for (unsigned int bi = 0; bi < _s1sz && bi < 16; bi++) {
+								fprintf(LF, "%02X", (unsigned char)_s1.KeySpace[bi]);
+							}
 						}
+						fputc('\n', LF);
+						fclose(LF);
 					}
-					fputc('\n', LF);
-					fclose(LF);
 				}
 				// 注：{0,{null,null}} 与 EmptyElement 字面量物理同构，
 				// 此处不可抛异常——EmptyElement 参数本就经此路解析为空元素。
@@ -788,7 +840,7 @@ namespace Q_A {
 				}
 
 				// Placeholder-clobber guard: a reader that checked out a
-				// name-as-value placeholder ("InitResult " etc.) before a
+				// name-as-value placeholder ("InitResult\0" etc.) before a
 				// producer Put the real value would clobber it on Put-back.
 				// Drop the stale placeholder ONLY when the slot already
 				// holds a newer value; otherwise keep the normal write-back
@@ -822,15 +874,22 @@ namespace Q_A {
 					}
 				}
 
-				{
-					// 写回指纹：把叶键与写回值空/非空记入崩溃日志——
-					// 空写回是共享槽砖化（BCR stall）的唯一通道。
-					// 归因取持有登记里的真实节点 {addr,MI}。
+				if (PDProbeOn()) {
 					Element& _lk1 = GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), 1);
 					static std::mutex PDFpMtx;
 					std::lock_guard<std::mutex> _plk(PDFpMtx);
 					static FILE* WF = []() { FILE* T = nullptr; fopen_s(&T, "svc_engine_crash.log", "a"); return T; }();
 					if (WF) {
+						fprintf(stderr, "[RETS] node=%u mi=%s rsz=%u ord=%d k1=",
+							Held.Node, Held.MI, (unsigned)Range.Size,
+							(int)ElementOrderSetTest(Range, ElementOrderSet));
+						if (_lk1.KeySpace != nullptr) {
+							for (unsigned int bi = 0; bi < _lk1.Size && bi < 12; bi++) {
+								fprintf(stderr, "%02X", (unsigned char)_lk1.KeySpace[bi]);
+							}
+						}
+						fputc(10, stderr);
+						fflush(stderr);
 						fprintf(WF, "[RET] put-back node=%u mi=%s rnull=%d rsz=%u k1=",
 							Held.Node, Held.MI,
 							(int)NullElementSetTest(Range, NullElementSet),
@@ -840,14 +899,24 @@ namespace Q_A {
 								fprintf(WF, "%02X", (unsigned char)_lk1.KeySpace[bi]);
 							}
 						}
-if (Range.KeySpace != nullptr && Range.Size > 0) {
+						if (Range.KeySpace != nullptr && Range.Size > 0) {
 							fprintf(WF, " v=");
 							for (unsigned int bi = 0; bi < Range.Size && bi < 8; bi++) {
 								fprintf(WF, "%02X", (unsigned char)Range.KeySpace[bi]);
 							}
 						}
-												fputc('\n', WF);
+						fputc('\n', WF);
 						fflush(WF);
+					}
+					static unsigned int s_WbIn = 0;
+					if (s_WbIn < 40) {
+						s_WbIn++;
+						fprintf(stderr, "[WbIn] a=%u mi=%s rgsz=%u rgks=%d nullset=%d%c",
+							Held.Node, Held.MI,
+							(unsigned)Range.Size,
+							Range.KeySpace != nullptr ? 1 : 0,
+							(int)NullElementSetTest(Range, NullElementSet), 10);
+						fflush(stderr);
 					}
 				}
 				// null 写回禁写：项的空值与"被签出"在 Get 侧不可区分——
@@ -875,6 +944,20 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 					if (PDProbeOn()) { fprintf(stderr, "[RET] put-throw%c", 10); fflush(stderr); }
 					throw;
 				}
+				// ★ 写回完成即「输出就绪」：前驱门控按这个标志判定下游能不能跑。
+				// 不标记的话，下游会把「节点已落定」当成「值已在 EES」，
+				// 读到上一代的空值而不自知（实测 a=2 读 BCR 恒为 0）。
+				{
+					extern void PdZRoundMarkKeyReady(unsigned int Addr);
+					extern bool PdZRoundKeyReady(unsigned int PreAddr);
+					try { PdZRoundMarkKeyReady(Held.Node); } catch (...) {}
+					if (PDProbeOn()) {
+						bool Back = false;
+						try { Back = PdZRoundKeyReady(Held.Node); } catch (...) {}
+						fprintf(stderr, "[MKRDY] a=%u back=%d%c", Held.Node, (int)Back, 10);
+						fflush(stderr);
+					}
+				}
 			}
 		}
 
@@ -885,7 +968,11 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 
 	// 派单执行（PDMain）内部阶段：1=enter 2=pre-construct 3=construct-done
 	// 4=pre-active 5=active-done 6=return。无锁可读，供停摆归因。
-	static volatile unsigned int gPDMainStage = 0;
+	// 注意：**不能加 static**。KRS_Base 的 `__except` 过滤器要直接读它。
+	// 过滤器里只能做纯数据访问——调用 `PollingDrivenMainStageGet()`
+	// 这类跨模块函数会让整趟运行提前截断（实测日志停在第 5784 行、
+	// `built=1` 归零）。读一个导出变量则没有这个问题。
+	volatile unsigned int gPDMainStage = 0;
 	void PollingDrivenMainStageSet(unsigned int S) { gPDMainStage = S; }
 	unsigned int PollingDrivenMainStageGet() { return gPDMainStage; }
 
@@ -927,6 +1014,25 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 			QuestionNodeConstructMapPollingDrivenFunction(EmptyElement, Range);
 			PollingDrivenMainStageSet(3);
 			if (PDProbeOn()) { printf("[PDM] construct-ok\n"); fflush(stdout); }
+			// 构造落地形状：`PD_MapElement` 三槽（操作数域 / 算子输出 / Map）。
+			if (PDProbeOn()) {
+				Element& ME0 = GetEleOrder(Range, PD_MapElement);
+				fprintf(stderr, "[PDT0] node=%u mi=%s mesz=%u nm=%u:",
+					PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
+					(unsigned)ME0.Size,
+					ElementOrderSetTest(ME0, ElementOrderSet) ?
+						(unsigned)GetEleOrderSize(ME0) : 0u);
+				for (unsigned int mi = 0; mi < 3; mi++) {
+					Element& TE = GetEleOrder(ME0, mi);
+					fprintf(stderr, " [%u sz=%u ord=%d n=%u]", mi,
+						(unsigned)TE.Size,
+						(int)ElementOrderSetTest(TE, ElementOrderSet),
+						ElementOrderSetTest(TE, ElementOrderSet) ?
+							(unsigned)GetEleOrderSize(TE) : 0u);
+				}
+				fprintf(stderr, " rgsz=%u%c", (unsigned)Range.Size, 10);
+				fflush(stderr);
+			}
 		}
 		catch (std::exception& Ex) {
 			if (PDProbeOn()) { printf("[PDM] construct-throw: %s\n", Ex.what()); fflush(stdout); }
@@ -976,6 +1082,29 @@ if (Range.KeySpace != nullptr && Range.Size > 0) {
 				GetEleOrder(Range, PD_Thread)
 			);
 			PollingDrivenMainStageSet(5);
+			// 交付瞬间指纹：`PD_MapElement` 是三个槽的 ActiveMap
+			// （`[0]`=操作数域、`[1]`=算子输出、`[2]`=算子 Map）。
+			// 必须同时打印三槽，否则「算子的 Range 到底是不是这一格」
+			// 这件事根本无从判断——之前的打印只取一格，读数是
+			// `thsz=1 n=0` 而写回却有 128B，两者无法对齐。
+			if (PDProbeOn()) {
+				Element& ME = GetEleOrder(Range, PD_MapElement);
+				fprintf(stderr, "[PDT] node=%u mi=%s mesz=%u nm=%u:",
+					PDZDiagLastAllotNode(), PDZDiagLastAllotMI(),
+					(unsigned)ME.Size,
+					ElementOrderSetTest(ME, ElementOrderSet) ?
+						(unsigned)GetEleOrderSize(ME) : 0u);
+				for (unsigned int mi = 0; mi < 3; mi++) {
+					Element& TE = GetEleOrder(ME, mi);
+					fprintf(stderr, " [%u sz=%u ord=%d n=%u]", mi,
+						(unsigned)TE.Size,
+						(int)ElementOrderSetTest(TE, ElementOrderSet),
+						ElementOrderSetTest(TE, ElementOrderSet) ?
+							(unsigned)GetEleOrderSize(TE) : 0u);
+				}
+				fprintf(stderr, " rgsz=%u%c", (unsigned)Range.Size, 10);
+				fflush(stderr);
+			}
 		}
 		catch (...) {
 			throw;

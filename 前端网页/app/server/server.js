@@ -40,15 +40,15 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
-function sendJSON(res, code, obj) {
-  const body = JSON.stringify(obj, null, 2);
+function sendJSON(res, code, obj, isHead) {
+  const body = JSON.stringify(obj);
   if (res.writableEnded) return;
   try { res.writeHead(code, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'Access-Control-Allow-Origin': '*',
   }); } catch { return; }
-  try { res.end(body); } catch { }
+  try { res.end(isHead ? undefined : body); } catch { }
 }
 
 // 请求体上限：工作区提交批量对象/整份脚本，需大于原 64 KB
@@ -56,13 +56,25 @@ const BODY_LIMIT = 2 * 1024 * 1024;
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let data = '';
+    const chunks = [];
+    let bytes = 0;
+    let failed = false;
     req.on('data', (c) => {
-      data += c;
-      if (data.length > BODY_LIMIT) reject(new Error('body too large'));
+      if (failed) return;
+      const buf = Buffer.isBuffer(c) ? c : Buffer.from(c);
+      bytes += buf.length;
+      if (bytes > BODY_LIMIT) {
+        failed = true;
+        const err = new Error('body too large');
+        err.code = 413;
+        reject(err);
+        try { req.destroy(); } catch { }
+        return;
+      }
+      chunks.push(buf);
     });
-    req.on('end', () => resolve(data));
-    req.on('error', reject);
+    req.on('end', () => { if (!failed) resolve(Buffer.concat(chunks).toString('utf8')); });
+    req.on('error', (err) => { if (!failed) reject(err); });
   });
 }
 
@@ -184,15 +196,31 @@ const routes = {
 
 /* ── 插件资源与事件（不走 JSON 封装） ── */
 
-/** 读插件目录内的文件（防路径穿越） */
-function servePluginFile(res, id, sub) {
+/** 生成轻量弱 ETag：配合 Cache-Control: no-cache, must-revalidate，
+ *  每次刷新必向服务端校验（升级包后立即拿到新文件），未变更时直接 304 免传正文。 */
+function makeEtag(st) {
+  return `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+}
+
+/** 读插件目录内的文件（防路径穿越 + ETag 协商缓存） */
+function servePluginFile(req, res, id, sub) {
   const base = path.join(host.PLUGIN_DIR, id);
   const file = path.normalize(path.join(base, sub));
   if (file !== base && !file.startsWith(base + path.sep)) { res.writeHead(403); res.end('forbidden'); return; }
-  fs.readFile(file, (err, buf) => {
-    if (err) { res.writeHead(404); res.end('not found'); return; }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(buf);
+  fs.stat(file, (stErr, st) => {
+    if (stErr || !st.isFile()) { res.writeHead(404); res.end('not found'); return; }
+    const etag = makeEtag(st);
+    const headers = {
+      'Content-Type': MIME[path.extname(file)] || 'text/javascript; charset=utf-8',
+      'Cache-Control': 'no-cache, must-revalidate',
+      'ETag': etag,
+    };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return; }
+    fs.readFile(file, (err, buf) => {
+      if (err) { res.writeHead(404); res.end('not found'); return; }
+      res.writeHead(200, headers);
+      res.end(req.method === 'HEAD' ? undefined : buf);
+    });
   });
 }
 
@@ -246,14 +274,30 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/v1/plugins/events') { servePluginEvents(req, res); return; }
   if (pathname === '/api/v1/forms/events') { serveFormEvents(req, res); return; }
   let pm = /^\/api\/v1\/plugins\/assets\/([^/]+)\/(.+)$/.exec(pathname);
-  if (pm) { servePluginFile(res, decodeURIComponent(pm[1]), pm[2]); return; }
+  if (pm) { servePluginFile(req, res, decodeURIComponent(pm[1]), pm[2]); return; }
+
+  // ---- CORS 预检 ----
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Accept',
+      'Access-Control-Max-Age': '86400',
+    });
+    res.end();
+    return;
+  }
 
   // ---- API ----
   if (pathname.startsWith('/api/')) {
+    const isHead = req.method === 'HEAD';
+    if (req.method !== 'GET' && !isHead && req.method !== 'POST') {
+      sendJSON(res, 405, { ok: false, error: 'method not allowed' });
+      return;
+    }
     try {
-      const method = req.method === 'POST' ? 'POST' : 'GET';
       let result;
-      if (method === 'POST') {
+      if (req.method === 'POST') {
         const body = await readBody(req);
         let payload = {};
         try { payload = body ? JSON.parse(body) : {}; } catch { payload = { text: body }; }
@@ -261,10 +305,10 @@ const server = http.createServer(async (req, res) => {
       } else {
         result = await routes.GET(pathname + url.search);
       }
-      sendJSON(res, 200, { ok: true, data: result });
+      sendJSON(res, 200, { ok: true, data: result }, isHead);
     } catch (e) {
       const code = (typeof e.code === 'number' && e.code >= 400 && e.code < 600) ? e.code : 500;
-      sendJSON(res, code, { ok: false, error: e.message || 'internal error', payload: e.payload });
+      sendJSON(res, code, { ok: false, error: e.message || 'internal error', payload: e.payload }, isHead);
     }
     return;
   }
@@ -275,23 +319,31 @@ const server = http.createServer(async (req, res) => {
   if (filePath !== WEB_ROOT && !filePath.startsWith(WEB_ROOT + path.sep)) {
     res.writeHead(403); res.end('forbidden'); return;
   }
-  fs.readFile(filePath, (err, buf) => {
-    if (err) {
+  fs.stat(filePath, (stErr, st) => {
+    if (stErr || !st.isFile()) {
       // SPA 回退
-      fs.readFile(path.join(WEB_ROOT, 'index.html'), (e2, b2) => {
+      const idxPath = path.join(WEB_ROOT, 'index.html');
+      fs.readFile(idxPath, (e2, b2) => {
         if (e2) { res.writeHead(404); res.end('not found'); return; }
-        res.writeHead(200, { 'Content-Type': MIME['.html'] });
-        res.end(b2);
+        res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache, must-revalidate' });
+        res.end(req.method === 'HEAD' ? undefined : b2);
       });
       return;
     }
-    // 本地工具禁止浏览器启发式缓存：升级包后必须立即拿到新 JS/CSS
-    // （旧缓存 ide-panels.js 会让修复看似无效）。
-    res.writeHead(200, {
+    // 本地工具禁止浏览器启发式缓存：no-cache + must-revalidate + ETag，
+    // 升级包后必校验并立即拿到新 JS/CSS，未变更时走 304 省去重复读盘与传输。
+    const etag = makeEtag(st);
+    const headers = {
       'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream',
-      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      'Cache-Control': 'no-cache, must-revalidate',
+      'ETag': etag,
+    };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return; }
+    fs.readFile(filePath, (err, buf) => {
+      if (err) { res.writeHead(404); res.end('not found'); return; }
+      res.writeHead(200, headers);
+      res.end(req.method === 'HEAD' ? undefined : buf);
     });
-    res.end(buf);
   });
 });
 
@@ -320,8 +372,8 @@ server.once('listening', () => {
     // 这里在端口已可连之后延迟 2s 发一次：既不影响首屏自己的请求（交换目录
     // 是串行认领的），又能让后续轮询命中已热的缓存。失败静默。
     setTimeout(() => {
-      const svc = require('./service-exchange');
-      svc.call('kbase.list', {}, { timeoutMs: 60000 })
+      if (adapter.mode !== 'service') return;
+      adapter.serviceCall('kbase.list', {})
         .then((r) => console.log('[Q_A Console] kbase.list warm: ok=%s', !!(r && r.ok)))
         .catch(() => { });
     }, 2000);

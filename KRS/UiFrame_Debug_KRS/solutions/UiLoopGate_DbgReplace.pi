@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+GateDone String GateDone Unlimited Login
+SimKeyS String UiLoopGate Unlimited Common
+SimDefaultOut String SimOut_UiLoopGate Unlimited Common

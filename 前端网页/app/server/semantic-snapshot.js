@@ -22,7 +22,7 @@ const path = require('path');
 
 const STABLE_ID_Q = 786463;   // B0 epi:q:stable-id
 const OF_TYPE_Q = 786462;     // B0 epi:q:of-type
-const BATCH = 6;              // 并发页大小（daemon 串行，批次只省排队开销）
+const BATCH = 4;              // 并发页大小（daemon 串行，小批+批间让步避免饿死前台请求）
 const FAIL_ABORT = 12;        // 连续失败阈值：daemon 可能已死，放弃本轮
 const REBUILD_MS = 10 * 60 * 1000;  // 常规重建间隔 10min
 
@@ -36,7 +36,7 @@ const SEM = {
 };
 
 function krsDir() {
-    return path.resolve(__dirname, '..', '..', '..', 'KRS');
+    return process.env.KRS_DIR || path.resolve(__dirname, '..', '..', '..', 'KRS');
 }
 
 /* merged.txt mtime → 修订线索（非事务版本，仅作诊断线索） */
@@ -51,8 +51,11 @@ async function buildSemantic() {
     if (SEM.building) return SEM.building;
     SEM.building = (async () => {
         const svc = require('./service-exchange');
+        const adapter = require('./kernel-adapter');
         const startedAt = Date.now();
-        const lr = await svc.call('kbase.list', {}, { timeoutMs: 8000 });
+        const lr = adapter.mode === 'service'
+            ? await adapter.serviceCall('kbase.list', {})
+            : await svc.call('kbase.list', {}, { timeoutMs: 8000 });
         const rows = (lr && lr.ok && lr.payload) || [];
         if (!rows.length) throw new Error('empty kbase.list');
 
@@ -108,8 +111,13 @@ async function buildSemantic() {
                         idx.byQuality[p.q].push(key);
                         if (m.t === 'bytes' || m.t === 'text') {
                             if (p.q === STABLE_ID_Q && m.v) {
-                                rec.stableId = m.v;
-                                idx.byStableId[m.v] = key;
+                                const sid = (m.t === 'bytes'
+                                    ? Buffer.from(String(m.v), 'base64').toString('utf8')
+                                    : String(m.v)).replace(/\0+$/, '').trim();
+                                if (sid) {
+                                    rec.stableId = sid;
+                                    idx.byStableId[sid] = key;
+                                }
                             }
                         } else if (m.t === 'si' || m.t === 'xref') {
                             if (p.q === OF_TYPE_Q) {
@@ -127,6 +135,9 @@ async function buildSemantic() {
                     if (failStreak >= FAIL_ABORT) throw e;
                 } finally { SEM.progress.done++; }
             }));
+            if (i + BATCH < todo.length) {
+                await new Promise((r) => setTimeout(r, 12));
+            }
         }
 
         const snap = {

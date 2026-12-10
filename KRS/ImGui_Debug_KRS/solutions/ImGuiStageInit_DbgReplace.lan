@@ -1,0 +1,12 @@
+{
+	ImGuiStageInit
+	( WinW WinH TitleS )
+	InitDone
+	Pending
+}
+{
+	ImGuiDebugSim
+	( SimKeyS SimDefaultOut )
+	InitDone
+	Tractable
+}

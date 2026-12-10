@@ -1,0 +1,12 @@
+{
+	SyllogismStage1
+	( MoodCode FigureCode )
+	C1
+	Pending
+}
+{
+	LogicDebugSim
+	( SimKeyS SimDefaultOut )
+	C1
+	Tractable
+}

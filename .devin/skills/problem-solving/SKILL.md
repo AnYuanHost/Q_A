@@ -1,4 +1,4 @@
-﻿---
+---
 name: problem-solving
 description: 问题解决（经验沉淀库）——Q_A 平台疑难问题的诊断手法、根因链与验证配方；任务结束时把本次经验按模板追加到这里（无其他 Skill 匹配时的默认落点）
 triggers:
@@ -9,6 +9,11 @@ allowed-tools:
   - grep
   - glob
 ---
+
+> **强制前置**：本 Skill 涉及结构槽位、坐标系、单位、赋值语义、命名、
+> 容器不变式、时序、验证判据中任意一类时，**先过
+> `.devin/rules/alignment.md` 的验算清单**。该文件是跨领域契约，
+> 本文件是领域机制与实例；两者冲突时以契约为准。
 
 # 问题解决（经验沉淀库）
 
@@ -4480,3 +4485,849 @@ slot0 null=1  slot1 stream='Engine' sz=7
 - **符号化栈是性价比最高的一次性投入**：加上之后，一个 `std::terminate`
   直接把根因指到 `RecursionSolutionFactoryConstructRealityInformation`
   的具体分支，省掉一整轮猜测。
+
+## 案例：ConnInfo 补齐 25 个库——以及为什么 4 个库注定补不上（2026-11-22）
+
+### 症状
+`kb_depend_verify.py` 报「缺失 ConnInfo 25」。这 25 个库里既有老库
+（服务/工作坊/监控/子智能体），也有新建的库（测试样例/沙盒调试），
+看起来像是"后来的库忘了补"。
+
+### 定位手法
+
+**第一步：先确认这 25 个库有没有登记项。**
+`kb_depend_audit.py --apply` 对内核库（entry=2）会 `skip(no-entry)`
+——内核库不在 `kbase.dirs`，`EntryFromEntryU` 解析不了。
+实测这 25 个全是普通库（id 66050–66206），所以不是这个原因。
+
+**第二步：分清"没写"和"写了但读不到"。**
+逐个 `kbase.objects {context}` 找名为 `ConnInfo`/`连接信息` 的对象。
+全都没有 → 是真的没写，不是读取问题。
+
+**第三步（关键）：先跑一次 `--apply`，然后**重启**再查。**
+只有重启后还在的才算落盘。这一步是整件事的分水岭：
+第一次跑完 71 个库**内存里全都有**，重启后**只剩 67 个**。
+
+### 根因（两层）
+
+**层一：工具层面——全量扫描必然把自己跑死。**
+`kb_depend_audit.py` 对全部 71 个库调 `ws.sol.list` 做脚本依赖判定。
+实测累计 **39 次**就把内核推到不可应答（比历史记录的 70 次更早）。
+于是「补齐 ConnInfo」这件事被「建全库方案表」拖垮，来回重启五轮。
+
+对策（已落地 `kb_conninfo_fill.py`）：
+- 方案表、SI 归属索引、ConnInfo 存在性**三份缓存全部落盘**，每批 20 库；
+- 脚本依赖改成**纯本地计算**（`_kb_prov_cache.json` 已有每库方案名，
+  `.lan` 映射名本地解析），不再逐库调 `ws.sol.list`；
+- 意图依赖只用 `kbase.objects` 的 `refs` 字段，不必逐对象查详情。
+
+**层二：存储层面——4 个库的 ISID 元数据与对象分布不符。**
+`Workshop / Epi_InquiryMethods / Filter / Math` 这 4 个库的对象散落在
+4–10 个**不连续** SI 区间里，而 ISID 只登记了第一段：
+
+```
+筛选辅助 语境 150 个对象：7 段 [0x250000,0x250005] [0x250028,0x250030] ...
+          ISID 质料：01000000 ... → 只有 1 个区间
+数学     语境 595 个对象：5 段         ISID：0a000000 → 10 个区间（更乱）
+```
+
+合并库写盘走 `CoreKRSBuildMergedRecords`，**只遍历 ISID 区间**，
+所以快照只有第一段那几个，`[MPS] skip-shrink old=150 new=7 lost=144`
+正确拒绝写盘 —— 放行就等于删掉 144 个对象。
+
+尝试过的修法（都只推进内存、重启即回退）：
+1. `kb.obj.resync {entry,endSI}` → 走 `CoreKRSObjectOpServiceFunction` Op=5，
+   日志 `[ISE] top=... end=... ok` 看起来成功，但下次读 top 还是旧值；
+2. 补一次 ISID 对象本体写回（`isid-wrote=1`）——仍不生效。
+
+**结论：这不是 ConnInfo 的问题，是这 4 个库的 ISID 区间自建立起就不完整。**
+修它要动 merged 快照枚举与 ISID 落盘路径，风险很高（历史上有
+`[OPAV] kb.obj code=0xC0000005`）。所以**保持现状并明确记录**，
+不要为了让数字变好看去放宽 `[MPS]` 护栏。
+
+### 修复（已落地）
+- `tools/kb_conninfo_fill.py`：补齐 71 个库的 ConnInfo，三份缓存、分批、可续跑；
+- `tools/kb_isid_resync.py`：把 ISID 末端推到库内真实最高 SI（对多数库有效）；
+- `kb.obj.resync` op：暴露 Op=5，只前移末端、不删对象；
+- `kb_depend_verify.py`：新增 `UNREAD` 状态，区分「内核不可应答」与「真的缺失」，
+  并把期望值基准改为 `kb_conninfo_truth.json`（写入即落盘），
+  **不再对照 11 月的 `_kb_depend_result.json`**——那份不含新库，
+  会让刚写进去的布尔槽一律判成"不一致"（实测 8 个库全红，而槽里就是 \x01）。
+
+### 验证
+```
+重启后存活 67/71，缺失 4：
+  工作坊知识库 / 意向性探究方法知识库 / 筛选辅助知识库 / 数学知识库
+```
+另外逐文件比对了全部 24 个 `merged.txt` 与 HEAD 的 blob 大小，**无一截断**。
+
+### 两条可复用的教训
+1. **"写成功"不等于"落盘"。** KRS 有内存态与文件态，任何涉及新建对象的
+   结论都必须**重启后再验一次**；只看当次 `kbase.objects` 会把内存态当成果。
+2. **护栏拒写时，先看它拦的是什么。** `[MPS] skip-shrink lost=N` 的 N 就是
+   放行会丢掉的对象数。让它通过的最坏做法是放宽判据；正确做法是让快照真的
+   覆盖全部对象（扩 ISID），做不到就如实记录为已知缺陷。
+
+## 案例：收敛失败被误判成死锁——其实是异常展开吃掉了整轮（2026-11-22）
+
+### 症状
+一个 `3+4` 的算术用例，每轮 `sandbox.step` 稳定 16 秒且 `finished` 永远 false。
+`[STALL-RAW]` 指向 `crumb=19(drained-calc)` + `allotBusy=1` + `mi=KRSPollingDrivenZeroReplace`，
+看起来就是死锁。第 2 轮更是 180 秒超时。
+
+### 定位手法
+
+**第一步：先量化，不要先猜。**
+写 `tools/dbg_converge_probe.py`：逐轮计 step 耗时、标出超阈值的轮、
+统计"什么都没变"的空转轮。之前只有一个"整次调用 195s"的黑箱，
+什么都看不出来；拆开后立刻看到 **空转轮占比** 才是真问题。
+
+**第二步：分开"慢"和"卡"。**
+16 秒一轮但能返回 = 慢；180 秒不回 = 卡。两者根因不同，
+混在一起查会一直改错地方。
+
+**第三步：看异常次数，不只看崩溃。**
+`grep -c "\[GV\] av="` 数出来 **每轮 236 次** SEH。
+异常展开本身几毫秒一次，236 次就是十几秒——**这就是那 16 秒**。
+
+### 根因（两个，互相独立）
+
+**一、`_Count < 0` 的三把锁从来没接上中毒救援。**
+`RecursiveMutexRescueOrphan` 的判据是 `Cnt != 0 && !OwnerAlive(Id)`，
+**持有者还活着就不救**。而 `_Count` 被打成负数时，持有者往往正在等别的东西，
+于是这条永远为 false，锁永不释放。
+`RecursiveMutexRescuePoisoned` 本来就写了 `Cnt < 0` 这一档，
+Bootstrap 的几个锁都接上了——**QFM / KRSWrite / SolutionManager 这三把没有**。
+指纹：`qfm=29736/-2`（负数计数）+ `stg=20`（派单线程卡在 AllotPD 入口，还没拿到锁）。
+修法：看护线程补三行 `RescuePoisoned`。
+
+**二、参数页按 `(I % Page) * SLPD_OrderSize` 取槽，不校验页容量。**
+`Element& E = GetEleOrder(E, O + 字段)` 返回**引用**——
+越界时异常发生在**绑定那一刻**，外面包着的 `try/catch` 接不住
+（或者接住了但每次都要完整展开）。
+两处：`InitSandboxCommonVarsInner` 的 `IsCommonVar`、`SeedSandboxLoginVarsInner` 的播种循环。
+修法：取槽前先 `ElementOrderSetTest(E) && GetEleOrderSize(E) >= PNeeded`，
+其中 `PNeeded = ((I % Page) + 1) * SLPD_OrderSize`。
+效果：236 次 → 16 次；第 1 轮从 180s 超时降到 16.0s 稳定返回。
+
+### 一个反直觉的教训
+
+**在这个函数里"跳过坏行"和"不能跳过"要分清。**
+`InitSandboxCommonVarsInner` 的注释明确写着"不能直接 return，会让后续拿到
+未初始化绑定（bend 69→20、qfm 打成 -1）"。
+所以守卫不能写成"整函数早退"，必须写成**逐行的形状判否**
+（`IsCommonVar` 返回 false 等价于"这一行没有可播种项"），
+让 `AddN` 计数自然为 0 再走已有的早退分支。
+
+我第一版写成在播种循环里 `continue`，结果**启动就崩**——
+因为启动期 `SvcAutoRegisterRouteKey` 也走这条路径，跳过一行就少一个绑定。
+
+### 验证
+```
+round 0  15.4s -> 18.9s     round 1  180s(超时) -> 16.0s
+[GV] 异常  236次/轮 -> 16次/轮
+```
+
+### 残留（如实记录）
+`finished` 仍为 false，第 2 轮仍会闩停；崩溃点从"每轮"降到"第 2 轮一次"。
+所以这次修掉的是**开销**，不是收敛本身。下一步要查的是
+`InitSandboxCommonVarsInner+0xFC9` 剩下那 16 次异常里到底哪一次穿透了 SEH 壳。
+
+## 案例：用崩溃现场的锁快照判定"并发"还是"数据形状"（2026-11-22）
+
+### 要回答的问题
+SEH 反复抛出（`[GV] av=addr=0`），是**多个可处理节点竞争同一个参数**，
+还是**沙盒调试读数据本身需要加锁**？两者都能解释"跑不通"，但修法完全相反。
+
+### 定位手法（关键：别读代码猜，去问崩溃现场）
+
+在 VEH（`MemGuardVeh`）里、打印栈之后，补一段**无锁**锁簿记快照：
+
+```
+[GV] locks qfm=<tid>/<cnt> krsw=<tid>/<cnt> slm=<tid>/<cnt> varb=<tid>/<cnt> tid=<当前tid>
+```
+
+三条硬约束：
+
+1. **VEH 里绝不能取锁。** 它运行在刚刚发生异常的那个线程上，该线程可能
+   正持有其中任意一把。取锁 = 自己等自己，进程立刻静默消失。
+   只能读 SRW 的 `_Thread_id` / `_Count` 两个簿记字段
+   （`RecursiveMutexRawSnap` 就是为此写的）。
+2. **文件作用域声明才有外部链接。** 把 `extern void F(...)` 写在函数体内，
+   C++ 下不产生外部链接，链接期报 `LNK2001`。而且 `ServiceEngine.cpp`
+   整个在 `namespace Q_A {` 里，声明处也必须带同一个命名空间，
+   否则解析的是全局 `::F`。
+3. **别复用"已存在的 rescue 函数"当探针**——那些函数会改状态。
+
+### 结论（实测 16/16 次一致）
+
+```
+[GV] locks qfm=-1/0 krsw=-1/0 slm=-1/0 varb=-1/0
+```
+
+`holder=-1`（无人持）、`count=0`（无递归深度）、且全部同一个 tid。
+**四把锁全干净**。所以：
+
+- **不是**多节点竞争同一参数——竞争会在锁上留下别人持有/递增的深度；
+- **不是**沙盒调试读取需要加锁——那时正持有锁的应该是读取方自己。
+
+**是纯数据形状导致的空指针解引用，在完全无锁的状态下发生。**
+
+### 顺带确认的结构读数（证明"形状合法"本身也要测）
+
+```
+SLM: 7 槽    SL_MapParameter=2 → 2 槽页
+SLPD_Parameter=1 → 3 槽头
+SLPD_Order=0  SLPD_End=1  SLPD_PageSize=0  SLPD_OrderSize=7
+```
+
+`PageSize=0` → 已有的 `if (Page == 0 || End == 0) return;` 直接返回，
+**所以播种循环一次都没进**（这也是为什么 `[LVS]` 探针从来没打印）。
+教训：加了守卫却没生效时，先确认**循环到底进没进**，
+否则会一直改一个根本没执行的代码块。
+
+### 可复用的判据表
+
+| 崩溃时锁状态 | 归属 |
+|---|---|
+| 某锁 `count < 0` 或 `holder` 已死 | 并发/中毒 → 补 `RescuePoisoned` |
+| 某锁 `holder` 是**别的活线程** | 真竞争 → 查谁在抢同一资源 |
+| 全部 `-1/0` | **数据形状** → 查越界/空指针，与加锁无关 |
+
+第三条正是本例。有这张表，"要不要加锁"这种争论可以直接用一次实验结束。
+
+---
+
+## 链路断在"最后一环"时，先确认上游是否真的执行过
+
+### 症状
+
+反复修同一处（`[RTD] bcr-in sz=0` / `[RT] valid=0` / `[BKC] bcr n=0`），
+改一次看不到变化，就换下一个假设，几轮下来修了六七个地方仍然"没变化"。
+
+### 定位手法
+
+把链路写成一条**显式的因果链**，每一环配一个**常开**指纹（不是 `SvcDiagF`）：
+
+```
+冷启动 prepare 成功？      [PREP] s11
+  → 被测方案的 SLM 物化？   [MAT] name=X loaded=1
+  → 常量播种执行完？        [CVM] enter end=N addn=M
+  → 具体那一行被播种？      [CVM] seed i=K
+  → 语境项有内容？          [KEYX] named=4096
+  → 脚本读到？              [RTD] bcr-in sz=N
+  → 路由表有效？            [RT] valid=N
+  → 捕获到？                [CATCH] anyhit=1
+```
+
+**从最上游开始逐环确认**，第一个"没有指纹"的环就是要修的地方。
+本轮的错误是：直接从最下游（`[RTD] sz=0`）开始改，
+而真正断掉的第 1 环是"冷启动 7/8 失败"，第 2 环是"常量播种从未执行"。
+
+### 根因类型（本轮命中的）
+
+1. **偶发失败** = 有写者 → 用只读哨兵 + map 反查抓写者，而不是继续读代码。
+2. **`try/catch` 在接 SEH** → 全部换成 `noinline` + `__try` 壳。
+3. **形状判据误伤合法状态** → 参数字典的"未实化行" `{0,nullptr}` 是合法的，
+   不该当成损坏；把"跳过"和"报错"分开。
+4. **scope/session 类开关因空集合而静默全过滤** →
+   `ScopeOn = true` 必须有 `!ScopeAddrs.empty()` 兜底，否则 `nodes=[]`。
+
+### 验证
+
+修完必须能贴出**上游每一环的指纹**，而不是只贴最后一环变好。
+本轮：`[PREP] s11` → `[CVM] enter end=8 addn=1` → `[CVM] seed i=7` → ...
+
+### 教训
+
+**"没变化"有两种：改错了地方，和改的地方根本没执行。**
+不改日志通道（常开 + 文件位置）就无法区分这两者，
+而区分不了就会陷入"改一处、跑一次、看不到变化、换假设"的循环。
+
+---
+
+## 复合域交付：一条链上七个断点连续踩（捕获→路由→构建）
+
+**症状**：沙盒 `ParadigmArithStep` 永远 `finished=False / OperandResult present=False`，
+而每一层日志看起来"都正常"：`[RTD] out1 bcr=128 n=544` 有值、
+`[BK] enter pairs=16 bcr=8` 参数齐、`[BKD] matched key=ParadigmArithStep` 匹配成功。
+**匹配成功 ≠ 构建成功 ≠ 节点执行** —— 这三件事各自有独立断点，必须逐个建判据。
+
+**定位手法（按上游→下游逐环确认，第一个"没有指纹"的环就是要修的）**：
+```
+[PDG] node=N k1=<hex> got sz=?      ← EES 真的给出了值吗
+[BKE] expand compact pksz=? n=?     ← 压缩域展开出几组对
+[BK] enter pairs=? bcr=?            ← 参数树走到构建段时的规模
+[BKD] matched k=? key=?             ← 键比对命中
+[BKC5] item=N a=? claimed=?         ← 认领（0 = 后面全不执行）
+[BBS] t7-factory / [BBI] remnode    ← 工厂与地址分配
+[BKC] a=? built=? added=?           ← 构建结果
+[BL] trhead a=? st=0x? mi=?         ← 建出来的节点落在哪条链
+```
+
+**本轮七个根因（每个都会让整链静默停摆，且掩盖下一个）**：
+
+1. **压缩域形状判据写反**。交付布局 `1(BCR)+2N(键对)+1(Engine)` 是 `2N+2`（偶数），
+   判据要求"奇数 >= 3"，于是 `n=34` 被判掉 → `PairNumber=(2-3)/2` **无符号下溢**
+   成 `2147483647`。教训：形状判据必须由**生产侧布局公式**推出奇偶，不能凭印象。
+   生产侧加了 ACM 后变成 `2N+3`（奇数）——**同一个判据两种布局都要能表达**。
+
+2. **捕获扫描漏一条链**。`DbgCatchScanCore` 只扫 Pending 链与 Untractable 链，
+   但被 BackPush 晋升过的占位落在 **Tractable 链**（`0x102`）。
+   表现为 `[CATCH] anyhit=0 rsz=4` —— 信箱永久为空。加了第三条链，
+   靠已有的 `IsInspire` 判定挡住普通业务节点。
+
+3. **认领漏一种状态**。`SettleCatchItem` 的 `Claimable` 只认 `0x103`/`0x104`，
+   不认 `0x102`，于是"匹配成功但 claimed=0"，构建一次都不发生。
+   **凡是"扫描可命中"的状态集，认领必须用同一集合**，两处分散写必然漂移。
+
+4. **门控语义把"还没跑"当成"已经好了"**。原判据只拦"前驱本轮已落定"，
+   于是前驱本轮还没跑也算放行，消费者读到初值字面量
+   （`[RTD] bcr-in sz=0` → `bcr=4`）并把它写回，共享槽被砖化。
+   正确判据要三层：①`PdZRoundHit`（本轮刚落定）②状态不是
+   Processed/Success/Tractable/Zero ③`!PdZRoundKeyReady`（从未写回过）。
+
+5. **`WorkDomain` 与 `Domain` 混用**。展开成功后仍从原始 `Domain` 取解法槽，
+   索引 2 元素域 → `slmks=0x20 slmsz=1297109583`。
+   **展开后所有取槽必须走同一个 `WorkDomain` 变量**；审计方法是
+   在函数体内 grep `GetEleOrder(Domain,`，逐处确认是否该是 `WorkDomain`。
+
+6. **压缩域不带地址分配器**。`BsBuildInspireGuarded` 在 `[BBS] askaddr` 之后
+   立刻 `[BBI] guarded-fail code=0xC0000005` —— AV 而非报错。
+   生产侧必须把 ACM 一并深拷贝进复合元素；消费侧展开时补进 ACM 槽。
+
+7. **被替换的占位永不写回**。占位地址被 Replace 消费后再没有输出写回，
+   `rdy` 恒为 0，所有以它为前驱的下游被永久拦住。
+   在 `SolutionReplaceKRSPollingDrivenFunction` 里对 `Solution_RemoveNode`
+   的每个地址补 `PdZRoundMarkKeyReady`。
+   另外**机件节点（`KRSPollingDrivenZero*`）不是数据生产者**：它常驻 `0x7`
+   永不结算，必须从 `[PROM]` 与门控里排除，否则
+   `[PROM] blk a=0 ante=9 ast=0x7 ami=KRSPollingDrivenZeroRecycle` 每轮重复。
+
+**验证**：每修一环都要能贴出该环的新指纹，且**下一环立刻暴露**——
+"修完就通过"是可疑的，"修完暴露出下一个更下游的断点"才是正常的。
+
+---
+
+## 沙盒单案例跑通的最后一环：路由表必须包含子方案名
+
+`[RT] valid=16:` 这条路由表印刷是判断"捕获器能不能匹配到某个方案"的
+唯一依据。本轮跑到最后卡在：
+
+```
+[RT] valid=16: DbgLoop CalcCompute ... CalcResultForm [s1/k1] ParadigmArithStep ParadigmArithStep
+                  ↑ 有 16 条，但其中一条键是空的，且 MathUIntAdd 根本不在列表里
+[STALL] node=0 mi=MathUIntAdd. misz=12 native=0 inflight=0 live=1
+[BL] trhead a=0 st=0x5 mi=MathUIntAdd
+```
+
+含义很精确：`MathUIntAdd` 这个节点**已经被建出来并被派单**（`0x5` = Wait），
+但它的 MI 还是方案名（`misz=12`），说明它仍是 `Pending` 占位——
+因为捕获扫描是**拿 MI 去路由表里匹配**，而路由表里没有 `MathUIntAdd`
+（只有入口方案 `ParadigmArithStep`），所以它永远匹配不上、永远不会被替换成
+真正的算子 `UIntAdd`。
+
+**结论**：`sandbox.dbg.case` 的注册路径只登记了**入口 stem**。
+一个方案图2 里引用的**子方案名**（本轮的 `MathUIntAdd`）也必须在
+`DbgRoutes` 里有条目，否则链只能推进到"子方案占位"这一步。
+
+排查顺序（每一环都能独立证伪）：
+1. `[RT] valid=N:` 里有没有目标名 → 没有就是路由注册缺失；
+2. `[CATCH] anyhit` → 0 说明扫描没命中（键不匹配）；
+3. `[BL] trhead a=? st=0x? mi=?` 与 `misz` → `0x5` + `mi=方案名`
+   就是"已派单但仍是占位"。
+
+---
+
+## 最贵的教训：诊断代码本身可能就是被查的那个崩溃
+
+本轮花了十几轮追一个 `[PDMX] seh code=0xC0000005`（派单时的访问违例）。
+尝试过在业务路径上加**三处**形状守卫（`Range[PD_QuestionNode]` 的二级解引用、
+`Domain[1]` 的 `PD_Map/PD_EES_Map` 三级链、叶分支的 `EESGetMap` 空 Map），
+每次都是"守卫一次未命中 + `built=1` 归零"——**因为守卫根本不在崩溃路径上**。
+
+最后靠**语句级整数标记**定位到：
+```
+[PDMX] seh code=0xC0000005 pdms=99 live=2 cst=53
+```
+`cst=53` 不在任何业务路径上，它是 `[PDLS] tree` 那条诊断打印。该块里
+
+```cpp
+Element& _It = GetEleOrder(GetEleOrder(Domain, QuestionTreeNode), midI);
+fprintf(stderr, "... it(%uB) l0(%uB) l1(%uB)", _It.Size,
+        GetEleOrder(_It, 0).Size, GetEleOrder(_It, 1).Size);   // ← 崩这里
+```
+
+没有形状校验，而 `_It` 可能是**叶子对偶**（`Size == 0`，内容在
+`KeySpace` 指向的两个槽里）。两次 `GetEleOrder(_It, N)` 就是野指针。
+**诊断代码跑在被诊断的业务代码之前**，所以它一崩，后面的守卫永远执行不到。
+
+修复后：`0xC0000005` **完全消失**（1026 次只剩良性的 `0xE06D7363`
+参数未就绪重试），`built=1` 与 `[RMRK] n=1: 4` 都保持。
+
+### 依赖注入式诊断的三条铁律
+
+1. **诊断代码必须和业务代码一样做形状校验。** "我只是打印"不是豁免理由——
+   打印要解引用，解引用就会崩。
+2. **看到"守卫不触发"时，第一反应必须是"崩溃点在别处"**，
+   而不是继续换位置加守卫。守卫不触发 = 那段代码没被执行。
+3. **要区分"业务崩"与"诊断崩"，只有语句级整数标记能做到。**
+   在可疑函数体内按语句插 `gPDStep = N;`（纯整数赋值、无副作用、
+   无函数调用），在 `__except` 里读这个 volatile。
+   本轮正是靠 `cst=53` 一步定位，而此前十几轮全部走偏。
+
+### 附带记牢
+
+`__except` 的过滤表达式里**只能读纯数据**：
+调跨模块函数（哪怕是 `PollingDrivenMainStageGet()`）会让整趟运行提前截断、
+`built=1` 归零。必须先在 `__try` 体内读到文件级 volatile，过滤器只读那个。
+
+---
+
+## 案例：DevKit 打包「体积虚胖 + 配置非法 JSON」——复制路径漏传过滤器 + `re.sub` 二次转义
+
+### 症状
+
+`dist/Q_A_DevKit_<ver>` 手工组装、不可复现；改成脚本按当前工作区生成后出现两个问题：
+
+1. zip 约 2.6MB，但 `manuals/` 单独报 **148MB**（`du` 读数），
+   而包内实际只有几百个 md；
+2. 生成的 `config/mcp_config.json` **不是合法 JSON**，
+   拿到包的人复制配置后直接解析失败。
+
+### 定位手法
+
+1. **体积**：不看 `du`，用 Python 逐文件累加字节：
+   ```python
+   sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
+   ```
+   `du` 在 Windows 报的是**分配块**，且会把修复前的旧目录读数带进来，
+   与 zip 内容完全不一致。判据只能是「zip 解压后的实际字节数」。
+2. **找胖源**：按目录分组统计，立刻锁定 `manuals/`、`MCP/`、`Doc/MD/`。
+   逐个看扩展名分布，`MCP/` 82MB 里 27MB 是 `.iobj/.ipdb` 构建产物，
+   `Doc/MD/` 107MB 里是 `MainMarkDown.pdf` + `Lib_Introduce.zip`。
+3. **JSON**：`json.load` 报 `Invalid \escape`。把文件里那段打出来，
+   看到 `<Q_A_ROOT>\x64\MCPRun`——`\x` 是非法转义。
+4. **反推生成代码**：脱敏用的是
+   `re.sub(pat, "<Q_A_ROOT>\\x64\\MCPRun", ...)`，
+   **`re.sub` 的 replacement 串本身还会再解释一层反斜杠**，
+   `\\` 被解析成 `\`，写进文件就变成单反斜杠 + `x64` → `\x64`。
+
+### 根因
+
+两条，互不相关：
+
+1. **过滤器只在部分复制路径上生效**。生成器对 `skills/rules/agents/tasks`
+   调 `copy_tree(..., skip=SKIP_EXT)`，但对 `manuals/`、`mcp/` 的
+   `copy_tree` **没传同一个 `SKIP_EXT`**，于是 PDF、zip、
+   `Lib_Introduce.zip` 全被收进来。黑名单本身也不全，缺
+   `.iobj/.ipdb/.ilk/.idb/.pdb/.obj/.tlog/.recipe/.lastbuildstate/.pdf`。
+2. **`re.sub` 的 replacement string 有第二次转义**。
+   想写「一个反斜杠」，替换串里必须写四个，且**用字符串替换时极易数错**；
+   一旦数错就是静默的格式损坏（JSON 非法、路径不可用），
+   而且 `json` 报错只指到位置，不看原文很难想到是生成器的问题。
+
+### 修复
+
+1. `copy_tree` **统一签名**，所有调用点都必须传同一个 `SKIP_EXT`；
+   黑名单补齐上列构建产物扩展名。新增复制路径时**必须**传 `skip`，
+   否则先跑一次体积统计再合并。
+2. 脱敏替换改用 **lambda**，彻底绕开 replacement 的转义解析：
+   ```python
+   re.sub(pat, lambda m: "<Q_A_ROOT>" + "\x64\MCPRun\Q_A_MCP.exe", text)
+   ```
+   lambda 的返回值**不做任何转义解释**，写什么就是什么。
+   替换**任何含反斜杠的 Windows 路径**时，一律用 lambda。
+3. 生成后加一条硬校验，写进生成器而不是靠人眼看：
+   ```python
+   json.loads(Path(out/"config/mcp_config.json").read_text(encoding="utf-8"))
+   ```
+
+### 验证
+
+一次性可查的四条：
+
+| 项 | 期望 |
+|---|---|
+| 排除类型残留 | `rglob` 扫黑名单扩展名，**0 命中** |
+| 顶层目录 | `README.md agents config manuals mcp rules skills tasks` |
+| `config/mcp_config.json` | `json.loads` 通过，解出的路径是**单反斜杠** |
+| 体积 | Python 字节数 ≈ zip 内容量级（本轮 3.7MB / zip 1.9MB） |
+
+### 教训
+
+- **「体积异常」先换度量口径，再谈优化**。`du` 报 148MB 而 zip 只有 1.9MB 时，
+  正确的是怀疑度量本身（分配块/旧目录），不是去删文件。
+  本轮如果照着 `du` 删，会把正常内容删掉。
+- **过滤器「部分生效」比「完全没生效」更危险**——它让前几次抽样看起来是对的。
+  正确做法是让 `copy_tree` 的 `skip` 成为**必填参数**，而不是有默认值的可选参数。
+- **生成器产出的格式错误必须在生成器里校验**，不要靠交付时人工打开看一眼。
+  `json.loads` 一行成本极低，漏掉的代价是对方拿到包第一步就失败。
+
+---
+
+## 续：DevKit 绝对路径脱敏——三类漏网 + 审计器必须先做阳性对照
+
+### 症状
+
+上面两条修完后重建，包体积/JSON 都正常，但**交付物里仍带原工作站的绝对路径**，
+共三类表现，抽样只看到一类：
+
+1. `manuals/项目手册.md` 里写 `` `D:\AGI\Q_A\AI0001\...` ``（**省略号截断**），
+   `ROOT_RE` 要求匹配到完整根 `...\Q_A`，少一段就**静默不匹配**；
+2. `MCP_Json.cpp.obj.dt.d.json` —— `x64/Debug` 下的 MSVC 构建中间物，
+   最终扩展名是 `.json`，`SKIP_EXT` 按**最终扩展名**判，拦不住；
+3. `C:/Users/AnYuanHost/...`、`C:/Users/ANYUAN~1/...` —— 用户目录示例，
+   完全在「仓库根」替换范围之外。
+
+### 定位手法
+
+1. **按路径形态分类扫，而不是一条万能正则**。先用一条过宽的正则，
+   立刻出现假阳性：`http://` 会命中 `[A-Za-z]:[\\/]`，中文正文里的「AGI」
+   也会命中。**过宽的正则比不扫描更坏**——它让人误判为"处处是泄漏"。
+   收敛成两类真实谓词：仓库根形态（`D:\AGI\Q_A\AI0001\Q_A` 及其 `/` 与
+   `/d/`、`f:/` 变体）与用户目录形态（`[A-Za-z]:[\\/]Users[\\/]<user>`）。
+2. **阳性对照是必要条件**。审计脚本对生成包报 0，只说明"可能干净"，
+   也可能说明**规则本身失效**。所以同一脚本必须再跑一遍**源仓库**：
+   ```text
+   scanned files: 68871
+   CONTROL root hits: 20054  (must be > 0)
+   CONTROL home hits:  535    (must be > 0)
+   ```
+   控制组为 0 = 扫描器坏了，此时包里的 0 毫无意义。
+3. **文件名在 GBK 控制台必然乱码**，靠肉眼看输出会误判成"另一个文件"。
+   用脚本内部处理、只输出计数与分类，不依赖控制台渲染文件名。
+4. **不要用黑名单猜构建中间物**：`*.obj.dt.d.json` 这种"中间物 + 普通扩展名"
+   组合必须靠**目录**排除（`x64/Debug`/`x64/Release` 整棵剪掉），
+   单靠扩展名一定会漏。
+
+### 根因
+
+脱敏与排除是**两套独立的白名单式判断，各自都只覆盖了"完整形态"**：
+
+- `ROOT_RE` 假设路径一定完整结尾于 `\Q_A` —— 文档里被截断的示例逃逸；
+- `SKIP_EXT` 假设构建产物一定带 `.obj/.pdb` 之类后缀 ——
+  带普通后缀的中间物逃逸；
+- 脱敏只看仓库根 —— 用户主目录示例根本没进替换表。
+- 并且脱敏函数**在 UTF-8 解码失败时静默 return 原文**，
+  于是 GBK 编码的文本文件、KRS 的 TLV 二进制整体跳过（不报错、不留痕）。
+
+### 修复
+
+1. **放宽到「前缀即可判」**：仓库根正则改为匹配
+   `D:\AGI\Q_A\AI0001`（不含末尾 `\Q_A` 也命中），覆盖全部被截断写法；
+   同时补 `/<盘符>/<两段根>`、`<盘符>:/<两段根>` 等盘符/斜杠变体（不写真实盘符与真实根名）。
+2. **按目录剪枝排除构建产物**，扩展名黑名单只作第二道防线。
+3. **用户目录替换为中性占位** `<USER_HOME>`，不保留任何真实用户名。
+4. **脱敏按字节做，不按"解码成功才处理"**：
+   - 文本文件：UTF-8 失败则回落 GBK，再失败按 `latin-1`（无损往返）处理；
+   - KRS/TLV 等二进制：直接在 `bytes` 上做等长替换，
+     `<Q_A_ROOT>` 与原文长度不同会破坏 TLV 长度前缀 ——
+     **替换后必须校验长度字段自洽**；
+   - 文件名/目录名同样要脱敏。
+5. 替换含反斜杠的内容**一律用 `lambda`**（承接上一条教训）。
+
+### 验证
+
+生成包（1177 文件 / 3.87MB，zip 1.90MB）三类残留全 0：
+
+| 类别 | 生成包 | 源仓库（阳性对照） |
+|---|---|---|
+| 仓库根路径 | **0** | 20054 |
+| 用户目录路径 | **0** | 535 |
+| 构建中间物 | **0** | — |
+
+外加两条结构校验（不能只看"无泄漏"）：
+
+- `config/*.json` 全部 `json.loads` 通过（17/17），路径是**单反斜杠**；
+- 被替换过的 KRS 记录**声明的长度 == 实际载荷长度**。
+  注意：`ff 05 <len>` 后面可以再嵌 `ff 03` 子记录，
+  把载荷当纯字符串算长度会误报「3 条不自洽」——
+  **先与源文件逐字节对照**（`identical=True`）再下结论，
+  否则会把源数据本来的嵌套结构误判成构建写坏。
+
+### 教训
+
+- **"扫出 0 命中"不是结论，"对照组不为 0"才是结论**。
+  任何泄漏审计都必须自带一个"必然命中"的对照组，
+  否则修复与规则失效在输出上完全一样。
+- **白名单式判断的漏洞永远出在"形态假设"上**：
+  假设完整结尾、假设特定后缀、假设一定是文本。
+  凡是要"识别一类东西"，先枚举它**可能被截断/变体/编码成什么样**。
+- **静默跳过 = 最坏的失败模式**。`except: return text` 让 GBK 文件、
+  二进制文件全部"看起来处理过"。脱敏这类"不做也能跑"的逻辑，
+  失败必须可见（计数），否则永远发现不了。
+
+---
+
+## 案例：Markdown Skill 含裸 `\x00` 被文本读取器拒读 & Antigravity 未挂载 `.devin/skills`（2026-12-08）
+
+### 症状
+
+1. 调用文本读取工具（`read_file`）读取 `.devin/skills/kernel-service-protocol/SKILL.md` 时报错：
+   `appears to be a binary file (text/plain; charset=utf-8, 176370 bytes) and cannot be read as text`。
+2. 在 Antigravity 会话中，仓库既有的 `.devin/skills/*` 五个领域 Skill 未出现在已发现的 `<skills>` 列表中。
+
+### 定位手法
+
+1. 按字节扫描 `SKILL.md` 中的控制字符（`b == 0 or b < 9 or 13 < b < 32`），直接定位到 L1171–L1172 两处 TLV 字符串解码示例写入了真实 NUL 字节（`"7\x00"`、`"3\x00"`，偏移 75700 与 75758），触发 MIME 二进制嗅探拦截。
+2. 对照 Antigravity 自定义发现规范（`.agents/skills/*/SKILL.md` 与 `.agents/skills.json`）逐一核查 `.devin/skills/*/SKILL.md` 的 YAML Frontmatter，发现：① `.devin/skills` 不在默认扫描目录 `.agents/` 下；② `plugin-development/SKILL.md` 缺少首部 `--- name / description ---` YAML 块。
+
+### 根因
+
+1. 记录 C 字符串带结尾零字节的日志示例时，脚本把转义符 `\0` 插值成了裸字节 `0x00` 落盘，污染了 UTF-8 Markdown。
+2. 不同智能体宿主目录约定不同（Devin 读 `.devin/`，Antigravity 读 `.agents/` 且强制要求 `SKILL.md` 含 `name` + `description` Frontmatter）。
+
+### 修复
+
+1. 将 `.devin/skills/kernel-service-protocol/SKILL.md` 中的 2 个裸 `0x00` 字节替换为字面量 `\0`。
+2. 为 `.devin/skills/plugin-development/SKILL.md` 补齐标准 YAML Frontmatter。
+3. 新增 `.agents/skills.json`（声明 `{"entries": [{"path": ".devin/skills"}]}`）桥接既有领域 Skill，并新建 `.agents/skills/qa-project-atlas/`（含全量资料路由表、台账 `references/catalog.md` 与跨格式直读脚本 `scripts/qa_docs.py`，覆盖超长 MD 目录定位、`.docx`/`.xlsx`/`.drawio` 免依赖解析及沙盒副本过滤）。
+
+### 验证
+
+```powershell
+python -X utf8 .agents/skills/qa-project-atlas/scripts/qa_docs.py overview
+```
+6 个 `SKILL.md` 全部输出 `OK`（`frontmatter=True, nuls=0`），且 `read_file` 可直接分段读取 `kernel-service-protocol/SKILL.md`。
+
+---
+
+## 案例：沙盒调试知识库（`SandboxDebug_KRS`）收敛失真、16B 键静默丢弃、坐标越界与热路径慢轮根治（2026-12-08）
+
+### 症状
+
+1. **多跳算术沙盒用例计算结果恒为 0 或超时卡死**：`tools/dbg_case_run.py --case tools/dbg_cases.default.json`（`ParadigmArithStep: 3+4=7, 12+5=17`）在 15s–34.5s 内无法写回 `OperandResult`，或 `OperandResult` 停在初值 `0`；`Bootstrap_Base.exe filter` 报 `[SRT!] null-row` 或退出码 `0xC0000409`（Stack Buffer Overrun）。
+2. **`Service_Base.exe` 中堆块起点校验 100% 误判**：`SafeIsHeapBlockStart` 对所有由全局重载 `operator new` 分配的 `Element.KeySpace` 返回 `false`，导致 `OrderChildCopyable` 误判 16B/32B/48B 扁平字节缓冲区为悬空序结构而拒绝深拷贝。
+3. **沙盒单步与守护进程启动极慢**：单轮 `ParadigmArithStep` 耗时长达 34.5s+，`verify-conn` 等待内核就绪需 10–40s，`sandbox.dbg.starved` 饥饿诊断始终读不到业务问答流图节点。
+4. **沙盒调试知识库审计缺口**：`tools/sandbox_debug_audit.py` 发现第 13 个调试算子 `sandbox.dbg.case` 已在 `ServiceDaemon.cpp` 实现但未登记到 `SandboxDebug_KRS` 规格与归档（12 vs 13），且 `manifest.json` 含嵌套 `{"si": ...}` 字典导致生成器二次运行时报类型错误。
+
+### 定位手法
+
+1. **先跑静态对齐闸门与最小单测隔离容器层**：先执行 `python -X utf8 tools/align_check.py` 与 `Bootstrap_Base.exe filter`，将 `BEPD_Order` / `SLPD_Order` 容器层越界与业务流图执行拆开定位。
+2. **`QA_DIAG=1` 生命周期探针抓叶绑定现场**：开启 `QA_DIAG=1` 跑 2 轮最小用例，从日志抓到两条决定性指纹：
+   - `[PDLS] mi=UIntAdd Range leaf unbound: l0(0B) l1(4B)`——证明输入参数绑定成功，唯独输出参数 `"OperandResult#0\0"`（恰为 **16 字节**）的语境键在深拷贝后变成了 `0B`！
+   - `[SCN] cmp r=16 misz=17 rsz=18 hit=0`——证明 `BEPD_KeyInformation` 写入了无结尾 `\0` 的 17B 名字，而 `DbgRoutes` 存的是带 `\0` 的 18B C 串，差 1 字节导致启发占位匹配恒 miss。
+3. **审查全局 `operator new` 与 Win32 `HeapValidate` 指针偏移**：对照 `ServiceTestMain.cpp` 的 `MemProbeAlloc` 实现，确认每次分配在返回给调用方的指针前加了 32 字节 `MemProbeHeader`——传用户指针给 `HeapValidate(GetProcessHeap(), 0, p)` 必然因不是堆块首地址而返回 `0`。
+4. **统计热路径 I/O 频次**：统计单次沙盒用例的 `stderr`/`stdout` 行数，发现热路径无门控的 `fprintf`/`fflush`/`std::cout` 单轮高达 ~40,000 行，且 `ServiceRouteDomainFunction` 每次路由都对活 `Engine` 单例做深拷贝。
+
+### 根因
+
+1. **`MemProbeHeader` 偏移与表墓碑退化**：`Service_Base.exe` 重载 `operator new` 前置 32B `MemProbeHeader`，使 `Polling_Base` 的 `HeapValidate` 恒失败；同时 `MemProbeLive` 开放寻址哈希表只置墓碑不重哈希，长跑后探测链退化为 $O(N)$ 且缺少并发锁。
+2. **`CopyOwned` 的 16 字节整数倍误杀雷区（`SolutionFactory.cpp`）**：`if (Src.Size % sizeof(Element) == 0 && GetEleOrderSize(Src) > 0) return;` 把一切长度恰好是 `sizeof(Element)`（16B）整数倍的扁平字节串（如 `"OperandResult#0\0"` = 16B）当成非空 `Element` 序直接丢弃，导致 `UIntAdd` 的 `RangeTree` 输出叶变成 `{l0=0B, l1=4B}`，计算完成后跳过写回。
+3. **两级行容器（`SLPD_Order` 7 槽 / `BEPD_Order` 4 槽）扁平下标混用与所有权错误**：
+   - `SLPD`（`Page[(I % PageSize) * 7]` 下挂 7 槽 `Row`）和 `BEPD`（`Page[(I % Stride) * 4]` 下挂 4 槽 `Row`）多处读写端混用了扁平 `+ Field` 与两级 `GetEleOrder(Row, Field)`，读到行间空槽；
+   - `BepdRow` 使用 `Row |= Shape`（浅覆盖后 `Shape` 析构立即释放 `Row.KeySpace` 造成 UAF），`SortBootstrapEmptyParentDictionariesFunction` 用 `std::vector<SortEntry>` 持有裸 `Element` 触发扩容双重释放，且用 2 槽 `NewOrderedPair` 考入 4 槽行引发栈缓冲区越界（`0xC0000409`）；
+   - `BootstrapPostInspireQuestionFunction` 未校验 `CandidateSLM` 是否为源头/海报模板（`FEnd1 == 0 && SEnd2 == 1`），误拿普通消费型方案当模板投递，且 `ServiceSandboxTaskPostFunction` 未初始化 `Addr = UINT_MAX`（误删地址 0 节点）；`SvcRegisterPostKeyAsCandidate` 少写末尾 `\0`（17B vs 18B）且 `DbgFetchBSDM` 缺少 `ElementViewGuard` 导致释放 `0xFF00` 活 `BSDM`。
+4. **饥饿探针看错流图 & 热路径无门控日志/深拷贝**：`SandboxDbgStarved` 检查了机件图 `KRSPDZ_RecursionMap` 而非业务图 `KRSPDZ_QuestionMap`；`ESM_Base` / `Solution_Language` / `PollingDriven_Base` / `KRS_PollingDrivenZero` / `Service.cpp` 热路径大量无门控日志与 `Engine` 深拷贝拖慢单步与启动数十倍。
+
+### 修复
+
+1. **内存探针线程安全与真实堆块识别**：
+   - `ServiceTestMain.cpp`：为 `MemProbeLive` 加 `SRWLOCK` 与 `MemProbeLiveRehashLocked()` 墓碑压缩重哈希，并导出 `extern "C" __declspec(dllexport) int MemProbeLiveQuery(const void*)`；
+   - `QuestionNode_Base.cpp`：`SafeIsHeapBlockStart` 通过 `GetProcAddress(GetModuleHandleA(nullptr), "MemProbeLiveQuery")` 动态识别带探针头的活跃块，修复 `OrderChildCopyable` 对 16B/32B/48B 扁平缓冲区的拷贝判定。
+2. **修复 16B 键拷贝与多跳参数继承**：
+   - `SolutionFactory.cpp`：移除 `CopyOwned` 中误杀 16B 倍数字节串的早退分支，`CopyTreeOwning` 叶对分支统一走 `CopyOwned`；
+   - `SolutionBootstrap.cpp` & `ServiceEngine.cpp`：统一 `SLPD_Order` 两级行访问，新增 `BsBindParentNodeParameters` / `BsBindTreeLeavesToParamDict` 支持多跳 `!UseSMRP` 参数绑定，并在 `BootstrapFillUnboundParameterInformation` 同步 `SLPD_Information -> SLPD_BaseInformation`。
+3. **统一 `BEPD` 坐标/所有权/海报门控与生命周期守卫**：
+   - `SolutionBootstrap.h/.cpp`、`BootstrapTestMain.cpp`、`ServiceEngine.cpp`：`BepdRow` 改为 `Row &= Shape`；排序改用 `std::string KeyBytes` + 4 槽 POD 描述符置换；全部 `BEPD_Order` 读写统一走 `BepdSlot`/`BepdEntrySlot`；
+   - `BootstrapPostInspireQuestionFunction` 仅接受 `FEnd1 == 0 && SEnd2 == 1` 的源头/海报模板，守护 `Range != UINT_MAX`；`SvcRegisterPostKeyAsCandidate` 写入 `Nm.size() + 1`（含 `\0`）；`DbgFetchBSDM` 调用方统一加 `ElementViewGuard`；修复 `BsSemSweepCore` 先读 `MapInformation` 后 `ZeroElementFunction(Node)`。
+4. **性能热路径瘦身与 `SandboxDebug_KRS` 补全**：
+   - `SandboxDbgStarved` 改为检查 `KRSPDZ_QuestionMap`；`SvcAutoRegisterRouteKey` 增加 256 槽去重/负缓存；`ServiceRouteDomainFunction` 改为浅视图传递活 `Engine`；热路径日志统一收口至 `QA_DIAG` / `SvcRouteDiagOn()`；
+   - `tools/epi_lib.py` 兼容解包嵌套 `{"si": ...}` manifest；在 `tools/sandbox_debug_kb.spec.json` 登记第 13 个算子 `sandbox.dbg.case`（`SI=5570618`，`'案例断言跑'`），写入 `KRS/SandboxDebug_KRS/merged.txt` 并重生成 `KRS/SandboxDebug_KRS/意向性对象手册.md`。
+
+### 验证
+
+```powershell
+python -X utf8 tools/align_check.py                                     # 退出码 0（WARN 0）
+x64\Release\Bootstrap_Base.exe filter                                   # FilterAllowLoad(9/9) / BranchCandidateSelect(7/7) / CandidateJudge(5/5) 全 PASS
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.default.json # RESULT: PASS (2/2 用例通过: 3+4=7 1.1s, 12+5=17 0.8s, rounds=1)
+python -X utf8 tools/dbg_converge_probe.py --stem ParadigmArithStep --arg OperandA=3 --arg OperandB=4 --rounds 8 # 轮数=8 慢轮=0 空转轮=0 最慢=0.9s
+python -X utf8 tools/sandbox_debug_audit.py --verbose                   # RESULT: PASS 实现 == 声明 == 调用（13 条）
+```
+双环境（开发树与 `dist\Q_A_Service_W6.32`）均经 `start-all.ps1 -NoBrowser` + `verify-conn.ps1` 验证 `PASS`（连通耗时由 10–40s 降至 **0.2s–0.3s**）且 `sandbox_debug_audit.py --verbose` 13/13 全绿；`KRS/SandboxDebug_KRS/merged.txt` 字节数由 `15555` 增至 `16115`（零 `LOST` 截断）。
+
+### 残留/风险
+
+- 任何新增 C++ 侧自定义分配器包装若改变用户指针偏移，必须同步维护 `MemProbeLiveQuery` 或同等堆起点谓词，严禁直接对偏移后指针裸调 `HeapValidate`。
+- 凡长度为 16B 倍数的 C 字符串（含末尾 `\0` 为 16/32/48 字节的参数名或任务键）都是检验「扁平字节流 vs `Element` 序」判据的边界样本，回归用例中应始终保留 15B（16B 含 `\0`）参数名覆盖。
+
+---
+
+## 案例：原生子图替换父子分解 61 用例全量打通——QFM 节点地址复用中毒、`Bool 1 Login` 撞毁 `BSDM`、自别名释放 UAF 与同毫秒防重放丢包（2026-12-09）
+
+### 症状
+
+1. **多子串行父方案在第二个子图替换前抢跑后继节点**：`ParadigmCaseRun`、`ParadigmCaseVerdict`、`ContextMaintainSelfTest`、`ContextMaintainBootstrap`、`FilterVerifyParent`、`ZeroPollingVerifyParent` 等多跳父方案中，第 1 个启发子节点替换完成后，父方案末尾的收敛节点（`CopyElement` / `UIntSub`）在第 2、3 个子节点**尚未执行**时就提前触发，读到 `0` 或初值哨兵。
+2. **`UiAppRun` 一执行 `ImGuiNewFrame` 即死锁，或编译含 `Bool ... Login` 的 `.pi` 偶发崩溃**：`UiAppRun` 在第 2 轮调用 `ImGuiNewFrame` 后，`DbgCatchKeyedPending` 再也抓不到任何 `UiPage*` 子节点，`[CANDREG]` 报 `BSDM` 尺寸变为 `1` 字节；`ws.sol.archive` 编译 `CaseFixtureExpect` 时 `Service_Base.exe` 进程直接退出。
+3. **`CalcIntAdd..ModBody`、`MathUIntSub..Mod` 与 `RealCalcToInt*` 输出槽读回异常**：`CalcIntAdd` 与 `MathUIntMod` 报 `OperandResult present=False`（`vsz=32`），`RealCalcToIntAdd` 子替换桩执行了但结果未写回父方案的 `OperandResult`。
+4. **批量知识库建库/审计脚本（4,200+ 次 IPC）中途静默挂起**：`domain_debug_kbs_gen.py --apply` 跑完 16 库归档后，在 `kb_depend_audit.py --apply` 高速连发 `ws.sol.list` 时请求文件长期滞留 `KRS\Service_Exchange\requests\*.req` 不被认领。
+
+### 定位手法
+
+1. **用 `--only` 最小子集 + `QA_SVC_DIAG=1` / `QA_PD_PROBE=1` 单例隔离**：在 `tools/dbg_case_run.py` 增加 `--only` 过滤，把 61 用例缩到 1 个 3 轮复现（`<5s`），对比 `[INJ] addr=... last=... next=...` 与 `[MKRDY]`，一眼定位到新插入的子图节点复用了上一轮已被回收的 `addr=0`。
+2. **盯住 `0xFF00` 机件槽的字节长度指纹**：当捕获器突然失明时，打印 `0xFF00` 下 `SuperIndex(1..3)` 的 `Size`——发现 `BSDM`（`SuperIndex(1)`，`[0x01]`）从 48B 结构变成了 1B `[0x00]`，反查 `.pi` 中是否存在键字节同为 `[0x01]` 的 `Bool 1 ... Login` 行。
+3. **跨配置二进制时间戳三方核对**：`ws.sol.archive` 崩溃而沙盒测试通过时，立即比对 `x64\Release\Service_Base.exe` 与 **`x64\Debug\*.dll`** 时间戳——发现 `CoreKRSBridgeKRSMaps` 加载的是 `x64\Debug\Workshop_Base.dll`（早于 `Solution_Language.cpp` 修复 20 分钟的旧 DLL）。
+4. **直接解码滞留 `.req` 包头与前序 `served op=` 计数**：读取 `requests\11028980.req` 二进制载荷，结合 `ws.sol.list` `<0.5ms` 的响应耗时，定位到 `int(time.time() * 1000)` 在同一毫秒内生成了重复 `seq`。
+
+### 根因
+
+1. **三处子图替换生命周期与地址复用缺陷**：
+   - `SolutionBootstrap.cpp` 的 `[BKF] reap` 在 `SolutionReplace` 执行前提前调用 `RemoveQuestionFlowMapNodeFunction` 删掉了父占位节点，且 `Solution.cpp` 的 `SolutionReplace` 误拿 `AAdd`/`PAdd` 而非 `ARemove`/`PRemove` 重连前后驱、`SandboxChainHeal` 误把尚未替换的 `Solution_Pending` 方案的后置节点当孤儿唤醒；
+   - `PollingDriven_Zero_Base.cpp` 的 `gPDZConsumedAddr` / `gPDZRoundWrittenAddr` 按 QFM 整数槽号永久标记已消费节点，而 `SolutionFactory` 在后续子图替换时会**复用已释放的槽号（如 `addr=0`）**，导致新插入的第 2 个子节点刚落位就被当作"已完成并写回"，下游收敛节点前驱被直接清空抢跑！
+2. **`Bool 1 Login` 1 字节键碰撞 + `PutBaseInformation` 自别名释放 UAF**：
+   - `.pi` 中 `Bool 1 Unlimited Login` 的 `BaseInformation` 为 1 字节 `[0x01]`，与 `{0xFF00, SuperIndex(1)}`（`BSDM`）逐字节相等，算子写回即摧毁 `BSDM`；
+   - `PutBaseInformationSolutionLanguageParameterDictionariesFunction`（`Solution_Language.cpp:1009`）先 `ReleaseElementFunction(Row[SLPD_BaseInformation])` 再 `&= Domain[1]`，当调用方以浅拷贝自别名就地回写时（如 `UInt_Type` 槽号写回），`Release` 直接释放了 `Domain[1].KeySpace` 自身造成 UAF（违反 `AGENTS.md` 对齐标准第 4 条）。
+3. **算子输出槽尺寸失配与叶绑定歧义**：
+   - `DbgSeedSandboxTaskVars` 对非 1B/4B 的输出槽写入 32B `OrderedPair` 空哨兵，而 `Math_Base.cpp` 中 `TwoIntAdd..IntMod` 与 `UIntSub..UIntPow` 未调 `MathMakeUIntRange(Range)` 规范化为 4B，直接在 32B 缓冲区首 4B 原地写值（留下 `Size=32` 导致 `IntSetTest` 与 `ReadAt` 拒收），且 `return GetUIntElement(Range) = ...` 在算术结果为 `0` 时误返 `false`；
+   - `BsBindTreeLeavesToParamDict` 仅按 `AL[1] == ParamName` 排除顶层回显，误伤了 `OperandResult String OperandResult`（EES 键名恰好等于参数名）的子图部署叶 `{0xFF00, "OperandResult"}`；`DbgSeedSandboxTaskVars` 在 `NamedMode` 下误跳过了知识库归档方案的无名 `SpecPair` 叶（`LP[1] == nullptr`）。
+4. **IPC 客户端同毫秒 `seq` 碰撞与双端抢占交换目录**：
+   - `tools/epi.py` 用 `int(time.time() * 1000) % 100000000 + 1` 生成 `seq`，当 `SvcWsSrcNamesCached` 命中使单次 `ws.sol.list` 缩短至 `<1ms` 时，相邻两次调用产生相同 `seq`，被内核 `seq <= LastSeq` 防重放规则静默忽略；
+   - 在 Node `server.js` 运行期间同时跑大批量 `epi.py` 脚本，会与 Web 服务的启动期 `kbSnapshot` / 看门狗争抢同一个 `KRS\Service_Exchange`。
+
+### 修复
+
+1. **子图替换与地址复用闭环**：
+   - `SolutionBootstrap.cpp` / `Solution.cpp` / `ServiceEngine.cpp`：`[BKF]` 改用 `BsTombstonePendingGuarded`（`0x101`）保留拓扑至 `SolutionReplace` 按 `ARemove`/`PRemove` 完成前后驱嫁接；`SandboxChainHeal` 将 `Solution_Pending` 的 `AddNode`/`RemoveNode` 纳入可达集；
+   - `PollingDriven_Zero_Base.cpp` / `Solution.cpp` / `SolutionFactory.cpp`：新增 `PdZUnmarkConsumed(AddAddr)`（新节点分配/复用到某 QFM 地址时立即清除该地址的历史已消费/已写回位）及每用例重置 `PdZResetConsumedAll()`。
+2. **参数字典安全隔离与双配置构建同步**：
+   - `Solution_Language.cpp` & `ServiceEngine.cpp`：非 `Common` 的 `Bool` 行统一分配 `[0x40000, 0x80000)` 独立 4B `UInt` 键并播种 1B `Bool` 初值；`PutBaseInformation` 增加 `Row[SLPD_BaseInformation].KeySpace != Domain[1].KeySpace` 自别名保护；`SvcStallFingerprint` 读 QFM 加 `try_to_lock`；沙盒默认注入 `QI_GUI_HEADLESS=1`；
+   - 同步重编 `Debug|x64` 并更新 `x64\Debug\{Bootstrap,Workshop,Service}_Base.dll`。
+3. **算子 4B 输出规范化与精确叶绑定**：
+   - `Math/h.cpp/Math_Base.cpp`：`TwoIntAdd..IntPow` 与 `UIntAdd..UIntPow` 统一前置 `MathMakeUIntRange(Range)` 并显式 `return true;`；
+   - `SolutionBootstrap.cpp`：`BsBindTreeLeavesToParamDict` 改为先查目标行 `BaseSlot`，仅当 `BaseSlot == Ctx0xFF00 && AL[1] == ParamName`（顶层 `CtxSI SuperIndex 65280` 常量）时排除，其余 `{0xFF00, Key}` 部署叶一律准确绑至 `AL[1]`；`BsDbgScopeCollectParams/VarRows` 修正两级 `Row` 解引用；
+   - `ServiceEngine.cpp` & `ServiceDaemon.cpp`：`DbgSeedSandboxTaskVars` 仅对具名叶（`HasLeafName`）启用严格按名过滤，归档无名叶回退位置注入；有穷值断言链统一等待 `Finished == true` 自然收敛。
+4. **单调递增 IPC `seq` 与独占维护态迁移**：
+   - `tools/epi.py`：引入进程内 `_LAST_SEQ` 单调递增发生器（`if s <= _LAST_SEQ: s = _LAST_SEQ + 1`）；
+   - 大批量知识库建库/归档/合并统一在 `stop-all` 后由独占 `Service_Base.exe --daemon` 完成后再走 `start-all` + `verify-conn` 在线核验。
+
+### 验证
+
+```powershell
+python -X utf8 tools/align_check.py                                                  # exit 0
+x64\Release\Bootstrap_Base.exe filter                                                # 全 PASS
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8  # RESULT: PASS (61/61 用例通过)
+python -X utf8 tools/sandbox_debug_audit.py                                          # RESULT: PASS 实现 == 声明 == 调用（13 条）
+node "前端网页/app/tools/check-all.js"                                                # 11 PASS / 0 FAIL
+# 开发环境与 dist/Q_A_Service_W6.34 双环境各执行 start-all.ps1 -NoBrowser -> verify-conn.cmd -> kb-dep-graph.test.js --live 3789 -> stop-all.cmd 全绿（87 库、owners.missing=0、dbgLeak=0）
+```
+
+### 残留/风险
+
+- 新增任何 C++ 数值/布尔算子时，严禁假设 `Range` 已被预置为目标字节宽度（Login 槽可能携带字符串占位或 32B 空序对哨兵），也不得写 `return GetUIntElement(Range) = expr;`（结果为 `0` 会误报算子失败），必须先规范化 `Range` 尺寸再显式 `return true;`。
+- 任何直接读写 `KRS\Service_Exchange` 的 Python/CLI 批处理工具均不得在 `server.js` 运行期间与其并发抢占同一交换目录，且序号发生器必须保证同毫秒内严格单调递增。
+
+---
+
+## 案例：前端调试知识库依赖关系失真与调试解决方案未登记/流图缺失（2026-12-09）
+
+### 症状
+
+1. **前端知识库依赖视图未从意向性对象取准依赖关系**：16 个专属调试知识库（`66207..66222`）在 `kbase.list` 中 `depends: []`；`管理范式调试知识库` 缺少指向 `范式三段论案例展示知识库`（`66203`）的意向性依赖边；`计算/子智能体/ImGui/界面框架调试知识库` 出现指向 `认识论概念知识库` 或 `监控知识库` 的伪脚本依赖边；且前端 `KB_SNAP` 预热后脚本依赖计数被重复翻倍。
+2. **前端解决方案列表与「全部解决方案 · 视图演示」看不到调试解决方案**：冷启动首屏 `/api/v1/solutions` 漏掉全部 `KRS/*_Debug_KRS/solutions/*.{lan,pi}`，前端侧栏首次加载后不再重拉；`GET /api/v1/solutions/graphs` 中完全没有调试解决方案；且 Git 跟踪的 `KRS/*_Debug_KRS/merged.txt` 中缺失全部方案档案根对象（`Arch`）。
+
+### 定位手法
+
+1. **逐字节对照 C++ `SuperIndexToUIntFunction` 与前端 `decodeSIBytes`**：拿 `66170`（`IntentionalDependencyType`）、`66207`、`919553` 的落盘紧凑 SI 字节喂给 `kernel-adapter.js:decodeSIBytes()`，发现凡段内偏移 `>= +254` 的 SI 因第 2 字节不再是 `0xff` 一律返回 `null`。
+2. **比对 `merged.txt` 已解析 SI 集合与目录散落 `<SI>.txt`**：统计 `KRS/*_Debug_KRS/merged.txt` 中的 `0x27` 档案根数量为 `0`，全部档案根仅存在于被 `.gitignore` 忽略的 `<Arch>.txt` 散文件中，反查 `ServiceDaemon.cpp` 的 `ws.sol.archive` `[NORM]` 循环起点为 `Cursor` 而跳过了 `Arch`。
+3. **审查段重叠（`0x0d0000`/`0x0e0000`/`0x440000`）与 `ws.sol.list` 串库**：对比 `kb_depend.json` 中 `认识论概念知识库`（`0x0e0000`）与 `Calc_KRS`（`0x0e0000`）、`Paradigm_SyllogismView_KRS`（`0x440000`，`..4456740`）与 `CaseFixture_KRS`（`0x440000`，`..4456780`），确认：① `ws.sol.list` 按偏移段扫描会把同段库与 `0x0c` 描述单元串入；② `Paradigm_SyllogismView_KRS` 全段被 `CaseFixture_KRS` 覆盖导致无独占锚点 SI；③ `SubAgent*`（11 个）与 `ImGui*`（7 个）正式方案仅在 `Monitor_KRS` 有 `0x27` 档案。
+
+### 根因
+
+1. **前端 SI 解码器残缺 + 未直读 `ConnInfo` 意向性对象**：
+   - `kernel-adapter.js:decodeSIBytes()` 误把双射 base-256 写成 `b[0]===0xff` / `b[1]===0xff` 窄特例，导致高偏移对象、`66170`/`66171` 依赖质性槽及 `65558.txt` 高位登记项无法解码；
+   - `ConnInfo` 仅存两个 1B 布尔标志而未存目标库映射，前端完全依赖静态 `kb_depend.json` 并在 `_buildKbDependGraph()` 中将 `snapDeps.script` 与 `localScript` 重复累加；
+   - `ServiceDaemon.cpp` 的两处 `assist.kb.create` 硬编码 5 槽参数，丢弃了 `params.depends`。
+2. **归档根漏收编 + 冷启动归属扫描慢与显式过滤**：
+   - `ws.sol.archive` 只对伴随对象 `[Cursor, CursorAfter2)` 执行 `Op=9` 收编，漏掉档案根 `Arch`；
+   - `_unitObjectsUncachedAsync` 在已有 `merged.txt` 时仍逐个打开目录内 9,000+ 个历史散 `.txt`（冷启动 ~40s），致使 `listSolutions()` 首屏 `ownerMap === null` 时触发 `if (!c.inStd && !base) continue;` 丢弃全部非标准目录调试方案；
+   - `_buildSolutionGraphs()` 曾显式过滤 `/_DbgReplace$/i` 与 `/_Debug_KRS/`。
+
+### 修复
+
+1. **内核登记依赖持久化与归档根完整收编**：
+   - `Dictionaries_CMD.{h,cpp}` & `ServiceDaemon.cpp`：新增 `CoreKRSSetDependServiceFunction` 与 `assist.kb.depend`，修复两处 `assist.kb.create` 透传第 6 槽 `depends` 并持久化写入 `65558.txt`（`KRIR 0x06`）；修复 `ws.sol.archive` 将 `{Arch} ∪ [Cursor, CursorAfter2)` 全部收编进 `SubEES` 与 `merged.txt`；对既有库散落 `<Arch>.txt` 执行 `kb.obj.adopt` + `kbase.merge`（68 个 `merged.txt` 校验 `LOST=0`）。
+2. **权威依赖判定与 `ConnInfo` 目标槽落盘 + 前端直读**：
+   - 为 `Paradigm_SyllogismView_KRS` 扩区创建独占锚点 SI 并绑定至 `Paradigm_Debug_KRS`；将 11 个 `SubAgent*` 与 7 个 `ImGui*` 正式方案补归档至 `SubAgent_KRS` / `ImGuiCore_KRS`；
+   - `tools/kb_depend_audit.py` 改为直接按 `65558.txt` `KRIR` 目录扫描各库自身 `0x27` 档案并按 `OWNER_LIB_RANK` 唯一归属裁决，在 `KRS_Base` 创建 `IntentionalDependencyTargets`（`66223`）与 `ScriptLanguageDependencyTargets`（`66224`）（注意 `git add -f` 纳入版本控制），同步写回全部 87 库 `ConnInfo`；
+   - `kernel-adapter.js` 替换为 1..4B 双射 base-256 `decodeSIBytes()` + `knownUnitSis()` 质料判别，新增 `registeredKbEntryTable()`（直解 `65558.txt` `KRIR`）与 `readIntentionalityDependObjects()`（直读每库 `ConnInfo` 意向性对象与跨库对象引用，杜绝重复累加）。
+3. **105 个调试解决方案全量登记与流图同构接入**：
+   - `_unitObjectsUncachedAsync` 优先解析 `merged.txt` 并跳过已覆盖的 `<SI>.txt`（全量归属表构建由 ~40s 降至 `~150ms`），`listSolutions()` 冷启动直接等待 `solutionOwnerTable()`（5s 上限兜底）并在 `app.js` 补 `pending` 自动重拉；
+   - 为 8 个基础设施调试库补齐 `*VerifyParentSource.{lan,pi}` 源头方案并归档（调试方案总计 `105` 个）；移除 `_buildSolutionGraphs()` 对 `*_Debug_KRS` 的过滤，将 `*_DbgReplace` 按前置图与父方案后置图启发槽同构建模为 `rel='branch'`（`symbol='DBG'`）分支候选边。
+
+### 验证
+
+```powershell
+python -X utf8 tools/kb_depend_verify.py                                             # 库 87，缺失 ConnInfo 0，判定与读取不一致 0
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                # 11 PASS / 0 FAIL（方案 632 · 知识库 87）
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8  # RESULT: PASS (61/61 用例通过)
+# 发布包 dist/Q_A_Service_W6.35 与开发树双环境各执行：
+# start-all.ps1 -NoBrowser -> verify-conn.cmd -> 冷启动 /solutions(632, dbg=210) & /solutions/graphs(316, dbg=105, dbgBranch=96) & /kbases/depend(87 库, 152 边, 14 双色边) & kb-dep-graph.test.js --live -> stop-all.cmd (exit 0)
+```
+
+### 残留/风险
+
+- `KRS/KRS_Base/<数字>.txt` 默认受 `.gitignore` 中数值 `.txt` 规则影响，凡在系统内核库（`context=2`）新建元质性/类型对象（如 `66223.txt`、`66224.txt`），提交时必须检查 `KRS/KRS_Base/` 未跟踪文件并显式 `git add -f`。
+- 新增任何知识库归档方案都必须确认档案根 `Arch` 已写入 `merged.txt`（而不仅留在散落 `<SI>.txt`），否则全新克隆或纯 `merged.txt` 分发环境会出现方案归属丢失。
+
+---
+
+## 案例：前端系统调试与脚本语言调试对齐沙盒调试模式中的首帧断图、源头自投死循环与 LTCG 虚拟内存耗尽（2026-12-10）
+
+### 症状
+
+1. **脚本语言调试首帧无流图/无变量且链式模式下节点不着色**：`ide-panels.js` 调用 `sandbox.loadTask` 后，`p.qflow` 为 `undefined`、`Number(p.step)` 为 `NaN`；步进后 `qflow.chains` 已有状态推进，但 `dbgApplyWave` 仍不更新主图节点的琥珀/绿色状态。
+2. **源头方案（`*Source.lan`）与含 `Untractable` 子节点的父脚本在工作区调试卡死**：编辑区打开 `*Source.lan`（前置图 `{}` 为空）点调试时，若将草稿自身注册为目标问题键的路由，捕获-构建会反复物化单节点链形成无限自投；普通父方案（如 `CalcIntAdd`、`ParadigmCaseRun`）后置图的 `Untractable` 子任务在单脚本调试中缺乏 `*_DbgReplace` 子图替换路由而长期停滞或阻塞在表单回执。
+3. **存量沙盒缺 `*_DbgReplace` 脚本、发布包缺 61 例检验集**：已创建的 `app/data/sandbox/{dbg,script}` 在启动时只同步了 `KRS/Data/KRS_Solution`，未同步 `KRS/*_Debug_KRS/solutions/*.{lan,pi}`；打包产物 `dist/` 不含 `tools/dbg_cases.all.json`。
+4. **编译 `Service_Base.vcxproj` 时连续出现 `MSB4166` 子节点退出、`C1002` 编译器第 2 遍堆空间不足与 `System.OutOfMemoryException`**：即便切到 `amd64\MSBuild.exe` 也在链接阶段抛 `OutOfMemoryException`。
+
+### 定位手法
+
+1. **核对 C++ `SvcPackStepRange` 与前端消费字段**：对比 `ServiceDaemon.cpp` 中 `Op == "sandbox.step"`（直接写入顶层 `PayPkg`）与 `Op == "sandbox.loadTask"`（外包 `{code, name, step: StepPkg}`），确认前端 `ide-panels.js` 按扁平 `p.vars`/`p.qflow`/`p.step` 读取导致首帧全空。
+2. **检查链式流图省略空 `nodes` 时的分支条件**：核查 `ide-panels.js:dbgApplyWave` 的 `if (dbg.qflow && Array.isArray(dbg.qflow.nodes))`，确认后端在 `chains[]` 模式下省略空顶层 `nodes` 键会导致整个波次状态推导分支失效。
+3. **查主机虚拟提交内存（Commit Limit）而非只看物理内存（WorkingSet）**：
+   ```powershell
+   $os = Get-CimInstance Win32_OperatingSystem
+   "FreePhys={0:N1}GB FreeVirtual={1:N1}GB" -f ($os.FreePhysicalMemory/1MB), ($os.FreeVirtualMemory/1MB)
+   Get-Process | Sort-Object PagedMemorySize64 -Descending | Select-Object -First 10 Name, Id, @{N='PM_MB';E={[math]::Round($_.PagedMemorySize64/1MB,1)}}
+   ```
+   实测物理空闲仍有 `2.8GB`，但 `FreeVirtual` 仅剩 `0.7GB`——一个后台残留的 `Service_Base.exe` 单进程占用了 **`38.7GB` PagedMemorySize64（虚拟提交内存）**，吃光系统 `63.7GB` 提交上限，直接导致 LTCG `link.exe` 堆分配失败。执行 `cmd /c stop-all.cmd` 清理残留进程后 `FreeVirtual` 立即恢复至 `12.6GB`，`amd64\MSBuild.exe /p:PreferredToolArchitecture=x64` 一次编译链接通过。
+
+### 根因
+
+1. **交互式沙盒 op 与 `sandbox.dbg.case` 载荷/能力分叉**：旧 `sandbox.loadTask` 载荷多套一层 `step`，且 `loadTask`/`task.post` 不接受具名 `args`、`stubs` 子图替换表与 `simTrace`，`task.post` 默认 `AllowAny=false` 拦截非顶层父方案拆分检验。
+2. **草稿任务键与源头方案路由语义失配**：`loadTask` 旧实现默认以 `_debug_draft` 同时作为 `name` 与 `stem`，既与草稿图 1 真实任务头（如 `CalcIntAdd`）失配，也会在图 1 为空的 `*Source` 草稿上造成源头自投死循环。
+3. **审计正则扫描全文件（含注释）**：`tools/sandbox_debug_audit.py` 用 `re.findall(r'sandbox\.[A-Za-z.]+', src)` 提取 `main.js` 的调用集合，任何注释里若写出非内核 op 的 `sandbox.xxx` 都会破坏 13 条精确相等判据。
+4. **残留内核进程耗尽系统虚拟提交内存 + 32 位宿主工具链地址空间上限**：LTCG 代码生成需要数 GB 连续虚拟内存，残留 `Service_Base.exe` 占满系统 Commit Limit 时任何编译配置均会 OOM。
+5. **`Math_Base.cpp::IntOperandIsValue` 可打印字符谓词写反导致 `32..126` 整数被拒算**：`TwoIntAdd..TwoIntDiv` 用于识别未初始化字符串占位（如 `"OperandA"` 首 4 字节全在 `[0x20, 0x7F)`）的函数误写为“**任一字节**落在 `[0x20, 0x7F)` 即返回 `false`”，导致 `50 + 25`（`50 == 0x32 == '2'`）等所有含 `0x20..0x7E` 字节的合法 32 位整数被误判为 `[OPND] not-ready` 而跳过运算；修复为仅当 `V == 0xDEADBEEFu` 或**全部 4 字节**均在 `[0x20, 0x7F)` 时才判未就绪。
+
+### 修复
+
+1. **C++ 交互式沙盒协议统一（`Service_Base/h.cpp/ServiceDaemon.cpp`）**：
+   - `SvcPackStepRange` 统一输出扁平 `{code[,name],step,finished,inflight,vars,solution,flow,qflow,allotted,simTrace}`；
+   - `sandbox.inspire.start`、`sandbox.task.post`、`sandbox.loadTask`、`sandbox.exit` 全面对齐 `sandbox.dbg.case`（支持 `attach`、具名 `args`、`stubs` 预登记与 `SvcDbgSimConfigSet`、未打桩 `refs` 预登记、`allowAny=true` 及退出时清空 `SvcDbgSim*`/`NamedArgs`）。
+2. **Node 沙盒插件升级（`前端网页/app/plugins/sandbox/{plugin.json, main.js, ui.js}`）**：
+   - `syncSolutionSources` 扩展同步 `KRS/*_Debug_KRS/solutions`、`cases`、`ImGui_KRS/examples`；`domain_debug_kbs_gen.py` 双写 `前端网页/app/server/data/dbg_cases.all.json`；
+   - 新增 `debugCatalog`（16 个专属调试库、61 条案例、81+ 个 `*_DbgReplace` 替换桩与 `.lan/.pi` 图 1 形参/图 2 启发子任务静态透视，含 `*Source` 自动穿透目标真方案）与 `dbgCase`（调用 `sandbox.dbg.case`，使三方 `sandbox.*` 审计集合精确为 13 条）；`warmAll` 启动定时器加 `.unref()` 防止 CLI 脚本加载模块时意外拉起守护进程。
+3. **前端系统调试与脚本语言调试重构（`sys-debug.js`、`ide-panels.js`、`style.css`）**：
+   - `sys-debug.js` 支持 16 库 61 例选择与分库批量检验、顶层入口及任意解决方案的具名 `args` 编辑、`*_DbgReplace` 子图替换勾选与 `out` 注入、链式流图替换带展示、实时 `simTrace` 与一键 `dbg.case` 断言报告；
+   - `ide-panels.js` 修复 `Array.isArray(qflow.nodes) || Array.isArray(qflow.chains)` 波次判据与 `simTrace` 替换完成着色，自动解析工作区草稿形参并默认启用非自环 `Untractable` 子任务的 `*_DbgReplace` 替换桩，支持参数/桩热重载与草稿一键 `dbg.case` 闭环断言。
+
+### 验证
+
+```powershell
+cmd /c stop-all.cmd
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8  # RESULT: PASS (61/61 用例通过)
+# 独占 daemon 下：
+python -X utf8 tools/sandbox_debug_audit.py                                          # RESULT: PASS 实现 == 声明 == 调用（13 条）
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                # 11 PASS / 0 FAIL
+# 开发环境与 dist/Q_A_Service_W6.36 双环境各执行：
+# start-all.ps1 -NoBrowser -> verify-conn.cmd -> sandbox debugCatalog/dbg/script 交互步进与 dbgCase E2E -> stop-all.cmd (exit 0)
+```
+
+### 残留/风险
+
+- 编译 `Service_Base.vcxproj` 前务必先执行 `cmd /c stop-all.cmd`（确保存活 `Service_Base.exe` 清零且系统 `FreeVirtual` 充足），并优先使用 `MSBuild\Current\Bin\amd64\MSBuild.exe /p:PreferredToolArchitecture=x64` 避免 32 位 `HostX86\x64\link.exe` 在 LTCG 阶段触碰 2GB 堆上限。
+- 修改 `前端网页/app/plugins/sandbox/main.js` 时（包括注释文本），不得写入不在 `SandboxDebug_KRS` 13 条登记表内的 `sandbox.<xxx>` 字符串，改后必跑 `tools/sandbox_debug_audit.py`。

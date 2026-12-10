@@ -1,0 +1,12 @@
+{
+	SubAgentFetch
+	( AgentId TaskId )
+	FetchDone
+	Pending
+}
+{
+	SubAgentDebugSim
+	( SimKeyS SimDefaultOut )
+	FetchDone
+	Tractable
+}

@@ -17,7 +17,8 @@ LblFig String FigX Unlimited Common
 LblExpect String ExpectX Unlimited Common
 LblPlan String PlanX Unlimited Common
 PlanS String DecodeThenStage1ThenStage2ThenCompare Unlimited Common
-Index String 4 Unlimited Login
+Slot UInt 23 Unlimited Login
+Index UInt 22 Unlimited Login
 FigZero UInt 4 Unlimited Login
 FigCode UInt 5 Unlimited Login
 MoodCode UInt 6 Unlimited Login

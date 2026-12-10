@@ -1,0 +1,12 @@
+{
+	ImGuiStageFrame
+	( WinHandle BodyTitleS )
+	FrameDone
+	Pending
+}
+{
+	ImGuiDebugSim
+	( SimKeyS SimDefaultOut )
+	FrameDone
+	Tractable
+}

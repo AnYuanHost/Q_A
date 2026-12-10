@@ -1,0 +1,17 @@
+{
+	ParadigmSyllogismCaseQuery
+	( Index )
+	FigureCode
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	FigureCode
+	Tractable
+
+	CopyElement
+	SimMoodVal
+	MoodCodeOut
+	TraUntractable
+}

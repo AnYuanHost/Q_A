@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+CaseLabel String CaseLabelAx Unlimited Login
+CaseNo UInt 0 Unlimited Common
+Expected UInt 3 Unlimited Common
+SimKeyS String ParadigmCaseAnnounce Unlimited Common
+SimDefaultOut String SimOut_ParadigmCaseAnnounce Unlimited Common

@@ -1,0 +1,12 @@
+{
+	ZeroPollingVerifyChild
+	( InVal )
+	OutVal
+	Pending
+}
+{
+	ZeroPollingDebugSim
+	( SimKeyS SimDefaultOut )
+	OutVal
+	Tractable
+}

@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+CollectDone String CollectDone Unlimited Login
+SimKeyS String SubAgentCollectResult Unlimited Common
+SimDefaultOut String SimOut_SubAgentCollectResult Unlimited Common

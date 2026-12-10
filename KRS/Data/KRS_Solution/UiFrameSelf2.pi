@@ -13,3 +13,4 @@ NextKeyA String UiFrameSelf Unlimited Common
 Fs2Repost UInt 0 Unlimited Login
 DoneS2 String UiFrameSelf2Done Unlimited Common
 Self2Done String UiFrameSelf2Done Unlimited Login
+SelfDone String SelfDoneSlot Unlimited Login

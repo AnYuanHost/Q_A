@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TickDone String UiGateTickDone Unlimited Login
+SimKeyS String UiGateTick Unlimited Common
+SimDefaultOut String SimOut_UiGateTick Unlimited Common

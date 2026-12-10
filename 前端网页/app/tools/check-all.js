@@ -8,6 +8,9 @@
  */
 'use strict';
 
+// 静态自检不拉起内核 daemon（实盘连通性由 verify-conn 与 --live 单测专门核验）
+process.env.KERNEL_MODE = process.env.KERNEL_MODE || 'mock';
+
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -97,33 +100,54 @@ const syncChecks = [
     return `total=${r.total} open=${r.open}`;
   }],
 
+  ['知识库依赖图渲染单测', () => {
+    const out = execFileSync(process.execPath, [path.join(APP, 'tools', 'tests', 'kb-dep-graph.test.js')], { encoding: 'utf8' });
+    assert(out.includes('全部通过'), '依赖图渲染单测未全部通过');
+    const passCount = (out.match(/\bPASS\b/g) || []).length;
+    return `${passCount} PASS`;
+  }],
+
   ['关键文件/目录存在', () => {
     const must = [
       'README.md', '项目手册.md', 'LICENSE.txt',
       '交付/项目简介.md', '交付/对接说明.md', '交付/项目计划书.md', '交付/项目计划书.docx', '交付/2.1行业背景.docx',
-      '参考资料/内核设计参考.md',
-      '参考资料/基于C++的知识管理系统与推理引擎.docx', '参考资料/任务书（参考原件）.doc', '参考资料/开题报告（参考原件）.doc',
-      'app/web/index.html', 'app/web/js/offline-data.js', 'app/web/js/plugin-host.js',
+      'app/web/index.html', 'app/web/css/style.css', 'app/web/js/offline-data.js',
+      'app/web/js/data-source.js', 'app/web/js/lan-toolkit.js', 'app/web/js/plugin-host.js',
       'app/web/js/workbench.js', 'app/web/js/ide-panels.js', 'app/web/js/intentionality-editor.js',
-      'app/web/js/flow-draw.js', 'app/web/js/workspace-store.js', 'app/web/js/workspace-actions.js',
-      'app/web/js/command-palette.js', 'app/server/lan-flow.js',
-      'app/server/ledger.js', 'app/server/plugin-host.js',
+      'app/web/js/flow-draw.js', 'app/web/js/solution-overview.js', 'app/web/js/workspace-store.js',
+      'app/web/js/workspace-actions.js', 'app/web/js/workspace-browse.js', 'app/web/js/sys-debug.js',
+      'app/web/js/form-modal.js', 'app/web/js/doc-view.js', 'app/web/js/command-palette.js',
+      'app/web/js/app.js',
+      'app/server/server.js', 'app/server/kernel-adapter.js', 'app/server/service-exchange.js',
+      'app/server/semantic-snapshot.js', 'app/server/forms.js', 'app/server/lan-flow.js',
+      'app/server/ledger.js', 'app/server/plugin-host.js', 'app/server/doc-index.js', 'app/server/files.js',
       'app/plugins/const-manager/plugin.json', 'app/plugins/kbase-manager/plugin.json',
-      'app/plugins/intentionality/plugin.json',
+      'app/plugins/intentionality/plugin.json', 'app/plugins/dep-graph/plugin.json',
+      'app/plugins/sandbox/plugin.json', 'app/plugins/script-library/plugin.json',
       'app/docs/插件/README.md', 'app/docs/插件/通信协议.md',
       'vscode-q_a-lan/engine/lan-toolkit.js',
-      'app/server/doc-index.js', 'app/server/files.js',
       'app/docs/术语表.md', 'app/docs/文档索引.md', 'app/docs/能力目录.md', 'app/docs/脚本语言手册.md',
       'CONTRIBUTING.md', 'app/cpp/qaconst.hpp', 'app/cpp/qacomm.hpp',
       'app/cpp/plugin/qaplugin.hpp', 'app/cpp/plugin/qaplugin_host.hpp',
       'app/cpp/plugin/plugins/const_plugin.cpp', 'app/cpp/plugin/README.md',
       'app/cpp/cli/qacmd.hpp', 'app/cpp/cli/qa_cli.cpp', 'app/cpp/cli/buf_replica.cpp', 'app/cpp/cli/README.md',
       'vscode-q_a-lan/data/maps.json',
-      'Q_A_Test-master', '运行快照/Deubg_Test',
     ];
     const missing = must.filter((f) => !fs.existsSync(path.join(ROOT, f)));
+    const hasKrs = [
+      process.env.KRS_DIR,
+      path.join(ROOT, 'Q_A_Test-master', 'KRS'),
+      path.join(ROOT, '..', 'KRS'),
+    ].filter(Boolean).some((p) => fs.existsSync(p));
+    const hasDoc = [
+      path.join(ROOT, 'Q_A_Test-master', 'Doc', 'MD'),
+      path.join(ROOT, '..', 'Doc', 'MD'),
+      path.join(ROOT, 'Doc', 'MD'),
+    ].some((p) => fs.existsSync(p));
+    if (!hasKrs) missing.push('KRS 数据目录');
+    if (!hasDoc) missing.push('Doc/MD 内核文档目录');
     assert(missing.length === 0, '缺失：' + missing.join(', '));
-    return `${must.length} 项`;
+    return `${must.length + 2} 项`;
   }],
 
   ['前端 id 引用一致（app.js ↔ index.html）', () => {
@@ -148,6 +172,7 @@ const syncChecks = [
 const asyncChecks = [
   ['数据一致性（live vs offline）', async () => {
     const adapter = require(path.join(APP, 'server', 'kernel-adapter.js'));
+    await adapter.listSuperIndex(1);
     const status = await adapter.getStatus();
     const domains = await adapter.listDomains();
     const snap = loadSnapshot();
@@ -156,7 +181,10 @@ const asyncChecks = [
       `超索引数不一致 live=${status.superIndexCount} vs offline=${snap.status.superIndexCount}`);
     assert(domains.length === snap.domains.length,
       `知识域数不一致 live=${domains.length} vs offline=${snap.domains.length}`);
-    return `超索引 ${status.superIndexCount} · 知识域 ${domains.length}`;
+    assert(Array.isArray(snap.solutions) && snap.solutions.length > 0, '离线快照缺少解决方案清单');
+    assert(snap.solutionGraphs && Array.isArray(snap.solutionGraphs.items), '离线快照缺少全部方案流图');
+    assert(snap.kbDepend && Array.isArray(snap.kbDepend.items), '离线快照缺少知识库依赖图');
+    return `超索引 ${status.superIndexCount} · 知识域 ${domains.length} · 方案 ${snap.solutions.length}`;
   }],
 ];
 

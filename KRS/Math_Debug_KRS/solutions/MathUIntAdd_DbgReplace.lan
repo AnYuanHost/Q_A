@@ -1,0 +1,12 @@
+{
+	MathUIntAdd
+	( OperandA OperandB )
+	OperandResult
+	Pending
+}
+{
+	MathDebugSim
+	( SimKeyS SimDefaultOut )
+	OperandResult
+	Tractable
+}

@@ -1,0 +1,12 @@
+{
+	ConstantVerifyChild
+	( InVal )
+	OutVal
+	Pending
+}
+{
+	ConstantDebugSim
+	( SimKeyS SimDefaultOut )
+	OutVal
+	Tractable
+}

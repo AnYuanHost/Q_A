@@ -135,7 +135,9 @@
     okBtn.disabled = false;   // 上一张表单提交时置过 disabled，重开必须复位
     okBtn.textContent = isResult ? '关闭' : (form.kind === 'confirm' ? '确定' : '提交');
     $('#fm-cancel', el).hidden = isResult;
-    $('#fm-hint', el).textContent = isResult
+    const hintEl = $('#fm-hint', el);
+    hintEl.classList.remove('fm-err');
+    hintEl.textContent = isResult
       ? '结果表单：读取后关闭即可。'
       : (form.kind === 'confirm'
         ? '确认后回执内核继续执行。'
@@ -208,17 +210,18 @@
         status('确认已回执');
       } else {
         const inputs = [...el.querySelectorAll('.fm-input')];
-        const value = inputs.length ? String(inputs[0].value || '') : '';
-        if (inputs.length && !value.trim()) {
+        const values = inputs.map((inp) => String(inp.value || ''));
+        if (inputs.length && values.every((v) => !v.trim())) {
           const hint = $('#fm-hint', el);
           if (hint) { hint.textContent = '请先填写内容再提交（或点取消）。'; hint.classList.add('fm-err'); }
           btn.disabled = false;
           if (inputs[0]) inputs[0].focus();
           return;
         }
-        await api('/forms/submit', { dirKey: f.dirKey, seq: f.seq, value });
+        const value = values.length <= 1 ? (values[0] || '') : values.join('\n');
+        await api('/forms/submit', { dirKey: f.dirKey, seq: f.seq, value, values });
         st.done.add(keyOf(f));
-        status('表单已提交：' + (f.title || '') + ' → ' + value);
+        status('表单已提交：' + (f.title || '') + ' → ' + value.replace(/\n/g, ' / '));
       }
       close();
     } catch (e) {

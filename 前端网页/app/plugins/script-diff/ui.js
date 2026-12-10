@@ -4,7 +4,8 @@
 (function () {
   'use strict';
 
-  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   window.QAPluginHost.registerUI('script-diff', (host) => {
     const el = document.createElement('div');
@@ -25,7 +26,7 @@
       const r = await host.call('script-diff', 'list', {});
       el.querySelector('#sd-count').textContent = r.snapshots.length + ' 个快照';
       el.querySelector('#sd-list').innerHTML = r.snapshots.length
-        ? r.snapshots.map((s) => `<div class="plug-item" data-id="${s.id}"><b>${esc(s.name)}</b><span>${s.lanLines} 行 · ${new Date(s.at).toLocaleString('zh-CN', { hour12: false })}</span></div>`).join('')
+        ? r.snapshots.map((s) => `<div class="plug-item" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${s.lanLines} 行 · ${new Date(s.at).toLocaleString('zh-CN', { hour12: false })}</span></div>`).join('')
         : '<div class="plug-item plug-empty">尚无快照</div>';
       el.querySelectorAll('[data-id]').forEach((d) => d.addEventListener('click', () => showDiff(d.dataset.id)));
     }

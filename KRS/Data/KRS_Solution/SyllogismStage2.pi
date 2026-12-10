@@ -42,6 +42,6 @@ R6Bad UInt 51 Unlimited Login
 BadA UInt 52 Unlimited Login
 BadB UInt 53 Unlimited Login
 BadC UInt 54 Unlimited Login
-BadAB UInt 55 Unlimited Login
+BadD UInt 55 Unlimited Login
 AnyBad UInt 56 Unlimited Login
 RuleValid UInt 57 Unlimited Login

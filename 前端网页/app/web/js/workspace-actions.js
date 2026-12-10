@@ -10,6 +10,8 @@
   'use strict';
 
   const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const lanEl = () => $('#ws-lan');
   const piEl = () => $('#ws-pi');
   const store = () => window.WorkspaceStore;
@@ -49,7 +51,7 @@
       box.innerHTML = '<p class="ws-empty is-pass">✓ 语法与参数表全部通过校验</p>';
     } else {
       box.innerHTML = issues.map((x) =>
-        `<div class="issue-item is-${x.level}"><span class="issue-line">${x.pi ? '.pi:' : ''}${x.line || '—'}</span><span class="issue-msg">${x.message}</span></div>`
+        `<div class="issue-item is-${esc(x.level)}"><span class="issue-line">${x.pi ? '.pi:' : ''}${esc(x.line || '—')}</span><span class="issue-msg">${esc(x.message)}</span></div>`
       ).join('');
     }
     // 同步到底部「问题」面板
@@ -113,7 +115,9 @@
 
   async function refreshFlow() {
     try {
-      const g = await call('flow-preview', 'graph', { lan: lan() });
+      const g = (window.LanToolkit && typeof LanToolkit.buildFlow === 'function')
+        ? LanToolkit.buildFlow(lan())
+        : await call('flow-preview', 'graph', { lan: lan() });
       store().set('flow', g);
       return g;
     } catch { return null; }

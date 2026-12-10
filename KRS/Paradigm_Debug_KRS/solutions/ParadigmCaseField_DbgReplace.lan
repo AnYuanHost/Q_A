@@ -1,0 +1,17 @@
+{
+	ParadigmCaseField
+	( LabelField ClassName )
+	ValueField
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	RawSimOut
+	Tractable
+
+	ServicePack
+	( TagStrC RawSimOut )
+	ValueField
+	TraUntractable
+}

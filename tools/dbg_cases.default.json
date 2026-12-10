@@ -1,0 +1,26 @@
+{
+ "_comment": "调试案例回归表。每个用例 = 一个被测方案 + 输入参数 + 期望输出槽值。",
+ "_format": {
+  "stem": "被测方案名（KRS/Data/KRS_Solution/<stem>.lan）",
+  "rounds": "最多泵几轮；省略用 4。泵进的每一轮可能吃掉 60 秒（泵里有表单/等待型 PD，长轮询上限就是 60s），所以默认值给得很小",
+  "args": "{参数名: 值}，按名字绑定，不按位置",
+  "expect": "{输出槽名: 期望值}"
+ },
+ "_note": "已知限制：`rounds>0` 时 step 泵进在本环境下经常超时（既有引擎收敛问题，与案例调试本身无关）。单独验证「布防 + 登记 + 参数注入」请传 rounds=0。",
+ "cases": [
+  {
+   "_doc": "最小算术：ParadigmArithStep 把 OperandA+OperandB 交给 MathUIntAdd。",
+   "stem": "ParadigmArithStep",
+   "rounds": 4,
+   "args": {"OperandA": 3, "OperandB": 4},
+   "expect": {"OperandResult": 7}
+  },
+  {
+   "_doc": "换一组操作数：验证参数真的生效，而不是碰巧等于默认值。",
+   "stem": "ParadigmArithStep",
+   "rounds": 4,
+   "args": {"OperandA": 12, "OperandB": 5},
+   "expect": {"OperandResult": 17}
+  }
+ ]
+}

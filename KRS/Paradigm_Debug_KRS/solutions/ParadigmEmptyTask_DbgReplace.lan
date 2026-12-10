@@ -1,0 +1,12 @@
+{
+	ParadigmEmptyTask
+	( EmptyReason )
+	Closed
+	Pending
+}
+{
+	ParadigmDebugSim
+	( SimKeyS SimDefaultOut )
+	Closed
+	Tractable
+}

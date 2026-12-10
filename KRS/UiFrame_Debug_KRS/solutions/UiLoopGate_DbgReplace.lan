@@ -1,0 +1,12 @@
+{
+	UiLoopGate
+	( Engine )
+	GateDone
+	Pending
+}
+{
+	UiFrameDebugSim
+	( SimKeyS SimDefaultOut )
+	GateDone
+	Tractable
+}
