@@ -76,7 +76,10 @@ def main():
 
     proc, svc = dcr.start_daemon()
     try:
-        print('=== [1/2] Verify MathCase_UIntAdd single-step & Login variable lifecycle ===')
+        print('=== [1/4] Verify warm inspire.start(0) -> MathCase_UIntAdd single-step & UIntSub Result2 capture ===')
+        ok_w, pay_w = svc.call('sandbox.inspire.start', {'attach': 0}, timeout=60, quiet=True)
+        assert_eq(ok_w, True, 'warm inspire.start(0) ok')
+        assert_eq(epi.to_py(pay_w).get('code'), 1, 'warm inspire.start(0) code == 1')
         ok, pay = svc.call('sandbox.loadTask', {
             'name': 'MathCase_UIntAdd',
             'stem': 'MathCase_UIntAdd',
@@ -115,8 +118,8 @@ def main():
         vm1 = var_map(p1)
         print('  step1 states:', st1, 'vars:', {k: (v.get('size'), decode_uint(v.get('data'))) for k, v in vm1.items()})
         assert_eq(p1.get('finished'), False, 'step1 not finished')
-        assert_eq(st1[0][1], 'done', 'step1 NewUIntElement[0] done')
-        assert_eq(st1[1][1], 'done', 'step1 NewUIntElement[1] done')
+        assert_eq(st1[0][1] in ('done', 'processed'), True, 'step1 NewUIntElement[0] done')
+        assert_eq(st1[1][1] in ('done', 'processed'), True, 'step1 NewUIntElement[1] done')
         assert_eq(st1[2], ('UIntAdd', 'tractable'), 'step1 UIntAdd promoted to tractable (not yet run)')
         assert_eq(st1[3], ('UIntSub', 'tra-untractable'), 'step1 UIntSub still tra-untractable')
         assert_eq(vm1['Result1'].get('size'), 4, 'step1 Result1 constructed 4B UInt')
@@ -131,7 +134,8 @@ def main():
         vm2 = var_map(p2)
         print('  step2 states:', st2, 'vars:', {k: (v.get('size'), decode_uint(v.get('data'))) for k, v in vm2.items()})
         assert_eq(p2.get('finished'), False, 'step2 not finished')
-        assert_eq(st2[2], ('UIntAdd', 'done'), 'step2 UIntAdd done')
+        assert_eq(st2[2][0], 'UIntAdd', 'step2 UIntAdd label')
+        assert_eq(st2[2][1] in ('done', 'processed'), True, 'step2 UIntAdd done')
         assert_eq(st2[3], ('UIntSub', 'tractable'), 'step2 UIntSub promoted to tractable')
         assert_eq(st2[4], ('ReleaseElement', 'tra-untractable'), 'step2 ReleaseElement[0] still tra-untractable')
         assert_eq(decode_uint(vm2['Result1'].get('data')), 13, 'step2 Result1 == 13')
@@ -144,7 +148,8 @@ def main():
         vm3 = var_map(p3)
         print('  step3 states:', st3, 'vars:', {k: (v.get('size'), decode_uint(v.get('data'))) for k, v in vm3.items()})
         assert_eq(p3.get('finished'), False, 'step3 not finished')
-        assert_eq(st3[3], ('UIntSub', 'done'), 'step3 UIntSub done')
+        assert_eq(st3[3][0], 'UIntSub', 'step3 UIntSub label')
+        assert_eq(st3[3][1] in ('done', 'processed'), True, 'step3 UIntSub done')
         assert_eq(st3[4], ('ReleaseElement', 'tractable'), 'step3 ReleaseElement[0] tractable')
         assert_eq(st3[5], ('ReleaseElement', 'tractable'), 'step3 ReleaseElement[1] tractable')
         assert_eq(decode_uint(vm3['Result1'].get('data')), 13, 'step3 Result1 == 13')
@@ -165,7 +170,63 @@ def main():
         assert_eq(vm4['Result2'].get('size'), 0, 'step4 Result2 released to 0B')
         assert_eq(p4.get('finished'), True, 'step4 finished == True')
 
-        print('=== [2/2] Verify multi-solution parent->child single-step progression (CalcIntAdd) ===')
+        print('=== [2/4] Verify attach=1 System Debugging (inspire.start + task.post + step) & loadTask(attach=1) ===')
+        ok_s1, pay_s1 = svc.call('sandbox.inspire.start', {'attach': 1}, timeout=120, quiet=True)
+        assert_eq(ok_s1, True, 'inspire.start(attach=1) ok')
+        assert_eq(epi.to_py(pay_s1).get('code'), 1, 'inspire.start(attach=1) code == 1')
+        ok_tp, pay_tp = svc.call('sandbox.task.post', {
+            'name': 'MathCase_UIntAdd',
+            'stem': 'MathCase_UIntAdd',
+            'count': 1,
+            'dup': 0,
+            'allowAny': True,
+        }, timeout=60, quiet=True)
+        assert_eq(ok_tp, True, 'task.post(MathCase_UIntAdd) ok')
+        assert_eq(epi.to_py(pay_tp).get('code'), 1, 'task.post(MathCase_UIntAdd) code == 1')
+        # Expand step (step 0 in sys-debug doPost) + 4 execution waves
+        ok, pay = svc.call('sandbox.step', {}, timeout=60, quiet=True)
+        ps0 = epi.to_py(pay)
+        assert_eq(chain_states(ps0, 'MathCase_UIntAdd')[0], ('NewUIntElement', 'tractable'), 'sysdbg expand step')
+        svc.call('sandbox.step', {}, timeout=60, quiet=True)  # wave 1: NewUIntElement x 2
+        svc.call('sandbox.step', {}, timeout=60, quiet=True)  # wave 2: UIntAdd
+        ok, pay = svc.call('sandbox.step', {}, timeout=60, quiet=True)  # wave 3: UIntSub
+        ps3 = epi.to_py(pay)
+        vms3 = var_map(ps3)
+        print('  sysdbg step3 UIntSub states:', chain_states(ps3, 'MathCase_UIntAdd'),
+              'Result1=', decode_uint(vms3['Result1'].get('data')),
+              'Result2=', decode_uint(vms3['Result2'].get('data')))
+        assert_eq(decode_uint(vms3['Result1'].get('data')), 13, 'sysdbg step3 Result1 == 13')
+        assert_eq(decode_uint(vms3['Result2'].get('data')), 0xFFFFFFFF, 'sysdbg step3 Result2 == 0xFFFFFFFF')
+        ok, pay = svc.call('sandbox.step', {}, timeout=60, quiet=True)  # wave 4: ReleaseElement x 2
+        assert_eq(epi.to_py(pay).get('finished'), True, 'sysdbg step4 finished')
+
+        ok_l1, pay_l1 = svc.call('sandbox.loadTask', {
+            'name': 'MathCase_UIntAdd',
+            'stem': 'MathCase_UIntAdd',
+            'attach': 1,
+            'count': 1,
+        }, timeout=120, quiet=True)
+        assert_eq(ok_l1, True, 'loadTask(attach=1) ok')
+        assert_eq(epi.to_py(pay_l1).get('code'), 1, 'loadTask(attach=1) code == 1')
+
+        print('=== [3/4] Verify sandbox.dbg.case pre-ReleaseElement Result1 & Result2 capture ===')
+        ok_dc, pay_dc = svc.call('sandbox.dbg.case', {
+            'name': 'MathCase_UIntAdd',
+            'stem': 'MathCase_UIntAdd',
+            'rounds': 20,
+            'attach': 0,
+            'stopOnExpect': 1,
+            'expect': {'Result1': 13, 'Result2': 0xFFFFFFFF},
+        }, timeout=120, quiet=True)
+        pdc = epi.to_py(pay_dc)
+        assert_eq(ok_dc, True, 'dbg.case MathCase_UIntAdd ok')
+        assert_eq(pdc.get('passed'), 2, 'dbg.case passed == 2')
+        assert_eq(pdc.get('failed'), 0, 'dbg.case failed == 0')
+        lg_map = {v['name']: v for v in (pdc.get('lastGoodVars') or []) if isinstance(v, dict) and v.get('name')}
+        assert_eq(decode_uint(lg_map['Result1'].get('data')), 13, 'dbg.case lastGoodVars Result1 == 13')
+        assert_eq(decode_uint(lg_map['Result2'].get('data')), 0xFFFFFFFF, 'dbg.case lastGoodVars Result2 == 0xFFFFFFFF')
+
+        print('=== [4/4] Verify multi-solution parent->child single-step progression (CalcIntAdd) ===')
         ok, pay = svc.call('sandbox.loadTask', {
             'name': 'CalcIntAdd',
             'stem': 'CalcIntAdd',

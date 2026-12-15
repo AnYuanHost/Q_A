@@ -5393,3 +5393,39 @@ node "前端网页/app/tools/gen-offline-data.js"
 node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
 # 开发环境与 dist/Q_A_Service_W6.38 双环境 HTTP 端到端单步核验（script + dbg）并 stop-all.cmd 干净退出
 ```
+
+
+## 案例：`UIntAdd` 案例单步调试中 `UIntSub` 结果未捕获与流图失步——空 `BSDM` 误判致 `SIS` 损坏、`attach=1` 异构深拷贝崩溃、QFM 地址映射与断言快跑释放前快照（2026-12-16）
+
+### 症状
+
+1. 前端脚本调试器首次载入 `MathCase_UIntAdd`（在 `warmAll` 预热 `sandbox.inspire.start({ attach: 0 })` 后）或切至 `attach=1`（含系统调试器）时，`loadTask` / 首步推进异常或触发后端 SEH `0xC0000005` 崩溃，导致变量面板无法正常捕获 `Result2`。
+2. 按步推进到第 3 步 `UIntSub` 时：快原语偶发未在当步完成 `RecyclePD` 写回 `EES`，或流图画布中 `UIntSub`（QFM `addr=5`）进入 `execSet` 后丢失静态节点映射、两个 `ReleaseElement`（`addr=6, 7`）碰撞到同一节点 `'1-4'`，使 `UIntSub` 下方的 `'1-5'`（`ReleaseElement → Result2`）卡在橙色 `待前驱`；点击「断言快跑」（`sandbox.dbg.case`）则因末尾 `ReleaseElement` 释放槽位导致 `Result1` / `Result2` 回退为 `0 B · 待构造`。
+
+### 根因链与修复
+
+1. **空 `BSDM` 形状误判 + `0xFF00` 上调 `LogoutElementEnvironmentSearcher` 破坏 `SIS` 二分有序性（`Bootstrap_Base/h.cpp/SolutionBootstrap.cpp`、`Service_Base/h.cpp/ServiceEngine.cpp`）**：
+   - `warmAll` 以 `attach=0` 初始化的空 `BSDM` 满足 `BSDM_End == 0` 且 `BSDM_Order.KeySpace == nullptr`；`BsdmShapeOk` / `BsdmHealthy` 原判 `Ord.KeySpace == nullptr` 为损坏并调用 `LogoutElementEnvironmentSearcherFunction` 注销 `0xFF00:1`。`SuperIndexSubEES` 采用惰性删除槽，重登排序后破坏二分索引，使同域 `Engine`（`SI=2`）被错读到 1 字节布尔槽（`[CATCH] bad-domain engsz=1`）。
+   - 修复：认可 `End == 0` 的空 `BSDM` 为合法形状；严禁在 `0xFF00` 机件域调用 `Logout`，统一用 `PutElementEnvironmentSearcherFunction` 原地覆写，并在 `SeedSandboxLoginVarsInner` 中显式跳过 `0xFF00` 保留键 `SI ∈ {1, 2, 3}`。
+2. **`attach=1` 异构 `BSDM` 禁用 `DeepCopyElementFunction` + `SvcAutoRegisterRouteKey` `SLM` 所有权直转（`SolutionBootstrap.cpp`、`ServiceEngine.cpp`）**：
+   - `ElementOrderSetTest` 仅按 `Size % 16 == 0` 判序偶数组，对含 `DictionariesMap` 函数指针表或 16B 字符串叶子的异构树调 `DeepCopyElementFunction` 必触发 `0xC0000005`。`BootstrapLoadInspireDictionariesFunction` 在 `ExistingPages > 0`（`attach=1`）时改为 `BSDMWork |= InspireDictionaries;` 原地浅绑定并跳过递归深拷贝；`ExistingPages == 0`（`attach=0`）保持 `EES` 内 `BSDM` 为空以免归档 `SMIMD` 遮蔽 `DbgRoutes` 桩；`SvcArchiveAttachBlock` 改为进程级幂等（`gSandboxAttachDone`）。
+   - `SvcAutoRegisterRouteKey` 改为 `GetEleOrder(Ent, 1) &= SLM;` 直接转移 `SLM` 所有权（不再浅拷贝后调 `ReleaseSolutionLanguageExplainManagerFunction` 提前释放参数名缓冲区），退休表容器改为 `std::deque<Element>` 防止扩容拷贝描述符；`DeployLoopSolution` 释放 `Factory` 前清零借用槽。
+   - **系统调试（`attach=1`）`task.post` 候选页崩溃**：`SortBootstrapSolutionDictionariesManagerFunction` 原将冒泡早退 `if (SwapState) break;` 误放在内层 `midJ` 循环体内，导致向已升序的 `[65600, 164161, 196650, 262190]` 尾部追加 `164162` 后首对比较不交换即提前退出排序、二分重查返回 `UINT_MAX`，紧接着 `SvcRegisterPostKeyAsCandidate` 在未清零 `D[0]`（`DictSI`）与 `D[1]`（`BSDM`）浅别名的情况下调 `ReleaseElementFunction(EmptyElement, D)` 直接释放活跃 `BSDM` 并二次释放 `DictSI`。修复：`if (SwapState) break;` 移至内层循环外；`SvcRegisterPostKeyAsCandidate` 释放 `D`/`Entry` 前一律清零借用槽，复用既有 `164162` 候选页并以 `&=` 移交 `SLM`；`task.post`/`task.register` 统一预置 `Range[1]` UInt 并在宿主侧判空；`MaterializeSandboxSLM` 补齐裸 `stem` 对 `KRS/Data/KRS_Solution/cases/` 与 `KRS/ImGui_KRS/examples/` 子目录的回退探测。
+3. **快原语当步内联收割与 `sandbox.dbg.case` 释放前纯 POD 快照（`ServiceEngine.cpp`、`ServiceDaemon.cpp`）**：
+   - `ServiceSandboxStepBody` 对本次新派发波次（`!WasBusyBeforeAllot`）开放 `AllotWaitEnd`/`ExecWaitEnd` 短等待窗口，确保 `UIntAdd` / `UIntSub` 在当步完成 `RecyclePD` 并将 `Result1=13`、`Result2=4294967295`（`6u - 7u` 无符号下溢原语语义）写回 `EES`。
+   - `sandbox.dbg.case` 每步以纯 C++ POD `DbgCaseVarPod` 记录非空快照，在末尾 `ReleaseElement` 清零后仍通过 `"lastGoodVars"` 返回释放前最后有效值并参与 `expect` 断言。
+4. **前端 QFM 地址→静态流图节点 1-to-1 确定性配对（`前端网页/app/web/js/ide-panels.js`、`sys-debug.js`）**：
+   - `ide-panels.js` 新增 `dbgSyncAddrNodeMap()`，按 `SolutionFactory` 顺序将主业务链节点与静态 `g.nodes` 建立固定双射 `_addrToNodeId`（不受 `dbg.execSet` 变化影响），并将 `'processed' | 'success' | 'done'` 归一为 `已完成`；载入完成时清空旧 `varLastGood`，`dbgDoRunCase` / `sys-debug.js::doRunCase` 同步注入 `lastGoodVars`；`sys-debug.js` 勾选 `cleanPost` 时先发 `exit` 再 `inspireStart`。
+
+### 验证
+
+```powershell
+python -X utf8 tools/align_check.py                                                    # 0 WARN, exit 0
+python -X utf8 tools/sandbox_step_verify.py                                            # 4 suites (warm+attach=0 4步UIntSub捕获 / attach=1 / dbg.case lastGoodVars / CalcIntAdd) ALL PASS
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8    # RESULT: PASS (63/63)
+# 独占 daemon 下（开发环境 + dist/Q_A_Service_W6.39 打包环境）：
+python -X utf8 tools/sandbox_debug_audit.py                                            # RESULT: PASS（13 条）
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
+# 浏览器实机逐点 UIntAdd_Case 4 步 + 断言快跑：第 3 步 UIntSub Result2=4294967295、双 ReleaseElement 同转可执行，stop-all.cmd 干净退出
+```

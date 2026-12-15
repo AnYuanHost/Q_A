@@ -1192,6 +1192,8 @@
     const prev = dbg.qflow ? dbgQflowNodes(dbg.qflow) : [];
     const next = new Set(dbgQflowNodes(qf).map((n) => Number(n.addr)));
     const isChained = Array.isArray(qf.chains) && qf.chains.length > 0;
+    dbg.qflow = qf;
+    dbgSyncAddrNodeMap();
     for (const n of prev) {
       const a = Number(n.addr);
       if (DBG_QFLOW_ACTIVE.has(n.state) && !next.has(a)) {
@@ -1202,7 +1204,6 @@
         else if (!isChained && !n.label) dbg.doneAddr.add(a);
       }
     }
-    dbg.qflow = qf;
   }
   /** 主链节点：启发流水线下 qflow.chains 按任务键分链——取 key=草稿名
    *  的链（单脚本调试只着色投递任务本体；派生启发链属系统调试视图）。
@@ -1216,12 +1217,67 @@
     }
     return Array.isArray(q.nodes) ? q.nodes.filter((n) => n && typeof n === 'object') : [];
   }
+  /** 构建 QFM 节点地址 -> 静态流图节点 id 的确定性 1-to-1 映射：
+   *  启发流水线下 QFM 槽号（如 0,1,2,5,6,7）与静态 g.nodes 下标（0..5）错位；
+   *  旧版按 `!execSet.has(x.id)` 无状态查找会导致：
+   *    1) UIntSub(addr=5) 加入 execSet 后 renderDbgFlow 反查返回 null；
+   *    2) 两个并行 ReleaseElement(addr=6,7) 均撞到首个 '1-4'，导致 Result2 的释放节点滞留「待前驱」。
+   *  按主链业务节点构造序与静态 g.nodes 一一配对并持久化到 _addrToNodeId，彻底消除错位与同名碰撞。 */
+  function dbgSyncAddrNodeMap() {
+    if (!dbg._addrToNodeId) dbg._addrToNodeId = new Map();
+    const g = dbg.graph;
+    if (!g || !Array.isArray(g.nodes) || !g.nodes.length) return dbg._addrToNodeId;
+    const gNodes = g.nodes;
+    const chainNodes = dbgMainChainNodes();
+    if (!chainNodes.length) return dbg._addrToNodeId;
+    const bizNodes = chainNodes.filter((n, idx) => {
+      if (!n || typeof n !== 'object') return false;
+      if (Number(n.inspire) === 1 && chainNodes.length > gNodes.length && idx === 0) return false;
+      if (idx === 0 && dbg.solution && n.label === dbg.solution && chainNodes.length === gNodes.length + 1) return false;
+      return true;
+    });
+    if (bizNodes.length === gNodes.length &&
+        bizNodes.every((bn, k) => gNodes[k] && (!bn.label || bn.label === gNodes[k].label))) {
+      bizNodes.forEach((bn, k) => {
+        dbg._addrToNodeId.set(Number(bn.addr), gNodes[k].id);
+      });
+      return dbg._addrToNodeId;
+    }
+    const claimed = new Set();
+    bizNodes.forEach((bn, k) => {
+      const addr = Number(bn.addr);
+      if (dbg._addrToNodeId.has(addr)) {
+        claimed.add(dbg._addrToNodeId.get(addr));
+        return;
+      }
+      if (k < gNodes.length && gNodes[k] && gNodes[k].label === bn.label && !claimed.has(gNodes[k].id)) {
+        dbg._addrToNodeId.set(addr, gNodes[k].id);
+        claimed.add(gNodes[k].id);
+        return;
+      }
+      if (gNodes[addr] && (!bn.label || gNodes[addr].label === bn.label) && !claimed.has(gNodes[addr].id)) {
+        dbg._addrToNodeId.set(addr, gNodes[addr].id);
+        claimed.add(gNodes[addr].id);
+        return;
+      }
+      const hit = gNodes.find((x) => x && x.label === bn.label && !claimed.has(x.id));
+      if (hit) {
+        dbg._addrToNodeId.set(addr, hit.id);
+        claimed.add(hit.id);
+      }
+    });
+    return dbg._addrToNodeId;
+  }
   function dbgNodeIdByAddr(addr, label) {
     const g = dbg.graph;
     if (!g || !Array.isArray(g.nodes)) return null;
-    const n = g.nodes[addr];
+    const a = Number(addr);
+    if (dbg._addrToNodeId && dbg._addrToNodeId.has(a)) return dbg._addrToNodeId.get(a);
+    dbgSyncAddrNodeMap();
+    if (dbg._addrToNodeId && dbg._addrToNodeId.has(a)) return dbg._addrToNodeId.get(a);
+    const n = g.nodes[a];
     if (n && (!label || n.label === label)) return n.id;
-    const hit = g.nodes.find((x) => x.label === label && !dbg.execSet.has(x.id));
+    const hit = g.nodes.find((x) => x && x.label === label && !dbg.execSet.has(x.id));
     return hit ? hit.id : null;
   }
   function dbgApplyWave(allotted, isInitial) {
@@ -1380,6 +1436,7 @@
     dbg.step = 0; dbg.engineStep = 0; dbg._chainSig = ''; dbg._changed = false;
     dbg.finished = false; dbg.simTrace = []; dbg.caseReport = null;
     dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
+    dbg._addrToNodeId = new Map();
     dbg.qflow = null;
     try { renderDbgSimPanel(); applyStep(); } catch (e) { console.warn('[dbg] reset render failed', e); }
     const lan = scriptEl() ? scriptEl().value : '';
@@ -1402,6 +1459,7 @@
     if (!r || r.ok === false) { QAPluginHost.status('重置失败：' + ((r && r.err) || '无响应')); return; }
     const p = r.payload || {};
     dbg.varLastGood = {};
+    if (Array.isArray(p.lastGoodVars)) dbgCaptureVars(p.lastGoodVars);
     if (Array.isArray(p.vars)) dbg.vars = dbgCaptureVars(p.vars);
     dbg.simTrace = Array.isArray(p.simTrace) ? p.simTrace : [];
     dbg.solution = p.name || dbg.solution || p.solution || '_debug_draft';
@@ -1410,6 +1468,7 @@
     dbg.loaded = p.code === 1;
     dbg.i = -1; dbg._flowStepKey = -2;
     dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
+    dbg._addrToNodeId = new Map();
     try { dbgApplyQflow(p.qflow); dbgApplyWave(p.allotted, true); } catch (e) { console.warn('[dbg] qflow apply failed', e); }
     dbg._chainSig = dbgChainSig(); dbg._changed = false;
     try { renderDbgVars(); renderDbgSimPanel(); applyStep(); } catch (e) { console.warn('[dbg] render failed', e); }
@@ -1448,6 +1507,7 @@
     }
     const p = r.payload || {};
     dbg.varLastGood = {};
+    if (Array.isArray(p.lastGoodVars)) dbgCaptureVars(p.lastGoodVars);
     if (Array.isArray(p.vars)) dbg.vars = dbgCaptureVars(p.vars);
     dbg.simTrace = Array.isArray(p.simTrace) ? p.simTrace : [];
     dbg.caseReport = Object.assign({ source: 'dbgCase' }, p);
@@ -1475,6 +1535,7 @@
     dbg.finished = false; dbg.loaded = false;
     dbg._varKeys = ''; dbg.graph = null; dbg._flowRefit = false; dbg._flowStepKey = -2;
     dbg.qflow = null; dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
+    dbg._addrToNodeId = new Map();
     dbg._listSig = ''; dbg._drawSig = '';
     dbg.varLastGood = {}; dbg.simTrace = []; dbg.caseReport = null;
     renderDbgVars();
@@ -1493,7 +1554,9 @@
       ? `${dbg.solution ? dbg.solution + ' · ' : ''}已完成 ${dbg.execSet.size}/${dbg.trace.length} 节点 · 第 ${dbg.step} 步（引擎 ${dbg.engineStep || 0} 轮）${dbg.finished ? ' · 已收敛' : ''} · 替换桩 ${activeStubCnt} · 模拟命中 ${simCnt}`
       : '未载入';
     root.querySelector('#dbg-cur').textContent = cur
-      ? `#${cur.step} 图${cur.graph} L${cur.layer} ${cur.node} · ${cur.action}\n定义域 ${cur.domain || '—'} → 值域 ${cur.range || '—'}` +
+      ? `#${cur.step} 图${cur.graph} L${cur.layer} ${cur.node} · ${cur.action}` +
+        (dbg.execSet.has(cur.nodeId) ? '（已执行）' : '（静态预览 · 尚未执行至该步，点击「下一步」推进后捕获结果）') +
+        `\n定义域 ${cur.domain || '—'} → 值域 ${cur.range || '—'}` +
         (dbg.blocked.length ? `\n\n阻塞：\n` + dbg.blocked.map((x) => `- ${x.label}：${x.reason}`).join('\n') : '')
       : (dbg.loaded ? '（方案已载入就绪 · 点击「下一步」逐波推进）' : '（进入调试视图自动载入方案）');
     // 同 (graph,layer) 多节点 = 并行组：加徽标标识；已执行/本波
@@ -1556,7 +1619,11 @@
       nodes: g.nodes.map((n, i) => {
         const sn = snapById.get(n.id);
         if (sn) {
-          return Object.assign({}, n, { state: sn.state, stateText: sn.stateText });
+          const doneLike = sn.state === 'processed' || sn.state === 'success' || sn.state === 'done';
+          return Object.assign({}, n, {
+            state: doneLike ? 'done' : sn.state,
+            stateText: doneLike ? '已完成' : sn.stateText,
+          });
         }
         if (dbg.execSet.has(n.id) || dbg.doneAddr.has(n.id) || dbg.doneAddr.has(i)) {
           return Object.assign({}, n, { state: 'success', stateText: '已完成' });
@@ -1643,6 +1710,7 @@
       dbg.finished = false; dbg.loaded = false;
       dbg.simTrace = []; dbg.caseReport = null;
       dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.qflow = null; dbg.doneAddr = new Set();
+      dbg._addrToNodeId = new Map();
       renderDebug();
       // script-runner 静态推演、debugCatalog 脚本签名/替换桩分析、沙盒确保三路并行发起
       const trP = safe(() => QAPluginHost.call('script-runner', 'run', { lan }), null);
@@ -1681,6 +1749,7 @@
         renderDebug(); return;
       }
       const p = r.payload || {};
+      dbg.varLastGood = {};
       if (Array.isArray(p.vars)) dbg.vars = dbgCaptureVars(p.vars);
       dbg.simTrace = Array.isArray(p.simTrace) ? p.simTrace : [];
       dbg.solution = p.name || p.solution || '_debug_draft';
@@ -1688,6 +1757,7 @@
       dbg.finished = !!p.finished;
       dbg.loaded = p.code === 1;
       dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
+      dbg._addrToNodeId = new Map();
       try { dbgApplyQflow(p.qflow); dbgApplyWave(p.allotted, true); } catch (e) { console.warn('[dbg] qflow apply failed', e); }
       dbg._chainSig = dbgChainSig();
       dbg._attachTried = false;

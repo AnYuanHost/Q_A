@@ -1244,14 +1244,14 @@ namespace Q_A {
 			SwapState = true;
 
 			for (midJ = Start; midJ < midI;) {
-				for (midK = midJ + 1; midK < midI; midK++) {
+				for (midK = midJ + 1; midK <= midI; midK++) {
 					if (!NullElementSetTest(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range,  BSDM_Order),  midK / PageSize),  (midK % PageSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex), NullElementSet)) {
 						break;
 					}
 				}
 
-				if (midK == End) {
+				if (midK > midI || midK >= End) {
 					break;
 				}
 				else {
@@ -1283,12 +1283,17 @@ namespace Q_A {
 
 					midJ = midK;
 				}
+			}
 
-				if (SwapState) {
-					break;
-				}
+			if (SwapState) {
+				break;
 			}
 		}
+
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair,  1));
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, BoolElement);
 
 		return true;
 	}
@@ -4281,11 +4286,31 @@ namespace Q_A {
 		// 因此：写路径一律在独立副本上做，全部日志项处理完再整体写回。
 		Element BSDMWork;
 		ElementViewGuard GBSDMWork(BSDMWork);
+		bool OwnBSDMWork = false;
 		{
-			// 深拷贝失败（异构字典树）时退回浅绑定：至少不会把半棵树拷坏。
-			if (!BsDeepCopyGuarded(InspireDictionaries, BSDMWork)) {
+			using namespace BootstrapSolutionDictionariesManager_Struct;
+			unsigned int ExistingPages = 0;
+			try {
+				if (!NullElementSetTest(InspireDictionaries, NullElementSet) &&
+					InspireDictionaries.KeySpace != nullptr &&
+					InspireDictionaries.Size >= sizeof(Element) * 2) {
+					Element& Prm0 = GetEleOrder(InspireDictionaries, BSDM_Parameter);
+					if (Prm0.KeySpace != nullptr && GetEleOrderSize(Prm0) > BSDM_End &&
+						GetEleOrder(Prm0, BSDM_End).KeySpace != nullptr &&
+						GetEleOrder(Prm0, BSDM_End).Size >= sizeof(unsigned int)) {
+						ExistingPages = GetUIntElement(GetEleOrder(Prm0, BSDM_End));
+					}
+				}
+			}
+			catch (...) { ExistingPages = 0; }
+			// 已有页（ExistingPages > 0，含异构 DictionariesMap 函数指针表或大体积已挂接档案）时
+			// 直接浅绑定原地更新，绝不对整棵异构 BSDM 树做递归 DeepCopy（避免 0xC0000005 / 栈溢出）。
+			if (ExistingPages == 0 && BsDeepCopyGuarded(InspireDictionaries, BSDMWork)) {
+				OwnBSDMWork = true;
+			}
+			else {
 				ZeroElementFunction(EmptyElement, BSDMWork);
-				DeepCopyElementFunction(InspireDictionaries, BSDMWork);
+				BSDMWork |= InspireDictionaries;
 			}
 			ZeroElementFunction(EmptyElement, InspireDictionaries);
 			InspireDictionaries |= BSDMWork;
@@ -4337,6 +4362,9 @@ namespace Q_A {
 		ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain,  BRID_EES));
 		ZeroElementFunction(EmptyElement, GetEleOrder(ReadDomain,  BRID_InspireDictionaries));
 		ZeroElementFunction(EmptyElement, InspireDictionaries);
+		if (OwnBSDMWork && !NullElementSetTest(BSDMWork, NullElementSet)) {
+			try { ReleaseElementFunction(EmptyElement, BSDMWork); } catch (...) {}
+		}
 		ReleaseElementFunction(EmptyElement, ReadDomain);
 		ReleaseElementFunction(EmptyElement, LoadCount);
 		ReleaseElementFunction(EmptyElement, UIntElement);
@@ -4423,8 +4451,15 @@ namespace Q_A {
 			if (D.KeySpace == nullptr || D.Size < sizeof(Element) * 2) return false;
 			Element& Prm = GetEleOrder(D,  BSDM_Parameter);
 			if (Prm.KeySpace == nullptr || GetEleOrderSize(Prm) <= BSDM_EmptyNumber) return false;
+			Element& EndE = GetEleOrder(Prm,  BSDM_End);
+			Element& PageE = GetEleOrder(Prm,  BSDM_PageSize);
+			if (EndE.KeySpace == nullptr || EndE.Size < sizeof(unsigned int) ||
+				PageE.KeySpace == nullptr || PageE.Size < sizeof(unsigned int) ||
+				GetUIntElement(PageE) == 0) return false;
+			unsigned int EndN = GetUIntElement(EndE);
 			Element& Ord = GetEleOrder(D,  BSDM_Order);
-			if (Ord.KeySpace == nullptr) return false;
+			// 新建空 BSDM（EndN==0，如 attach=0 预热后尚未登记候选页）Ord.KeySpace 天然为 nullptr，属合法空字典！
+			if (EndN > 0 && Ord.KeySpace == nullptr) return false;
 			return true;
 		};
 		bool ItemRegistered = false;
@@ -4438,16 +4473,9 @@ namespace Q_A {
 					InspireDictionaries.Size,
 					(unsigned int)GetEleOrderSize(GetEleOrder(InspireDictionaries,  0)), 10);
 				fflush(stderr);
-				// 槽位里是坏壳：先注销，让下面的 Login 走"新建"路径。
-				Element LOut;
-				NewOrderedPairFunction(EmptyElement, LOut);
-				GetEleOrder(LOut,  0) |= ContextSuperIndex;
-				GetEleOrder(LOut,  1) |= ItemSuperIndex;
-				try { LogoutElementEnvironmentSearcherFunction(LOut, EES); }
-				catch (...) {}
-				ZeroElementFunction(EmptyElement, GetEleOrder(LOut,  0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(LOut,  1));
-				ReleaseElementFunction(EmptyElement, LOut);
+				// 严禁对 0xFF00 调 LogoutElementEnvironmentSearcherFunction！
+				// 内核 SuperIndexSubEES 懒删槽设计会让重登录/排序后的二分索引串槽，
+				// 导致紧邻的 Engine(SI=2) 被读成 1B 布尔槽（engsz=1）。直接走下方 Put 原地覆写即可。
 				ZeroElementFunction(EmptyElement, InspireDictionaries);
 			}
 		}
@@ -4455,16 +4483,20 @@ namespace Q_A {
 		}
 
 		if (!ItemRegistered) {
-			// 新建 BSDM 本体注册到固定项：Login 占位 → Sort（SIS 表
-			// 排序使后续二分 Select 生效）→ Put 移交本体 → Read 回视图。
+			// 新建 BSDM 本体注册到固定项：Login 占位（若槽已存在则忽略异常直接 Put 覆写）
+			// → Sort（SIS 表排序使后续二分 Select 生效）→ Put 移交本体 → Read 回视图。
 			Element DictionariesManager;
 			NewBootstrapSolutionDictionariesManagerFunction(EmptyElement,
 				DictionariesManager);
 
 			GetEleOrder(ParaPair,  0) |= ContextSuperIndex;
 			GetEleOrder(ParaPair,  1) |= ItemSuperIndex;
-			LoginElementEnvironmentSearcherFunction(ParaPair, EES);
-			SortElementEnvironmentSearcherFunction(EmptyElement, EES);
+			try {
+				if (LoginElementEnvironmentSearcherFunction(ParaPair, EES)) {
+					SortElementEnvironmentSearcherFunction(EmptyElement, EES);
+				}
+			}
+			catch (...) {}
 
 			GetEleOrder(ParaOrder,  2) &= DictionariesManager;
 			PutElementEnvironmentSearcherFunction(ParaOrder, EES);

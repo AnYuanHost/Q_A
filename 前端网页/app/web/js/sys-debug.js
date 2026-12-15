@@ -995,6 +995,10 @@
     const resetBeforeEl = $('#sysdbg-clean-post');
     const cleanPost = !resetBeforeEl || resetBeforeEl.checked;
     if (!st.started || cleanPost) {
+      if (cleanPost) {
+        await op('exit', {});
+        st.started = false;
+      }
       const sp = await op('inspireStart', { attach: st.attach });
       if (sp && Number(sp.code) === 1) st.started = true;
       st.step = 0;
@@ -1056,6 +1060,7 @@
     st.step = Number(p.rounds) || 0;
     st.finished = !!p.finished;
     st.varLastGood = {};
+    if (Array.isArray(p.lastGoodVars)) captureVars(p.lastGoodVars);
     st.vars = Array.isArray(p.vars) ? captureVars(p.vars) : [];
     st.simTrace = Array.isArray(p.simTrace) ? p.simTrace : [];
     st.caseReport = Object.assign({ source: 'dbgCase' }, p);

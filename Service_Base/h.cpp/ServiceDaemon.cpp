@@ -10767,6 +10767,110 @@ else if (Op == "imgui.runscript") {
 					unsigned int RoundsRun = 0;
 					bool Finished = false;
 					bool ExpectSeen = false;
+					struct DbgCaseVarPod {
+						std::string Name;
+						unsigned int Ctx = 0;
+						unsigned int Si = 0;
+						unsigned int Sz = 0;
+						unsigned int AddrHi = 0;
+						unsigned int AddrLo = 0;
+						std::string Data;
+						unsigned int Mode = 2u;
+					};
+					std::vector<DbgCaseVarPod> FinalVarPods;
+					std::vector<DbgCaseVarPod> LastGoodVarPods;
+					std::map<std::string, unsigned int> StepLastGot;
+					std::map<std::string, bool> StepLastOk;
+					auto CaptureStepVars = [&](Element& StepVars) {
+						if (!ElementOrderSetTest(StepVars, ElementOrderSet)) return;
+						unsigned int VN = GetEleOrderSize(StepVars);
+						if (VN == 0) return;
+						std::vector<DbgCaseVarPod> Cur;
+						Cur.reserve(VN);
+						for (unsigned int VI = 0; VI < VN; VI++) {
+							Element& SrcR = GetEleOrder(StepVars, VI);
+							if (!ElementOrderSetTest(SrcR, ElementOrderSet) ||
+								GetEleOrderSize(SrcR) < 7) continue;
+							DbgCaseVarPod P2;
+							Element& NE = GetEleOrder(SrcR, 0);
+							if (NE.KeySpace != nullptr && NE.Size > 0) {
+								P2.Name.assign(NE.KeySpace, NE.Size);
+								while (!P2.Name.empty() && P2.Name.back() == '\0') P2.Name.pop_back();
+							}
+							P2.Ctx = GetEleOrder(SrcR, 1).KeySpace != nullptr ? GetUIntElement(GetEleOrder(SrcR, 1)) : 0u;
+							P2.Si = GetEleOrder(SrcR, 2).KeySpace != nullptr ? GetUIntElement(GetEleOrder(SrcR, 2)) : 0u;
+							P2.Sz = GetEleOrder(SrcR, 3).KeySpace != nullptr ? GetUIntElement(GetEleOrder(SrcR, 3)) : 0u;
+							P2.AddrHi = GetEleOrder(SrcR, 4).KeySpace != nullptr ? GetUIntElement(GetEleOrder(SrcR, 4)) : 0u;
+							P2.AddrLo = GetEleOrder(SrcR, 5).KeySpace != nullptr ? GetUIntElement(GetEleOrder(SrcR, 5)) : 0u;
+							Element& DE = GetEleOrder(SrcR, 6);
+							if (DE.KeySpace != nullptr && DE.Size > 0) {
+								P2.Data.assign(DE.KeySpace, DE.Size);
+							}
+							if (GetEleOrderSize(SrcR) >= 8 &&
+								GetEleOrder(SrcR, 7).KeySpace != nullptr &&
+								GetEleOrder(SrcR, 7).Size >= sizeof(unsigned int)) {
+								P2.Mode = GetUIntElement(GetEleOrder(SrcR, 7));
+							}
+							if (P2.Sz > 0 && !P2.Name.empty() && !P2.Data.empty()) {
+								if (P2.Data.size() == sizeof(unsigned int)) {
+									unsigned int UV = 0;
+									memcpy(&UV, P2.Data.data(), sizeof(unsigned int));
+									StepLastGot[P2.Name] = UV;
+									StepLastOk[P2.Name] = true;
+								}
+								else if (P2.Data.size() == sizeof(bool)) {
+									StepLastGot[P2.Name] = ((unsigned char)P2.Data[0] != 0) ? 1u : 0u;
+									StepLastOk[P2.Name] = true;
+								}
+							}
+							Cur.push_back(P2);
+						}
+						if (Cur.empty()) return;
+						FinalVarPods = Cur;
+						if (LastGoodVarPods.size() != Cur.size()) {
+							LastGoodVarPods = Cur;
+						}
+						else {
+							for (size_t VI = 0; VI < Cur.size(); VI++) {
+								if (Cur[VI].Sz > 0 && !Cur[VI].Data.empty()) {
+									LastGoodVarPods[VI] = Cur[VI];
+								}
+							}
+						}
+					};
+					auto PackPodVarsArr = [&](const std::vector<DbgCaseVarPod>& Pods, Element& ArrOut) {
+						std::vector<Element> Store(Pods.size());
+						std::vector<Element*> Items;
+						Items.reserve(Pods.size());
+						for (size_t VI = 0; VI < Pods.size(); VI++) {
+							const DbgCaseVarPod& P2 = Pods[VI];
+							char Hex[24];
+							snprintf(Hex, sizeof(Hex), "0x%08X%08X", P2.AddrHi, P2.AddrLo);
+							const char* ModeStr = (P2.Mode == 0u) ? "Login"
+								: (P2.Mode == 1u) ? "Logout"
+								: (P2.Mode == 3u) ? "LoginOut" : "Common";
+							Element NP, CP, SP, ZP, AP, DP, MP;
+							StrPkgN(SvcGbkToUtf8(P2.Name), NP);
+							UIntPkg(P2.Ctx, CP);
+							UIntPkg(P2.Si, SP);
+							UIntPkg(P2.Sz, ZP);
+							StrPkgN(Hex, AP);
+							StrPkgN(SvcWsB64(P2.Data), DP);
+							StrPkgN(ModeStr, MP);
+							ObjPkg({ {"name",&NP},{"context",&CP},{"si",&SP},
+								{"size",&ZP},{"addr",&AP},{"data",&DP},{"mode",&MP} }, Store[VI]);
+							Items.push_back(&Store[VI]);
+							ReleaseElementFunction(EmptyElement, NP);
+							ReleaseElementFunction(EmptyElement, CP);
+							ReleaseElementFunction(EmptyElement, SP);
+							ReleaseElementFunction(EmptyElement, ZP);
+							ReleaseElementFunction(EmptyElement, AP);
+							ReleaseElementFunction(EmptyElement, DP);
+							ReleaseElementFunction(EmptyElement, MP);
+						}
+						ArrPkg(Items, ArrOut);
+						for (size_t VI = 0; VI < Store.size(); VI++) ReleaseElementFunction(EmptyElement, Store[VI]);
+					};
 					if (Fail.empty()) {
 						for (unsigned int R = 0; R < Rounds; R++) {
 							Element SD, SO, SU;
@@ -10781,9 +10885,14 @@ else if (Op == "imgui.runscript") {
 							ZeroElementFunction(EmptyElement, GetEleOrder(SD, 0));
 							ReleaseElementFunction(EmptyElement, SD);
 							RoundsRun++;
-							if (SOk && GetEleOrderSize(SO) > 2 &&
-								GetEleOrder(SO, 2).KeySpace != nullptr)
-								Finished = GetBoolElement(GetEleOrder(SO, 2));
+							if (SOk) {
+								if (GetEleOrderSize(SO) > 4) {
+									try { CaptureStepVars(GetEleOrder(SO, 4)); } catch (...) {}
+								}
+								if (GetEleOrderSize(SO) > 2 &&
+									GetEleOrder(SO, 2).KeySpace != nullptr)
+									Finished = GetBoolElement(GetEleOrder(SO, 2));
+							}
 							ReleaseElementFunction(EmptyElement, SO);
 							if (!SOk) break;
 							if (Finished) break;
@@ -10832,6 +10941,12 @@ else if (Op == "imgui.runscript") {
 									ExpName[I].first, (int)I, V);
 							}
 							catch (...) { Ok2 = false; }
+							// 若案例末层含 ReleaseElement（如 MathCase_UIntAdd 释放 Result1/Result2），
+							// 收敛后语境槽已清空，回退取步进期间捕获到的最后有效计算结果。
+							if (!Ok2 && StepLastOk[ExpName[I].first]) {
+								V = StepLastGot[ExpName[I].first];
+								Ok2 = true;
+							}
 							Got[ExpName[I].first] = V;
 							GotOk[ExpName[I].first] = Ok2;
 						}
@@ -10948,11 +11063,14 @@ else if (Op == "imgui.runscript") {
 						// 表现为 `finished`/`ok`/`present` 在线上全是 null
 						// （实测：passed/failed/expect/got 是 UInt 都正常，
 						//  只有这四个 Bool 字段变 null）。
-						Element RepArr, StubRepArr, TraceArr, PassU, FailU, SPassU, SFailU, RoundsU, FinB, OkB, SeenB;
+						Element RepArr, StubRepArr, TraceArr, VarsArr, LastGoodArr;
+						Element PassU, FailU, SPassU, SFailU, RoundsU, FinB, OkB, SeenB;
 						Element FinRaw, OkRaw, SeenRaw;
 						ArrPkg(Reps, RepArr);
 						ArrPkg(StubReps, StubRepArr);
 						ArrPkg(TraceReps, TraceArr);
+						PackPodVarsArr(FinalVarPods, VarsArr);
+						PackPodVarsArr(LastGoodVarPods, LastGoodArr);
 						UIntPkg(Passed, PassU);
 						UIntPkg(Failed, FailU);
 						UIntPkg(StubPassed, SPassU);
@@ -10972,10 +11090,13 @@ else if (Op == "imgui.runscript") {
 							{"rounds",&RoundsU},{"finished",&FinB},
 							{"expectSeen",&SeenB},
 							{"ok",&OkB},{"reports",&RepArr},
-							{"stubReports",&StubRepArr},{"simTrace",&TraceArr} }, PayPkg);
+							{"stubReports",&StubRepArr},{"simTrace",&TraceArr},
+							{"vars",&VarsArr},{"lastGoodVars",&LastGoodArr} }, PayPkg);
 						ReleaseElementFunction(EmptyElement, RepArr);
 						ReleaseElementFunction(EmptyElement, StubRepArr);
 						ReleaseElementFunction(EmptyElement, TraceArr);
+						ReleaseElementFunction(EmptyElement, VarsArr);
+						ReleaseElementFunction(EmptyElement, LastGoodArr);
 						ReleaseElementFunction(EmptyElement, PassU);
 						ReleaseElementFunction(EmptyElement, FailU);
 						ReleaseElementFunction(EmptyElement, SPassU);
@@ -11293,8 +11414,18 @@ else if (Op == "imgui.runscript") {
 					if (!Fn) { Ok = false; Err = "sandbox_task_failed"; Pack(3, OpOut, PayPkg); }
 					else {
 						Element CP, VP;
-						UIntPkg(GetUIntElement(GetEleOrder(ROut, 0)), CP);
-						UIntPkg(GetUIntElement(GetEleOrder(ROut, 1)), VP);
+						unsigned int CodeV = (ElementOrderSetTest(ROut, ElementOrderSet) &&
+							GetEleOrderSize(ROut) > 0 &&
+							GetEleOrder(ROut, 0).KeySpace != nullptr &&
+							GetEleOrder(ROut, 0).Size == sizeof(unsigned int))
+							? GetUIntElement(GetEleOrder(ROut, 0)) : 0u;
+						unsigned int ValV = (ElementOrderSetTest(ROut, ElementOrderSet) &&
+							GetEleOrderSize(ROut) > 1 &&
+							GetEleOrder(ROut, 1).KeySpace != nullptr &&
+							GetEleOrder(ROut, 1).Size == sizeof(unsigned int))
+							? GetUIntElement(GetEleOrder(ROut, 1)) : 0u;
+						UIntPkg(CodeV, CP);
+						UIntPkg(ValV, VP);
 						ObjPkg({ {"code",&CP},{"value",&VP} }, PayPkg);
 						ReleaseElementFunction(EmptyElement, CP);
 						ReleaseElementFunction(EmptyElement, VP);
