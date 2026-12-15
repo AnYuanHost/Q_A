@@ -5359,3 +5359,37 @@ python -X utf8 tools/kb_depend_verify.py                     # 89 库 ConnInfo �
 python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8   # 63/63
 node "前端网页/app/tools/check-all.js"                        # 11 PASS
 ```
+
+
+## 案例：脚本调试与系统调试按步前进跳步 + `Login` 变量误判常量——QFM 级联晋升、离链误补链跨链误删、重复挂载与常量规则对齐（2026-12-15）
+
+### 症状
+
+1. 前端「脚本语言调试」与「系统调试」点击「下一步 / 步进一轮」时并未严格按每一步拓扑波次推进，而是一次点击连跳多层甚至直接跑完整条链（如 `UIntAdd_Case` / `MathCase_UIntAdd` 四层拓扑 `NewUIntElement×2 → UIntAdd → UIntSub → ReleaseElement×2` 一次跑完，或 `UIntAdd` 未执行却显示 `done` 且 `Result1` 仍为 `0`）。
+2. `MathCase_UIntAdd.pi` 中的 `Result1 String Result1 Unlimited Login`、`Result2 String Result2 Unlimited Login` 在调试载入时被识别并物化为 8B 字符串常量 `"Result1\0"` / `"Result2\0"`，而非待运行期由 `NewUIntElement` 构造为 `UInt`、经算术操作后再由 `ReleaseElement` 释放的运行期变量。
+
+### 根因链与修复
+
+1. **`BackPushQuestionFlowMapFunction` 串行级联晋升 + 错链头巡检导致 `Recycle` 跨链误删（`Polling_Base/h.cpp/QuestionNode_Base.cpp`、`KRS_Base/h.cpp/KRS_PollingDrivenZero.cpp`）**：
+   - **级联晋升**：`BackPushQuestionFlowMapFunction` 原有前驱判据写了 `AntState != QN_Tractable`，将尚未派发执行的 `QN_Tractable` 前驱当作“已满足”，单次 `BackPush` 循环即把图 2 全部 `TraUntractable` 串行层一次性级联晋升为 `QN_Tractable`。修复：仅允许已落定（`QN_Processed` / `QN_Success` / `QN_Zero` / `PdZIsConsumed`）前驱满足后继晋升。
+   - **错链头重挂与跨链误删**：`BackPush` 修复遍历对 `ST2 == QN_Tractable` 节点错误沿 `QFM_UntractableF`（而非 `QFM_TractableF`）判定在链性，把已在 `Tractable` 链上的首层节点误判离链并重挂到 `TractableE`，污染链头 `LastAddress != UINT_MAX`；下一轮该节点转 `Processed` 时未更新 `QFM_TractableF/E`，新晋升的 `UIntAdd`（`st=2`）被拼接到 `Processed` 链尾，随后被 `KRSPollingDrivenZeroRecycle` 顺 `NextAddress` 误删（`[RMVF] a=2 del st=2`）。修复：按 `ST2` 匹配对应 `QFM_TractableF`/`QFM_UntractableF` 判在链；摘链以 `QFM_*F/E == Addr` 为准校准头尾指针；`KRSPollingDrivenZeroRecycle` 增 `(MapActiveState & 0x7) == QN_Processed` 守卫。
+2. **步进泵单波停步闸门位置与 `DeployLoopSolution` 待替换队列竞态（`Service_Base/h.cpp/ServiceEngine.cpp`）**：
+   - `ServiceSandboxStepBody` 原将 `if (GuardEnd() || Drained || Starved) { if (SandboxBusinessLive(Eng)) continue; }` 置于新落定统计之前，当 `DbgInspireLoop` 机件图排空而业务图尚存后继层时直接 `continue` 绕过停步 break，单次 `sandbox.step` 连跑全链。修复：基于本步入口 `BizLive` 基线差分的 `SandboxCollectNewDone` 移至 `GuardEnd` 分支之前，派单后给快原语短窗口收割并晋升紧邻下一层后立即 break；引擎拆解/换代统一清空轮次状态。
+   - `DeployLoopSolution` 将 `DbgInspireLoop` 挂入 `KRSPDZ_SolutionManager`（待首轮 `Replace` 入 `QFM`），紧随其后的 `task.post` 调 `DbgCatchGenLive` 只扫 `QFM` 误判无存活捕获代，二次挂载第 2 套 `DbgInspireLoop`。修复：新增 `gDbgLoopDeployQueued` 原子闩，部署置位、`KRSPollingDrivenZeroReplaceFunction` 消费及引擎拆解时复位，`DbgCatchGenLive`/`DbgLoopNodeAlive` 据此识别待入图代。
+3. **前端脚本调试器 24 连泵盲区与槽位别名（`前端网页/app/web/js/ide-panels.js`）**：
+   - `dbgDoStep` 原执行 `for (let i = 0; i < 24; i++)` 且签名仅看 `chains[0]`，子链推进时单次点击连发 24 次 `step`；`dbgApplyQflow` 在 `chains` 模式下将 QFM 槽号压入 `doneAddr` 误命中 `g.nodes[idx]`。修复：收敛为单波步进（仅在纯机件过渡帧最多补 1 步），签名覆盖全链/变量/`simTrace`/`finished`，严格隔离已完成 `execSet` 与待执行 `tractable`。
+4. **常量规则与自命名 `Login` 变量空序偶哨兵对齐（`ServiceEngine.cpp`、`SolutionBootstrap.cpp`、`ide-panels.js`、`sys-debug.js`）**：
+   - 依内核常量规则（`kernel-runtime-logic §8`），`Common` 参数为载入期物化常量；`X String X Unlimited Login`（及 `Empty` 型 `Login`）的 `BaseInformation` 仅作语境注册键名而非字符串初值。`SeedSandboxLoginVarsInner` 与 `BootstrapSeedCommonLiteralItems` 改为对此类未初始化 `Login` 槽种入 `{null, null}` 空序偶哨兵（`0 B`），使前端区分展示 `常量`（`Common`）与 `变量`（`Login`：`0 B · 待构造` → `4 B · uint` 运行期值 → `0 B · 已释放` + 最后有效值）。
+
+### 验证
+
+```powershell
+python -X utf8 tools/align_check.py                                                    # 0 WARN, exit 0
+python -X utf8 tools/sandbox_step_verify.py                                            # MathCase_UIntAdd 4步逐波+Login生命周期 & CalcIntAdd 多方案单步 PASS
+python -X utf8 tools/dbg_case_run.py --reset --case tools/dbg_cases.all.json --batch-size 8  # RESULT: PASS (63/63)
+# 独占 daemon 下：
+python -X utf8 tools/sandbox_debug_audit.py                                            # RESULT: PASS（13 条）
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
+# 开发环境与 dist/Q_A_Service_W6.38 双环境 HTTP 端到端单步核验（script + dbg）并 stop-all.cmd 干净退出
+```

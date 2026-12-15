@@ -634,6 +634,7 @@ extern Map BootstrapSemRelease;
 	struct BootstrapDbgScopeVarRow {
 		std::string Name;
 		std::shared_ptr<Element> Key;
+		unsigned int Mode = 2; // DomainInformationLoginoutTypeName: 0=Login,1=Logout,2=Common,3=LoginOut
 	};
 	struct BootstrapDbgScopeBuildRec {
 		std::string Key;

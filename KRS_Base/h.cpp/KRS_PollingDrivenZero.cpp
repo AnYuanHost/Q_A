@@ -1304,6 +1304,10 @@ namespace Q_A {
 				GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
 				continue;
 			}
+			if ((GetUIntElement(GetEleOrder(ProcessedNode, MapActiveState)) & 0x7) != QuestionNode_StateCode::QN_Processed) {
+				ZeroElementFunction(EmptyElement, ProcessedNode);
+				break;
+			}
 
 			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(ProcessedNode, PostQuestionOrder)); midI+=2) {
 				if (NullElementSetTest(GetEleOrder(GetEleOrder(ProcessedNode, PostQuestionOrder), midI), NullElementSet)) {
@@ -3011,6 +3015,10 @@ static unsigned int SLMSlotBorn[8192];
 				ZeroElementFunction(EmptyElement, ProcessedNode);
 				GetUIntElement(CycleAddress) = GetUIntElement(CycleNextAddress);
 				continue;
+			}
+			if ((GetUIntElement(GetEleOrder(ProcessedNode, MapActiveState)) & 0x7) != QuestionNode_StateCode::QN_Processed) {
+				ZeroElementFunction(EmptyElement, ProcessedNode);
+				break;
 			}
 
 			for (midI = 0; midI < GetEleOrderSize(GetEleOrder(ProcessedNode, PostQuestionOrder)); midI += 2) {

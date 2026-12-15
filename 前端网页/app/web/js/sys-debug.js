@@ -540,15 +540,34 @@
     return clean;
   }
 
+  function varModeOf(v) {
+    if (v && v.mode) return String(v.mode);
+    const pv = st.inspection && st.inspection.piVars && v ? st.inspection.piVars[v.name] : null;
+    return (pv && pv.mode) ? String(pv.mode) : '';
+  }
+
+  function varRoleOf(v) {
+    const m = varModeOf(v);
+    if (m === 'Login' || m === 'LoginOut') return '变量';
+    if (m === 'Common') return '常量';
+    if (m === 'Logout') return '注销';
+    return '';
+  }
+
   function varText(v) {
     let eff = v;
     let released = false;
+    const mode = varModeOf(v);
+    const role = varRoleOf(v);
     if ((!v || !v.size || !v.data) && v && st.varLastGood[v.name]) {
       eff = Object.assign({}, v, st.varLastGood[v.name]);
       released = true;
     }
     const u = b64Bytes(eff && eff.data);
-    if (!u.length) return { t: '（空）', k: '', num: null };
+    if (!u.length) {
+      const pendingConstruct = (mode === 'Login' || mode === 'LoginOut');
+      return { t: pendingConstruct ? '（待构造）' : '（空）', k: pendingConstruct ? '待构造' : '', num: null, role, released: false };
+    }
     const dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
     const str = (enc) => {
       try {
@@ -563,16 +582,16 @@
       return b.join(' ') + (u.length > 64 ? ' …' : '');
     };
     const suffix = released ? '（已释放·最后有效值）' : '';
-    if (u.length === 1) return { t: String(u[0] !== 0) + suffix, k: 'bool', num: u[0] !== 0 ? 1 : 0 };
+    if (u.length === 1) return { t: String(u[0] !== 0) + suffix, k: 'bool', num: u[0] !== 0 ? 1 : 0, role, released };
     if (u.length === 4) {
       const num = dv.getUint32(0, true);
-      return { t: String(num) + suffix, k: 'uint', num };
+      return { t: String(num) + suffix, k: 'uint', num, role, released };
     }
     const s = str('utf-8');
     if (!/\ufffd/.test(s) && /^[\x20-\x7e\u4e00-\u9fff\-—]*$/.test(s)) {
-      return { t: s + suffix, k: 'str', num: null };
+      return { t: s + suffix, k: 'str', num: null, role, released };
     }
-    return { t: hex() + suffix, k: 'hex', num: null };
+    return { t: hex() + suffix, k: 'hex', num: null, role, released };
   }
 
   function evaluateLiveExpect() {
@@ -607,8 +626,9 @@
     if (!box) return;
     box.innerHTML = st.vars.length ? st.vars.filter((v) => v && typeof v === 'object').map((v) => {
       const d = varText(v);
+      const szTag = d.released ? '0B · 已释放' : `${v.size}B`;
       return `<div class="dbg-var"><div class="dv-name">${esc(v.name)}</div>` +
-        `<div class="dv-meta">ctx=${v.context} · si=${v.si} · ${v.size}B${d.k ? ' · ' + d.k : ''}</div>` +
+        `<div class="dv-meta">${d.role ? esc(d.role) + ' · ' : ''}ctx=${v.context} · si=${v.si} · ${szTag}${d.k ? ' · ' + esc(d.k) : ''}</div>` +
         `<div class="dv-data">${esc(d.t)}</div></div>`;
     }).join('')
       : '<div class="ide-item ide-empty">暂无变量快照</div>';

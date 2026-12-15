@@ -6342,6 +6342,88 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 	}
 
+	// 未构造 Login 运行期变量预登记：按常量规则，Login 变量（如 Result1 String Result1 Login）
+	// 的基础信息仅用于生成语境注册键，不应被 SolutionLoginOut 当作常量字面量写入值槽。
+	// 若键尚未注册则预先建项并置 {null, null} 空序偶占位（既避免 PD 构造 empty-get，
+	// 又在变量转储中呈现为 0B 待构造态，待运行期 NewUIntElement 等原语真正构造与释放）。
+	static bool BootstrapSeedUninitLoginKeyItem(Element& Eng, Element& KeyEl)
+	{
+		if (NullElementSetTest(KeyEl, NullElementSet) ||
+			KeyEl.KeySpace == nullptr || KeyEl.Size == 0) return false;
+		using namespace KRSPollingDrivenZero_Struct;
+		Element& EES = GetEleOrder(Eng, KRSPDZ_EES);
+		if (NullElementSetTest(EES, NullElementSet) ||
+			!ElementOrderSetTest(EES, ElementOrderSet) ||
+			GetEleOrderSize(EES) < 2) return false;
+		Element CU, CtxSI;
+		NewUIntElementFunction(EmptyElement, CU);
+		GetUIntElement(CU) = BootstrapInspireContext::ContextSI;
+		UIntToSuperIndexFunction(CU, CtxSI);
+		ReleaseElementFunction(EmptyElement, CU);
+		Element KeyC;
+		DeepCopyElement(KeyEl, KeyC);
+		bool Have = false;
+		try {
+			Element PD0, PU0, PV;
+			NewUIntElementFunction(EmptyElement, PU0);
+			GetUIntElement(PU0) = 3;
+			UIntNewElementOrderFunction(PU0, PD0);
+			ReleaseElementFunction(EmptyElement, PU0);
+			GetEleOrder(PD0, 0) |= CtxSI;
+			GetEleOrder(PD0, 1) |= KeyC;
+			GetEleOrder(PD0, 2) |= EES;
+			try { Have = ReadElementEnvironmentSearcherFunction(PD0, PV) && PV.KeySpace != nullptr && PV.Size > 0; }
+			catch (...) { Have = false; }
+			ZeroElementFunction(EmptyElement, PV);
+			ZeroElementFunction(EmptyElement, GetEleOrder(PD0, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PD0, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(PD0, 2));
+			ReleaseElementFunction(EmptyElement, PD0);
+		}
+		catch (...) { Have = false; }
+		if (!Have) {
+			try {
+				Element Pair3;
+				NewOrderedPairFunction(EmptyElement, Pair3);
+				GetEleOrder(Pair3, 0) |= CtxSI;
+				GetEleOrder(Pair3, 1) |= KeyC;
+				bool Logged = false;
+				try { Logged = LoginElementEnvironmentSearcherFunction(Pair3, EES); }
+				catch (...) { Logged = true; }
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3, 1));
+				ReleaseElementFunction(EmptyElement, Pair3);
+				if (Logged) {
+					Element PutDom, PU2, EmptySlot;
+					NewUIntElementFunction(EmptyElement, PU2);
+					GetUIntElement(PU2) = 3;
+					UIntNewElementOrderFunction(PU2, PutDom);
+					ReleaseElementFunction(EmptyElement, PU2);
+					GetEleOrder(PutDom, 0) |= CtxSI;
+					GetEleOrder(PutDom, 1) |= KeyC;
+					NewOrderedPairFunction(EmptyElement, EmptySlot);
+					GetEleOrder(PutDom, 2) &= EmptySlot;
+					PutElementEnvironmentSearcherFunction(PutDom, EES);
+					Have = true;
+					ZeroElementFunction(EmptyElement, GetEleOrder(PutDom, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(PutDom, 1));
+					ReleaseElementFunction(EmptyElement, PutDom);
+				}
+			}
+			catch (...) {}
+		}
+		ReleaseElementFunction(EmptyElement, KeyC);
+		ReleaseElementFunction(EmptyElement, CtxSI);
+		return Have;
+	}
+
+	__declspec(noinline) static bool BsSeedUninitLoginGuarded(
+		Element& Eng, Element& KeyEl)
+	{
+		__try { return BootstrapSeedUninitLoginKeyItem(Eng, KeyEl); }
+		__except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+	}
+
 	static void BootstrapSeedCommonLiteralItems(Element& Eng, Element& SLM)
 	{
 		using namespace SolutionLanguageExplainManager_Struct;
@@ -6394,14 +6476,27 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 					fflush(stderr);
 				}
 				if (StateE.KeySpace == nullptr ||
-					StateE.Size < sizeof(unsigned int) ||
-					GetUIntElement(StateE) != Common_Type) continue;
+					StateE.Size < sizeof(unsigned int)) continue;
+				unsigned int RowSt = GetUIntElement(StateE);
 				if (NameE.KeySpace == nullptr || NameE.Size == 0) continue;
 				if (BaseE.KeySpace == nullptr || BaseE.Size == 0) continue;
 				bool IsSI = (BITypeE.KeySpace != nullptr &&
 					BITypeE.Size >= sizeof(unsigned int) &&
 					GetUIntElement(BITypeE) == SuperIndex_Type);
 				if (IsSI) continue;
+				if (RowSt == Login_Type) {
+					unsigned int RowTy = (BITypeE.KeySpace != nullptr &&
+						BITypeE.Size >= sizeof(unsigned int))
+						? GetUIntElement(BITypeE) : 999u;
+					bool SelfNamedStr = (RowTy == String_Type &&
+						NameE.Size == BaseE.Size &&
+						memcmp(NameE.KeySpace, BaseE.KeySpace, NameE.Size) == 0);
+					if (SelfNamedStr || RowTy == Empty_Type) {
+						BsSeedUninitLoginGuarded(Eng, BaseE);
+					}
+					continue;
+				}
+				if (RowSt != Common_Type) continue;
 				unsigned int KU = 0;
 				try {
 					Element U;
@@ -10891,13 +10986,20 @@ SolutionFactoryAskAddressFunction(EmptyElement, Factory);
 				if (!ElementOrderSetTest(E, ElementOrderSet) || GetEleOrderSize(E) <= O) continue;
 				Element& Row = GetEleOrder(E,  O);
 				if (!ElementOrderSetTest(Row, ElementOrderSet) ||
-					GetEleOrderSize(Row) <= SLPD_BaseInformation) continue;
+					GetEleOrderSize(Row) <= SLPD_LoginOutState) continue;
+				Element& BITypeE = GetEleOrder(Row,  SLPD_BIType);
+				if (BITypeE.KeySpace != nullptr && BITypeE.Size >= sizeof(unsigned int) &&
+					GetUIntElement(BITypeE) == DomainInformationTypeName::Empty_Type) continue;
 				Element& NameE = GetEleOrder(Row,  SLPD_ParameterName);
 				if (NameE.KeySpace == nullptr || NameE.Size == 0) continue;
 				BootstrapDbgScopeVarRow R;
 				R.Name.assign(NameE.KeySpace, NameE.Size);
 				while (!R.Name.empty() && R.Name.back() == '\0') R.Name.pop_back();
-				if (R.Name.empty()) continue;
+				if (R.Name.empty() || R.Name == "EmptyElement") continue;
+				Element& StateE = GetEleOrder(Row,  SLPD_LoginOutState);
+				if (StateE.KeySpace != nullptr && StateE.Size >= sizeof(unsigned int)) {
+					R.Mode = GetUIntElement(StateE);
+				}
 				Element& KeyE = GetEleOrder(Row,  SLPD_BaseInformation);
 				Element* KeyP = new Element();
 				if (BsDbgScopeVarKeyGuarded(KeyE, *KeyP)) {

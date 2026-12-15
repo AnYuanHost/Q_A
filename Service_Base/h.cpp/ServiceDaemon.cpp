@@ -1631,15 +1631,23 @@ namespace {
 			std::string Data;
 			if (GetEleOrder(R, 6).KeySpace != nullptr && GetEleOrder(R, 6).Size > 0)
 				Data.assign(GetEleOrder(R, 6).KeySpace, GetEleOrder(R, 6).Size);
-			Element NP, CP, SP, ZP, AP, DP, One;
+			unsigned int ModeU = (GetEleOrderSize(R) >= 8 &&
+				GetEleOrder(R, 7).KeySpace != nullptr &&
+				GetEleOrder(R, 7).Size >= sizeof(unsigned int))
+				? GetUIntElement(GetEleOrder(R, 7)) : 2u;
+			const char* ModeStr = (ModeU == 0u) ? "Login"
+				: (ModeU == 1u) ? "Logout"
+				: (ModeU == 3u) ? "LoginOut" : "Common";
+			Element NP, CP, SP, ZP, AP, DP, MP, One;
 			StrPkgN(SvcGbkToUtf8(Nm), NP);
 			UIntPkg(GetEleOrder(R, 1).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 1)) : 0, CP);
 			UIntPkg(GetEleOrder(R, 2).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 2)) : 0, SP);
 			UIntPkg(GetEleOrder(R, 3).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 3)) : 0, ZP);
 			StrPkgN(Hex, AP);
 			StrPkgN(SvcWsB64(Data), DP);
+			StrPkgN(ModeStr, MP);
 			ObjPkg({ {"name",&NP},{"context",&CP},{"si",&SP},
-				{"size",&ZP},{"addr",&AP},{"data",&DP} }, One);
+				{"size",&ZP},{"addr",&AP},{"data",&DP},{"mode",&MP} }, One);
 			Store.push_back(One);
 			ReleaseElementFunction(EmptyElement, NP);
 			ReleaseElementFunction(EmptyElement, CP);
@@ -1647,6 +1655,7 @@ namespace {
 			ReleaseElementFunction(EmptyElement, ZP);
 			ReleaseElementFunction(EmptyElement, AP);
 			ReleaseElementFunction(EmptyElement, DP);
+			ReleaseElementFunction(EmptyElement, MP);
 		}
 		for (auto& E2 : Store) Items.push_back(&E2);
 		ArrPkg(Items, ArrPkgOut);

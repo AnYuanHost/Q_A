@@ -659,6 +659,7 @@ function inspectSolutionData(cat, { stem, lan, pi } = {}) {
     taskName,
     isSource,
     sourceTarget,
+    piVars: targetPiVars,
     inputParams,
     outputVars,
     heuristicChildren,
