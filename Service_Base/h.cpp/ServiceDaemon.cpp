@@ -1,4 +1,6 @@
 ﻿#include"All_Service_Base.h"
+extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int uPeriod);
+#pragma comment(lib, "winmm.lib")
 
 // 魔数分配器的活跃指针统计（定义在 ServiceTestMain.cpp）。
 // 一次操作前后各取一次，差值 = 该操作的净泄漏量：
@@ -4930,6 +4932,8 @@ int ServiceDaemonMain(bool Sandbox)
 				catch (...) {}
 			}
 		}).detach();
+		// 提升 Windows 定时器精度至 1ms（默认 15.625ms）：消除请求轮询 Sleep(2) 与步进泵 Sleep(1) 的 15.6ms 量化延迟
+		timeBeginPeriod(1);
 		// 监控自走循环：判定在 DLL（可替换的知识库行为），
 		// 节拍器在宿主（避免 DLL 卸载后线程悬空）。
 		MonStartLoop(500);
@@ -11713,8 +11717,10 @@ else if (Op == "imgui.runscript") {
 							extern bool SvcRegisterPostKeyAsCandidate(Element&, const std::string&,
 								unsigned int&);
 							try { SvcAutoRegisterRouteKey(Environment, NmL); } catch (...) {}
-							unsigned int CA = UINT_MAX;
-							try { SvcRegisterPostKeyAsCandidate(Environment, NmL, CA); } catch (...) {}
+							if (AttachU != 0) {
+								unsigned int CA = UINT_MAX;
+								try { SvcRegisterPostKeyAsCandidate(Environment, NmL, CA); } catch (...) {}
+							}
 						}
 						NewUIntElementFunction(EmptyElement, POut);
 						bool POk = false;
@@ -12237,7 +12243,14 @@ else if (Op == "imgui.runscript") {
 		}
 		ReleaseElementFunction(EmptyElement, FilterC);
 		ReleaseElementFunction(EmptyElement, DirC);
+		DeleteFileA((ExchangeDir + "\\owner.txt").c_str());
 		std::cout << "ServiceDaemon exit, served=" << Served << "\n";
+		fflush(stdout);
+		fflush(stderr);
+		// 宿主内含多个 detach 的后台常驻线程（看门狗 / MonStartLoop / 沙盒零轮询机线程）且挂载了 89 个插件 DLL；
+		// 若走 return 0 触发 CRT exit -> LdrShutdownProcess，会在 PEB Loader Lock 与静态析构中与后台线程死锁，
+		// 导致进程退出码虽变为 0（kill(pid,0)=ESRCH）但内核句柄长期悬留。响应完 bye 后直接由内核态终止本进程。
+		TerminateProcess(GetCurrentProcess(), 0);
 		return 0;
 	}
 }

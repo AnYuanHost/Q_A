@@ -5463,6 +5463,21 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		gSandboxInspireReady = false;
 		if (Eng != nullptr) {
 			if (!Owned) {
+				try {
+					using namespace KRSPollingDrivenZero_Struct;
+					if (GetEleOrderSize(*Eng) > KRSPDZ_Exit &&
+						GetEleOrder(*Eng, KRSPDZ_Exit).KeySpace != nullptr &&
+						GetEleOrder(*Eng, KRSPDZ_Exit).Size > 0) {
+						GetEleOrder(*Eng, KRSPDZ_Exit).KeySpace[0] = 1;
+					}
+					unsigned int InF = 1;
+					for (int W = 0; W < 100 && InF != 0; W++) {
+						try { InF = QuestionFlowExecInFlight(*Eng); }
+						catch (...) { InF = 0; }
+						if (InF != 0) Sleep(2);
+					}
+				}
+				catch (...) {}
 				ZeroElementFunction(EmptyElement, *Eng);
 				delete Eng;
 				if (Acm != nullptr) {
@@ -9718,6 +9733,26 @@ static void SandboxResetQuestionMap(Element& Eng)
 			if (PE.KeySpace != nullptr && PE.Size == sizeof(unsigned int))
 				GetUIntElement(PE) = 0;
 		}
+		// 同步重置引擎内的解决方案管理器与轮询驱动管理器：若上一会话未跑完即重载/退出，
+		// 旧会话残留的解决方案槽位仍记住低地址节点（0..N），会干扰新会话首轮展开与单步分波。
+		if (GetEleOrderSize(Eng) > KRSPDZ_SolutionManager) {
+			if (!NullElementSetTest(GetEleOrder(Eng, KRSPDZ_SolutionManager), NullElementSet)) {
+				try { ReleaseKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_SolutionManager)); }
+				catch (...) {}
+			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_SolutionManager));
+			try { NewKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_SolutionManager)); }
+			catch (...) {}
+		}
+		if (GetEleOrderSize(Eng) > KRSPDZ_PDManager) {
+			if (!NullElementSetTest(GetEleOrder(Eng, KRSPDZ_PDManager), NullElementSet)) {
+				try { ReleasePollingDrivenManagerFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_PDManager)); }
+				catch (...) {}
+			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_PDManager));
+			try { NewPollingDrivenManagerFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_PDManager)); }
+			catch (...) {}
+		}
 		fprintf(stderr, "[IST] qmap-reset pages=%u%c", Pages, 10);
 		fflush(stderr);
 	}
@@ -11238,16 +11273,25 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					// 确保 UIntAdd / UIntSub 等算术原语同轮必定被 RecyclePD 收割写回 EES、再 PushBack 仅晋升直接后继层；
 					// 若上一轮已有 60s 表单/等待型 PD 在飞（WasBusyBeforeAllot==true），本轮绝不重复睡眠阻塞泵循环。
 					if (!WasBusyBeforeAllot) {
-						unsigned long long AllotWaitEnd = GetTickCount64() + 500ull;
-						while (gSandboxAllotBusy.load() && GetTickCount64() < AllotWaitEnd) Sleep(1);
+						unsigned int SpinA = 0;
+						while (gSandboxAllotBusy.load() && SpinA < 256) {
+							SwitchToThread();
+							SpinA++;
+						}
+						if (gSandboxAllotBusy.load()) {
+							unsigned long long AllotWaitEnd = GetTickCount64() + 500ull;
+							while (gSandboxAllotBusy.load() && GetTickCount64() < AllotWaitEnd) Sleep(1);
+						}
 					}
 					if (!WasBusyBeforeAllot && PDZAllotSeq != SeqBeforeAllot) {
+						unsigned int SpinE = 0;
 						unsigned long long ExecWaitEnd = GetTickCount64() + 300ull;
 						while (GetTickCount64() < ExecWaitEnd) {
 							unsigned int InFNow = 0;
 							try { InFNow = QuestionFlowExecInFlight(Eng); } catch (...) { InFNow = 0; }
 							if (InFNow == 0 && !gSandboxAllotBusy.load()) break;
-							Sleep(1);
+							if (SpinE < 256) { SwitchToThread(); SpinE++; }
+							else Sleep(1);
 						}
 					}
 					gSvcPumpCrumb = 14;
@@ -11416,8 +11460,15 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					if (PDZAllotSeq != Baseline) {
 						// 有派单进展：等这批执行完，继续泵下一层。
 						// 轮次由上面的"新落定检测"逐层结算，不在这里退出。
-						unsigned long long BatchEnd = GetTickCount64() + 2500ull;
-						while (gSandboxAllotBusy.load() && GetTickCount64() < BatchEnd) Sleep(2);
+						unsigned int SpinB = 0;
+						while (gSandboxAllotBusy.load() && SpinB < 256) {
+							SwitchToThread();
+							SpinB++;
+						}
+						if (gSandboxAllotBusy.load()) {
+							unsigned long long BatchEnd = GetTickCount64() + 2500ull;
+							while (gSandboxAllotBusy.load() && GetTickCount64() < BatchEnd) Sleep(1);
+						}
 						Baseline = PDZAllotSeq;
 						MadeProgress = true;
 						LastProgressTick = GetTickCount64();
@@ -12468,7 +12519,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			BootstrapPostGateReset();
 		}
 		SvcHeapChk("start-entry");
-		TeardownSandboxStepEngine();
+		if (gSandboxStepEngine != nullptr || gSandboxAllotBusy.load()) {
+			TeardownSandboxStepEngine();
+		}
 		gSandboxWaitAbort = false;
 		// 在飞信号量：沙盒调试链启用门控（主流水线不经此路径，
 		// 门控保持关闭——旧引擎行为不变）。复位清上轮残留。
@@ -12786,10 +12839,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		}
 		ProbeBSDM("post-routes");
 		fprintf(stderr, "[IST] s8b pre-calc-routes%c", 10); fflush(stderr);
-		// 计算链的键在路由表建立之后登记：改走自举字典通道后，未被"按名
-		// 投递"过的键（CalcCompute 等静态占位）必须有路由可解析，否则
-		// BuildKeyed 拿不到 SLM，链停在部署点（实测：只有表单、无结果）。
-		{
+		// 计算链的键在路由表建立之后登记：仅在 attach=1（系统调试/完整挂接）时预编译整套 13 条计算子链；
+		// attach=0（单脚本调试）下被引用子方案已由 refs + SandboxPrefetchRoutes 按需即时编译登记，省掉每次载入 13×(.lan+.pi) 磁盘重编与 ~325 次语境播种。
+		if (DoAttach) {
 			static const char* CalcChainKeys[] = {
 				"CalcCompute", "CalcIntInit", "CalcIntInitB",
 				"CalcIntAdd", "CalcIntSub", "CalcIntMul",
@@ -12835,9 +12887,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		catch (...) {}
 		ProbeBSDM("post-lititems");
 		// SI-keyed service constants (mirror of ServiceEnginePrepareFunction):
-		// without them .pi SuperIndex leaves resolve empty - WaitMs becomes
-		// a zero timeout and the form-receipt chain dies after FormSubmit.
-		try {
+		// 只读固定 SI 常量（164170..164196, 65280）在同一 EES 实例内仅需播种一次。
+		static char* s_SeededSIConstEES = nullptr;
+		if (s_SeededSIConstEES != EES.KeySpace) try {
 			DbgCtxPutSIConstStr(Env, 164170, "..\\..\\KRS\\Service_Exchange");
 			DbgCtxPutSIConstUInt(Env, 164171, 1000);
 			DbgCtxPutSIConstStr(Env, 164172,
@@ -12876,6 +12928,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				ReleaseElementFunction(EmptyElement, CtxSelfSI);
 				ReleaseElementFunction(EmptyElement, CtxSelfU);
 			}
+			s_SeededSIConstEES = EES.KeySpace;
 		}
 		catch (...) {}
 		ReleaseElementFunction(EmptyElement, SLM);
@@ -12890,22 +12943,26 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		{
 			std::lock_guard<std::mutex> GL(gSandboxStepMtx);
 			// 上一代残留：本函数开头已 Teardown，这里只清理本地指针。
-			if (gSandboxStepEngine != nullptr && gSandboxStepEngineOwned) {
-				ReleaseElementFunction(EmptyElement, *gSandboxStepEngine);
+			if (gSandboxStepEngine != nullptr) {
+				if (gSandboxStepEngineOwned) ReleaseElementFunction(EmptyElement, *gSandboxStepEngine);
+				else ZeroElementFunction(EmptyElement, *gSandboxStepEngine);
 				delete gSandboxStepEngine;
 			}
-			if (gSandboxStepACM != nullptr && gSandboxStepEngineOwned) {
-				ReleaseElementFunction(EmptyElement, *gSandboxStepACM);
+			if (gSandboxStepACM != nullptr) {
+				if (gSandboxStepEngineOwned) ReleaseElementFunction(EmptyElement, *gSandboxStepACM);
+				else ZeroElementFunction(EmptyElement, *gSandboxStepACM);
 				delete gSandboxStepACM;
 			}
 			gSandboxStepEngine = new Element();
-			*gSandboxStepEngine &= Engine;      // 转移：Engine 变 {0,null}
+			*gSandboxStepEngine &= Engine;      // 转移借用视图：Engine 变 {0,null}
 			gSandboxStepACM = new Element();
 			*gSandboxStepACM &= ACM;
 			gSandboxStepCount = 0;
 			gSandboxStepFinished = false;
 			gSandboxStepIdle = 0;
-			gSandboxStepEngineOwned = true;
+			// Engine 与 ACM 是 0xFF00 共享语境条目的借用视图（见 DbgInspireFetch），跨会话复用并在 SandboxResetQuestionMap 原地清空，
+			// 绝不可置 Owned=true 在 Teardown 时直接 ReleaseKRSPollingDrivenZero，否则会使 EES 中 ACM 持有的 QuestionMap 视图悬空。
+			gSandboxStepEngineOwned = false;
 			// The shared context engine is reused across sessions: a
 			// previous generation may leave RecursionState=PDZ_End or
 			// Exit set, which would latch GuardEnd on the first step

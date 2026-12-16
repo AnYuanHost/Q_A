@@ -75,6 +75,10 @@ function refsDone(epoch) {
 }
 
 const KRS_EXCLUDE = new Set(['Obsidian', 'KRS_Base_Adam', 'KRS_Base_Eve', 'Test_KRS', '_snapshots', 'Service_Exchange_Test']);
+// 调试沙盒（script / dbg）只读知识库目录可安全使用 Windows 目录联接（Junction），
+// 将 13000+ 小文件冷创建时间从 ~50s 降至 <0.7s；以下目录会写入草稿、入口表或挂接字典，始终保留独立物理副本：
+const KRS_ALWAYS_COPY = new Set(['Data', 'Workshop_KRS', 'Service_Exchange']);
+const KRS_ATTACH_MUTABLE = new Set(['Math_KRS', 'MathInit_KRS', 'Calc_KRS', 'Calc_Service_KRS']);
 // 注意：Service_Base.exe 必须放在最后原子落盘——warmSandbox/startSandbox 以 exe 是否存在作为布局完整判据
 const COPY_DIRS = [
   { src: ['x64', 'Debug'], dst: ['x64', 'Debug'], filter: (n, isDir) => isDir || n.endsWith('.dll') },
@@ -83,15 +87,59 @@ const COPY_DIRS = [
 const COPY_EXE = { src: ['x64', 'Release', 'Service_Base.exe'], dst: ['x64', 'Release', 'Service_Base.exe'] };
 
 const layoutInflight = new Map();
+const _junctionUnsupportedRoots = new Set();
+
+function isJunctionOrSymlinkSync(p) {
+  try { return fs.lstatSync(p).isSymbolicLink(); } catch { return false; }
+}
+
+async function tryJunctionDirAsync(srcDir, dstDir) {
+  const fsp = fs.promises;
+  const resolvedDst = path.resolve(dstDir);
+  const volRoot = path.parse(resolvedDst).root.toLowerCase();
+  try {
+    const lst = await fsp.lstat(resolvedDst);
+    if (lst.isSymbolicLink()) return true;
+    return false;
+  } catch { /* 目标尚不存在，尝试建立目录联接 */ }
+  if (volRoot && _junctionUnsupportedRoots.has(volRoot)) return false;
+  try {
+    await fsp.mkdir(path.dirname(resolvedDst), { recursive: true });
+    await fsp.symlink(path.resolve(srcDir), resolvedDst, 'junction');
+    return true;
+  } catch (err) {
+    const code = err && err.code;
+    if (volRoot && (code === 'EISDIR' || code === 'ENOSYS' || code === 'ENOTSUP' || code === 'EINVAL' || code === 'EPERM')) {
+      _junctionUnsupportedRoots.add(volRoot);
+    }
+    return false;
+  }
+}
+
+function slimMergedKrsFilter(n, isDir, rel) {
+  if (isDir) return true;
+  if (rel && (rel.includes('/') || rel.includes('\\'))) return true;
+  const m = /^(\d+)\.txt$/i.exec(n);
+  if (!m) return true;
+  const si = Number(m[1]);
+  return !Number.isFinite(si) || (si & 0xFFFF) < 16;
+}
 
 async function copyDirIncrementalAsync(srcRoot, dstRoot, filterFn) {
   const fsp = fs.promises;
+  let dstExisted = true;
+  try {
+    const lst = await fsp.lstat(dstRoot);
+    if (lst.isSymbolicLink()) return;
+  } catch {
+    dstExisted = false;
+  }
   await fsp.mkdir(dstRoot, { recursive: true });
   const fileJobs = [];
-  const walk = async (curSrc, curDst, relPrefix) => {
+  const walk = async (curSrc, curDst, relPrefix, curDstKnownNew) => {
     let entries = [];
     try { entries = await fsp.readdir(curSrc, { withFileTypes: true }); } catch { return; }
-    let mkdirDone = false;
+    const subWalks = [];
     for (const e of entries) {
       const rel = relPrefix ? `${relPrefix}/${e.name}` : e.name;
       const isDir = e.isDirectory();
@@ -99,63 +147,128 @@ async function copyDirIncrementalAsync(srcRoot, dstRoot, filterFn) {
       const sp = path.join(curSrc, e.name);
       const dp = path.join(curDst, e.name);
       if (isDir) {
+        let subNew = curDstKnownNew;
+        if (!subNew) {
+          try {
+            const subSt = await fsp.lstat(dp);
+            if (subSt.isSymbolicLink()) continue;
+          } catch { subNew = true; }
+        }
         await fsp.mkdir(dp, { recursive: true });
-        await walk(sp, dp, rel);
+        subWalks.push(walk(sp, dp, rel, subNew));
       } else if (e.isFile()) {
-        if (!mkdirDone) { await fsp.mkdir(curDst, { recursive: true }); mkdirDone = true; }
-        fileJobs.push({ sp, dp });
+        fileJobs.push({ sp, dp, knownNew: curDstKnownNew });
       }
     }
+    if (subWalks.length) await Promise.all(subWalks);
   };
-  await walk(srcRoot, dstRoot, '');
+  await walk(srcRoot, dstRoot, '', !dstExisted);
 
   let idx = 0;
-  const CONCURRENCY = 8;
+  const CONCURRENCY = 32;
   const worker = async () => {
     let batch = 0;
     while (idx < fileJobs.length) {
-      const { sp, dp } = fileJobs[idx++];
+      const { sp, dp, knownNew } = fileJobs[idx++];
       try {
-        const ss = await fsp.stat(sp);
         let same = false;
-        try {
-          const ts = await fsp.stat(dp);
-          same = ts.size === ss.size;
-        } catch { /* 目标不存在 -> 复制 */ }
+        if (!knownNew) {
+          try {
+            const [ss, ts] = await Promise.all([fsp.stat(sp), fsp.stat(dp)]);
+            same = ts.size === ss.size;
+          } catch { /* 目标不存在 -> 复制 */ }
+        }
         if (!same) await fsp.copyFile(sp, dp);
       } catch { /* 单文件跳过 */ }
-      if ((++batch % 32) === 0) await new Promise((r) => setImmediate(r));
+      if ((++batch % 64) === 0) await new Promise((r) => setImmediate(r));
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, fileJobs.length || 1) }, worker));
 }
 
-function copyLayoutAsync(repo, dst) {
+function copyLayoutAsync(repo, dst, opts = {}) {
   const key = path.normalize(dst);
   if (layoutInflight.has(key)) return layoutInflight.get(key);
+  const readOnlyKrs = !!opts.readOnlyKrs;
+  const mutableAttachLibs = !!opts.mutableAttachLibs;
   const fsp = fs.promises;
   const p = (async () => {
     await fsp.mkdir(dst, { recursive: true });
-    for (const it of COPY_DIRS) {
-      const s = path.join(repo, ...it.src);
-      const d = path.join(dst, ...it.dst);
-      let st = null;
-      try { st = await fsp.stat(s); } catch { continue; }
-      if (st.isDirectory()) {
-        await copyDirIncrementalAsync(s, d, it.filter);
+
+    // 1) x64/Debug 插件 DLL 目录：只读沙盒优先使用目录联接（毫秒级），非 NTFS 自动回退增量复制
+    const srcDbg = path.join(repo, 'x64', 'Debug');
+    const dstDbg = path.join(dst, 'x64', 'Debug');
+    let hasDbg = false;
+    try { hasDbg = (await fsp.stat(srcDbg)).isDirectory(); } catch { hasDbg = false; }
+    if (hasDbg) {
+      let linked = false;
+      if (readOnlyKrs) linked = await tryJunctionDirAsync(srcDbg, dstDbg);
+      if (!linked) {
+        await copyDirIncrementalAsync(srcDbg, dstDbg, (n, isDir) => isDir || n.endsWith('.dll'));
       }
     }
-    // 沙盒独立交换目录保持空，并移除源树带入的 owner.txt
+
+    // 2) KRS 目录
+    const srcKrs = path.join(repo, 'KRS');
+    const dstKrs = path.join(dst, 'KRS');
+    let hasKrs = false;
+    try { hasKrs = (await fsp.stat(srcKrs)).isDirectory(); } catch { hasKrs = false; }
+    if (hasKrs) {
+      if (!readOnlyKrs) {
+        await copyDirIncrementalAsync(srcKrs, dstKrs, COPY_DIRS[1].filter);
+      } else {
+        await fsp.mkdir(dstKrs, { recursive: true });
+        let entries = [];
+        try { entries = await fsp.readdir(srcKrs, { withFileTypes: true }); } catch { entries = []; }
+        const tasks = [];
+        for (const e of entries) {
+          if (e.isDirectory()) {
+            if (KRS_EXCLUDE.has(e.name) || e.name === 'Service_Exchange') continue;
+            const sp = path.join(srcKrs, e.name);
+            const dp = path.join(dstKrs, e.name);
+            const mustCopy = KRS_ALWAYS_COPY.has(e.name) ||
+              (mutableAttachLibs && KRS_ATTACH_MUTABLE.has(e.name));
+            tasks.push((async () => {
+              if (!mustCopy) {
+                const ok = await tryJunctionDirAsync(sp, dp);
+                if (ok) return;
+                let hasMerged = false;
+                try { hasMerged = (await fsp.stat(path.join(sp, 'merged.txt'))).size > 0; } catch { hasMerged = false; }
+                if (hasMerged) {
+                  await copyDirIncrementalAsync(sp, dp, slimMergedKrsFilter);
+                  return;
+                }
+              }
+              await copyDirIncrementalAsync(sp, dp);
+            })());
+          } else if (e.isFile()) {
+            const sp = path.join(srcKrs, e.name);
+            const dp = path.join(dstKrs, e.name);
+            tasks.push(fsp.copyFile(sp, dp).catch(() => { }));
+          }
+        }
+        await Promise.all(tasks);
+      }
+    }
+
+    // 3) 沙盒独立交换目录保持空，移除 owner.txt 并确保 allow_post.txt 就位
+    const dstExBase = path.join(dst, 'KRS', 'Service_Exchange');
     for (const sub of ['requests', 'responses']) {
-      const ex = path.join(dst, 'KRS', 'Service_Exchange', sub);
+      const ex = path.join(dstExBase, sub);
       await fsp.mkdir(ex, { recursive: true });
       let names = [];
       try { names = await fsp.readdir(ex); } catch { }
       for (const n of names) { try { await fsp.unlink(path.join(ex, n)); } catch { } }
     }
-    try { await fsp.unlink(path.join(dst, 'KRS', 'Service_Exchange', 'owner.txt')); } catch { }
+    try { await fsp.unlink(path.join(dstExBase, 'owner.txt')); } catch { }
+    const allowSrc = path.join(repo, 'KRS', 'Service_Exchange', 'allow_post.txt');
+    const allowDst = path.join(dstExBase, 'allow_post.txt');
+    try {
+      await fsp.stat(allowSrc);
+      await fsp.copyFile(allowSrc, allowDst);
+    } catch { }
 
-    // 最后原子写入 Service_Base.exe 作为布局完整标志
+    // 4) 最后原子写入 Service_Base.exe 作为布局完整标志
     const exeSrc = path.join(repo, ...COPY_EXE.src);
     const exeDst = path.join(dst, ...COPY_EXE.dst);
     try {
@@ -170,6 +283,26 @@ function copyLayoutAsync(repo, dst) {
   });
   layoutInflight.set(key, p);
   return p;
+}
+
+async function materializeJunctionsForMutationAsync(repo, dir) {
+  const fsp = fs.promises;
+  const dstKrs = path.join(dir, 'KRS');
+  let entries = [];
+  try { entries = await fsp.readdir(dstKrs, { withFileTypes: true }); } catch { return; }
+  for (const e of entries) {
+    const dp = path.join(dstKrs, e.name);
+    let isLink = false;
+    let isDir = e.isDirectory();
+    try { isLink = (await fsp.lstat(dp)).isSymbolicLink(); } catch { isLink = false; }
+    if (isLink) {
+      try { await fsp.rm(dp, { recursive: true, force: true }); } catch { }
+      isDir = true;
+    }
+    if (!isDir) continue;
+    const sp = path.join(repo, 'KRS', e.name);
+    await copyDirIncrementalAsync(sp, dp);
+  }
 }
 
 function mkClient(dir) {
@@ -209,15 +342,44 @@ function readOwnerPid(dir) {
   } catch { return 0; }
 }
 
-/** WMI 强杀：对内核态阻塞（卡死在锁/IO）的 daemon 有效；taskkill 与
- *  Stop-Process 在这种进程上会返回成功但进程仍在，于是互斥量继续被占。 */
-function forceTerminatePid(pid) {
-  if (!pid) return false;
+function isPidAlive(pid) {
+  if (!pid || !Number.isFinite(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; }
+  catch (e) { return !!(e && e.code === 'EPERM'); }
+}
+
+function isExeImageReleased(exePath) {
   try {
+    if (!fs.existsSync(exePath)) return true;
+    const fd = fs.openSync(exePath, 'r+');
+    fs.closeSync(fd);
+    return true;
+  } catch (e) {
+    return !!(e && e.code === 'ENOENT');
+  }
+}
+
+/** WMI 强杀并等待内核进程对象彻底销毁：
+ *  注意 Windows + libuv 的关键陷阱：一旦对进程调过 process.kill(pid)（TerminateProcess），
+ *  GetExitCodeProcess 立即变为非 STILL_ACTIVE，此时 process.kill(pid, 0) 会提前报 ESRCH（误判已死），
+ *  但内核进程对象与文件句柄（daemon.log / Service_Base.exe）仍可能驻留直到 WMI Terminate 完成。
+ *  因此凡未通过 service.shutdown 正常自退、而走强杀分支的 pid，必须以 Get-Process 复核并执行 WMI Terminate。 */
+function forceTerminatePids(pids) {
+  const valid = [...new Set((pids || []).map(Number).filter((p) => Number.isFinite(p) && p > 0))];
+  if (!valid.length) return false;
+  try {
+    const idList = valid.join(',');
     const { execFileSync } = require('child_process');
     execFileSync('powershell', ['-NoProfile', '-Command',
-      '$p = Get-CimInstance Win32_Process -Filter "ProcessId=' + pid + '";' +
-      ' if ($p) { Invoke-CimMethod -InputObject $p -MethodName Terminate | Out-Null }'],
+      `$ids = @(${idList}); ` +
+      'foreach ($id in $ids) { ' +
+      '  $p = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue; ' +
+      '  if ($p) { Invoke-CimMethod -InputObject $p -MethodName Terminate -Arguments @{ Reason = 0 } -ErrorAction SilentlyContinue | Out-Null } ' +
+      '}; ' +
+      'for ($i = 0; $i -lt 40; $i++) { ' +
+      '  if (-not (Get-Process -Id $ids -ErrorAction SilentlyContinue)) { break }; ' +
+      '  Start-Sleep -Milliseconds 40 ' +
+      '}'],
       { timeout: 15000, stdio: 'ignore' });
     return true;
   } catch { return false; }
@@ -244,9 +406,15 @@ function syncKernelBinary(repo, dir) {
  *  Untractable 链捕获两处修复都没生效，因为沙盒 exe 停在上一版）。
  *  判据用**内容哈希**：size+mtime 在增量编译后经常一样（同样的体积、
  *  甚至秒级同 mtime），于是"以为已经同步"而继续跑旧进程。 */
+const _fileMd5Cache = new Map();
 function fileMd5(p) {
+  const st = fs.statSync(p);
+  const hit = _fileMd5Cache.get(p);
+  if (hit && hit.size === st.size && Math.abs(hit.mtimeMs - st.mtimeMs) < 1) return hit.hash;
   const crypto = require('crypto');
-  return crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
+  const hash = crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
+  _fileMd5Cache.set(p, { size: st.size, mtimeMs: st.mtimeMs, hash });
+  return hash;
 }
 
 function kernelBinaryStale(repo, dir) {
@@ -269,6 +437,8 @@ function kernelBinaryStale(repo, dir) {
 function syncFlatScripts(src, dst) {
   let n = 0;
   if (!fs.existsSync(src)) return 0;
+  // 若目标目录或其父级知识库目录是目录联接（直接指向仓库源），天然实时可见且严禁反向覆写
+  if (isJunctionOrSymlinkSync(dst) || isJunctionOrSymlinkSync(path.dirname(dst))) return 0;
   try {
     fs.mkdirSync(dst, { recursive: true });
     for (const name of fs.readdirSync(src)) {
@@ -289,11 +459,18 @@ function syncFlatScripts(src, dst) {
   return n;
 }
 
-function syncSolutionSources(repo, dir) {
+const _lastSolutionSyncAt = new Map();
+const SOLUTION_SYNC_TTL_MS = 5000;
+
+function syncSolutionSources(repo, dir, force = false) {
+  const key = path.normalize(dir);
+  const now = Date.now();
+  if (!force && now - (_lastSolutionSyncAt.get(key) || 0) < SOLUTION_SYNC_TTL_MS) return 0;
   let n = 0;
   try {
     const dstKrs = path.join(dir, 'KRS');
     if (!fs.existsSync(dstKrs)) return 0;
+    _lastSolutionSyncAt.set(key, now);
     n += syncFlatScripts(
       path.join(repo, 'KRS', 'Data', 'KRS_Solution'),
       path.join(dir, 'KRS', 'Data', 'KRS_Solution'));
@@ -307,9 +484,11 @@ function syncSolutionSources(repo, dir) {
     if (fs.existsSync(repoKrs)) {
       for (const kbName of fs.readdirSync(repoKrs)) {
         if (!/_Debug_KRS$/i.test(kbName)) continue;
+        const dstKb = path.join(dstKrs, kbName);
+        if (isJunctionOrSymlinkSync(dstKb)) continue;
         const solSrc = path.join(repoKrs, kbName, 'solutions');
         if (fs.existsSync(solSrc)) {
-          n += syncFlatScripts(solSrc, path.join(dstKrs, kbName, 'solutions'));
+          n += syncFlatScripts(solSrc, path.join(dstKb, 'solutions'));
         }
       }
     }
@@ -443,7 +622,15 @@ function splitLanTopBlocks(lanText) {
   return [blocks[0] || '', blocks[1] || ''];
 }
 
+let _catalogCache = { key: '', at: 0, cat: null };
+const CATALOG_TTL_MS = 5000;
+
 function buildRepoSolutionCatalog(repo, appDir) {
+  const cacheKey = `${repo}|${appDir}`;
+  const now = Date.now();
+  if (_catalogCache.cat && _catalogCache.key === cacheKey && (now - _catalogCache.at) < CATALOG_TTL_MS) {
+    return _catalogCache.cat;
+  }
   const solIndex = new Map();
   const solLower = new Map();
   const stubsByTask = {};
@@ -505,7 +692,9 @@ function buildRepoSolutionCatalog(repo, appDir) {
     }
   }
 
-  return { solIndex, solLower, stubsByTask, cases };
+  const built = { solIndex, solLower, stubsByTask, cases };
+  _catalogCache = { key: cacheKey, at: now, cat: built };
+  return built;
 }
 
 function collectMultiRefs(cat, rootLanTextOrStem, stubbedKeysSet, maxDepth = 6) {
@@ -716,6 +905,7 @@ module.exports = {
       let names = [];
       try { names = fs.readdirSync(root); } catch { return []; }
       return names.filter((n) => {
+        if (n.includes('._del_')) return false;
         const d = sandDir(appDir, n);
         return fs.existsSync(metaPath(d));
       }).map((n) => {
@@ -756,7 +946,7 @@ module.exports = {
         //（实测：包内老沙盒 DbgInspireLoop.lan 还是档案驱动旧版，
         //  表现为投递成功但 builds=0、链只有 1 个节点）。
         const repo = repoRoot(appDir);
-        const synced = syncSolutionSources(repo, dir);
+        const synced = syncSolutionSources(repo, dir, true);
         if (synced > 0) {
           try {
             fs.appendFileSync(logPath(dir),
@@ -894,21 +1084,55 @@ module.exports = {
     async function stopSandbox(id) {
       const dir = sandDir(appDir, id);
       const client = mkClient(dir);
-      // 先记下归属 pid：shutdown 成功后 owner.txt 会被内核删掉，而"卡死的
-      // daemon"根本不会响应 shutdown，只能靠这个 pid 强杀。
+      // 先记下归属 pid 与已知 daemon pid 集合：daemon 初始化期尚未写 owner.txt 时，
+      // ownerPid 为 0，必须同时把 spawn 记录在 client.daemonPids() 中的进程纳入强杀兜底。
       const ownerPid = readOwnerPid(dir);
-      // shutdown ×2：第一次引擎退出，第二次宿主退进程
-      for (let i = 0; i < 2; i++) {
-        try { await client.call('service.shutdown', {}, { timeoutMs: 4000, noSpawn: true }); } catch { }
-        await new Promise(r => setTimeout(r, 300));
+      const targetPids = new Set();
+      if (ownerPid > 0) targetPids.add(ownerPid);
+      for (const p of client.daemonPids()) if (p > 0) targetPids.add(p);
+      const anyAlive = () => {
+        for (const p of targetPids) if (isPidAlive(p)) return true;
+        for (const p of client.daemonPids()) {
+          if (p > 0) targetPids.add(p);
+          if (isPidAlive(p)) return true;
+        }
+        return false;
+      };
+      const exeFile = path.join(dir, 'x64', 'Release', 'Service_Base.exe');
+      if (anyAlive()) {
+        // 仅当 owner.txt 已就位（daemon 已进入请求循环）时才发 shutdown；
+        // 尚在初始化期的 daemon 不会认领交换目录，直接走 stopDaemon 避免白等 3.6s 超时。
+        if (ownerPid > 0) {
+          for (let i = 0; i < 2 && (anyAlive() || !isExeImageReleased(exeFile)); i++) {
+            try { await client.call('service.shutdown', {}, { timeoutMs: 1500, noSpawn: true }); } catch { }
+            for (let w = 0; w < 12 && (anyAlive() || !isExeImageReleased(exeFile)); w++) {
+              await new Promise(r => setTimeout(r, 25));
+            }
+          }
+        }
       }
-      const killed = client.stopDaemon();
-      // 卡死内核兜底：它持有按交换目录命名的单实例互斥量，不杀掉的话之后
-      // 每次 spawn 都会 [INST] another daemon already owns -> 沙盒永久起不来。
-      // taskkill/Stop-Process 对内核态阻塞的进程无效（实测返回成功但进程仍在），
-      // WMI Terminate 走另一条路径，实测能杀掉。
-      if (ownerPid) forceTerminatePid(ownerPid);
+      // 若进程仍存活或 exe 映像句柄仍被内核锁定（含 kill(pid,0)=ESRCH 但 LdrShutdownProcess 尚未释放句柄的退出死锁态），
+      // 统一执行 WMI Terminate 并等待 Get-Process 彻底消失。
+      const needForce = [];
+      for (const p of targetPids) if (p > 0) needForce.push(p);
+      for (const p of client.daemonPids()) {
+        if (p > 0) {
+          targetPids.add(p);
+          if (!needForce.includes(p)) needForce.push(p);
+        }
+      }
+      let killed = [];
+      if (anyAlive() || !isExeImageReleased(exeFile)) {
+        killed = client.stopDaemon();
+        for (const p of killed) if (p > 0 && !needForce.includes(p)) needForce.push(p);
+        forceTerminatePids(needForce);
+      }
       adapter.unregisterSandboxClient(String(id));
+      if (warmState[String(id)]) {
+        warmState[String(id)].engaged = false;
+        warmState[String(id)].inspired = false;
+        warmState[String(id)].pid = 0;
+      }
       const meta = readMeta(dir) || { id };
       meta.status = 'stopped';
       writeMeta(dir, meta);
@@ -916,14 +1140,52 @@ module.exports = {
       return { ok: true, id, killed };
     }
 
-    // 沙盒预热+保活：服务起来后后台建布局 + 拉起 daemon + 预部署启发
-    // 循环——内核字典加载（~8-20s）与 DbgInspireLoop 首次冷部署在用户
-    // 首次点「调试」前完成，省掉冷启动等待；之后每 10s 探活，daemon
-    // 无论因何消失都在后台重拉。dbg（系统调试）与 script（单脚本调试）
-    // 两个沙盒同样预热——脚本工作区的 loadTask 直接用 script 沙盒，
-    // 不预热会让用户每次冷启动全额付费。失败静默：首次 ensure 仍走
-    // 正常创建/启动路径兜底。重拉在 daemon.log 落 [warm] 痕迹供计数。
-    const warmTargets = ['dbg', 'script'];
+    function layoutOptsForId(id) {
+      const sid = String(id || '');
+      const isDebugSb = (sid === 'script' || sid === 'dbg');
+      return { readOnlyKrs: isDebugSb, mutableAttachLibs: sid === 'dbg' };
+    }
+
+    const _ensureInflight = new Map();
+    const _warmInflight = new Map();
+    const _lifecycleBusy = new Set();
+    const _manuallyDestroyed = new Set();
+    async function waitWarmIdle(sid) {
+      const w = _warmInflight.get(sid);
+      if (w) { try { await w; } catch { } }
+      const dir = sandDir(appDir, sid);
+      const li = layoutInflight.get(path.normalize(dir));
+      if (li) { try { await li; } catch { } }
+    }
+    async function ensureSandboxRunning(id) {
+      const sid = String(id);
+      _manuallyDestroyed.delete(sid);
+      const dir = sandDir(appDir, sid);
+      const exe = path.join(dir, 'x64', 'Release', 'Service_Base.exe');
+      if (fs.existsSync(exe) && fs.existsSync(metaPath(dir))) {
+        const c = mkClient(dir);
+        if (c.daemonRunning()) {
+          adapter.registerSandboxClient(sid, c);
+          return;
+        }
+      }
+      if (_ensureInflight.has(sid)) return _ensureInflight.get(sid);
+      const p = (async () => {
+        const repo = repoRoot(appDir);
+        if (!fs.existsSync(exe)) {
+          await copyLayoutAsync(repo, dir, layoutOptsForId(sid));
+        }
+        if (!fs.existsSync(metaPath(dir))) {
+          writeMeta(dir, { id: sid, createdAt: new Date().toISOString(), status: 'created' });
+        }
+        await startSandbox(sid);
+      })().finally(() => { _ensureInflight.delete(sid); });
+      _ensureInflight.set(sid, p);
+      return p;
+    }
+
+    // 沙盒预热+保活：优先预热 script（单脚本调试，attach=0 秒级就绪），再预热 dbg（系统调试）。
+    const warmTargets = ['script', 'dbg'];
     const warmState = {};
     /** 用户主动操作过 → 本 daemon 生命周期内 warm 不再重臂（重臂会清链）。 */
     function markUserEngaged(id) {
@@ -932,54 +1194,69 @@ module.exports = {
       st.engaged = true;
       st.inspired = true;
     }
+    const warmInspireOnce = (id, dir, client) => {
+      const sid = String(id);
+      if (_lifecycleBusy.has(sid) || _manuallyDestroyed.has(sid) || _ensureInflight.has(sid)) return;
+      const st = warmState[sid] || (warmState[sid] = { inspired: false, pid: 0, nextTry: 0, engaged: false });
+      if (st.engaged) return;
+      const curPid = readOwnerPid(dir) || 0;
+      if (curPid && curPid !== st.pid) { st.pid = curPid; st.inspired = false; st.nextTry = 0; }
+      if (st.inspired || Date.now() < st.nextTry) return;
+      st.inspired = true;
+      client.call('sandbox.inspire.start', { attach: id === 'script' ? 0 : 1 },
+        { timeoutMs: 60000, noSpawn: true })
+        .then((r) => {
+          const code = r && r.payload ? Number(r.payload.code) : 0;
+          if (!r.ok || code !== 1) {
+            st.inspired = false;
+            st.nextTry = Date.now() + 60000;
+          }
+        })
+        .catch(() => { st.inspired = false; st.nextTry = Date.now() + 60000; });
+    };
     const warmSandbox = async (id) => {
-      try {
-        const dir = sandDir(appDir, id);
-        const exe = path.join(dir, 'x64', 'Release', 'Service_Base.exe');
-        if (!fs.existsSync(exe)) {
-          try { await copyLayoutAsync(repoRoot(appDir), dir); } catch { }
-        }
-        if (!fs.existsSync(metaPath(dir))) {
-          writeMeta(dir, { id, createdAt: new Date().toISOString(), status: 'created' });
-        }
-        if (!fs.existsSync(exe)) return;
-        const client = mkClient(dir);
-        if (!client.daemonRunning()) {
-          const pid = spawnDaemon(dir);
-          try {
-            fs.appendFileSync(logPath(dir),
-              `[warm] respawn ${id} daemon pid=${pid} ${new Date().toISOString()}\n`);
-          } catch { }
-          return;
-        }
-        // 预部署启发循环：inspire.start 会 **teardown + 再部署**（等于清空
-        // 用户当前的链）。因此这里必须严格自律：
-        //   · 只在"该 daemon 还没部署过"时做一次（按 pid 跟踪，换代才重做）；
-        //   · 失败后退避 60s，不要每 10s 重臂一次（实测重臂风暴会把用户
-        //     刚投递的链反复拆掉：日志里 step-engine bound 出现 133 次，
-        //     最后引擎为空、post/step 全部失败）；
-        //   · 用户一旦自己操作过（投递/步进），本次 daemon 生命周期内不再插手。
-        const curPid = readOwnerPid(dir) || 0;
-        const st = warmState[id] || (warmState[id] = { inspired: false, pid: 0, nextTry: 0 });
-        if (curPid !== st.pid) { st.pid = curPid; st.inspired = false; st.nextTry = 0; }
-        if (st.engaged) return;
-        if (st.inspired || Date.now() < st.nextTry) return;
-        {
-          st.inspired = true;
-          // script 沙盒走 attach=0（脚本调试不需要档案解法挂接，省 ~2.8s）；
-          // dbg（系统调试）保留完整挂接。
-          client.call('sandbox.inspire.start', { attach: id === 'script' ? 0 : 1 },
-            { timeoutMs: 60000, noSpawn: true })
-            .then((r) => {
-              const code = r && r.payload ? Number(r.payload.code) : 0;
-              if (!r.ok || code !== 1) {
-                st.inspired = false;
-                st.nextTry = Date.now() + 60000;
+      const sid = String(id);
+      if (_lifecycleBusy.has(sid) || _manuallyDestroyed.has(sid) || _ensureInflight.has(sid) || _warmInflight.has(sid)) return;
+      const job = (async () => {
+        try {
+          const dir = sandDir(appDir, sid);
+          const exe = path.join(dir, 'x64', 'Release', 'Service_Base.exe');
+          if (!fs.existsSync(exe)) {
+            try { await copyLayoutAsync(repoRoot(appDir), dir, layoutOptsForId(sid)); } catch { }
+          }
+          if (_lifecycleBusy.has(sid) || _manuallyDestroyed.has(sid) || _ensureInflight.has(sid)) return;
+          if (!fs.existsSync(metaPath(dir))) {
+            writeMeta(dir, { id: sid, createdAt: new Date().toISOString(), status: 'created' });
+          }
+          if (!fs.existsSync(exe)) return;
+          const client = mkClient(dir);
+          if (!client.daemonRunning()) {
+            const pid = spawnDaemon(dir);
+            try {
+              fs.appendFileSync(logPath(dir),
+                `[warm] respawn ${sid} daemon pid=${pid} ${new Date().toISOString()}\n`);
+            } catch { }
+            // 守护进程刚拉起后立即后台轮询 ping 并串联 inspire.start，免再等下一个 10s 周期
+            (async () => {
+              const deadline = Date.now() + 45000;
+              while (Date.now() < deadline) {
+                if (_lifecycleBusy.has(sid) || _manuallyDestroyed.has(sid)) return;
+                try {
+                  await client.call('service.ping', {}, { timeoutMs: 1500, noSpawn: true });
+                  warmInspireOnce(sid, dir, client);
+                  return;
+                } catch {
+                  await new Promise(r => setTimeout(r, 200));
+                }
               }
-            })
-            .catch(() => { st.inspired = false; st.nextTry = Date.now() + 60000; });
-        }
-      } catch { }
+            })().catch(() => { });
+            return;
+          }
+          warmInspireOnce(sid, dir, client);
+        } catch { }
+      })().finally(() => { _warmInflight.delete(sid); });
+      _warmInflight.set(sid, job);
+      return job;
     };
     let _warmRunning = false;
     const warmAll = async () => {
@@ -991,8 +1268,19 @@ module.exports = {
         _warmRunning = false;
       }
     };
-    setTimeout(() => { warmAll().catch(() => { }); }, 3000).unref();
+    setTimeout(() => { warmAll().catch(() => { }); }, 400).unref();
     setInterval(() => { warmAll().catch(() => { }); }, 10000).unref();
+    setTimeout(async () => {
+      try {
+        const root = sandboxesDir(appDir);
+        const names = await fs.promises.readdir(root);
+        for (const n of names) {
+          if (n.includes('._del_')) {
+            await fs.promises.rm(path.join(root, n), { recursive: true, force: true, maxRetries: 3, retryDelay: 60 }).catch(() => { });
+          }
+        }
+      } catch { }
+    }, 5000).unref();
 
     // 记录每个沙盒最近一次 loadTask 会话配置，使不带 lan/pi 的重置调用沿用同一任务键、参数与替换桩
     const lastLoadSession = new Map();
@@ -1005,62 +1293,110 @@ module.exports = {
         /** 创建：复制布局到 app/data/sandbox/<id> */
         async create({ id } = {}) {
           const sid = String(id || ('sb' + Date.now() % 100000));
-          const dir = sandDir(appDir, sid);
-          if (fs.existsSync(metaPath(dir))) { const e = new Error('沙盒已存在：' + sid); e.code = 409; throw e; }
-          const repo = repoRoot(appDir);
-          if (!fs.existsSync(path.join(repo, 'x64', 'Release', 'Service_Base.exe'))) {
-            throw new Error('找不到内核产物：' + path.join(repo, 'x64', 'Release'));
+          _manuallyDestroyed.delete(sid);
+          _lifecycleBusy.add(sid);
+          try {
+            const dir = sandDir(appDir, sid);
+            if (fs.existsSync(metaPath(dir))) { const e = new Error('沙盒已存在：' + sid); e.code = 409; throw e; }
+            const repo = repoRoot(appDir);
+            if (!fs.existsSync(path.join(repo, 'x64', 'Release', 'Service_Base.exe'))) {
+              throw new Error('找不到内核产物：' + path.join(repo, 'x64', 'Release'));
+            }
+            ctx.emit('sandbox-state', { id: sid, status: 'copying' });
+            await copyLayoutAsync(repo, dir, layoutOptsForId(sid));
+            writeMeta(dir, { id: sid, createdAt: new Date().toISOString(), status: 'created' });
+            ctx.emit('sandbox-state', { id: sid, status: 'created' });
+            return { ok: true, id: sid, dir };
+          } finally {
+            _lifecycleBusy.delete(sid);
           }
-          ctx.emit('sandbox-state', { id: sid, status: 'copying' });
-          await copyLayoutAsync(repo, dir);
-          writeMeta(dir, { id: sid, createdAt: new Date().toISOString(), status: 'created' });
-          ctx.emit('sandbox-state', { id: sid, status: 'created' });
-          return { ok: true, id: sid, dir };
         },
 
-        async start({ id } = {}) { bumpRefEpoch(id); return startSandbox(id); },
-        async stop({ id } = {}) { bumpRefEpoch(id); return stopSandbox(id); },
+        async start({ id } = {}) {
+          const sid = String(id);
+          _manuallyDestroyed.delete(sid);
+          _lifecycleBusy.add(sid);
+          try { bumpRefEpoch(sid); return await startSandbox(sid); }
+          finally { _lifecycleBusy.delete(sid); }
+        },
+        async stop({ id } = {}) {
+          const sid = String(id);
+          _lifecycleBusy.add(sid);
+          try { await waitWarmIdle(sid); bumpRefEpoch(sid); return await stopSandbox(sid); }
+          finally { _lifecycleBusy.delete(sid); }
+        },
 
         /** 重置：停止 → 重拷 KRS（不动 exe/dll）→ 启动 */
         async reset({ id } = {}) {
-          const dir = sandDir(appDir, String(id));
-          if (!fs.existsSync(dir)) { const e = new Error('沙盒不存在：' + id); e.code = 404; throw e; }
-          bumpRefEpoch(id);
-          await stopSandbox(id);
-          const repo = repoRoot(appDir);
-          const krs = path.join(dir, 'KRS');
-          // reset 的目标是"运行期状态归零"，不是"把 1.3GB 档案重写一遍"。
-          // 早期实现整目录 rmSync 再全量 cpSync：实测 71263ms/73672ms，
-          // 而其中绝大多数字段文件在两次 reset 之间根本没变。
-          // 现在先只清运行期产物（交换目录、快照、沙盒内嵌副本），
-          // 其余交给 copyLayout 的增量同步（同大小即跳过）。
-          // 需要真正全量重灌时先 destroy 再 create（语义上等价于全新沙盒）。
-          for (const sub of ['Service_Exchange', 'Service_Exchange_Test', '_snapshots']) {
-            try { fs.rmSync(path.join(krs, sub), { recursive: true, force: true }); } catch { }
-          }
-          if (fs.existsSync(krs)) {
-            for (const n of fs.readdirSync(krs)) {
-              if (/^\d+\.(txt|req|resp)$/i.test(n)) {
-                try { fs.unlinkSync(path.join(krs, n)); } catch { }
+          const sid = String(id);
+          _manuallyDestroyed.delete(sid);
+          _lifecycleBusy.add(sid);
+          try {
+            await waitWarmIdle(sid);
+            const dir = sandDir(appDir, sid);
+            if (!fs.existsSync(dir)) { const e = new Error('沙盒不存在：' + id); e.code = 404; throw e; }
+            bumpRefEpoch(sid);
+            await stopSandbox(sid);
+            const repo = repoRoot(appDir);
+            const krs = path.join(dir, 'KRS');
+            for (const sub of ['Service_Exchange', 'Service_Exchange_Test', '_snapshots']) {
+              try { fs.rmSync(path.join(krs, sub), { recursive: true, force: true }); } catch { }
+            }
+            if (fs.existsSync(krs)) {
+              for (const n of fs.readdirSync(krs)) {
+                if (/^\d+\.(txt|req|resp)$/i.test(n)) {
+                  try { fs.unlinkSync(path.join(krs, n)); } catch { }
+                }
               }
             }
+            _lastSolutionSyncAt.delete(path.normalize(dir));
+            await copyLayoutAsync(repo, dir, layoutOptsForId(sid));
+            return await startSandbox(sid);
+          } finally {
+            _lifecycleBusy.delete(sid);
           }
-          // 与 copyLayoutAsync 同规则的 KRS 异步过滤复制（增量，不阻塞 HTTP 事件循环）
-          await copyLayoutAsync(repo, dir);
-          return startSandbox(id);
         },
 
-        /** 销毁：停止 + 删目录 + 注销客户端 */
+        /** 销毁：停止 + 原子改名隔离并清理目录（避免 Windows DELETE_PENDING 阻塞紧随其后的 create）+ 注销客户端 */
         async destroy({ id } = {}) {
-          await stopSandbox(id);
-          const dir = sandDir(appDir, String(id));
-          fs.rmSync(dir, { recursive: true, force: true });
-          ctx.emit('sandbox-state', { id, status: 'destroyed' });
-          return { ok: true, id };
+          const sid = String(id);
+          _manuallyDestroyed.add(sid);
+          _lifecycleBusy.add(sid);
+          try {
+            await waitWarmIdle(sid);
+            await stopSandbox(sid);
+            const dir = sandDir(appDir, sid);
+            _lastSolutionSyncAt.delete(path.normalize(dir));
+            if (fs.existsSync(dir)) {
+              const trashDir = dir + '._del_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+              let targetToRm = dir;
+              for (let r = 0; r < 10; r++) {
+                try {
+                  fs.renameSync(dir, trashDir);
+                  targetToRm = trashDir;
+                  break;
+                } catch {
+                  await new Promise((res) => setTimeout(res, 60));
+                }
+              }
+              if (targetToRm !== dir) {
+                // 改名已释放原路径，后台异步回收大目录即可，不阻塞紧接着的 create
+                fs.promises.rm(targetToRm, { recursive: true, force: true, maxRetries: 5, retryDelay: 60 }).catch(() => { });
+              } else {
+                await fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+              }
+            }
+            ctx.emit('sandbox-state', { id: sid, status: 'destroyed' });
+            return { ok: true, id: sid };
+          } finally {
+            _lifecycleBusy.delete(sid);
+          }
         },
 
         /** 试提交：把工作区草稿以 ws.commit 递交沙盒 → 重启 → 启动验证 */
         async applyDraft({ id, context, ops, baseVersion } = {}) {
+          const dir = sandDir(appDir, String(id));
+          await materializeJunctionsForMutationAsync(repoRoot(appDir), dir);
           const client = svcFor(id);
           const r = await client.call('ws.commit', { context, ops, baseVersion }, { timeoutMs: 30000 });
           await stopSandbox(id);
@@ -1104,10 +1440,11 @@ module.exports = {
         /** 调试载入（沙盒调试统一流水线）：草稿 .lan/.pi 写入沙盒 KRS_Solution →
          *  重臂 DbgInspireLoop → 预注册 stubs 子图替换桩与未打桩 refs →
          *  注册父方案并注入具名 args → 投递 Pending 父任务 → 返回扁平首帧快照。 */
-        async loadTask({ id, lan, pi, name, stem, attach, args, stubs, refs } = {}) {
+        async loadTask({ id, lan, pi, name, stem, attach, args, stubs, refs, autoDefaults } = {}) {
           markUserEngaged(id);
           bumpRefEpoch(id);
-          const sid = String(id);
+          const sid = String(id || 'script');
+          await ensureSandboxRunning(sid);
           const dir = sandDir(appDir, sid);
           const repo = repoRoot(appDir);
           syncSolutionSources(repo, dir);
@@ -1116,6 +1453,7 @@ module.exports = {
 
           let solName = name ? String(name) : '';
           let stemName = stem ? String(stem) : '';
+          let insp = null;
 
           if (lan != null || pi != null) {
             const draftStem = stemName || '_debug_draft';
@@ -1124,7 +1462,7 @@ module.exports = {
             fs.writeFileSync(path.join(solDir, draftStem + '.lan'), String(lan || ''), 'utf8');
             fs.writeFileSync(path.join(solDir, draftStem + '.pi'), String(pi || ''), 'utf8');
 
-            const insp = inspectSolutionData(cat, { stem: draftStem, lan, pi });
+            insp = inspectSolutionData(cat, { stem: draftStem, lan, pi });
             if (insp) {
               if (insp.isSource && insp.sourceTarget && insp.answerStem && insp.answerStem !== draftStem) {
                 // 源头草稿（图1 空）：路由必须绑定能消费该问题的真方案，不能绑定图1为空的源头本身
@@ -1141,26 +1479,52 @@ module.exports = {
           } else {
             solName = solName || prev.solName || '_debug_draft';
             stemName = stemName || prev.stemName || solName;
+            insp = inspectSolutionData(cat, { stem: stemName });
           }
 
-          const effArgs = args !== undefined ? args : prev.args;
-          const effStubs = stubs !== undefined ? stubs : prev.stubs;
+          const hasDraftPayload = (lan != null || pi != null);
+          const sameSessionScript = !hasDraftPayload
+            ? ((!name && !stem) || (solName === prev.solName && stemName === prev.stemName))
+            : (prev.solName === solName && prev.lan === String(lan || '') && prev.pi === String(pi || ''));
+          let effArgs = args !== undefined ? args : (sameSessionScript ? prev.args : undefined);
+          let effStubs = stubs !== undefined ? stubs : (sameSessionScript ? prev.stubs : undefined);
+          if (autoDefaults && insp) {
+            const autoA = {};
+            for (const p of (insp.inputParams || [])) {
+              autoA[p.name] = p.paramKind === 'bool' ? !!p.defaultVal : (Number(p.defaultVal) >>> 0);
+            }
+            if (effArgs && typeof effArgs === 'object' && !Array.isArray(effArgs)) {
+              Object.assign(autoA, effArgs);
+            }
+            effArgs = autoA;
+            if (!effStubs || (typeof effStubs === 'object' && Object.keys(effStubs).length === 0)) {
+              const autoS = {};
+              for (const h of (insp.heuristicChildren || [])) {
+                if (h.hasStub && !h.isSelfLoop && h.state === 'Untractable') {
+                  autoS[h.taskKey] = h.stubStem;
+                }
+              }
+              effStubs = autoS;
+            }
+          }
           const stubKeys = new Set(effStubs && typeof effStubs === 'object' ? Object.keys(effStubs) : []);
           const effRefs = Array.isArray(refs)
             ? refs
             : (lan != null
                 ? collectMultiRefs(cat, String(lan), stubKeys)
-                : (prev.refs || collectMultiRefs(cat, stemName, stubKeys)));
+                : ((sameSessionScript && prev.refs) || collectMultiRefs(cat, stemName, stubKeys)));
 
           lastLoadSession.set(sid, {
             solName,
             stemName,
+            lan: hasDraftPayload ? String(lan || '') : prev.lan,
+            pi: hasDraftPayload ? String(pi || '') : prev.pi,
             args: effArgs,
             stubs: effStubs,
             refs: effRefs,
           });
 
-          const client = svcFor(id);
+          const client = svcFor(sid);
           const AttachU = (attach === undefined || attach === null) ? 0 : Number(attach);
           const callParams = {
             name: solName,
@@ -1186,29 +1550,29 @@ module.exports = {
             const flat = (mp.step && typeof mp.step === 'object' && !Array.isArray(mp.step))
               ? Object.assign({ code: 1, name: mp.name || solName }, mp.step)
               : Object.assign({ name: solName }, mp);
-            return { ok: true, payload: flat };
+            return { ok: true, payload: flat, inspection: insp };
           }
           const mergedUnknown = !merged ||
             (!merged.ok && /unknown_op/i.test(String((merged && merged.err) || '')));
           if (!mergedUnknown) {
-            return { ok: false, payload: merged && merged.payload,
+            return { ok: false, payload: merged && merged.payload, inspection: insp,
               err: (merged && merged.err) || 'load_task_failed' };
           }
           const inspR = await client.call('sandbox.inspire.start', { attach: AttachU }, { timeoutMs: 30000 });
           const icode = inspR && inspR.payload ? Number(inspR.payload.code) : 0;
           if (!inspR.ok || icode !== 1) {
-            return { ok: false, payload: inspR && inspR.payload, err: (inspR && inspR.err) || ('inspire_start_failed code=' + icode) };
+            return { ok: false, payload: inspR && inspR.payload, inspection: insp, err: (inspR && inspR.err) || ('inspire_start_failed code=' + icode) };
           }
           const postR = await client.call('sandbox.task.post',
             Object.assign({ allowAny: true }, callParams), { timeoutMs: 30000 });
           const pcode = postR && postR.payload ? Number(postR.payload.code) : 0;
           if (!postR.ok || pcode !== 1) {
-            return { ok: false, payload: postR && postR.payload, err: (postR && postR.err) || ('task_post_failed code=' + pcode) };
+            return { ok: false, payload: postR && postR.payload, inspection: insp, err: (postR && postR.err) || ('task_post_failed code=' + pcode) };
           }
           const snap = await client.call('sandbox.step', {}, { timeoutMs: 75000 });
           const payload = Object.assign({ code: 1, name: solName },
             snap && snap.payload ? snap.payload : {});
-          return { ok: !!(snap && snap.ok), payload, err: snap && snap.err };
+          return { ok: !!(snap && snap.ok), payload, inspection: insp, err: snap && snap.err };
         },
 
         /** 步进：sandbox.step → 驻留引擎泵一轮四相位 + 变量活值转储 + simTrace */
@@ -1314,6 +1678,7 @@ module.exports = {
           const sid = String(id || 'dbg');
           markUserEngaged(sid);
           bumpRefEpoch(sid);
+          await ensureSandboxRunning(sid);
           const dir = sandDir(appDir, sid);
           const repo = repoRoot(appDir);
           syncSolutionSources(repo, dir);
@@ -1383,9 +1748,15 @@ module.exports = {
         },
 
         /** 调试目录与脚本静态分析：返回 16 个专属调试库、61 条拆分检验案例、全部替换桩与当前方案/草稿的参数及启发性子任务 */
-        async debugCatalog({ stem, lan, pi } = {}) {
+        async debugCatalog({ stem, lan, pi, inspectOnly } = {}) {
           const repo = repoRoot(appDir);
           const cat = buildRepoSolutionCatalog(repo, appDir);
+          const inspection = (lan != null || stem)
+            ? inspectSolutionData(cat, { stem, lan, pi })
+            : null;
+          if (inspectOnly) {
+            return { ok: true, inspection };
+          }
           const caseCountByKb = {};
           for (const c of cat.cases) {
             const ow = c.owner || '';
@@ -1410,9 +1781,6 @@ module.exports = {
               ownerDir: e.ownerDir,
             }))
             .sort((a, b) => a.stem.localeCompare(b.stem, 'en'));
-          const inspection = (lan != null || stem)
-            ? inspectSolutionData(cat, { stem, lan, pi })
-            : null;
           return {
             ok: true,
             debugLibs,
@@ -1425,6 +1793,7 @@ module.exports = {
 
         /** 退出调试：sandbox.exit → 拆解引擎 + 注销全部注册语境项 */
         async exit({ id } = {}) {
+          markUserEngaged(id);
           const client = svcFor(id);
           const r = await client.call('sandbox.exit', {}, { timeoutMs: 15000 });
           return { ok: r.ok, payload: r.payload, err: r.err };

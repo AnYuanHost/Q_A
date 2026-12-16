@@ -1703,52 +1703,67 @@
     dbg.loading = true;
     try {
       dbg.playing = false;
-      // 新调试会话：立即清上一轮节点解析数据（步骤列表/当前节点/游标）——
-      // script-runner 失败时也不会残留旧方案的节点信息。
-      dbg.trace = []; dbg.blocked = []; dbg.i = -1;
+      // 新调试会话：若脚本未变更且已有静态推演图，直接复用已有 trace/graph，省掉重复推演与目录轮询瀑布流
+      const canReuseStatic = !changed && Array.isArray(dbg.trace) && dbg.trace.length > 0 && dbg.graph;
+      if (!canReuseStatic) {
+        dbg.trace = []; dbg.blocked = [];
+      }
+      dbg.i = -1;
       dbg.step = 0; dbg.engineStep = 0; dbg._chainSig = ''; dbg._changed = false;
       dbg.finished = false; dbg.loaded = false;
       dbg.simTrace = []; dbg.caseReport = null;
       dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.qflow = null; dbg.doneAddr = new Set();
       dbg._addrToNodeId = new Map();
       renderDebug();
-      // script-runner 静态推演、debugCatalog 脚本签名/替换桩分析、沙盒确保三路并行发起
-      const trP = safe(() => QAPluginHost.call('script-runner', 'run', { lan }), null);
-      const catP = safe(() => QAPluginHost.call('sandbox', 'debugCatalog', { lan, pi }), null);
       if (changed) {
         dbg.vars = []; dbg.solution = ''; dbg.varTypes = {}; dbg._varKeys = '';
         dbg.varLastGood = {};
         renderDbgVars();
       }
-      const [tr, catRes, ensured] = await Promise.all([trP, catP, dbgEnsureSandbox()]);
-      if (catRes && catRes.inspection) {
-        dbgSyncInspection(catRes.inspection);
-        renderDbgConfig();
-      }
+      // 单阶段并行加载：loadTask 在服务端自确保沙盒就绪、按需自动推导默认 args/stubs 并一并返回 inspection，
+      // 消除旧版「list -> create -> start + debugCatalog -> loadTask」两级串行 HTTP 瀑布等待。
+      const useAutoDefaults = changed || !dbg.inspection;
+      const activeArgs = useAutoDefaults ? dbgParseKvPairs(dbg.extraArgsText) : dbgCollectArgs();
+      const activeStubs = useAutoDefaults ? {} : dbgCollectStubs();
+      QAPluginHost.status(useAutoDefaults
+        ? '沙盒载入部署中…'
+        : `沙盒载入部署中…（参数 ${Object.keys(activeArgs).length} 项 · 替换桩 ${Object.keys(activeStubs).length} 个）`);
+      const trP = canReuseStatic
+        ? Promise.resolve(null)
+        : safe(() => QAPluginHost.call('script-runner', 'run', { lan }), null);
+      const loadReq = {
+        id: dbg.sandboxId,
+        lan,
+        pi,
+        attach: dbg.attach,
+        args: activeArgs,
+        stubs: activeStubs,
+        autoDefaults: useAutoDefaults,
+      };
+      const loadP = safe(() => QAPluginHost.call('sandbox', 'loadTask', loadReq), null);
+      let [tr, r] = await Promise.all([trP, loadP]);
       if (tr) {
         dbg.trace = tr.trace; dbg.blocked = tr.blocked; dbg.i = -1; dbg._listSig = '';
         if (tr.graph) { dbg.graph = tr.graph; dbg._flowRefit = true; dbg._flowStepKey = -2; }
         renderDebug();
       }
-      if (!ensured) { QAPluginHost.status('沙盒不可用'); renderDebug(); return; }
-      const activeArgs = dbgCollectArgs();
-      const activeStubs = dbgCollectStubs();
-      QAPluginHost.status(`沙盒载入部署中…（参数 ${Object.keys(activeArgs).length} 项 · 替换桩 ${Object.keys(activeStubs).length} 个）`);
-      let r = await safe(() => QAPluginHost.call('sandbox', 'loadTask',
-        { id: dbg.sandboxId, lan, pi, attach: dbg.attach, args: activeArgs, stubs: activeStubs }), null);
       const timedOut = !r || (r.ok === false && /timeout|timed out|无响应/i.test(r.err || ''));
       if (timedOut) {
         QAPluginHost.status('沙盒载入无响应，重启沙盒 daemon…');
         if (await dbgRestartSandbox()) {
-          r = await safe(() => QAPluginHost.call('sandbox', 'loadTask',
-            { id: dbg.sandboxId, lan, pi, attach: dbg.attach, args: activeArgs, stubs: activeStubs }), null);
+          r = await safe(() => QAPluginHost.call('sandbox', 'loadTask', loadReq), null);
         }
+      }
+      if (r && r.inspection) {
+        dbgSyncInspection(r.inspection);
+        renderDbgConfig();
       }
       if (!r || r.ok === false) {
         QAPluginHost.status('沙盒载入失败：' + ((r && r.err) || '无响应'));
         renderDebug(); return;
       }
       const p = r.payload || {};
+      const effStubCount = Object.keys(dbgCollectStubs()).length;
       dbg.varLastGood = {};
       if (Array.isArray(p.vars)) dbg.vars = dbgCaptureVars(p.vars);
       dbg.simTrace = Array.isArray(p.simTrace) ? p.simTrace : [];
@@ -1766,7 +1781,7 @@
       const hint = p.code === 3 ? ' · 物化失败（检查 .lan/.pi 语法）'
         : (p.code === 0 ? ' · 部署失败' : '');
       QAPluginHost.status(p.code === 1
-        ? `载入完成（${dbg.solution}）· 替换桩 ${Object.keys(activeStubs).length} 个 · 变量 ${dbg.vars.length}`
+        ? `载入完成（${dbg.solution}）· 替换桩 ${effStubCount} 个 · 变量 ${dbg.vars.length}`
         : `载入失败 code=${p.code}${hint}`);
     } finally { dbg.loading = false; }
   }

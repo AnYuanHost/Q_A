@@ -5429,3 +5429,54 @@ node "前端网页/app/tools/gen-offline-data.js"
 node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
 # 浏览器实机逐点 UIntAdd_Case 4 步 + 断言快跑：第 3 步 UIntSub Result2=4294967295、双 ReleaseElement 同转可执行，stop-all.cmd 干净退出
 ```
+
+
+## 案例：脚本调试冷热加载性能优化——前端瀑布流收敛、目录联接/exFAT 精简副本、内核 1ms 轮询与 `attach=0` 编译减负及退出死锁修复（2026-12-16）
+
+### 症状
+
+1. **冷启动极慢（新发行包或首次进入调试）**：`sandbox.create` 全量逐个串行复制 13,107 个 `KRS` 小文件，在 `exFAT` 卷上耗时 **`50,012.9 ms`**（`script` + `dbg` 双沙盒合计超 **100s**）；`sandbox.stop` 无条件双发 `service.shutdown` 超时并拉起 PowerShell WMI 强杀，单次停止耗时 **`5,331.2 ms`**。
+2. **热加载 / 重载 / 重置延迟高**：每次点击「调试 / 应用并重载 / 重置」耗时 **`851 – 1,098 ms`**，由三层瓶颈叠加造成：
+   - **浏览器两级串行 HTTP 瀑布流**：`ide-panels.js::loadDebug` 先并发 `script-runner` + `debugCatalog` + `sandbox.list`，收齐后再串行发 `sandbox.loadTask`；
+   - **Node 侧每次全盘同步扫描（~450 ms）**：`loadTask` 每次执行 `syncSolutionSources`（1,400+ 次 `fs.statSync`）与 `buildRepoSolutionCatalog`（700+ 次 `readdirSync/existsSync` + `JSON.parse`），且 `kernelBinaryStale` 无缓存反复对 `Service_Base.exe` 计算 MD5；
+   - **C++ 内核侧每次重编 13 套计算链 + 15.6ms 定时器量化 + 每次重建引擎（~450 ms）**：`ServiceSandboxInspireStartFunction(attach=0)` 每次重编全部 13 个 `CalcChainKeys`（`.lan` + `.pi`）并播种 ~325 个语境项 + 28 个固定 SI 常量；`Op == "sandbox.loadTask"` 在 `attach=0` 下仍调用 `SvcRegisterPostKeyAsCandidate` 二次物化父方案；Windows 默认 15.625ms 调度粒度使 `ServiceRequestNextFunction` 的 `Sleep(10)` 与 `ServiceSandboxStepBody` 的 `Sleep(1)` 产生数十至上百毫秒空转等待；`gSandboxStepEngineOwned = true` 使每次重臂都在 `Teardown` 时销毁并重建 `0xFF00` 共享 `KRSPollingDrivenZero`（且在预热后执行 `exit -> inspire.start` 时令 EES 内 `ACM` 持有的 `QuestionMap` 视图悬空触发 `0xC0000005`）。
+
+### 根因链与修复
+
+1. **沙盒冷构建加速（NTFS 目录联接 + exFAT 合并存储精简副本 + 32 并发拷贝，`前端网页/app/plugins/sandbox/main.js`）**：
+   - 对只读调试沙盒（`script` / `dbg`，排除 `Data`、`Workshop_KRS`、`Service_Exchange` 及 `dbg` 可写库）优先尝试 `fs.promises.symlink(..., 'junction')`（NTFS 下 `<0.6s`），并按盘符根缓存联接能力（`_junctionUnsupportedRoots`，避免 `exFAT` 卷上 89 次失败重试白耗 `1.57s`）。
+   - 非 NTFS（如 `exFAT`）自动回退 32 并发 `copyDirIncrementalAsync`：对含非空 `merged.txt` 的已合并知识库启用 `slimMergedKrsFilter`（保留 `merged.txt`、`_version.txt`、`*.md`、子目录及 `(SI & 0xFFFF) < 16` 的基础管理对象，跳过已打包在 `merged.txt` 内的 11,700+ 个冗余散落 `<SI>.txt`），将复制文件数从 **13,163 降至 1,432**，冷创建耗时从 **`50.0s` 降至 `8.2–9.3s`**（89/89 知识库完整挂载；若后续调 `applyDraft` 写提交则由 `materializeJunctionsForMutationAsync` 自动补齐物理副本）。
+   - `warmTargets` 调整为 `['script', 'dbg']`（`400ms` 首轮启动，进程就绪后立即串联 `ping -> inspire.start`），并补齐 `_warmInflight` / `_lifecycleBusy` / `_manuallyDestroyed` 互斥护栏、`destroy` 原子改名隔离（`._del_*` 异步回收）与 `exit` 的 `markUserEngaged` 标记。
+2. **守护进程秒退与 Windows `kill(pid, 0)` 假死陷阱修复（`ServiceDaemon.cpp`、`sandbox/main.js`）**：
+   - `ServiceDaemonMain` 内含多个 `detach` 常驻后台线程并挂载 89 个插件 DLL，收到 `service.shutdown` 后若走 `return 0` 触发 CRT `exit -> LdrShutdownProcess`，会在 PEB Loader Lock 上与后台线程死锁；此时进程退出码已变 `0`，Node `process.kill(pid, 0)` 立即返回 `ESRCH`（误判已退出），但内核进程对象与 `daemon.log` / `Service_Base.exe` 文件句柄长期悬留。
+   - 修复：`ServiceDaemonMain` 在写完 `"bye"` 响应并删除 `owner.txt` 后直接调 `TerminateProcess(GetCurrentProcess(), 0)` 由内核态无死锁终止进程；Node `stopSandbox` 增加 `isExeImageReleased(exeFile)`（`fs.openSync(exe, 'r+')` 写锁探针）复核句柄真释放，仅在未自退时走批量 `forceTerminatePids`（WMI `Terminate` + `Get-Process` 轮询），使 `stop` / `destroy` 从 **`5,331.2 ms` 降至 `95 – 183 ms`**。
+3. **前端单阶段并行加载与 Node 目录/同步缓存（`ide-panels.js`、`sandbox/main.js`、`service-exchange.js`）**：
+   - `ide-panels.js::loadDebug` 收敛为单波并发 `Promise.all([script-runner, loadTask({ autoDefaults })])`（未改脚本重载时直接复用静态图，仅发 **1 次 `loadTask` 请求**）；`loadTask` 服务端内聚 `ensureSandboxRunning`、`autoDefaults` 默认参数/替换桩推导并返回 `inspection`，同时仅在同一脚本会话（`sameSessionScript`）下继承 `lastLoadSession` 的 `args/stubs`，杜绝跨脚本切换参数串染。
+   - `buildRepoSolutionCatalog` 与 `syncSolutionSources` 增加 5s TTL 缓存，`fileMd5` 增加 `(size, mtimeMs)` 命中缓存；`service-exchange.js::requestOnce` 前 120ms 采用 `2ms` 自适应快轮询。
+4. **内核 1ms 定时器精度、自旋让出、`attach=0` 编译减负与共享引擎原地复用（`Service.cpp`、`ServiceDaemon.cpp`、`ServiceEngine.cpp`）**：
+   - `ServiceDaemonMain` 启动调 `timeBeginPeriod(1)`，`ServiceRequestNextFunction` 轮询改为 `Sleep(2)`；`ServiceSandboxStepBody` 在 `Sleep(1)` 前增加 256 次 `SwitchToThread()` 微秒级自旋快路径。
+   - `ServiceSandboxInspireStartFunction` 仅在 `DoAttach`（`attach=1`）时预编译 13 个 `CalcChainKeys`，固定 SI 常量（`164170..164196, 65280`）按 `EES.KeySpace` 仅播种一次；`Op == "sandbox.loadTask"` 在 `attach=0` 时跳过重复 `SvcRegisterPostKeyAsCandidate`。
+   - `0xFF00` 共享 `Engine/ACM` 借用视图置 `gSandboxStepEngineOwned = false`，跨会话原地复用并在 `SandboxResetQuestionMap` 中同步重置 `KRSPDZ_SolutionManager` 与 `KRSPDZ_PDManager`，既消除 `ACM` 悬空 `0xC0000005` 又省去每次重载重建零轮询机的开销。
+
+### 优化前后实测对比（同一 `exFAT` 工作盘）
+
+| 指标 | 优化前基线 | 优化后实测 | 提升幅度 |
+| --- | --- | --- | --- |
+| `sandbox.create(script)` 冷布局构建 | `50,012.9 ms` | `8,222 – 9,303 ms`（NTFS `<600 ms`） | **5.4x – 6.1x** |
+| `sandbox.stop(script)` / `destroy(script)` | `5,331.2 ms` | `94.7 – 183.4 ms` | **29x – 56x** |
+| `loadDebug` 新脚本载入（前端完整并行波） | `851 – 1,098 ms` | `107.3 – 217.3 ms`（稳态 `~108 ms`） | **8.0x – 9.5x** |
+| `loadDebug` 同脚本重载 / 重置（单次 HTTP） | `851 – 1,098 ms` | `76.9 – 174.8 ms`（稳态 `~105 ms`） | **8.5x – 11x** |
+| `dbg_cases.all.json` 63 案例单案例耗时 | `1.1 – 1.8 s` | `0.3 – 0.5 s` | **~3.5x** |
+
+### 验证
+
+```powershell
+python -X utf8 tools/align_check.py                                                    # 0 WARN, exit 0
+python -X utf8 tools/sandbox_step_verify.py                                            # 4/4 suites PASS
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8    # RESULT: PASS (63/63)
+# 开发环境 + dist/Q_A_Service_W6.40 发行包双环境：
+python -X utf8 tools/sandbox_debug_audit.py                                            # RESULT: PASS（13 条）
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
+# 浏览器实测 UIntAdd_Case 4 步 + 重置 + CalcIntAdd 自动布桩单步（0 console error），stop-all.cmd 零残留退出
+```
