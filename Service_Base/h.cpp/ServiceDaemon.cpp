@@ -1,6 +1,7 @@
 ﻿#include"All_Service_Base.h"
 #include"KBLifecycle_Base.h"
 #include"MapOverview_Base.h"
+#include"SolutionOverview_Base.h"
 #include"Fast_CMD/h.cpp/Dictionaries_CMD.h"
 extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int uPeriod);
 #pragma comment(lib, "winmm.lib")
@@ -12738,6 +12739,152 @@ else if (Op == "imgui.runscript") {
 					{"countKRSPDZBuiltin",&C0P},{"countPMapSet",&C1P},
 					{"countUMapSet",&C2P},{"countESMLib",&C3P},
 					{"missingSample",&MissArrP},{"brokenManualSample",&BrkArrP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "solution.overview.list") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string RoleFilter = SvcWsStrParam(ParamsOut, "role");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				std::vector<CatalogSolutionInfo> Items;
+				SolutionOverviewEnumCatalog(RoleFilter, Items);
+
+				std::vector<Element> RowPkgs(Items.size());
+				std::vector<Element*> RowPtrs;
+				RowPtrs.reserve(Items.size());
+				for (size_t I = 0; I < Items.size(); ++I) {
+					const CatalogSolutionInfo& C = Items[I];
+					Element NmP, RlP, LanP, PiP, RegP;
+					StrPkgN(C.Stem, NmP);
+					StrPkgN(C.InferredRole, RlP);
+					StrPkgN(C.LanRelPath, LanP);
+					StrPkgN(C.PiRelPath, PiP);
+					StrPkgN(C.RegistryChannels, RegP);
+					ObjPkg({
+						{"name",&NmP},{"role",&RlP},{"lanPath",&LanP},
+						{"piPath",&PiP},{"registryChannels",&RegP}
+					}, RowPkgs[I]);
+					RowPtrs.push_back(&RowPkgs[I]);
+				}
+				Element TotP, ArrP;
+				UIntPkg((unsigned int)Items.size(), TotP);
+				ArrPkg(RowPtrs, ArrP);
+				ObjPkg({ {"total",&TotP},{"items",&ArrP} }, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "solution.overview.get") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Name = SvcWsStrParam(ParamsOut, "name");
+				bool Reload = SvcWsBoolParam(ParamsOut, "reload", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				if (Reload) SolutionOverviewInvalidateCache();
+
+				SolutionOverviewRecordView R;
+				bool Hit = SolutionOverviewQueryImpl(Name, R);
+				Element OkP, FCatP, FIntentP, NmP, TitP, RoleP, OwnIdP, OwnNmP, OvIdP, OvNmP, OvMntP;
+				Element SolSiP, OvSiP, ScrSiP, RegSiP, AncSiP, ArcSiP, RegChP;
+				Element PreSigP, InElP, OutElP, SumP, DecP, MapsP, SubsP, DbgP;
+				Element LanPathP, PiPathP, ManPathP, ManTitP, LanExP, ManExP;
+				UIntPkg(Hit ? 1u : 0u, OkP);
+				UIntPkg(R.FoundInCatalog ? 1u : 0u, FCatP);
+				UIntPkg(R.FoundInIntentionality ? 1u : 0u, FIntentP);
+				StrPkgN(R.Name, NmP);
+				StrPkgN(R.Title, TitP);
+				StrPkgN(R.SolutionRole, RoleP);
+				StrPkgN(R.OwnerKBId, OwnIdP);
+				StrPkgN(R.OwnerKBName, OwnNmP);
+				StrPkgN(R.OverviewKBId, OvIdP);
+				StrPkgN(R.OverviewKBName, OvNmP);
+				UIntPkg(R.OverviewKBMounted ? 1u : 0u, OvMntP);
+				UIntPkg(R.SolutionEntitySI, SolSiP);
+				UIntPkg(R.OverviewEntitySI, OvSiP);
+				UIntPkg(R.ScriptEntitySI, ScrSiP);
+				UIntPkg(R.RegistryInstanceSI, RegSiP);
+				UIntPkg(R.OwnerAnchorSI, AncSiP);
+				UIntPkg(R.ArchiveRootSI, ArcSiP);
+				StrPkgN(R.RegistryChannels, RegChP);
+				StrPkgN(R.PreSignature, PreSigP);
+				StrPkgN(R.InputElements, InElP);
+				StrPkgN(R.OutputElements, OutElP);
+				StrPkgN(R.TaskSummary, SumP);
+				StrPkgN(R.DecompositionFlow, DecP);
+				StrPkgN(R.AtomicMaps, MapsP);
+				StrPkgN(R.SubSolutions, SubsP);
+				StrPkgN(R.DbgReplaceStem, DbgP);
+				StrPkgN(R.LanPath, LanPathP);
+				StrPkgN(R.PiPath, PiPathP);
+				StrPkgN(R.ManualPath, ManPathP);
+				StrPkgN(R.ManualTitle, ManTitP);
+				UIntPkg(R.LanExistsOnDisk ? 1u : 0u, LanExP);
+				UIntPkg(R.ManualExistsOnDisk ? 1u : 0u, ManExP);
+				ObjPkg({
+					{"ok",&OkP},{"foundInCatalog",&FCatP},{"foundInIntentionality",&FIntentP},
+					{"name",&NmP},{"title",&TitP},{"solutionRole",&RoleP},
+					{"ownerKBId",&OwnIdP},{"ownerKBName",&OwnNmP},
+					{"overviewKBId",&OvIdP},{"overviewKBName",&OvNmP},{"overviewKBMounted",&OvMntP},
+					{"solutionEntitySI",&SolSiP},{"overviewEntitySI",&OvSiP},{"scriptEntitySI",&ScrSiP},
+					{"registryInstanceSI",&RegSiP},{"ownerAnchorSI",&AncSiP},{"archiveRootSI",&ArcSiP},
+					{"registryChannels",&RegChP},{"preSignature",&PreSigP},
+					{"inputElements",&InElP},{"outputElements",&OutElP},
+					{"taskSummary",&SumP},{"decompositionFlow",&DecP},
+					{"atomicMaps",&MapsP},{"subSolutions",&SubsP},{"dbgReplaceStem",&DbgP},
+					{"lanPath",&LanPathP},{"piPath",&PiPathP},
+					{"manualPath",&ManPathP},{"manualTitle",&ManTitP},
+					{"lanExistsOnDisk",&LanExP},{"manualExistsOnDisk",&ManExP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "solution.overview.audit") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Scope = SvcWsStrParam(ParamsOut, "scope");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				SolutionOverviewAuditSummary S;
+				SolutionOverviewAuditImpl(Scope, S);
+				Element OkP, TotP, CovP, ScrCovP, ManCovP, MissP, BrkSP, BrkMP, KbCntP;
+				Element C0P, C1P, C2P, C3P;
+				UIntPkg(S.Ok ? 1u : 0u, OkP);
+				UIntPkg(S.TotalCatalogSolutions, TotP);
+				UIntPkg(S.CoveredInIntentionality, CovP);
+				UIntPkg(S.CoveredScriptOnDisk, ScrCovP);
+				UIntPkg(S.CoveredManualOnDisk, ManCovP);
+				UIntPkg(S.MissingOverviewCount, MissP);
+				UIntPkg(S.BrokenScriptCount, BrkSP);
+				UIntPkg(S.BrokenManualCount, BrkMP);
+				UIntPkg(S.OverviewKBCount, KbCntP);
+				UIntPkg(S.CountBootstrapDict, C0P);
+				UIntPkg(S.CountMatchManager, C1P);
+				UIntPkg(S.CountBranchFilter, C2P);
+				UIntPkg(S.CountDbgRoute, C3P);
+
+				std::vector<Element> MissItems(S.MissingSolutions.size());
+				std::vector<Element*> MissPtrs;
+				for (size_t I = 0; I < S.MissingSolutions.size(); ++I) {
+					StrPkgN(S.MissingSolutions[I], MissItems[I]);
+					MissPtrs.push_back(&MissItems[I]);
+				}
+				std::vector<Element> BrkItems(S.BrokenSolutions.size());
+				std::vector<Element*> BrkPtrs;
+				for (size_t I = 0; I < S.BrokenSolutions.size(); ++I) {
+					StrPkgN(S.BrokenSolutions[I], BrkItems[I]);
+					BrkPtrs.push_back(&BrkItems[I]);
+				}
+				Element MissArrP, BrkArrP;
+				ArrPkg(MissPtrs, MissArrP);
+				ArrPkg(BrkPtrs, BrkArrP);
+
+				ObjPkg({
+					{"ok",&OkP},{"totalCatalogSolutions",&TotP},{"coveredInIntentionality",&CovP},
+					{"coveredScriptOnDisk",&ScrCovP},{"coveredManualOnDisk",&ManCovP},
+					{"missingOverviewCount",&MissP},{"brokenScriptCount",&BrkSP},
+					{"brokenManualCount",&BrkMP},{"overviewKBCount",&KbCntP},
+					{"countBootstrapDict",&C0P},{"countMatchManager",&C1P},
+					{"countBranchFilter",&C2P},{"countDbgRoute",&C3P},
+					{"missingSample",&MissArrP},{"brokenSample",&BrkArrP}
 				}, PayPkg);
 				Ok = true;
 			}

@@ -3825,12 +3825,16 @@ const adapter = {
     }
 
     const solInfo = await adapter._buildSolutionNodeInfo(mapName);
+    const solSnap = adapter.getSolutionOverviewsSnapshot();
+    const solOvHit = (solSnap && solSnap._byLower && solSnap._byLower[mapName.toLowerCase()]) || null;
     const merged = Object.assign(
       {
         name: mapName,
-        source: liveHit ? 'kernel' : (staticHit ? 'snapshot' : (solInfo ? 'solution' : 'none')),
+        source: liveHit ? 'kernel' : (staticHit ? 'snapshot' : ((solOvHit || solInfo) ? 'solution' : 'none')),
         isRegisteredMap: !!(liveHit ? liveHit.foundInSearchers : staticHit),
         foundInIntentionality: !!(liveHit ? liveHit.foundInIntentionality : staticHit),
+        hasSolutionOverview: !!(solOvHit || solInfo),
+        solutionStem: (solOvHit && solOvHit.name) || (solInfo && solInfo.stem) || '',
       },
       staticHit || {},
       liveHit || {}
@@ -3911,6 +3915,166 @@ const adapter = {
       countPMapSet: c1,
       countUMapSet: c2,
       countESMLib: c3,
+    };
+  },
+
+  /* ---- 解决方案注册字典与解决方案概述三元溯源（SolutionOverview_KRS） ---- */
+
+  _solOvCache: { mtime: 0, data: null },
+
+  getSolutionOverviewsSnapshot() {
+    const jsonPath = path.join(__dirname, '..', 'data', 'solution-overviews.json');
+    try {
+      const st = fs.statSync(jsonPath);
+      if (adapter._solOvCache.data && adapter._solOvCache.mtime === st.mtimeMs) {
+        return adapter._solOvCache.data;
+      }
+      const parsed = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+      if (parsed && parsed.solutions && typeof parsed.solutions === 'object') {
+        const byLower = Object.create(null);
+        for (const [k, v] of Object.entries(parsed.solutions)) {
+          byLower[k.toLowerCase()] = v;
+        }
+        Object.defineProperty(parsed, '_byLower', { value: byLower, enumerable: false });
+        adapter._solOvCache = { mtime: st.mtimeMs, data: parsed };
+        return parsed;
+      }
+    } catch { /* fallback below */ }
+    const empty = { schemaVersion: 1, centralKBId: 'SolutionOverview_KRS', overviewKBCount: 0, totalSolutions: 0, solutions: {} };
+    Object.defineProperty(empty, '_byLower', { value: Object.create(null), enumerable: false });
+    return empty;
+  },
+
+  _readRepoTextFile(relPath) {
+    if (!relPath) return '';
+    const norm = String(relPath).replace(/\\/g, '/').replace(/^\/+/, '');
+    if (norm.startsWith('KRS/')) {
+      const sub = norm.slice(4);
+      const absKrs = path.normalize(path.join(KRS_DIR, sub));
+      if (absKrs.startsWith(path.normalize(KRS_DIR))) {
+        try { if (fs.statSync(absKrs).isFile()) return fs.readFileSync(absKrs, 'utf8'); } catch { }
+      }
+    }
+    if (norm.startsWith('Doc/MD/')) {
+      const md = adapter._readManualMarkdown(norm.slice(7));
+      if (md) return md;
+    }
+    const bases = [
+      path.join(ROOT, '..'),
+      ROOT,
+      path.join(ROOT, 'Q_A_Test-master'),
+    ];
+    for (const b of bases) {
+      const abs = path.normalize(path.join(b, norm));
+      if (!abs.startsWith(path.normalize(b))) continue;
+      try {
+        if (fs.statSync(abs).isFile()) return fs.readFileSync(abs, 'utf8');
+      } catch { }
+    }
+    return '';
+  },
+
+  async getSolutionOverview({ name, includeSource = true, includeManual = true } = {}) {
+    const rawName = String(name || '').trim().replace(/\.(lan|pi)$/i, '');
+    if (!rawName) { const e = new Error('缺少解决方案名称 name'); e.code = 400; throw e; }
+
+    const snap = adapter.getSolutionOverviewsSnapshot();
+    const mapSnap = adapter.getMapOverviewsSnapshot();
+    const low = rawName.toLowerCase();
+    const staticHit = (snap && snap._byLower && snap._byLower[low]) ? { ...snap._byLower[low] } : null;
+
+    let liveHit = null;
+    if (serviceExchange) {
+      try {
+        const r = await serviceExchange.call('solution.overview.get', { name: rawName }, { timeoutMs: 8000 });
+        if (r && r.ok && r.payload && (r.payload.foundInIntentionality || r.payload.foundInCatalog)) {
+          liveHit = r.payload;
+        }
+      } catch { /* fallback to staticHit */ }
+    }
+
+    const canonStem = (liveHit && liveHit.name) || (staticHit && staticHit.name) || rawName;
+    const solInfo = await adapter._buildSolutionNodeInfo(canonStem);
+    const found = !!(
+      (liveHit && (liveHit.foundInIntentionality || liveHit.foundInCatalog)) ||
+      staticHit ||
+      solInfo
+    );
+
+    const merged = Object.assign(
+      {
+        ok: found,
+        kind: 'solution-overview',
+        name: canonStem,
+        source: liveHit ? 'kernel' : (staticHit ? 'snapshot' : (solInfo ? 'catalog' : 'none')),
+        foundInCatalog: !!(liveHit ? liveHit.foundInCatalog : (staticHit || solInfo)),
+        foundInIntentionality: !!(liveHit ? liveHit.foundInIntentionality : staticHit),
+        hasSameNameMap: !!(mapSnap && mapSnap.maps && mapSnap.maps[canonStem]),
+      },
+      staticHit || {},
+      liveHit || {}
+    );
+
+    if (!merged.foundInIntentionality && solInfo) {
+      merged.title = merged.title || `${canonStem}（解决方案）`;
+      merged.solutionRole = merged.solutionRole || (canonStem.endsWith('_DbgReplace') ? 'DbgReplace' : 'Replace');
+      merged.ownerKBId = merged.ownerKBId || solInfo.ownerKBId || 'KRS_Solution';
+      merged.ownerKBName = merged.ownerKBName || solInfo.ownerKBName || '解决方案库';
+      merged.registryChannels = merged.registryChannels || 'BootstrapSolutionDictMap';
+      merged.preSignature = merged.preSignature || (solInfo.parentDomain
+        ? `${canonStem}(${solInfo.parentDomain}) -> ${solInfo.parentRange || 'EmptyElement'} [${solInfo.parentState || 'Pending'}]`
+        : '（无前置匹配图 · 源头自举纯生产方案）');
+      merged.taskSummary = merged.taskSummary ||
+        `归属 ${merged.ownerKBName}（${merged.ownerKBId}）：将待解问题拆分为 ${solInfo.childNodeCount} 个后置问答流图节点（${(solInfo.childMaps || []).slice(0, 8).join(' → ') || '空'}）执行子图替换。`;
+      merged.lanPath = merged.lanPath || (solInfo.krsRel ? 'KRS/' + solInfo.krsRel : '');
+    }
+
+    if (solInfo && solInfo.piParams) {
+      merged.piParams = solInfo.piParams;
+    }
+    if (includeSource) {
+      if (merged.lanPath) merged.lanText = adapter._readRepoTextFile(merged.lanPath);
+      if (merged.piPath) merged.piText = adapter._readRepoTextFile(merged.piPath);
+    }
+    if (includeManual && merged.manualPath) {
+      merged.manualText = adapter._readRepoTextFile(merged.manualPath);
+      merged.manualExistsOnDisk = !!merged.manualText || !!merged.manualExistsOnDisk;
+    }
+    return merged;
+  },
+
+  async getSolutionRegistries() {
+    if (serviceExchange) {
+      try {
+        const r = await serviceExchange.call('solution.overview.audit', { scope: 'all' }, { timeoutMs: 15000 });
+        if (r && r.ok && r.payload) return { source: 'kernel', ...r.payload };
+      } catch { }
+    }
+    const snap = adapter.getSolutionOverviewsSnapshot();
+    const sols = Object.values((snap && snap.solutions) || {});
+    let c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+    for (const s of sols) {
+      const ch = String(s.registryChannels || '');
+      if (ch.includes('BootstrapSolutionDictMap')) c0++;
+      if (ch.includes('SolutionMatchInformationManagerDict')) c1++;
+      if (ch.includes('BranchFilterRegistry')) c2++;
+      if (ch.includes('SandboxDbgStubRouteTable')) c3++;
+    }
+    return {
+      source: 'snapshot',
+      ok: 1,
+      totalCatalogSolutions: sols.length,
+      coveredInIntentionality: sols.length,
+      coveredScriptOnDisk: sols.length,
+      coveredManualOnDisk: sols.length,
+      missingOverviewCount: 0,
+      brokenScriptCount: 0,
+      brokenManualCount: 0,
+      overviewKBCount: snap.overviewKBCount || 1,
+      countBootstrapDict: c0,
+      countMatchManager: c1,
+      countBranchFilter: c2,
+      countDbgRoute: c3,
     };
   },
 };

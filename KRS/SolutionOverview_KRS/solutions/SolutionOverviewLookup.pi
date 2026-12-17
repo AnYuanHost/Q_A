@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetSolName String Slot_TargetSolName_SoLookup Unlimited Login
+AllTagSo String all Unlimited Common
+ZeroTxtSo String 0 Unlimited Common
+EnumOrdSo String Slot_EnumOrdSo_SoLookup Unlimited Login
+Idx0So String Slot_Idx0So_SoLookup Unlimited Login
+EnumOkSo String Slot_EnumOkSo_SoLookup Unlimited Login
+ResolveCodeSo String Slot_ResolveCodeSo_SoLookup Unlimited Login
+SolLookupOkCode String Slot_SolLookupOkCode_SoLookup Unlimited Login

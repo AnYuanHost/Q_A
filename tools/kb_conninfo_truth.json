@@ -898,5 +898,15 @@
   "lib": "沙盒调试映射概述知识库",
   "has_intent": true,
   "has_script": false
+ },
+ {
+  "lib": "解决方案概述知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "解决方案概述调试知识库",
+  "has_intent": true,
+  "has_script": true
  }
 ]

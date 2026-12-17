@@ -619,6 +619,38 @@ CURATED_MAP_SPECS = {
         "summary": "在单次原子调用内临时挂起后推与自举新构建闸门，对问答流图（QFM）执行碎片整理与末端缩容，回收已结算墓碑节点占用的槽位后立即恢复主循环。",
         "mechanism": "通过 gPDZPushBackSuspend 与 gBootstrapBuildBlock 双原子闸门防止压实搬移节点期间发生悬空地址追写。",
     },
+    "SolutionCatalogEnum": {
+        "title": "全平台解决方案名录与四类注册字典通道实时枚举映射",
+        "provider": "Service_KRS",
+        "domain_elems": "[0] FilterRole（可选角色或通道过滤字符串流，如 'all' / 'Source' / 'Replace' / 'BranchFilter' / 'DbgReplace' / 'Case'）",
+        "range_elems": "3 槽 ElementOrder：[0] ok:UInt(0/1)；[1] totalCount:UInt；[2] catalogJson:Stream（含每个方案 stem、role、lanPath、piPath 与登记通道列表）",
+        "summary": "扫描全平台解决方案脚本目录与分支筛选注册表（branch_filters.txt / 0x28102），枚举全部解决方案的角色分类（源头生产/子图替换/分支筛选/调试替换/检验案例）及所登记的四大字典通道。",
+        "mechanism": "对 KRS_Solution、cases、examples 及各知识库 solutions 子目录执行大小写不敏感去重与前置图非空检测。",
+    },
+    "SolutionOverviewQuery": {
+        "title": "单解决方案『方案实体—方案概述—脚本与手册』三元组查询映射",
+        "provider": "Service_KRS",
+        "domain_elems": "[0] SolutionStem（解决方案名称或脚本文件名字符串流，大小写不敏感，如 'CalcEval'、'KBLoadMain'、'UIntAdd'）",
+        "range_elems": "5 槽 ElementOrder：[0] found:UInt(0/1)；[1] solutionEntitySI:UInt；[2] overviewEntitySI:UInt；[3] scriptEntitySI:UInt；[4] detailJson:Stream",
+        "summary": "从解决方案概述意向性网络检索指定方案的三元互链对象，返回其所属知识库、角色分类、前置输入参数元素与后置输出元素契约、任务概述、后置图分层拆分流程、所调用原子映射与派生子方案及脚本/手册路径。",
+        "mechanism": "结合 SolutionOverview_KRS 三元索引与磁盘脚本/名录挂载状态做实时对齐。",
+    },
+    "SolutionOverviewSync": {
+        "title": "解决方案概述三元组意向性槽位原子同步写回映射",
+        "provider": "Service_KRS",
+        "domain_elems": "8 槽 ElementOrder：[0] OverviewKBId；[1] SolutionStem；[2] SolutionRole；[3] PreSignature；[4] InputElements；[5] OutputElements；[6] TaskSummary；[7] DecompositionFlow",
+        "range_elems": "4 槽 ElementOrder：[0] ok:UInt(0/1)；[1] solutionEntitySI:UInt；[2] overviewEntitySI:UInt；[3] scriptEntitySI:UInt",
+        "summary": "在目标解决方案概述知识库 merged.txt 中定位指定方案的『方案实体 ↔ 方案概述 ↔ 脚本手册』三元组，原子更新其角色、前后置参数契约与子任务拆分概述。",
+        "mechanism": "采用 .tmp 临时文件刷盘 + MoveFileExA(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) 原子落盘并刷新内存三元缓存。",
+    },
+    "SolutionOverviewAudit": {
+        "title": "全平台解决方案概述与脚本手册 100% 覆盖完备性审计映射",
+        "provider": "Service_KRS",
+        "domain_elems": "[0] ScopeFilter（审计范围过滤字符串流，空串或 'all' 表示审计全量解决方案）",
+        "range_elems": "4 槽 ElementOrder：[0] ok:UInt(1=零缺失且零断链,0=存在缺失或断链)；[1] totalSolutions:UInt；[2] coveredCount:UInt；[3] auditJson:Stream",
+        "summary": "逐一核对全平台所有解决方案是否均已在意向性网络中建有非空『方案—概述—脚本与手册』三元组，且关联 .lan 脚本与归属知识库手册文件真实存在。",
+        "mechanism": "强制重扫磁盘解决方案目录与 SolutionOverview_KRS/merged.txt，输出四大注册通道覆盖明细及缺失样本列表。",
+    },
 }
 
 # -----------------------------------------------------------------------------
@@ -651,6 +683,7 @@ DEBUG_SIM_DOMAINS = {
     "KBPublishDebugSim": ("KBPublish_Debug_KRS", "发布知识库（KBPublish_KRS）"),
     "KBUnloadFlowDebugSim": ("KBUnloadFlow_Debug_KRS", "卸载流程知识库（KBUnloadFlow_KRS）"),
     "MapOverviewDebugSim": ("MapOverview_Debug_KRS", "映射概述知识库（MapOverview_KRS）"),
+    "SolutionOverviewDebugSim": ("SolutionOverview_Debug_KRS", "解决方案概述知识库（SolutionOverview_KRS）"),
 }
 
 for _sim_map, (_dbg_kb, _target_desc) in DEBUG_SIM_DOMAINS.items():

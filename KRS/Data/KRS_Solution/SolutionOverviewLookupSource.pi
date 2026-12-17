@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_SolutionOverviewLookupSource Unlimited Common
+TargetSolName String CalcCompute Unlimited Common
+CopySolName String Slot_CopySolName_SolutionOverviewLookupSource Unlimited Login
+SolLookupSrcOut String Slot_SolLookupSrcOut_SolutionOverviewLookupSource Unlimited Login

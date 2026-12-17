@@ -222,32 +222,80 @@ const DataSource = (() => {
       const q = new URLSearchParams(query || '');
       const name = String(q.get('name') || '').trim();
       const mo = (snap().mapOverviews && snap().mapOverviews.maps) || {};
+      const soMap = (snap().solutionOverviews && snap().solutionOverviews.solutions) || {};
+      const soHitKey = Object.keys(soMap).find((k) => k.toLowerCase() === name.toLowerCase());
+      const soHit = soHitKey ? soMap[soHitKey] : null;
       if (mo[name]) {
-        return Object.assign({ source: 'offline', kind: 'kernel-map', isRegisteredMap: true, foundInIntentionality: true }, mo[name]);
+        return Object.assign({
+          source: 'offline',
+          kind: 'kernel-map',
+          isRegisteredMap: true,
+          foundInIntentionality: true,
+          hasSolutionOverview: !!soHit,
+          solutionStem: soHit ? soHit.name : '',
+        }, mo[name]);
       }
       const hit = (snap().solutions || []).find((s) => (s.stem || s.file || s.name || '').replace(/\.(lan|pi)$/i, '') === name);
-      if (hit) {
-        const base = hit.base || {};
+      if (soHit || hit) {
+        const base = (hit && hit.base) || {};
         return {
           source: 'offline',
           kind: 'inspired-solution',
           isRegisteredMap: false,
-          foundInIntentionality: false,
+          foundInIntentionality: !!soHit,
+          hasSolutionOverview: true,
+          solutionStem: (soHit && soHit.name) || name,
           name,
-          title: `${name}（启发性子问题 · 解决方案）`,
-          providerKBId: base.dir || base.baseId || hit.ownerId || hit.dir || 'KRS_Solution',
-          providerKBName: base.baseName || hit.ownerName || hit.owner || hit.dir || '解决方案库',
-          searcherChannels: 'BootstrapSolutionDictMap',
+          title: (soHit && soHit.title) || `${name}（启发性子问题 · 解决方案）`,
+          providerKBId: (soHit && soHit.ownerKBId) || base.dir || base.baseId || (hit && (hit.ownerId || hit.dir)) || 'KRS_Solution',
+          providerKBName: (soHit && soHit.ownerKBName) || base.baseName || (hit && (hit.ownerName || hit.owner || hit.dir)) || '解决方案库',
+          searcherChannels: (soHit && soHit.registryChannels) || 'BootstrapSolutionDictMap',
           domainSet: 'SolutionGraph1',
           rangeSet: 'SolutionGraph2',
-          domainElements: '由前置问答流图（图 1）声明待替换父问题输入参数槽',
-          rangeElements: '由后置问答流图（图 2）子任务链收敛产出输出参数槽',
-          taskSummary: `启发性子问题节点：由自举字典匹配解决方案「${name}」执行子图替换。`,
-          taskMechanism: `离线快照模式；归属知识库：${base.baseName || hit.ownerName || hit.dir || 'KRS_Solution'}。`,
-          solution: { stem: name, ownerKBId: base.dir || hit.dir || '', ownerKBName: base.baseName || hit.dir || '', krsRel: hit.krsRel || '' },
+          domainElements: (soHit && soHit.inputElements) || '由前置问答流图（图 1）声明待替换父问题输入参数槽',
+          rangeElements: (soHit && soHit.outputElements) || '由后置问答流图（图 2）子任务链收敛产出输出参数槽',
+          taskSummary: (soHit && soHit.taskSummary) || `启发性子问题节点：由自举字典匹配解决方案「${name}」执行子图替换。`,
+          taskMechanism: (soHit && soHit.decompositionFlow) || `离线快照模式；归属知识库：${base.baseName || (hit && (hit.ownerName || hit.dir)) || 'KRS_Solution'}。`,
+          solution: { stem: (soHit && soHit.name) || name, ownerKBId: (soHit && soHit.ownerKBId) || base.dir || '', ownerKBName: (soHit && soHit.ownerKBName) || base.baseName || '', krsRel: (hit && hit.krsRel) || '' },
         };
       }
-      return { source: 'offline', kind: 'unknown', isRegisteredMap: false, foundInIntentionality: false, name };
+      return { source: 'offline', kind: 'unknown', isRegisteredMap: false, foundInIntentionality: false, hasSolutionOverview: false, name };
+    },
+    '/solutions/overviews': () => snap().solutionOverviews || { schemaVersion: 1, totalSolutions: 0, solutions: {} },
+    '/solutions/registries': () => {
+      const so = snap().solutionOverviews || { solutions: {} };
+      const list = Object.values(so.solutions || {});
+      return {
+        source: 'offline',
+        ok: 1,
+        totalCatalogSolutions: list.length,
+        coveredInIntentionality: list.length,
+        overviewKBCount: so.overviewKBCount || 1,
+      };
+    },
+    '/solutions/overview': (query) => {
+      const q = new URLSearchParams(query || '');
+      const rawName = String(q.get('name') || '').trim().replace(/\.(lan|pi)$/i, '');
+      const soMap = (snap().solutionOverviews && snap().solutionOverviews.solutions) || {};
+      const moMap = (snap().mapOverviews && snap().mapOverviews.maps) || {};
+      const hitKey = Object.keys(soMap).find((k) => k.toLowerCase() === rawName.toLowerCase());
+      if (hitKey && soMap[hitKey]) {
+        const rec = soMap[hitKey];
+        const solFiles = (snap().solutions || []).filter((s) => String((s.stem || s.file || s.name || '')).replace(/\.(lan|pi)$/i, '').toLowerCase() === rawName.toLowerCase());
+        const lanEntry = solFiles.find((s) => /\.lan$/i.test(s.file || s.name || ''));
+        const piEntry = solFiles.find((s) => /\.pi$/i.test(s.file || s.name || ''));
+        return Object.assign({
+          ok: true,
+          source: 'offline',
+          kind: 'solution-overview',
+          foundInCatalog: true,
+          foundInIntentionality: true,
+          hasSameNameMap: !!moMap[rec.name],
+          lanText: (lanEntry && lanEntry.source) || '',
+          piText: (piEntry && piEntry.source) || '',
+        }, rec);
+      }
+      return { ok: false, source: 'offline', kind: 'unknown', foundInCatalog: false, foundInIntentionality: false, name: rawName };
     },
   };
 

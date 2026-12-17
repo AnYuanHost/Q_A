@@ -1,0 +1,16 @@
+{
+	SolutionOverviewMaintainSource
+	( DummyIn )
+	SolMaintainSrcOut
+	Pending
+}
+{
+	CopyElement
+	ScopeTagSo
+	CopyScopeSo
+	Tractable
+	SolutionOverviewMaintain
+	( CopyScopeSo )
+	SolMaintainSrcOut
+	Untractable
+}

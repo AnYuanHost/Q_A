@@ -5634,5 +5634,36 @@ node "前端网页/app/tools/gen-offline-data.js"
 node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
 ```
 
+## 案例：解决方案概述体系构建（`SolutionOverview_KRS`）与中文路径 / 路由遮蔽踩坑（2026-12-17）
+
+### 症状
+
+1. **`solution.overview.audit` 中 438 套脚本 `coveredScriptOnDisk=438`，但 `coveredManualOnDisk=0`（`brokenManualCount=438`）**：所有指向 `KRS/<KB>/意向性对象手册.md` 的手册路径在 C++ `SoRelPathExists` 中均判定为文件不存在，而纯 ASCII 的 `.lan` 路径全部通过。
+2. **首次 `SoHasNonEmptyPreGraph` 将空前置图 `{ \n }` 误判为非空**：导致 `countMatchManager` 被统计为全量 `438` 而未剔除源头空前图方案。
+3. **`MapOverview` 重建时的 `anchorUid` 顺延风险 & `server.js` `/solutions/*` 子路由遮蔽风险**：`map_overview_tool.py` 原按 `max(old_entries.anchorUid) + 1` 动态重算 `MapOverview_KRS` 的 `anchorUid`（一旦名录中存在 `68132+` 的新库就会把 `68100..68131` 整体后移）；且 `server.js` 中 `if (rest[0] === 'solutions')` 通配分支位于子路由之后，任何新增的 `solutions/overview` 若写在其后会被直接吞掉返回全量方案列表。
+
+### 根因
+
+1. **Windows 窄字符 `GetFileAttributesA` 使用活动代码页（CP936）而非 UTF-8**：`merged.txt` 中持久化的路径为 UTF-8 字节序列（含 `意向性对象手册.md`），直接传给 `GetFileAttributesA` 会按 GBK 解码导致查盘必败（此前 `Doc/MD/Lib_Introduce/.../*.md` 恰为纯 ASCII 文件名故未暴露）。
+2. **`.lan` 空前置图存在 `{ - }` 与 `{ \n }` 两种合法写法**：按行扫描首个非注释字符若未识别 `{` 与 `}` 闭合边界，会把 `{` 本身当成前置图首行内容。
+3. **增量构建幂等性与路由优先级**：多构建脚本共享 `kb_catalog.json` 时，已有 `kbId` 必须复用既定 `anchorUid`；手写分段路由表中宽泛前缀 `rest[0] === 'solutions'` 必须殿后。
+
+### 修复
+
+1. **UTF-8 宽字符探盘**：在 `SolutionOverview_Base.cpp` 中封装 `SoUtf8FileExists`（`MultiByteToWideChar(CP_UTF8, ...)` + `GetFileAttributesW`），使含中文路径在主工作区、隔离沙盒与 `dist` 包内 100% 精确命中。
+2. **精确解析首个 `{ ... }` 图块与 `FilterApplyAllowLoad` 特征**：在 `SoInspectLanFile` 中跟踪 `GraphIdx == 0` 花括号区间内是否存在非 `-` 语句行，并同步识别 `FilterApplyAllowLoad` 归入 `BranchFilterRegistry`。
+3. **锚点 UID 固定化、路由前置与画布按钮防重叠拓宽**：在 `map_overview_tool.py` 与 `solution_overview_tool.py` 中优先复用 `kb_catalog.json` 已登记 `anchorUid`（固定 `MapOverview` 为 `68100..68131`、`SolutionOverview` 为 `68132..68133`）；在 `server.js` 中将 `solutions/overview`、`solutions/registries`、`solutions/overviews` 置于 `rest[0] === 'solutions'` 之前；在 `flow-draw.js` 与 `solution-overview.js` 中同步拓宽节点 `nodeSize` 与方案框 `minTitleW`，将标签中心左移并在右侧绘制独立热区的 **`[概述]`** 胶囊按钮。
+
+### 验证
+
+```powershell
+python -X utf8 tools/map_overview_tool.py build-all                                    # 1018/1018 maps covered (incl. 5 new SolutionOverview* maps), audit ok=1
+python -X utf8 tools/solution_overview_tool.py build-all                               # 438/438 solutions covered in SolutionOverview_KRS (0x7B0000), audit ok=1
+python -X utf8 tools/solution_overview_verify.py --live --http http://127.0.0.1:3789   # 3/3 suites PASS
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 12   # 75/75 PASS (incl. solov_lookup_split & solov_maintain_split)
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
+```
+
 
 

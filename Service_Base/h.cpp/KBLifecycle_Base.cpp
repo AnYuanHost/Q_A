@@ -1729,6 +1729,10 @@ namespace Q_A {
 					(Query.find("\xE6\xA6\x82\xE8\xBF\xB0") != std::string::npos) ||
 					(Query.find("MapOverview") != std::string::npos) ||
 					(Query.find("mapoverview") != std::string::npos);
+				const bool WantSolOv = (Query.find("\xE6\x96\xB9\xE6\xA1\x88") != std::string::npos) ||
+					(Query.find("\xE6\xA6\x82\xE8\xBF\xB0") != std::string::npos) ||
+					(Query.find("SolutionOverview") != std::string::npos) ||
+					(Query.find("solutionoverview") != std::string::npos);
 				std::vector<std::string> QChars = LcSplitUtf8Chars(Query);
 				std::vector<std::string> QBigrams;
 				for (size_t B = 0; B + 1 < QChars.size(); ++B) {
@@ -1742,6 +1746,9 @@ namespace Q_A {
 					const bool IsMapOvKB = (E.KBId.size() > 16 &&
 						E.KBId.compare(E.KBId.size() - 16, 16, "_MapOverview_KRS") == 0);
 					if (IsMapOvKB && !WantMapOv) continue;
+					const bool IsSolOvKB = (E.KBId.size() > 21 &&
+						E.KBId.compare(E.KBId.size() - 21, 21, "_SolutionOverview_KRS") == 0);
+					if (IsSolOvKB && !WantSolOv) continue;
 					unsigned int Score = 0;
 					if (!E.KBId.empty() && E.KBId.find(Query) != std::string::npos) Score += 80;
 					if (!E.Name.empty() && E.Name.find(Query) != std::string::npos) Score += 80;

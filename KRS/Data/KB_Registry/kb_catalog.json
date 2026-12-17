@@ -5040,8 +5040,8 @@
       "versionInfo": {
         "rev": 8,
         "semver": "1.1.0",
-        "manifestSha256": "169b4336c7c3ed29ef3700bd01c302978c450a0664cbb442ff39798958c979dd",
-        "packageSha256": "7e53db8d3b6fba7a2c70f779f7e2d01bd5c14cca2a912e57dd657445f3c9c45e",
+        "manifestSha256": "59c0ea96f33a2250aa0b2b81b278777923025d6db16a70adf06e6907e44b972c",
+        "packageSha256": "708830967659db81f41395b2b08b22b8e01cd4a91f04abd35983e8f11a236f09",
         "releaseTag": "kb-bundle-v1.0.0",
         "releaseAssetName": "GitHubSyncDemo_KRS-v1.1.0-r8.krs.zip",
         "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-bundle-v1.0.0/GitHubSyncDemo_KRS-v1.1.0-r8.krs.zip",
@@ -5096,9 +5096,9 @@
       "versionInfo": {
         "rev": 1,
         "semver": "1.0.0",
-        "manifestSha256": "a3e6cd22a49d5d9d01b5cc47bb2ebf78da011cb89510a6ec8cd4b6fb248694bb",
+        "manifestSha256": "9d64d5a01ef0e49c5157d9f0a75b4b5ce0972cc13fa876db99d0b9aeadc7c045",
         "originChannel": "local",
-        "packageSha256": "2b05de717a6e9436def8c82c5d4afb97ef9d6fce29bd79e179f7a9db913fd235",
+        "packageSha256": "e2cb1a5030d75f0c23c20612a65cf09aafb12998713cffb6156189fbb4d6a103",
         "releaseTag": "kb-bundle-v1.0.0",
         "releaseAssetName": "MapOverview_KRS-v1.0.0-r1.krs.zip",
         "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-bundle-v1.0.0/MapOverview_KRS-v1.0.0-r1.krs.zip",
@@ -5144,9 +5144,9 @@
       "versionInfo": {
         "rev": 1,
         "semver": "1.0.0",
-        "manifestSha256": "164937a632d1d262732911e14f0aeaf075841efe186b97d53b12554f6240b3af",
+        "manifestSha256": "0481fdcddba55f79a8c74de65231912dc3e0b79eb7d7eee64e4fdaac5d495cbc",
         "originChannel": "local",
-        "packageSha256": "30d9b10413a4f505bf15b6cdcce8d89e6ffbbd31418dd95c462852c4436db7b4",
+        "packageSha256": "8cbb36604cab93122ee0d981c808a711bd3fba2f7df8719cb01a649a8006610b",
         "releaseTag": "kb-bundle-v1.0.0",
         "releaseAssetName": "MapOverview_Debug_KRS-v1.0.0-r1.krs.zip",
         "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-bundle-v1.0.0/MapOverview_Debug_KRS-v1.0.0-r1.krs.zip",
@@ -5334,9 +5334,9 @@
       "versionInfo": {
         "rev": 1,
         "semver": "1.0.0",
-        "manifestSha256": "46bbbfc78630eae6c22b6834dd915d7646f6bf4ef4a3048009fc33e22dfb189d",
+        "manifestSha256": "cb55a765cb1752ad8cdb3edd6dc41d5e0e5fddb7c211d3c6878acfc517414e9f",
         "originChannel": "local",
-        "packageSha256": "b7d62d2809736a5b20ac5927202495ff187597b79ebe6f7ab4fce30fdc1b179f",
+        "packageSha256": "e437cef992ff655119bc07ee5d4fda0c36aaa88fbe6d691dc940a72c7c721c6b",
         "releaseTag": "kb-bundle-v1.0.0",
         "releaseAssetName": "Service_MapOverview_KRS-v1.0.0-r1.krs.zip",
         "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-bundle-v1.0.0/Service_MapOverview_KRS-v1.0.0-r1.krs.zip",
@@ -5344,7 +5344,7 @@
       },
       "evalProfile": {
         "domain": "dom.map_overview",
-        "summary": "服务映射概述知识库：通过意向性网络维护 服务知识库（Service_KRS）全部 32 个映射的作用元素契约、任务概述与文档手册关联。",
+        "summary": "服务映射概述知识库：通过意向性网络维护 服务知识库（Service_KRS）全部 36 个映射的作用元素契约、任务概述与文档手册关联。",
         "keywordsText": "Service_MapOverview_KRS 服务映射概述知识库 Service_KRS 服务知识库 映射概述 KBOpFetch KBOpFindLibrary KBOpFindObject ServiceAnd ServiceDecode ServiceEncode ServiceField ServiceFieldEq ServiceFieldSeq ServiceGateBusy ServiceGateMark ServiceInspectContexts ServiceInspectMachine ServiceInspectQFlow ServiceInspectQFlowGuarded ServiceKBaseList ServiceKBaseObject ServiceKBaseObjects"
       }
     },
@@ -6582,9 +6582,9 @@
       "versionInfo": {
         "rev": 1,
         "semver": "1.0.0",
-        "manifestSha256": "9ec6eca07bf408fadfcd59a8b567e4e9cfc9b0e70033805a278451e51aa0a7db",
+        "manifestSha256": "f1236736a9d3443bcc6bd9a5c9834ca24df7f84b4e40128f961466cb35808096",
         "originChannel": "local",
-        "packageSha256": "8c4332eb921841101affb9df13ac183c4fb50ac124d527dde757ac1891b81db7",
+        "packageSha256": "9fe476556177c1250bcdd69711ce95e7a2691e008348ec91977a9524ee4042ea",
         "releaseTag": "kb-bundle-v1.0.0",
         "releaseAssetName": "SandboxDebug_MapOverview_KRS-v1.0.0-r1.krs.zip",
         "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-bundle-v1.0.0/SandboxDebug_MapOverview_KRS-v1.0.0-r1.krs.zip",
@@ -6592,8 +6592,114 @@
       },
       "evalProfile": {
         "domain": "dom.map_overview",
-        "summary": "沙盒调试映射概述知识库：通过意向性网络维护 沙盒调试知识库（SandboxDebug_KRS）全部 26 个映射的作用元素契约、任务概述与文档手册关联。",
+        "summary": "沙盒调试映射概述知识库：通过意向性网络维护 沙盒调试知识库（SandboxDebug_KRS）全部 27 个映射的作用元素契约、任务概述与文档手册关联。",
         "keywordsText": "SandboxDebug_MapOverview_KRS 沙盒调试映射概述知识库 SandboxDebug_KRS 沙盒调试知识库 映射概述 AssistDebugSim CalcDebugSim CategoryDebugSim ConstantDebugSim ContextDebugSim FilterDebugSim ImGuiDebugSim KBCommDebugSim KBDependDebugSim KBEntryDebugSim KBLoadFlowDebugSim KBPublishDebugSim KBSyncDebugSim KBUnloadFlowDebugSim KBVersionDebugSim LogicDebugSim MapOverviewDebugSim MathDebugSim"
+      }
+    },
+    {
+      "kbId": "SolutionOverview_KRS",
+      "name": "解决方案概述知识库",
+      "isSeed": false,
+      "autoMount": true,
+      "anchoring": {
+        "anchorUid": 68132,
+        "isiOffset": "0x7B0000",
+        "dictSI": 8060931
+      },
+      "artifact": {
+        "storageKind": "merged",
+        "localFolder": "..\\..\\KRS\\SolutionOverview_KRS",
+        "relativeEntry": "merged.txt",
+        "hasDll": false,
+        "dllPath": "",
+        "hasSolutions": true,
+        "hasBranchFilters": false,
+        "isLocalized": true,
+        "loadProfile": "SolutionLib"
+      },
+      "dependencies": {
+        "depends": [
+          65595,
+          65618,
+          65623,
+          65638,
+          65633,
+          66231,
+          68100
+        ],
+        "dependKBIds": [
+          "Bootstrap_KRS",
+          "Constant_KRS",
+          "Service_KRS",
+          "Assist_KRS",
+          "Workshop_KRS",
+          "CategoryService_KRS",
+          "MapOverview_KRS"
+        ]
+      },
+      "versionInfo": {
+        "rev": 1,
+        "semver": "1.0.0",
+        "manifestSha256": "e868fed80a2eaa90933078e28daf39f3438b3c5d286dac8a51d11ba3dc74e653",
+        "originChannel": "local",
+        "packageSha256": "26303d64ad17975f88f4e8b7f5c0fae33665ced78fe359d9a2e783283e7103b6",
+        "releaseTag": "kb-bundle-v1.0.0",
+        "releaseAssetName": "SolutionOverview_KRS-v1.0.0-r1.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-bundle-v1.0.0/SolutionOverview_KRS-v1.0.0-r1.krs.zip",
+        "sourcePath": "src/SolutionOverview_KRS"
+      },
+      "evalProfile": {
+        "domain": "dom.service",
+        "summary": "解决方案概述知识库：构建全平台 438 套解决方案的『方案实体-方案概述-脚本手册』意向性元网络及全覆盖审计解决方案。",
+        "keywordsText": "SolutionOverview_KRS 解决方案概述知识库 SolutionCatalogEnum SolutionOverviewQuery SolutionOverviewSync SolutionOverviewAudit 解决方案概述 方案概述 子任务拆分"
+      }
+    },
+    {
+      "kbId": "SolutionOverview_Debug_KRS",
+      "name": "解决方案概述调试知识库",
+      "isSeed": false,
+      "autoMount": true,
+      "anchoring": {
+        "anchorUid": 68133,
+        "isiOffset": "0x7C0000",
+        "dictSI": 8126467
+      },
+      "artifact": {
+        "storageKind": "merged",
+        "localFolder": "..\\..\\KRS\\SolutionOverview_Debug_KRS",
+        "relativeEntry": "merged.txt",
+        "hasDll": false,
+        "dllPath": "",
+        "hasSolutions": true,
+        "hasBranchFilters": false,
+        "isLocalized": true,
+        "loadProfile": "SolutionLib"
+      },
+      "dependencies": {
+        "depends": [
+          68132,
+          66206
+        ],
+        "dependKBIds": [
+          "SolutionOverview_KRS",
+          "SandboxDebug_KRS"
+        ]
+      },
+      "versionInfo": {
+        "rev": 1,
+        "semver": "1.0.0",
+        "manifestSha256": "abcbe593c63c07d8ec1e1394c40b317900c24746bd44b82186936f939cc939a6",
+        "originChannel": "local",
+        "packageSha256": "5429a8698d6338cb560e4b81374d4adc4b7f233884b993cb1d9bd2e11312d503",
+        "releaseTag": "kb-bundle-v1.0.0",
+        "releaseAssetName": "SolutionOverview_Debug_KRS-v1.0.0-r1.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-bundle-v1.0.0/SolutionOverview_Debug_KRS-v1.0.0-r1.krs.zip",
+        "sourcePath": "src/SolutionOverview_Debug_KRS"
+      },
+      "evalProfile": {
+        "domain": "dom.debug",
+        "summary": "解决方案概述调试知识库：提供 SolutionOverviewDebugSim 与子图替换方案检验解决方案概述父子拆分流程。",
+        "keywordsText": "SolutionOverview_Debug_KRS 解决方案概述调试知识库 SolutionOverviewDebugSim 调试 替换"
       }
     }
   ]
