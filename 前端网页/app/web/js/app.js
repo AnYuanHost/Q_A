@@ -394,6 +394,9 @@ const KB = {
   cache: new Map(),   // id -> Promise<detail>
   depView: false,     // 依赖视图开关（侧栏标题栏「视图」按钮开合）
   depRows: null,      // 依赖图数据：/kbases/depend（两类判定）或降级的 kbase.list 行
+  lifecycle: null,    // 生命周期名录数据：/kbases/lifecycle
+  lcSelected: '',     // 生命周期面板当前选中 kbId
+  lcBound: false,     // 生命周期面板静态控件事件是否已绑定
 };
 
 /** 服务 op 桥（与 workspace-browse 同协议）：POST /api/v1/svc
@@ -932,11 +935,337 @@ function paintKbMain() {
   const dep = !!KB.depView;
   $('#kb-depview-pane').hidden = !dep;
   const isGraph = !dep && KB.mode === 'graph';
+  const isCat = !dep && KB.mode === 'category';
+  const isLc = !dep && KB.mode === 'lifecycle';
   $('#kb-graph-pane').hidden = !isGraph;
-  $('#kb-table-pane').hidden = dep || isGraph;
+  const catPane = $('#kb-category-pane');
+  if (catPane) catPane.hidden = !isCat;
+  const lcPane = $('#kb-lifecycle-pane');
+  if (lcPane) lcPane.hidden = !isLc;
+  $('#kb-table-pane').hidden = dep || isGraph || isCat || isLc;
   $('#kb-detail').hidden = true;
   if (dep) { paintKbDepView(); return; }
+  if (isCat) { paintKbCategory(); return; }
+  if (isLc) { paintKbLifecycle(); return; }
   if (isGraph) paintKbGraph(); else paintKbTable();
+}
+
+/** 范畴视图：直读各库 CategoryInfo（/kbases/categories），并支持在线界限裁决 */
+async function paintKbCategory() {
+  const body = $('#kb-category-body');
+  if (!body) return;
+  if (!KB.categories) {
+    body.innerHTML = '<p class="flow-note" style="padding:14px">范畴信息加载中……</p>';
+    try {
+      KB.categories = await DataSource.get('/kbases/categories');
+    } catch (e) {
+      body.innerHTML = `<p class="flow-note" style="padding:14px;color:var(--danger)">范畴信息加载失败：${esc(e.message)}</p>`;
+      return;
+    }
+  }
+  const items = (KB.categories && KB.categories.items) || [];
+  const cur = KB.bases.find((b) => String(b.id) === String(KB.current)) || {};
+  const det = KB.detail || {};
+  const keys = [cur.id, cur.name, det.name, det.dir, cur.dir].filter((x) => x != null).map(String);
+  const it = items.find((x) => keys.includes(String(x.entry)) || keys.includes(x.name) || keys.includes(x.dir));
+  if (!it || !it.categorySI) {
+    KB.catEntry = null;
+    body.innerHTML = `<p class="flow-note" style="padding:14px">本库尚未建立自身范畴认识（全仓已建立 ${KB.categories.categorized || 0} / ${KB.categories.total || items.length}）</p>`;
+    return;
+  }
+  const sv = it.providedServices || {}, bp = it.boundaryPolicy || {}, sc = it.conceptScope || {};
+  const chips = (arr) => (arr || []).map((s) => `<code style="margin:2px">${esc(s)}</code>`).join(' ') || '<i>无</i>';
+  const del = Object.entries(bp.delegatedTo || {}).map(([k, v]) => `<li><b>${esc(k)}</b> — ${esc(v)}</li>`).join('') || '<li><i>无</i></li>';
+  body.innerHTML = `
+    <div class="detail-panel" style="position:static;display:block">
+      <h3>${esc(it.name)} <small>(${esc(it.dir)} · entry ${it.entry} · CategoryInfo SI ${it.categorySI}${it.verified ? ' · ✅ 已核定' : ' · ⚠ 未核定'})</small></h3>
+      <p><b>范畴域：</b><code>${esc(it.domain)}</code></p>
+      <p>${esc(it.doc)}</p>
+      <p><b>概念疆界：</b>${esc(sc.summary || '')}</p>
+      <p><b>核心类型：</b>${chips(sc.coreTypes)}</p>
+      <p><b>核心质性：</b>${chips(sc.coreQualities)}</p>
+      <p><b>供给模式：</b><code>${esc(sv.serviceMode || '')}</code></p>
+      <p><b>导出原语：</b>${chips(sv.exportedMaps)}</p>
+      <p><b>归档方案：</b>${chips(sv.ownedSolutions)}</p>
+      <p><b>受理判据：</b>${esc(bp.inScope || '')}</p>
+      <p><b>越界排除：</b>${chips(bp.outOfScope)}</p>
+      <p><b>协同委派：</b></p><ul>${del}</ul>
+      <p><b>拒绝规则：</b>${esc(bp.rejectRule || '')}</p>
+    </div>`;
+  KB.catEntry = it.entry;
+  $('#kb-cat-verdict').textContent = '';
+  $('#kb-cat-check').onclick = async () => {
+    const q = ($('#kb-cat-q').value || '').trim();
+    if (!q || !KB.catEntry) return;
+    const out = $('#kb-cat-verdict');
+    out.textContent = '裁决中……';
+    try {
+      const r = await DataSource.get(`/kbases/category-check?entry=${KB.catEntry}&query=${encodeURIComponent(q)}`);
+      const lbl = { 1: '✅ 范畴内受理', 2: '↪ 越界协同委派', 0: '⛔ 越界拒绝' }[r.verdict];
+      out.textContent = `${lbl || r.verdictLabel}（verdict=${r.verdict}${r.delegateEntry ? '，委派 entry=' + r.delegateEntry : ''}）· ${r.reason || ''}`;
+    } catch (e) { out.textContent = '裁决失败：' + e.message; }
+  };
+}
+
+/** 知识库生命周期与扩展名录管理面板（对接 8 大生命周期核心库与 /kbases/lifecycle） */
+function setKbLcMsg(text, isErr) {
+  const el = $('#kb-lc-msg');
+  if (!el) return;
+  el.style.color = isErr ? 'var(--danger)' : '';
+  el.textContent = text || '';
+}
+
+function syncKbLcSelectedBadge() {
+  const badge = $('#kb-lc-cur-badge');
+  if (!badge) return;
+  const entries = (KB.lifecycle && KB.lifecycle.entries) || [];
+  const hit = entries.find((x) => x.kbId === KB.lcSelected);
+  if (!hit) {
+    badge.textContent = '未选中条目';
+    return;
+  }
+  badge.textContent = `${hit.kbId} · ${hit.name} (${hit.isSeed ? '种子' : '动态'} · ${hit.isMounted ? '已挂载' : '未挂载'} · rev ${hit.rev})`;
+}
+
+function paintKbLifecycleRows() {
+  const tbl = $('#kb-lc-table');
+  if (!tbl || !KB.lifecycle) return;
+  const tbody = tbl.querySelector('tbody');
+  if (!tbody) return;
+  const q = (($('#kb-lc-filter') && $('#kb-lc-filter').value) || '').trim().toLowerCase();
+  const scope = ($('#kb-lc-scope') && $('#kb-lc-scope').value) || 'all';
+  const all = KB.lifecycle.entries || [];
+  const filtered = all.filter((e) => {
+    if (scope === 'seed' && !e.isSeed) return false;
+    if (scope === 'dynamic' && e.isSeed) return false;
+    if (scope === 'mounted' && !e.isMounted) return false;
+    if (scope === 'unmounted' && e.isMounted) return false;
+    if (scope === 'unlocalized' && e.isLocalized) return false;
+    if (!q) return true;
+    return e.kbId.toLowerCase().includes(q)
+      || e.name.toLowerCase().includes(q)
+      || String(e.anchorUid).includes(q)
+      || (e.evalDomain || '').toLowerCase().includes(q)
+      || (e.evalKeywords || '').toLowerCase().includes(q)
+      || (e.evalSummary || '').toLowerCase().includes(q);
+  });
+  const cntEl = $('#kb-lc-count');
+  if (cntEl) cntEl.textContent = `${filtered.length} / ${all.length} 库`;
+
+  tbody.innerHTML = filtered.map((e) => {
+    const active = e.kbId === KB.lcSelected ? ' style="background:rgba(242,169,59,0.09)"' : '';
+    const seedTag = e.isSeed
+      ? '<span class="pill pill-accent" title="驻留 KRS_Base/65558.txt 静态种子，受卸载保护">静态种子</span>'
+      : '<span class="pill" title="驻留 kb_catalog.json 动态扩展名录">动态扩展</span>';
+    const stateTag = !e.isLocalized
+      ? '<span style="color:var(--amber)">⬇ 未本地化</span>'
+      : (e.isMounted
+        ? `<span style="color:#69db7c">● 已挂载${e.contextSI ? ' ctx=' + e.contextSI : ''}</span>`
+        : '<span style="opacity:.7">○ 已卸载</span>');
+    const shaShort = e.manifestSha256 ? e.manifestSha256.slice(0, 10) : '—';
+    const depNote = `${(e.dependKBIds || []).length} 依赖 / ${e.activeRefCount || 0} 被引`;
+    const loadBtn = e.isMounted ? '' : `<button class="ws-btn ws-btn-small" type="button" data-lc-act="load" data-kbid="${esc(e.kbId)}">加载</button> `;
+    const unloadBtn = (!e.isSeed && e.isMounted)
+      ? `<button class="ws-btn ws-btn-small" type="button" data-lc-act="unload" data-kbid="${esc(e.kbId)}">卸载</button> `
+      : '';
+    const verBtn = `<button class="ws-btn ws-btn-small" type="button" data-lc-act="version" data-kbid="${esc(e.kbId)}">版本</button>`;
+    return `<tr data-kbid="${esc(e.kbId)}"${active}>`
+      + `<td><b>${esc(e.kbId)}</b><br><small style="opacity:.78">${esc(e.name)} · uid ${e.anchorUid} · ${esc(e.isiOffsetHex || '')}</small></td>`
+      + `<td>${seedTag}</td>`
+      + `<td><code>${esc(e.loadProfile)}</code></td>`
+      + `<td>${stateTag}</td>`
+      + `<td><code>r${e.rev}</code> · ${esc(e.semver)}<br><small style="opacity:.65" title="${esc(e.manifestSha256)}">${esc(shaShort)}</small></td>`
+      + `<td title="${esc((e.dependKBIds || []).join(', ') || '无上游依赖')}">${esc(depNote)}</td>`
+      + `<td style="white-space:nowrap">${loadBtn}${unloadBtn}${verBtn}</td>`
+      + '</tr>';
+  }).join('');
+}
+
+async function refreshKbLifecycleAndSidebar(forceReload) {
+  KB.lifecycle = await DataSource.get('/kbases/lifecycle' + (forceReload ? '?reload=1' : ''));
+  try {
+    KB.bases = await DataSource.get('/kbases');
+    KB.depRows = null;
+    paintKbList();
+  } catch { /* 侧栏刷新失败不阻塞面板渲染 */ }
+}
+
+async function runKbLifecycleAction(body, formatMsg) {
+  setKbLcMsg('正在执行 ' + (body.action || '') + ' ……', false);
+  try {
+    const r = await DataSource.post('/kbases/lifecycle', body);
+    if (body.action !== 'specify' && body.action !== 'route') {
+      await refreshKbLifecycleAndSidebar(true);
+    } else if (body.action === 'route') {
+      KB.lifecycle = await DataSource.get('/kbases/lifecycle');
+    }
+    paintKbLifecycleView();
+    const isBizErr = (r && r.ok === 0) || (r && r.ok === false);
+    setKbLcMsg(formatMsg ? formatMsg(r) : JSON.stringify(r), isBizErr);
+  } catch (e) {
+    setKbLcMsg('操作失败：' + e.message, true);
+  }
+}
+
+function bindKbLifecycleOnce() {
+  if (KB.lcBound) return;
+  KB.lcBound = true;
+
+  $('#kb-lc-refresh').onclick = async () => {
+    setKbLcMsg('正在刷新名录……', false);
+    try {
+      await refreshKbLifecycleAndSidebar(true);
+      paintKbLifecycleView();
+      setKbLcMsg('名录已同步刷新。', false);
+    } catch (e) { setKbLcMsg('刷新失败：' + e.message, true); }
+  };
+
+  $('#kb-lc-filter').addEventListener('input', paintKbLifecycleRows);
+  $('#kb-lc-scope').addEventListener('change', paintKbLifecycleRows);
+
+  $('#kb-lc-spec-btn').onclick = () => {
+    const q = ($('#kb-lc-spec-q').value || '').trim();
+    if (!q) { setKbLcMsg('请输入待指明的知识库 ID、名称或特征描述', true); return; }
+    runKbLifecycleAction({ action: 'specify', query: q, mode: 'AILlmSelect' }, (r) => {
+      if (r.ok && r.kbId) {
+        KB.lcSelected = r.kbId;
+        syncKbLcSelectedBadge();
+        paintKbLifecycleRows();
+        return `指明命中：${r.kbId}（${r.name}）· 评分=${r.score} · 档位=${r.loadProfile} · ${r.isMounted ? '已挂载' : '未挂载'}`;
+      }
+      return `未匹配到候选知识库（输入：${q}）`;
+    });
+  };
+
+  $('#kb-lc-load-btn').onclick = () => {
+    const q = ($('#kb-lc-spec-q').value || '').trim() || KB.lcSelected;
+    if (!q) { setKbLcMsg('请输入目标描述或先在表中选中一个知识库', true); return; }
+    runKbLifecycleAction({ action: 'load', query: q, mode: 'AILlmSelect' }, (r) => {
+      if (r.kbId) KB.lcSelected = r.kbId;
+      syncKbLcSelectedBadge();
+      paintKbLifecycleRows();
+      const plan = (r.planOrder || []).join(' → ');
+      const loaded = (r.loadedKBs || []).length ? `新挂载 [${r.loadedKBs.join(', ')}]` : '已在挂载态（幂等跳过）';
+      return `[code=${r.code}] 目标 ${r.kbId}（${r.loadProfile || ''}）· ${loaded}${plan ? ' · 拓扑序：' + plan : ''} · ${r.summary || ''}`;
+    });
+  };
+
+  $('#kb-lc-route-save').onclick = () => {
+    runKbLifecycleAction({
+      action: 'route',
+      primaryChannel: $('#kb-lc-primary').value,
+      gitRepoUrl: ($('#kb-lc-git-url').value || '').trim(),
+      serverEndpoint: ($('#kb-lc-srv-ep').value || '').trim(),
+      gitEnabled: $('#kb-lc-git-en').checked,
+      serverEnabled: $('#kb-lc-srv-en').checked,
+    }, (r) => `双源路由已保存：主源=${r.primaryChannel}，备源=${r.fallbackChannel}（Git=${r.gitEnabled ? '开' : '关'}，服务器=${r.serverEnabled ? '开' : '关'}）`);
+  };
+
+  $('#kb-lc-pull-roster').onclick = () => {
+    runKbLifecycleAction({ action: 'pull', rosterOnly: true }, (r) =>
+      `[code=${r.code}] 远端名录同步：通道=${r.channelUsed || '无'}${r.priorityInverted ? '（触发优先级反转切备源）' : ''} · ${r.summary || ''}`);
+  };
+
+  $('#kb-lc-cur-load').onclick = () => {
+    if (!KB.lcSelected) { setKbLcMsg('请先在下方名录表中点击选择一个知识库', true); return; }
+    runKbLifecycleAction({ action: 'load', kbId: KB.lcSelected, mode: 'DirectId' }, (r) =>
+      `[code=${r.code}] 加载 ${r.kbId}：${(r.loadedKBs || []).length ? '新挂载 ' + r.loadedKBs.join(', ') : '已挂载'} · ${r.summary || ''}`);
+  };
+
+  $('#kb-lc-cur-unload').onclick = () => {
+    if (!KB.lcSelected) { setKbLcMsg('请先在下方名录表中点击选择一个知识库', true); return; }
+    const cascade = $('#kb-lc-cascade').checked;
+    runKbLifecycleAction({ action: 'unload', kbId: KB.lcSelected, cascade }, (r) => {
+      if (r.code === 403) return `[403 静态种子保护] ${r.kbId} 属于内核静态种子库（65558.txt），禁止运行期卸载`;
+      if (r.code === 409) return `[409 被依赖拦截] ${r.kbId} 当前被 ${r.activeRefCount} 个已挂载库引用（如 ${r.firstDependent}），勾选「级联卸载」可逆序一并卸载`;
+      return `[code=${r.code}] 卸载 ${r.kbId} 完成：共卸载 ${r.unloadedCount || 0} 个库 · ${r.summary || ''}`;
+    });
+  };
+
+  $('#kb-lc-cur-pull').onclick = () => {
+    if (!KB.lcSelected) { setKbLcMsg('请先在下方名录表中点击选择一个知识库', true); return; }
+    runKbLifecycleAction({ action: 'pull', kbId: KB.lcSelected, rosterOnly: false }, (r) =>
+      `[code=${r.code}] 单库拉取 ${r.kbId}：通道=${r.channelUsed || '无'}${r.priorityInverted ? '（优先级反转）' : ''} · rev=${r.rev || 0} · ${r.summary || ''}`);
+  };
+
+  $('#kb-lc-cur-vercheck').onclick = () => {
+    if (!KB.lcSelected) { setKbLcMsg('请先在下方名录表中点击选择一个知识库', true); return; }
+    runKbLifecycleAction({ action: 'version', kbId: KB.lcSelected, applyUpdate: false }, (r) =>
+      `[版本检测] ${r.kbId}：localRev=${r.localRev} vs remoteRev=${r.remoteRev} · 判定=${r.action || r.summary}（${r.summary || ''}）`);
+  };
+
+  $('#kb-lc-cur-verupd').onclick = () => {
+    if (!KB.lcSelected) { setKbLcMsg('请先在下方名录表中点击选择一个知识库', true); return; }
+    runKbLifecycleAction({ action: 'version', kbId: KB.lcSelected, applyUpdate: true }, (r) =>
+      `[code=${r.code}] 版本更新 ${r.kbId}：updated=${r.updated ? '是' : '否'} · 当前 rev=${r.localRev}（${r.semver || ''}）· ${r.summary || ''}`);
+  };
+
+  $('#kb-lc-pub-btn').onclick = () => {
+    if (!KB.lcSelected) { setKbLcMsg('请先在下方名录表中点击选择一个知识库', true); return; }
+    const semver = ($('#kb-lc-semver').value || '').trim();
+    runKbLifecycleAction({ action: 'publish', kbId: KB.lcSelected, semver, exportRemote: true }, (r) =>
+      `[code=${r.code}] 发布登记 ${r.kbId}：uid=${r.anchorUid} · rev=${r.rev} · semver=${r.semver} · 远端导出=${r.exported ? '成功' : '跳过'} · sha=${(r.manifestSha256 || '').slice(0, 12)}`);
+  };
+
+  $('#kb-lc-table').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button[data-lc-act]');
+    const tr = ev.target.closest('tr[data-kbid]');
+    if (tr && tr.dataset.kbid) {
+      KB.lcSelected = tr.dataset.kbid;
+      syncKbLcSelectedBadge();
+      paintKbLifecycleRows();
+    }
+    if (!btn) return;
+    ev.stopPropagation();
+    const act = btn.dataset.lcAct;
+    const kbId = btn.dataset.kbid;
+    KB.lcSelected = kbId;
+    syncKbLcSelectedBadge();
+    if (act === 'load') $('#kb-lc-cur-load').click();
+    else if (act === 'unload') $('#kb-lc-cur-unload').click();
+    else if (act === 'version') $('#kb-lc-cur-vercheck').click();
+  });
+}
+
+function paintKbLifecycleView() {
+  const lc = KB.lifecycle;
+  if (!lc) return;
+  const entries = lc.entries || [];
+  const dynCnt = Math.max(0, (lc.total || entries.length) - (lc.seeds || 0));
+  $('#kb-lc-summary').textContent =
+    `数据源：${lc.source || 'unknown'} · 总名录 ${lc.total || entries.length} 库（静态种子 ${lc.seeds || 0} + 动态扩展 ${dynCnt}）· 已本地化 ${lc.localized || 0} · 当前挂载 ${lc.mounted || 0}`;
+  const rc = lc.routeConfig || {};
+  if (rc.primaryChannel) $('#kb-lc-primary').value = rc.primaryChannel === 'server' ? 'server' : 'git';
+  if (rc.gitRepoUrl != null && !$('#kb-lc-git-url').value) $('#kb-lc-git-url').value = rc.gitRepoUrl;
+  if (rc.serverEndpoint != null && !$('#kb-lc-srv-ep').value) $('#kb-lc-srv-ep').value = rc.serverEndpoint;
+  if (rc.gitEnabled != null) $('#kb-lc-git-en').checked = !!rc.gitEnabled;
+  if (rc.serverEnabled != null) $('#kb-lc-srv-en').checked = !!rc.serverEnabled;
+
+  // 若尚未选中条目，优先对齐左侧当前选中的知识库
+  if (!KB.lcSelected && entries.length) {
+    const cur = KB.bases.find((b) => String(b.id) === String(KB.current)) || {};
+    const det = KB.detail || {};
+    const keys = [cur.id, cur.name, det.name, det.dir, cur.dir].filter((x) => x != null).map(String);
+    const match = entries.find((x) => keys.includes(x.kbId) || keys.includes(x.name) || keys.includes(String(x.anchorUid)));
+    KB.lcSelected = match ? match.kbId : entries[0].kbId;
+  }
+  syncKbLcSelectedBadge();
+  paintKbLifecycleRows();
+}
+
+async function paintKbLifecycle() {
+  bindKbLifecycleOnce();
+  if (!KB.lifecycle) {
+    setKbLcMsg('正在加载知识库生命周期名录……', false);
+    try {
+      KB.lifecycle = await DataSource.get('/kbases/lifecycle');
+      setKbLcMsg('', false);
+    } catch (e) {
+      setKbLcMsg('生命周期名录加载失败：' + e.message, true);
+      return;
+    }
+  }
+  paintKbLifecycleView();
 }
 
 /** 手册描述 → 图谱短标签：剥 `*` 锁标记，取首个分句，≤14 字 */

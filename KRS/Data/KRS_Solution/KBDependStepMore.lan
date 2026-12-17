@@ -1,0 +1,40 @@
+{
+	KBDependTraverseStep
+	( PlanId Cursor )
+	TravCode
+	Pending
+}
+{
+	KBDependPlanNext
+	( PlanId Cursor )
+	NextOrdM
+	Tractable
+	UIntFromStream
+	( OneTxtM )
+	IdxOneM
+	TraUntractable
+	ServiceOrderItemKeep
+	( NextOrdM IdxOneM )
+	CurKBIdM
+	TraUntractable
+	KBLoadOnly
+	( CurKBIdM )
+	DepOnlyCode
+	Untractable
+	KBDependDrainMidPrereqs
+	( Engine PlanId )
+	MidDrainedM
+	TraUntractable
+	UIntFromStream
+	( TailSentinelTxt )
+	TailCursorM
+	TraUntractable
+	KBDependTailMount
+	( PlanId TailCursorM )
+	RestTravCode
+	Untractable
+	CopyElement
+	RestTravCode
+	TravCode
+	TraUntractable
+}

@@ -1,0 +1,12 @@
+{
+	KBLoadOnly
+	( TargetKBId )
+	OnlyLoadCode
+	Pending
+}
+{
+	CopyElement
+	AlreadyCode100
+	OnlyLoadCode
+	Tractable
+}

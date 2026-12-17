@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBVersionDispatchUpdate_DbgReplace Unlimited Login
+UpdateActCode String Slot_UpdateActCode_KBVersionDispatchUpdate_DbgReplace Unlimited Login
+SimKeyS String KBVersionDispatchUpdate Unlimited Common
+SimDefaultOut UInt 180 Unlimited Common

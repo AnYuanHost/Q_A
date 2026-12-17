@@ -1,0 +1,12 @@
+{
+	KBTargetSpecifyConfirm
+	( ResolvedKBId SpecOk )
+	ConfirmCode
+	Pending
+}
+{
+	UIntMul
+	( SpecOk TenMulLf )
+	ConfirmCode
+	Tractable
+}

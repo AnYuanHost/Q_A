@@ -1,0 +1,13 @@
+# KBLoadFlow_KRS 单库实际加载匹配与专属筛选解决方案声明表
+KBLoadExecute	KBLoadExecuteFilter	KBEntryStartupPureData	-	PureData	-
+KBLoadExecute	KBLoadExecuteFilter	KBEntryStartupPluginDll	-	PluginDll	-
+KBLoadExecute	KBLoadExecuteFilter	KBEntryStartupSolutionLib	-	SolutionLib	-
+KBLoadExecute	KBLoadExecuteFilter	KBEntryStartupFull	-	FullFeatured	-
+KBLoadExecute	KBLoadExecuteFilter	KBLoadFlowPullThenLoad	-	NeedPull	KBSyncPullKB
+KBLoadExecute	KBLoadExecuteFilter	KBLoadFlowNotInCatalog	-	NotInCatalog	-
+KBLoadAfterPull	KBLoadAfterPullFilter	KBEntryStartupPureDataPost	-	PureData	-
+KBLoadAfterPull	KBLoadAfterPullFilter	KBEntryStartupPluginDllPost	-	PluginDll	-
+KBLoadAfterPull	KBLoadAfterPullFilter	KBEntryStartupSolutionLibPost	-	SolutionLib	-
+KBLoadAfterPull	KBLoadAfterPullFilter	KBEntryStartupFullPost	-	FullFeatured	-
+KBLoadAfterPull	KBLoadAfterPullFilter	KBLoadAfterPullFail	-	NeedPull	-
+KBLoadAfterPull	KBLoadAfterPullFilter	KBLoadAfterPullFail	-	NotInCatalog	-

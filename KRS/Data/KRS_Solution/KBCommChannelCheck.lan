@@ -1,0 +1,20 @@
+{
+	KBCommChannelCheck
+	( ChannelEndpoint )
+	CommReadyCode
+	Pending
+}
+{
+	KBGitPing
+	( ChannelEndpoint )
+	GitAlive
+	Tractable
+	KBCommHandshakeStep
+	( ChannelEndpoint GitAlive )
+	HandshakeScore
+	Untractable
+	UIntAdd
+	( GitAlive HandshakeScore )
+	CommReadyCode
+	TraUntractable
+}

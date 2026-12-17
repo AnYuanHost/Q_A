@@ -1,6 +1,8 @@
 ﻿#include"Service.h"
+#include"KBLifecycle_Base.h"
 #include <set>
 #include <map>
+#include <deque>
 #include <atomic>
 #include <algorithm>
 #include <fstream>
@@ -350,6 +352,14 @@ namespace Q_A {
 
 		template<typename F> static void DbgDictEach(Element& BSDM, F&& Fn);
 	static bool DbgFetchBSDM(Element& Env, Element& BSDM);
+	extern Element* SvcUiDataEnvP;
+	bool SvcAutoRegisterRouteKey(Element& Env, const std::string& Nm);
+	static std::set<std::string>& SvcAutoRouteSubScannedSet();
+	static std::set<std::string>& SvcAutoRouteBranchScannedSet();
+	void SvcRetireDbgRouteKey(Element& Env, const std::string& K);
+	bool SvcSandboxPopulateBranchFilters(Element& Env);
+	static bool MaterializeSandboxSLM(unsigned int ArchiveSI,
+		const std::string& Name, Element& SLM);
 	// libEntry/libOffset 默认 Math 库（66055 / 0x2A0000），
 	// 保持原有调用行为不变；归档场景可传入目标库参数。
 	static bool SvcArchiveAttachBlock(Element& Env,
@@ -613,6 +623,7 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		Element& QFMap = GetEleOrder(Engine, KRSPDZ_QuestionMap);
 		Element Addr, Next, Pair, Node, BoolE, Item, ItemN;
 		NewUIntElementFunction(EmptyElement, Addr);
+		GetUIntElement(Addr) = UINT_MAX;
 		NewUIntElementFunction(EmptyElement, Next);
 		NewOrderedPairFunction(EmptyElement, Pair);
 		NewBoolElementFunction(EmptyElement, BoolE);
@@ -657,7 +668,11 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		// 捕获器只看到 `[CATCH] anyhit=0 rsz=4`，整条构建链停在这里。
 		// 第三条链的扫描条件是"必须带 Inspire 位"，普通业务 Tractable
 		// 节点由下面的 `IsInspire` 判定挡掉，不会误捕。
-		for (unsigned int ChainSel = 0; ChainSel < 3; ChainSel++) {
+		bool NeedRescanPending = false;
+		std::set<unsigned int> SeenWalkAddrs;
+		for (unsigned int ChainPass = 0; ChainPass < 4; ChainPass++) {
+			if (ChainPass == 3 && !NeedRescanPending) break;
+			unsigned int ChainSel = (ChainPass == 3) ? 0u : ChainPass;
 			if (ChainSel == 0) FirstPendingQuestionFlowMapFunction(QFMap, Addr);
 			else if (ChainSel == 1) FirstUntractableQuestionFlowMapFunction(QFMap, Addr);
 			else FirstTractableQuestionFlowMapFunction(QFMap, Addr);
@@ -667,6 +682,12 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			GetEleOrder(Pair, 0) |= Addr;
 			GetEleOrder(Pair, 1) |= QFMap;
 			NextQuestionFlowMapAddressFunction(Pair, Next);
+			if (!SeenWalkAddrs.insert(GetUIntElement(Addr)).second) {
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+				GetUIntElement(Addr) = GetUIntElement(Next);
+				continue;
+			}
 			ZeroElementFunction(EmptyElement, Node);
 			// ★ 读失败时 **绝不能** 再 ZeroElementFunction(Node)：
 			// ReadQuestionFlowMapFunction 抛出的正是 Q_A::Element 异常对象，
@@ -822,6 +843,11 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					if (NullElementSetTest(AE, NullElementSet)) {
 						continue;
 					}
+					extern bool PdZIsConsumed(unsigned int Addr);
+					if (AE.KeySpace != nullptr && AE.Size == sizeof(unsigned int) &&
+						PdZIsConsumed(GetUIntElement(AE))) {
+						continue;
+					}
 					Element ANode;
 					ZeroElementFunction(EmptyElement, ANode);
 					GetEleOrder(Pair, 0) |= AE;
@@ -840,16 +866,6 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					catch (...) { ASt = QN_Zero; }
 					ZeroElementFunction(EmptyElement, ANode);
 					if (ASt != QN_Processed && ASt != QN_Success && ASt != QN_Zero) {
-						// 只有"确实还没产出"的两态才拦：Untractable（本地不可执行）
-						// 与 TraUntractable（等前驱，含图内未替换的占位）。
-						// Ask 型节点（图2 首节点）在 Tractable/Pending/Wait 之间
-						// 摆动且永远不会落定；旧口径把这三态也算未满足，于是
-						// 图2 里排在首节点后面的全部占位被永久冻死
-						// （实证 [SCN] ante-wait a=14(SyllogismStage1)
-						//  blk=12(SyllogismDecode) bst=0x2 逐轮重复）。
-						if (ASt != QN_Untractable && ASt != QN_TraUntractable) {
-							continue;
-						}
 						// 常开指纹：被哪个前驱挡住、该前驱处于什么状态。
 						// 没有这一条，"占位不动"只能靠猜（捕获命中与门控
 						// 早退都不打日志，两者外观完全一样）。
@@ -924,7 +940,53 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 			if (!Hit && !NullElementSetTest(Node, NullElementSet)) {
 				// dict-key fallback: BSDM dictionary keys are also
 				// catchable (unified dispatch, no registration).
+				// 注意：此处处于 DbgCatchKeyedPending（PollingDriven 已签出 DbgRoutes）执行期内，
+				// 严禁在回调内调用 SvcAutoRegisterRouteKey 写 EES 的 DbgRoutes（PD 结束回写旧副本会覆盖新路由并造成 gDbgRoutesEl 与 EES 失步）；
+				// 专属筛选方案与候选下游路由统一由泵循环外层的 SandboxPrefetchRoutes 在派单前预热写入。
 				Element& MID = GetEleOrder(Node, MapInformation);
+				unsigned int PendingBeforeGate = UINT_MAX;
+				try {
+					PendingBeforeGate = GetUIntElement(GetEleOrder(
+						GetEleOrder(QFMap, QuestionFlowMap_Struct::QFM_FEAddress),
+						QuestionFlowMap_Struct::QFM_PendingF));
+				}
+				catch (...) { PendingBeforeGate = UINT_MAX; }
+				bool GateReady = true;
+				try {
+					GateReady = BootstrapBranchFilterGateNode(
+						Engine, GetUIntElement(Addr), MID, nullptr, nullptr);
+				}
+				catch (...) { GateReady = true; }
+				// 若门控刚向 Pending 链尾投递了专属筛选启发节点：
+				// 1) 当前就在 Pending 链（ChainSel==0）时刷新 Next 同趟捕获；
+				// 2) 当前在 Untractable/Tractable 链（ChainSel>0）且 PendingF 刚从空变为非空时记录补扫标志。
+				{
+					Element& QFMNow = GetEleOrder(Engine, KRSPDZ_QuestionMap);
+					if (ChainSel == 0) {
+						ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+						GetEleOrder(Pair, 0) |= Addr;
+						GetEleOrder(Pair, 1) |= QFMNow;
+						try { NextQuestionFlowMapAddressFunction(Pair, Next); }
+						catch (...) {}
+						ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+					}
+					try {
+						unsigned int PendingAfterGate = GetUIntElement(GetEleOrder(
+							GetEleOrder(QFMNow, QuestionFlowMap_Struct::QFM_FEAddress),
+							QuestionFlowMap_Struct::QFM_PendingF));
+						if (ChainSel > 0 && (PendingAfterGate != PendingBeforeGate || !GateReady) && PendingAfterGate != UINT_MAX) {
+							NeedRescanPending = true;
+						}
+					}
+					catch (...) {}
+				}
+				if (!GateReady) {
+					ZeroElementFunction(EmptyElement, Node);
+					GetUIntElement(Addr) = GetUIntElement(Next);
+					continue;
+				}
 				Element Env2, U2, BSDM2;
 				NewUIntElementFunction(EmptyElement, U2);
 				GetUIntElement(U2) = 1;
@@ -1725,6 +1787,192 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	static bool ZeroPollingDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("ZeroPolling_Debug_KRS", D, R); }
 	static bool QfmDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("QuestionFlowMaintain_Debug_KRS", D, R); }
 	static bool ConstantDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("Constant_Debug_KRS", D, R); }
+	static bool CategoryDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("CategoryService_Debug_KRS", D, R); }
+	static bool KBEntryDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBEntry_Debug_KRS", D, R); }
+	static bool KBLoadFlowDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBLoadFlow_Debug_KRS", D, R); }
+	static bool KBDependDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBDepend_Debug_KRS", D, R); }
+	static bool KBCommDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBComm_Debug_KRS", D, R); }
+	static bool KBSyncDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBSync_Debug_KRS", D, R); }
+	static bool KBVersionDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBVersion_Debug_KRS", D, R); }
+	static bool KBPublishDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBPublish_Debug_KRS", D, R); }
+	static bool KBUnloadFlowDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBUnloadFlow_Debug_KRS", D, R); }
+
+	enum SvcCategorySlotIndex : unsigned int {
+		CatSlot_0 = 0,
+		CatSlot_1 = 1,
+		CatSlot_2 = 2,
+		CatSlot_3 = 3,
+		CatSlot_4 = 4,
+		CatSlot_5 = 5,
+		CatSlot_6 = 6,
+	};
+
+	static void SvcCatExtractTargetArg(Element& Arg, unsigned int& OutEntry, std::string& OutQuery)
+	{
+		OutEntry = 0;
+		OutQuery.clear();
+		if (Arg.KeySpace == nullptr || Arg.Size == 0) return;
+		if (Arg.Size == sizeof(unsigned int)) {
+			const unsigned char* B = (const unsigned char*)Arg.KeySpace;
+			unsigned int V = GetUIntElement(Arg);
+			bool Printable3 = (B[0] >= 0x20 && B[0] < 0x7F) &&
+				(B[1] >= 0x20 && B[1] < 0x7F) &&
+				(B[2] >= 0x20 && B[2] < 0x7F) && B[3] == 0;
+			if (!Printable3 && (V == 2u || (V >= 0x10000u && V <= 0xFFFFFFu))) {
+				OutEntry = V;
+				return;
+			}
+		}
+		OutQuery = CalcStreamStr(Arg);
+		if (!OutQuery.empty()) {
+			bool AllDigits = true;
+			for (size_t I = 0; I < OutQuery.size(); I++) {
+				if (OutQuery[I] < '0' || OutQuery[I] > '9') { AllDigits = false; break; }
+			}
+			if (AllDigits) {
+				unsigned int Parsed = (unsigned int)strtoul(OutQuery.c_str(), nullptr, 10);
+				if (Parsed == 2u || Parsed >= 0x10000u) OutEntry = Parsed;
+			}
+		}
+	}
+
+	bool CategoryProbeFunction(Element& Domain, Element& Range)
+	{
+		unsigned int TargetEntry = 0;
+		std::string TargetQuery;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && GetEleOrderSize(Domain) > CatSlot_0) {
+			SvcCatExtractTargetArg(GetEleOrder(Domain, CatSlot_0), TargetEntry, TargetQuery);
+		}
+		else {
+			SvcCatExtractTargetArg(Domain, TargetEntry, TargetQuery);
+		}
+
+		SvcCategoryKbState St;
+		bool Ok = SvcCategoryProbeImpl(TargetEntry, TargetQuery, St);
+		std::string ProfileJson = std::string("{\"entry\":") + std::to_string(St.Entry) +
+			",\"context\":" + std::to_string(St.Context) +
+			",\"dir\":\"" + St.Dir + "\"" +
+			",\"objects\":" + std::to_string(St.ObjCount) +
+			",\"solutions\":" + std::to_string(St.SolCount) +
+			",\"categorySI\":" + std::to_string(St.CategorySI) +
+			",\"domain\":\"" + St.DomainTag + "\"}";
+
+		ZeroElementFunction(EmptyElement, Range);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 7;
+		UIntNewElementOrderFunction(U, Range);
+		GetUIntElement(U) = Ok ? 1u : 0u;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_0));
+		GetUIntElement(U) = St.Entry;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_1));
+		GetUIntElement(U) = St.Context;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_2));
+		GetUIntElement(U) = St.ObjCount;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_3));
+		GetUIntElement(U) = St.SolCount;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_4));
+		GetUIntElement(U) = St.CategorySI != 0 ? 1u : 0u;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_5));
+		ReleaseElementFunction(EmptyElement, U);
+		DbgMakeBytesE(ProfileJson.c_str(), (unsigned int)ProfileJson.size() + 1,
+			GetEleOrder(Range, CatSlot_6));
+		return true;
+	}
+
+	bool CategoryBoundaryCheckFunction(Element& Domain, Element& Range)
+	{
+		unsigned int TargetEntry = 0;
+		std::string TargetQuery, QuerySym;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && GetEleOrderSize(Domain) > CatSlot_1) {
+			SvcCatExtractTargetArg(GetEleOrder(Domain, CatSlot_0), TargetEntry, TargetQuery);
+			QuerySym = CalcStreamStr(GetEleOrder(Domain, CatSlot_1));
+		}
+		SvcCategoryCheckResult Res;
+		SvcCategoryCheckImpl(TargetEntry, TargetQuery, QuerySym, Res);
+		if (Res.Reason.empty()) Res.Reason = "bad_params";
+
+		ZeroElementFunction(EmptyElement, Range);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 4;
+		UIntNewElementOrderFunction(U, Range);
+		GetUIntElement(U) = Res.Verdict;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_0));
+		GetUIntElement(U) = Res.OwnerEntry;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_1));
+		GetUIntElement(U) = Res.DelegateEntry;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_2));
+		ReleaseElementFunction(EmptyElement, U);
+		DbgMakeBytesE(Res.Reason.c_str(), (unsigned int)Res.Reason.size() + 1,
+			GetEleOrder(Range, CatSlot_3));
+		return true;
+	}
+
+	bool CategorySyncFunction(Element& Domain, Element& Range)
+	{
+		unsigned int TargetEntry = 0;
+		std::string TargetQuery, DomainTag, ScopeJson, ServicesJson, BoundaryJson;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && GetEleOrderSize(Domain) > CatSlot_4) {
+			SvcCatExtractTargetArg(GetEleOrder(Domain, CatSlot_0), TargetEntry, TargetQuery);
+			DomainTag = CalcStreamStr(GetEleOrder(Domain, CatSlot_1));
+			ScopeJson = CalcStreamStr(GetEleOrder(Domain, CatSlot_2));
+			ServicesJson = CalcStreamStr(GetEleOrder(Domain, CatSlot_3));
+			BoundaryJson = CalcStreamStr(GetEleOrder(Domain, CatSlot_4));
+		}
+		if (TargetEntry == 0 && !TargetQuery.empty()) {
+			SvcCategoryKbState Tmp;
+			if (SvcCategoryProbeImpl(0, TargetQuery, Tmp)) TargetEntry = Tmp.Entry;
+		}
+		SvcCategorySyncResult Res;
+		SvcCategorySyncImpl(TargetEntry, DomainTag, ScopeJson, ServicesJson,
+			BoundaryJson, "", false, Res);
+
+		ZeroElementFunction(EmptyElement, Range);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 3;
+		UIntNewElementOrderFunction(U, Range);
+		GetUIntElement(U) = Res.Ok;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_0));
+		GetUIntElement(U) = Res.CategorySI;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_1));
+		GetUIntElement(U) = Res.Verified;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_2));
+		ReleaseElementFunction(EmptyElement, U);
+		return true;
+	}
+
+	bool CategoryAuditFunction(Element& Domain, Element& Range)
+	{
+		unsigned int TargetEntry = 0;
+		std::string TargetQuery;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && GetEleOrderSize(Domain) > CatSlot_0) {
+			SvcCatExtractTargetArg(GetEleOrder(Domain, CatSlot_0), TargetEntry, TargetQuery);
+		}
+		else {
+			SvcCatExtractTargetArg(Domain, TargetEntry, TargetQuery);
+		}
+		SvcCategoryAuditResult Res;
+		SvcCategoryAuditImpl(TargetEntry, TargetQuery, Res);
+		if (Res.Summary.empty()) Res.Summary = "audit_unavailable";
+
+		ZeroElementFunction(EmptyElement, Range);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 4;
+		UIntNewElementOrderFunction(U, Range);
+		GetUIntElement(U) = Res.Ok;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_0));
+		GetUIntElement(U) = Res.CategorySI;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_1));
+		GetUIntElement(U) = Res.DriftCode;
+		CopyElementFunction(U, GetEleOrder(Range, CatSlot_2));
+		ReleaseElementFunction(EmptyElement, U);
+		DbgMakeBytesE(Res.Summary.c_str(), (unsigned int)Res.Summary.size() + 1,
+			GetEleOrder(Range, CatSlot_3));
+		return true;
+	}
 
 } // namespace Q_A
 
@@ -1764,6 +2012,32 @@ extern "C" {
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::QfmDebugSimFunction);
 	__declspec(dllexport) Q_A::Map ConstantDebugSim(
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::ConstantDebugSimFunction);
+	__declspec(dllexport) Q_A::Map CategoryDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::CategoryDebugSimFunction);
+	__declspec(dllexport) Q_A::Map KBEntryDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBEntryDebugSimFunction);
+	__declspec(dllexport) Q_A::Map KBLoadFlowDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBLoadFlowDebugSimFunction);
+	__declspec(dllexport) Q_A::Map KBDependDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBDependDebugSimFunction);
+	__declspec(dllexport) Q_A::Map KBCommDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBCommDebugSimFunction);
+	__declspec(dllexport) Q_A::Map KBSyncDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBSyncDebugSimFunction);
+	__declspec(dllexport) Q_A::Map KBVersionDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBVersionDebugSimFunction);
+	__declspec(dllexport) Q_A::Map KBPublishDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBPublishDebugSimFunction);
+	__declspec(dllexport) Q_A::Map KBUnloadFlowDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBUnloadFlowDebugSimFunction);
+	__declspec(dllexport) Q_A::Map CategoryProbe(
+		&Q_A::UniversalSet, &Q_A::ElementOrderSet, Q_A::CategoryProbeFunction);
+	__declspec(dllexport) Q_A::Map CategoryBoundaryCheck(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::CategoryBoundaryCheckFunction);
+	__declspec(dllexport) Q_A::Map CategorySync(
+		&Q_A::ElementOrderSet, &Q_A::ElementOrderSet, Q_A::CategorySyncFunction);
+	__declspec(dllexport) Q_A::Map CategoryAudit(
+		&Q_A::UniversalSet, &Q_A::ElementOrderSet, Q_A::CategoryAuditFunction);
 }
 
 namespace Q_A {
@@ -1818,6 +2092,7 @@ namespace Q_A {
 		{ "BootstrapBuildKeyedSolution", &BootstrapBuildKeyedSolution },
 		{ "BootstrapSetEngineExit", &BootstrapSetEngineExit },
 		{ "BootstrapAttachInspireSolutions", &BootstrapAttachInspireSolutions },
+		{ "BootstrapDetachInspireSolutions", &BootstrapDetachInspireSolutions },
 		{ "FilterApplyAllowLoad", &FilterApplyAllowLoad },
 		// E_S_M core maps
 		{ "CopyElement", &CopyElement },
@@ -1866,6 +2141,69 @@ namespace Q_A {
 		{ "ZeroPollingDebugSim", &ZeroPollingDebugSim },
 		{ "QfmDebugSim", &QfmDebugSim },
 		{ "ConstantDebugSim", &ConstantDebugSim },
+		{ "CategoryDebugSim", &CategoryDebugSim },
+		{ "KBEntryDebugSim", &KBEntryDebugSim },
+		{ "KBLoadFlowDebugSim", &KBLoadFlowDebugSim },
+		{ "KBDependDebugSim", &KBDependDebugSim },
+		{ "KBCommDebugSim", &KBCommDebugSim },
+		{ "KBSyncDebugSim", &KBSyncDebugSim },
+		{ "KBVersionDebugSim", &KBVersionDebugSim },
+		{ "KBPublishDebugSim", &KBPublishDebugSim },
+		{ "KBUnloadFlowDebugSim", &KBUnloadFlowDebugSim },
+		// CategoryService_KRS primitives
+		{ "CategoryProbe", &CategoryProbe },
+		{ "CategoryBoundaryCheck", &CategoryBoundaryCheck },
+		{ "CategorySync", &CategorySync },
+		{ "CategoryAudit", &CategoryAudit },
+		// KBEntry_KRS primitives
+		{ "KBEntryReloadCatalog", &KBEntryReloadCatalog },
+		{ "KBEntryQueryRecord", &KBEntryQueryRecord },
+		{ "KBEntryUpsertState", &KBEntryUpsertState },
+		{ "KBEntryTryLock", &KBEntryTryLock },
+		{ "KBEntryUnlock", &KBEntryUnlock },
+		{ "KBEntryAllocContext", &KBEntryAllocContext },
+		{ "KBEntryLoadIntentionality", &KBEntryLoadIntentionality },
+		{ "KBEntryLoadPluginDll", &KBEntryLoadPluginDll },
+		{ "KBEntryRegisterSolutions", &KBEntryRegisterSolutions },
+		{ "KBEntryUnregisterSolutions", &KBEntryUnregisterSolutions },
+		{ "KBEntryUnloadPluginDll", &KBEntryUnloadPluginDll },
+		{ "KBEntryReleaseContext", &KBEntryReleaseContext },
+		// KBLoadFlow_KRS primitives
+		{ "KBLoadFlowEvalCandidate", &KBLoadFlowEvalCandidate },
+		{ "KBTargetSpecifyResolve", &KBTargetSpecifyResolve },
+		{ "KBLifecycleQueuePush", &KBLifecycleQueuePush },
+		{ "KBLifecycleQueuePoll", &KBLifecycleQueuePoll },
+		// KBDepend_KRS primitives
+		{ "KBDependBuildTopoPlan", &KBDependBuildTopoPlan },
+		{ "KBDependPlanNext", &KBDependPlanNext },
+		{ "KBDependCheckReverseRefs", &KBDependCheckReverseRefs },
+		{ "KBDependReleasePlan", &KBDependReleasePlan },
+		{ "KBDependDrainMidPrereqs", &KBDependDrainMidPrereqs },
+		// KBComm_KRS primitives
+		{ "KBCommPackVerify", &KBCommPackVerify },
+		{ "KBGitPing", &KBGitPing },
+		{ "KBGitTransferRoster", &KBGitTransferRoster },
+		{ "KBGitTransferSingleKB", &KBGitTransferSingleKB },
+		{ "KBServerPing", &KBServerPing },
+		{ "KBServerTransferRoster", &KBServerTransferRoster },
+		{ "KBServerTransferSingleKB", &KBServerTransferSingleKB },
+		// KBSync_KRS primitives
+		{ "KBSyncEvalPrimaryRoute", &KBSyncEvalPrimaryRoute },
+		{ "KBSyncEvalInvertedRoute", &KBSyncEvalInvertedRoute },
+		{ "KBSyncAtomicCommitKB", &KBSyncAtomicCommitKB },
+		{ "KBSyncCommitRoster", &KBSyncCommitRoster },
+		// KBVersion_KRS primitives
+		{ "KBVersionCompareTarget", &KBVersionCompareTarget },
+		{ "KBVersionNextInstalled", &KBVersionNextInstalled },
+		{ "KBVersionSyncLocalStamp", &KBVersionSyncLocalStamp },
+		// KBPublish_KRS primitives
+		{ "KBPublishValidateLocal", &KBPublishValidateLocal },
+		{ "KBPublishAllocOrBumpAnchor", &KBPublishAllocOrBumpAnchor },
+		{ "KBPublishExportToRegistry", &KBPublishExportToRegistry },
+		// KBUnloadFlow_KRS primitives
+		{ "KBUnloadFlowEvalCandidate", &KBUnloadFlowEvalCandidate },
+		{ "KBUnloadFirstDependent", &KBUnloadFirstDependent },
+		{ "KBUnloadDrainRemainingDeps", &KBUnloadDrainRemainingDeps },
 	};
 
 	// ── 问答流图维护原语（QuestionFlowMaintain 知识库的落地算子）──────────
@@ -1904,6 +2242,10 @@ namespace Q_A {
 					Element& Prm = GetEleOrder(QFM, QFM_Parameter);
 					try { EndB = GetUIntElement(GetEleOrder(Prm, QFM_End)); } catch (...) {}
 					try { Lazy = GetUIntElement(GetEleOrder(Prm, QFM_LazyNumber)); } catch (...) {}
+					if (Lazy > EndB) {
+						try { GetUIntElement(GetEleOrder(Prm, QFM_LazyNumber)) = 0; } catch (...) {}
+						Lazy = 0;
+					}
 					Element NullDom;
 					try { DefragmentQuestionFlowMapFunction(NullDom, QFM); }
 					catch (...) {}
@@ -2897,6 +3239,9 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 
 
 	// 步进引擎拆解（定义在 sandbox.load/step 区，run 入口前置调用）�??
+	static std::atomic<bool> gDbgLoopDeployQueued{ false };
+	static void SandboxResetStepRoundState();
+
 	static void TeardownSandboxStepEngine();
 
 	// 捕获：SL_LoginInformation 参数名序 �? Solution_LoginElement
@@ -2954,13 +3299,14 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 			Element& Rec = GetEleOrder(VarBind, I);
 			if (!ElementOrderSetTest(Rec, ElementOrderSet) ||
 				GetEleOrderSize(Rec) < 3) continue;
+			std::string RowName;
+			Element& NE = GetEleOrder(Rec, 0);
+			if (NE.KeySpace != nullptr && NE.Size > 0) {
+				RowName.assign(NE.KeySpace, NE.Size);
+				while (!RowName.empty() && RowName.back() == '\0') RowName.pop_back();
+			}
+			if (RowName == "EmptyElement") continue;
 			if (UseFilter) {
-				std::string RowName;
-				Element& NE = GetEleOrder(Rec, 0);
-				if (NE.KeySpace != nullptr && NE.Size > 0) {
-					RowName.assign(NE.KeySpace, NE.Size);
-					while (!RowName.empty() && RowName.back() == '\0') RowName.pop_back();
-				}
 				if (RowName.empty() || !NameFilter->count(RowName)) continue;
 			}
 			Keep.push_back(I);
@@ -2979,12 +3325,16 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 		for (unsigned int KI = 0; KI < (unsigned int)Keep.size(); KI++) {
 			Element& Rec = GetEleOrder(VarBind, Keep[KI]);
 			Element& R = GetEleOrder(Out, KI);
-			GetUIntElement(UIntE) = 7;
+			GetUIntElement(UIntE) = 8;
 			UIntNewElementOrderFunction(UIntE, R);
 
 			CopyElementFunction(GetEleOrder(Rec, 0), GetEleOrder(R, 0));
 
 			unsigned int CtxU = 0, SiU = 0, Sz = 0;
+			unsigned int ModeU = (GetEleOrderSize(Rec) >= 4 &&
+				GetEleOrder(Rec, 3).KeySpace != nullptr &&
+				GetEleOrder(Rec, 3).Size >= sizeof(unsigned int))
+				? GetUIntElement(GetEleOrder(Rec, 3)) : 2u;
 			unsigned long long Adr = 0;
 			std::string Data;
 			if (SuperIndexSetTest(GetEleOrder(Rec, 1), SuperIndexSet)) {
@@ -3037,6 +3387,8 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 				memcpy_s(GetEleOrder(R, 6).KeySpace, GetEleOrder(R, 6).Size,
 					Data.data(), Data.size());
 			}
+			GetUIntElement(SIEle) = ModeU;
+			CopyElementFunction(SIEle, GetEleOrder(R, 7));
 		}
 
 		ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 2));
@@ -3166,6 +3518,9 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 					GetEleOrder(Engine, KRSPDZ_SolutionManager))) {
 					throw Element();
 				}
+				// LoginKRSSolutionManager 已通过 &= 接管 SolutionElement（与 SF_Solution 共缓冲），
+				// 必须将 SF_Solution 置空后再释放 Factory，否则 ReleaseSolutionFactory 会释放已入队的 Solution！
+				ZeroElementFunction(EmptyElement, GetEleOrder(Factory, SF_Solution));
 				SvcDiagF("[IST] s5l login-ret%c", 10); fflush(stderr);
 			}
 			// [DEPL] deploy fingerprint: record AddNode address range so
@@ -3180,7 +3535,12 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 				}
 			}
 			Ok = true;
-			ReleaseElementFunction(EmptyElement, SolutionElement);
+			ZeroElementFunction(EmptyElement, SolutionElement);
+			// 解绑借用自调用方的 SLM / QuestionFlowMap / AddressCreaterManager 视图，
+			// 防止 ReleaseSolutionFactory 误释放调用方仍需用于变量播种与路由深拷贝的 SLM！
+			ZeroElementFunction(EmptyElement, GetEleOrder(Factory, SF_SolutionInformation));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Factory, SF_QuestionFlowMap));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Factory, SF_AddressCreater));
 			ReleaseSolutionFactoryFunction(EmptyElement, Factory);
 		}
 		catch (Element&) {
@@ -4050,245 +4410,16 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		// 不认识任何方案名。下一级启发任务的键同时登记，静态占位符晋升后
 		// 才可能有解法可建。
 		{
-			struct BranchCandidateRow {
-				const char* Problem; const char* Param; const char* Value;
-				const char* Candidate; const char* NextKey;
-			};
-			static const BranchCandidateRow Rows[] = {
-				{ "RealCalc", "OpInS", "+", "RealCalcToIntAdd", "CalcIntAdd" },
-				{ "RealCalc", "OpInS", "-", "RealCalcToIntSub", "CalcIntSub" },
-				{ "RealCalc", "OpInS", "*", "RealCalcToIntMul", "CalcIntMul" },
-				{ "RealCalc", "OpInS", "/", "RealCalcToIntDiv", "CalcIntDiv" },
-				{ "RealCalc", "OpInS", "%", "RealCalcToIntMod", "CalcIntMod" },
-				// 管理范式两跳链：`ParadigmArithStep` 消费自己的问题键、
-				// 生产 `MathUIntAdd` 占位；后者再由 `MathUIntAdd` 方案
-				// 替换成内建 `UIntAdd`。整链编排（BootstrapCatchInspire）
-				// 只从 BSDM 候选字典取候选，不扫路由表——没有这两条
-				// 候选，范式占位永远不会被捕获（实测 `[CAND]` 只登记了
-				// RealCalcToInt* 五条，`BootstrapCatchInspire` 的
-				// CatchOrder 恒空、BCR 写回 rsz=0）。
-				//
-				// 判据列不能留空字符串：`StringToStreamFunction` 对空串
-				// 会产出 Size=0 的流，候选登录写进 BEPD 页后
-				// `[BEPDlg-w] solinfo ok` 之后立刻 AV（实测启动即崩）。
-				// 这两条不需要分支判据，用参数名/值都等于父问题键的
-				// 自反判据占位——它恒真，且是合法非空流。
-				{ "ParadigmArithStep", "ParadigmArithStep", "ParadigmArithStep",
-					"ParadigmArithStep", "MathUIntAdd" },
-				{ "MathUIntAdd", "MathUIntAdd", "MathUIntAdd",
-					"MathUIntAdd", "UIntAdd" },
-			};
-			const unsigned int RowCount = sizeof(Rows) / sizeof(Rows[0]);
-			unsigned int CandLogged = 0;
-
-			// 候选页登记：**与分支候选解耦**。
-			//
-			// 这段原先被放在下面的 `try` 里——`LoadPlanSLM` 只要有一个候选
-			// 失败（当前工作区就是全部失败）整段都被跳过，候选页因此从未
-			// 建立，`CANDREG` 按 164162 查必然落空，`post` 建不出链。
-			// 页登记属于引擎自身的基础设施，不能依赖业务候选加载结果。
+			// 候选页基础设施登记（兼容 164162 空候选页）：
 			try { SandboxRegisterCandidatePage(BSDM); }
 			catch (...) { fprintf(stderr, "[CAND] page-register-abort%c", 10); fflush(stderr); }
 
-			fprintf(stderr, "[CAND] s36-enter%c", 10); fflush(stderr);
+			// 动态扫描全部知识库目录下的 branch_filters.txt（不再硬编码 BranchCandidateRow 表）：
+			// 为每个多分支问题建立独立 BEPD 候选页并绑定其专属筛选解决方案键。
+			unsigned int CandLogged = 0;
 			try {
-				Element CandDict;
-				NewBootstrapEmptyParentDictionariesFunction(EmptyElement, CandDict);
-				fprintf(stderr, "[CAND] canddict=%p ordks=%p%c", (void*)CandDict.KeySpace,
-					(void*)GetEleOrder(CandDict, 0).KeySpace, 10); fflush(stderr);
-
-				for (unsigned int midR = 0; midR < RowCount; midR++) {
-					Element CandSLM;
-					fprintf(stderr, "[CAND] r%u load %s%c", midR, Rows[midR].Candidate, 10); fflush(stderr);
-					if (!LoadPlanSLM(Rows[midR].Candidate, 0, CandSLM)) {
-						ReleaseElementFunction(EmptyElement, CandSLM);
-						continue;
-					}
-					fprintf(stderr, "[CAND] r%u loaded sz=%u%c", midR, CandSLM.Size, 10); fflush(stderr);
-					try { InitSandboxCommonVarsGuarded(Env, CandSLM); } catch (...) {}
-					try { SeedSandboxLoginVarsGuarded(Env, CandSLM); } catch (...) {}
-					try { SvcAutoRegisterRouteKey(Env, Rows[midR].NextKey); } catch (...) {}
-
-					// 键域 = 序 { 父问题键, 序偶{参数名, 期望值} }
-					Element KI, Pair, ProbE, ParamE, ValueE, StrE;
-					NewUIntElementFunction(EmptyElement, UIntElement);
-					GetUIntElement(UIntElement) = 2;
-					UIntNewElementOrderFunction(UIntElement, KI);
-					NewOrderedPairFunction(EmptyElement, Pair);
-					NewStringFunction(EmptyElement, StrE);
-					GetStringElement(StrE) = Rows[midR].Problem;
-					StringToStreamFunction(StrE, ProbE);
-					GetStringElement(StrE) = Rows[midR].Param;
-					StringToStreamFunction(StrE, ParamE);
-					GetStringElement(StrE) = Rows[midR].Value;
-					StringToStreamFunction(StrE, ValueE);
-					GetEleOrder(Pair, 0) &= ParamE;
-					GetEleOrder(Pair, 1) &= ValueE;
-					GetEleOrder(KI, 0) &= ProbE;
-					GetEleOrder(KI, 1) &= Pair;
-
-					Element Entry, EntrySI, SLMMove;
-					GetUIntElement(UIntElement) = 3;
-					UIntNewElementOrderFunction(UIntElement, Entry);
-					GetUIntElement(UIntElement) = 0x28300u + midR;
-					UIntToSuperIndexFunction(UIntElement, EntrySI);
-					GetEleOrder(Entry, 0) |= EntrySI;
-					CopyElementFunction(CandSLM, SLMMove);
-					GetEleOrder(Entry, 1) &= SLMMove;
-					GetEleOrder(Entry, 2) |= KI;
-					bool LoggedOk = false;
-					try {
-						LoggedOk = LoginBepdGuarded(Entry, CandDict);
-					}
-					catch (...) { LoggedOk = false; }
-
-					ZeroElementFunction(EmptyElement, GetEleOrder(Entry, 2));
-					ReleaseElementFunction(EmptyElement, Entry);
-					ReleaseElementFunction(EmptyElement, EntrySI);
-					ReleaseElementFunction(EmptyElement, KI);
-					ReleaseElementFunction(EmptyElement, CandSLM);
-					if (LoggedOk) CandLogged++;
-				}
-
-				// 候选登录即休眠（AllowLoad=false）——这里按超索引回查条目
-				// 地址（登录会重排序），只放开我们自己登记的这几条。
-				if (CandLogged > 0) {
-					fprintf(stderr, "[CAND] logged=%u cdks=%p cdord=%p cdprm=%p cdprmsz=%u%c",
-						CandLogged, (void*)CandDict.KeySpace,
-						(void*)(CandDict.KeySpace != nullptr
-							? GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Order).KeySpace
-							: nullptr),
-						(void*)(CandDict.KeySpace != nullptr
-							? GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter).KeySpace
-							: nullptr),
-						CandDict.KeySpace != nullptr
-							? GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter).Size
-							: 0u, 10);
-					fflush(stderr);
-					unsigned int EPg = 0, EEnd = 0;
-					{
-						Element* ParamP = BepdSafeSlotAt(CandDict, 0, 0);   // 仅用于确认形状
-						(void)ParamP;
-						if (CandDict.KeySpace != nullptr) {
-							Element& PrmE = GetEleOrder(CandDict, BootstrapEmptyParentDictionaries_Struct::BEPD_Parameter);
-							if (PrmE.KeySpace != nullptr && GetEleOrderSize(PrmE) >
-								BootstrapEmptyParentDictionaries_Struct::BEPD_End) {
-								EPg = GetUIntElement(GetEleOrder(PrmE, BootstrapEmptyParentDictionaries_Struct::BEPD_PageSize));
-								EEnd = GetUIntElement(GetEleOrder(PrmE, BootstrapEmptyParentDictionaries_Struct::BEPD_End));
-							}
-						}
-					}
-					for (unsigned int midI = 0; EPg != 0 && midI < EEnd; midI++) {
-						// 寻址必须与 BepdRow 同口径（扁平：页 = N/(PageSize*OrderSize)，
-						// 页内 = (N%(PageSize*OrderSize))*OrderSize）。此前这里用
-						// `midI/EPg` 配 `(midI%EPg)*OrderSize`，比 BepdRow 少算一层，
-						// 第 2 条起就取到别的槽；再叠上"链式访问不判空"，
-						// 就是那条 av=0x20 的固定崩溃。改用统一的安全访问器。
-						Element* SlotP = (EPg == 0) ? nullptr
-							: BepdEntrySlot(CandDict, midI,
-								BootstrapEmptyParentDictionaries_Struct::BEPD_SuperIndex);
-						if (SlotP == nullptr) continue;
-						Element& SlotSI = *SlotP;
-						unsigned int SIVal = 0;
-						try {
-							Element SIU;
-							NewUIntElementFunction(EmptyElement, SIU);
-							SuperIndexToUIntFunction(SlotSI, SIU);
-							SIVal = GetUIntElement(SIU);
-							ReleaseElementFunction(EmptyElement, SIU);
-						}
-						catch (...) { SIVal = 0; }
-						if (SIVal < 0x28300u || SIVal >= 0x28300u + RowCount) continue;
-						Element EnableDom;
-						NewOrderedPairFunction(EmptyElement, EnableDom);
-						NewUIntElementFunction(EmptyElement, GetEleOrder(EnableDom, 0));
-						GetUIntElement(GetEleOrder(EnableDom, 0)) = midI;
-						NewBoolElementFunction(EmptyElement, GetEleOrder(EnableDom, 1));
-						GetBoolElement(GetEleOrder(EnableDom, 1)) = true;
-						SetBootstrapEmptyParentAllowLoadFunction(EnableDom, CandDict);
-						ReleaseElementFunction(EmptyElement, EnableDom);
-					}
-
-					// 页登记：候选页与循环页并存，捕获时按页分派。
-					Element PageSI, PageAddress, ParaOrder2;
-					NewUIntElementFunction(EmptyElement, PageAddress);
-					GetUIntElement(UIntElement) = 164162;
-					UIntToSuperIndexFunction(UIntElement, PageSI);
-					GetUIntElement(UIntElement) = 3;
-					UIntNewElementOrderFunction(UIntElement, ParaOrder2);
-					ReleaseElementFunction(EmptyElement, UIntElement);
-					GetEleOrder(ParaOrder2, 0) |= PageSI;
-					GetEleOrder(ParaOrder2, 1) |= BSDM;
-					SelectBootstrapSolutionDictionariesManagerFunction(
-						ParaOrder2, PageAddress);
-					if (GetUIntElement(PageAddress) == UINT_MAX) {
-						LoginBootstrapSolutionDictionariesManagerFunction(
-							PageSI, BSDM);
-						SelectBootstrapSolutionDictionariesManagerFunction(
-							ParaOrder2, PageAddress);
-					}
-					if (GetUIntElement(PageAddress) != UINT_MAX) {
-						Element DictMove;
-						// 登记前先把可回放指纹打出来（move 之后本地视图即失效）。
-						{
-							using namespace BootstrapEmptyParentDictionaries_Struct;
-							unsigned int Epg2 = GetUIntElement(GetEleOrder(
-								GetEleOrder(CandDict, BEPD_Parameter), BEPD_PageSize));
-							unsigned int Eend2 = GetUIntElement(GetEleOrder(
-								GetEleOrder(CandDict, BEPD_Parameter), BEPD_End));
-							unsigned int KI0 = 0, AL0 = 0;
-							if (Epg2 != 0 && Eend2 > 0) {
-								// 链式 GetEleOrder 必须逐层判空：任一层为 null 时
-								// `GetEleOrder` 返回的是 nullptr+偏移，解引用即 AV
-								// （实测 addr=4/8/9 与 FFFFFFFFFFFFFFFF 交替）。
-								if (Element* Row0 = BepdSafeSlotAt(CandDict, 0, 0)) {
-									Element& KIe = GetEleOrder(*Row0, BEPD_KeyInformation);
-									KI0 = KIe.KeySpace != nullptr ? KIe.Size : 0;
-									Element& ALe = GetEleOrder(*Row0, BEPD_AllowLoad);
-									try { AL0 = GetBoolElement(ALe) ? 1u : 0u; } catch (...) { AL0 = 9u; }
-								}
-								else {
-									fprintf(stderr, "[CAND] row0-unavailable%c", 10); fflush(stderr);
-								}
-							}
-							fprintf(stderr,
-								"[CAND] page si=164162 addr=%u end=%u ki0sz=%u allow0=%u%c",
-								GetUIntElement(PageAddress), Eend2, KI0, AL0, 10);
-							fflush(stderr);
-						}
-						GetEleOrder(ParaOrder2, 0) |= PageAddress;
-						DictMove &= CandDict;
-						GetEleOrder(ParaOrder2, 1) &= DictMove;
-						// 这两步是把候选字典挂到 BSDM 的页槽上：目标槽是历史
-						// 遗留页，形状不受控（实测 av=8 紧随 r4 之后出现，
-						// 而 r0..r3 的同一步骤被 [BEPDse] 接住了）。
-						// 挂接失败只该少一条候选字典，不该让内核降级。
-						try {
-							SetBsdmDictionariesGuarded(ParaOrder2, BSDM);
-						}
-						catch (...) {
-							fprintf(stderr, "[CAND] set-dict-abort addr=%u%c",
-								GetUIntElement(PageAddress), 10);
-							fflush(stderr);
-						}
-						Element DictMap;
-						GetBEPDDictionariesMapFunction(EmptyElement, DictMap);
-						GetEleOrder(ParaOrder2, 1) &= DictMap;
-						SetBsdmDictionariesMapGuarded(
-							ParaOrder2, BSDM);
-					}
-					else {
-						ReleaseElementFunction(EmptyElement, CandDict);
-					}
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder2, 1));
-					ReleaseElementFunction(EmptyElement, PageAddress);
-					ReleaseElementFunction(EmptyElement, PageSI);
-					ReleaseElementFunction(EmptyElement, ParaOrder2);
-				}
-				else {
-					ReleaseElementFunction(EmptyElement, CandDict);
-				}
+				BootstrapBranchFilterScanAllKRS(nullptr);
+				CandLogged = SvcSandboxPopulateBranchFilters(Env);
 			}
 			catch (...) {
 				fprintf(stderr, "[CAND] register-abort%c", 10); fflush(stderr);
@@ -4570,15 +4701,22 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			}
 		}
 		else if (!Name.empty()) {
+			auto ProbePairRun = [](const std::string& Base, std::string& OutLan, std::string& OutPi) -> bool {
+				std::string L = Base + ".lan";
+				std::string P = Base + ".pi";
+				FILE* LF = nullptr; fopen_s(&LF, L.c_str(), "rb");
+				FILE* PF = nullptr; fopen_s(&PF, P.c_str(), "rb");
+				bool Ok = (LF != nullptr && PF != nullptr);
+				if (LF) fclose(LF);
+				if (PF) fclose(PF);
+				if (Ok) { OutLan = L; OutPi = P; }
+				return Ok;
+			};
 			std::string Lan = "..\\..\\KRS\\Data\\KRS_Solution\\" + Name + ".lan";
 			std::string Pi = "..\\..\\KRS\\Data\\KRS_Solution\\" + Name + ".pi";
-			// probe both files first: the compile path AVs on a missing
-			// file; a bad stem must fail materialization, not kill the host.
-			FILE* LF = nullptr; fopen_s(&LF, Lan.c_str(), "rb");
-			FILE* PF = nullptr; fopen_s(&PF, Pi.c_str(), "rb");
-			bool BothOk = LF != nullptr && PF != nullptr;
-			if (LF) fclose(LF);
-			if (PF) fclose(PF);
+			bool BothOk = ProbePairRun("..\\..\\KRS\\Data\\KRS_Solution\\" + Name, Lan, Pi);
+			if (!BothOk) BothOk = ProbePairRun("..\\..\\KRS\\Data\\KRS_Solution\\cases\\" + Name, Lan, Pi);
+			if (!BothOk) BothOk = ProbePairRun("..\\..\\KRS\\ImGui_KRS\\examples\\" + Name, Lan, Pi);
 			if (BothOk) {
 				try {
 					Loaded = ServiceEngine::CompileSolutionSLM(
@@ -5181,6 +5319,8 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 
 	// 拆解驻留步进引擎：置 Exit 收束在�?�描述�?�；在�?�未�?则�?�出�?
 	// （同 run 超时堆移交�??义）�? use-after-free�?
+	static void SandboxResetStepRoundState();
+
 	static void TeardownSandboxStepEngine()
 	{
 		// 拆解入口必须**有界**：gSandboxStepMtx 被某个卡住的 step 持有时，
@@ -5228,6 +5368,7 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			gSandboxStepACM = nullptr;
 			gSandboxStepEngineOwned = false;
 			gSandboxStepCount = 0;
+			SandboxResetStepRoundState();
 			gSandboxStepFinished = false;
 			gSandboxStepIdle = 0;
 			return;
@@ -5239,11 +5380,27 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		gSandboxStepACM = nullptr;
 		gSandboxStepEngineOwned = false;
 		gSandboxStepCount = 0;
+		SandboxResetStepRoundState();
 		gSandboxStepFinished = false;
 		gSandboxStepIdle = 0;
 		gSandboxInspireReady = false;
 		if (Eng != nullptr) {
 			if (!Owned) {
+				try {
+					using namespace KRSPollingDrivenZero_Struct;
+					if (GetEleOrderSize(*Eng) > KRSPDZ_Exit &&
+						GetEleOrder(*Eng, KRSPDZ_Exit).KeySpace != nullptr &&
+						GetEleOrder(*Eng, KRSPDZ_Exit).Size > 0) {
+						GetEleOrder(*Eng, KRSPDZ_Exit).KeySpace[0] = 1;
+					}
+					unsigned int InF = 1;
+					for (int W = 0; W < 100 && InF != 0; W++) {
+						try { InF = QuestionFlowExecInFlight(*Eng); }
+						catch (...) { InF = 0; }
+						if (InF != 0) Sleep(2);
+					}
+				}
+				catch (...) {}
 				ZeroElementFunction(EmptyElement, *Eng);
 				delete Eng;
 				if (Acm != nullptr) {
@@ -5369,13 +5526,22 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				BothOk = ProbePair("..\\..\\KRS\\" + CleanName, Lan, Pi);
 			}
 			if (!BothOk && CleanName.find('\\') == std::string::npos) {
+				BothOk = ProbePair("..\\..\\KRS\\Data\\KRS_Solution\\cases\\" + CleanName, Lan, Pi);
+			}
+			if (!BothOk && CleanName.find('\\') == std::string::npos) {
+				BothOk = ProbePair("..\\..\\KRS\\ImGui_KRS\\examples\\" + CleanName, Lan, Pi);
+			}
+			if (!BothOk && CleanName.find('\\') == std::string::npos) {
 				WIN32_FIND_DATAA FD;
-				HANDLE H = FindFirstFileA("..\\..\\KRS\\*_Debug_KRS", &FD);
+				HANDLE H = FindFirstFileA("..\\..\\KRS\\*", &FD);
 				if (H != INVALID_HANDLE_VALUE) {
 					do {
 						if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
-							std::string Cand = std::string("..\\..\\KRS\\") + FD.cFileName + "\\solutions\\" + CleanName;
-							if (ProbePair(Cand, Lan, Pi)) {
+							std::string D(FD.cFileName);
+							if (D == "." || D == "..") continue;
+							std::string Cand1 = std::string("..\\..\\KRS\\") + D + "\\solutions\\" + CleanName;
+							std::string Cand2 = std::string("..\\..\\KRS\\") + D + "\\examples\\" + CleanName;
+							if (ProbePair(Cand1, Lan, Pi) || ProbePair(Cand2, Lan, Pi)) {
 								BothOk = true;
 								break;
 							}
@@ -5654,8 +5820,8 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 						if (!BLive[bi3]) continue;
 						for (auto& Vr : Builds[bi3].Vars) {
 							if (Vr.Name.empty() || !Seen.insert(Vr.Name).second) continue;
-							Element Rec3, NameB;
-							GetUIntElement(UB) = 3;
+							Element Rec3, NameB, ModeE;
+							GetUIntElement(UB) = 4;
 							UIntNewElementOrderFunction(UB, Rec3);
 							DbgMakeBytesE(Vr.Name.c_str(),
 								(unsigned int)Vr.Name.size() + 1, NameB);
@@ -5664,6 +5830,9 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 							if (Vr.Key != nullptr) {
 								DeepCopyElement(*Vr.Key, GetEleOrder(Rec3, 2));
 							}
+							NewUIntElementFunction(EmptyElement, ModeE);
+							GetUIntElement(ModeE) = Vr.Mode;
+							GetEleOrder(Rec3, 3) &= ModeE;
 							GetEleOrder(*NewBind, wi++) &= Rec3;
 						}
 					}
@@ -6035,20 +6204,20 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 							GetUIntElement(GetEleOrder(FE, QFM_PendingE)),
 							GetEleOrderSize(Snap), 10);
 						fflush(stderr);
-						Element& S1 = GetEleOrder(Snap, 0);
-						Element& S2 = GetEleOrder(Snap, 1);
-						Element& S3 = GetEleOrder(Snap, 2);
-						for (unsigned int SI = 0; SI < GetEleOrderSize(S3); SI++) {
-							Element& Row = GetEleOrder(S3, SI);
-							Element& Nodes = GetEleOrder(Row, 3);
-							for (unsigned int NI = 0; NI < GetEleOrderSize(Nodes); NI++) {
-								Element& NR = GetEleOrder(Nodes, NI);
-								const char* MI = GetEleOrder(NR, 1).KeySpace;
-								fprintf(stderr, "[QMNODE] key=%s a=%u st=%u mi=%s%c",
-									GetEleOrder(Row, 0).KeySpace ? GetEleOrder(Row, 0).KeySpace : "",
-									GetUIntElement(GetEleOrder(NR, 0)),
-									GetUIntElement(GetEleOrder(NR, 3)),
-									MI ? MI : "", 10);
+						if (GetEleOrderSize(Snap) > 2) {
+							Element& S3 = GetEleOrder(Snap, 2);
+							for (unsigned int SI = 0; SI < GetEleOrderSize(S3); SI++) {
+								Element& Row = GetEleOrder(S3, SI);
+								Element& Nodes = GetEleOrder(Row, 3);
+								for (unsigned int NI = 0; NI < GetEleOrderSize(Nodes); NI++) {
+									Element& NR = GetEleOrder(Nodes, NI);
+									const char* MI = GetEleOrder(NR, 1).KeySpace;
+									fprintf(stderr, "[QMNODE] key=%s a=%u st=%u mi=%s%c",
+										GetEleOrder(Row, 0).KeySpace ? GetEleOrder(Row, 0).KeySpace : "",
+										GetUIntElement(GetEleOrder(NR, 0)),
+										GetUIntElement(GetEleOrder(NR, 3)),
+										MI ? MI : "", 10);
+								}
 							}
 						}
 						fflush(stderr);
@@ -6275,8 +6444,12 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			std::set<unsigned int> Reach;
 			const unsigned int Heads[4] = {
 				QFM_TractableF, QFM_PendingF, QFM_UntractableF, QFM_ProcessedF };
+			const unsigned int Tails[4] = {
+				QFM_TractableE, QFM_PendingE, QFM_UntractableE, QFM_ProcessedE };
 			for (int H = 0; H < 4; H++) {
 				unsigned int A = GetUIntElement(GetEleOrder(FE, Heads[H]));
+				unsigned int LastValidA = UINT_MAX;
+				Element* LastValidNd = nullptr;
 				for (unsigned int G = 0; A != UINT_MAX && G < Total + 64; G++) {
 					if (!Reach.insert(A).second) break;
 					if (A / PageSize >= GetEleOrderSize(Order)) break;
@@ -6284,8 +6457,20 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 					if (!ElementOrderSetTest(Pg, ElementOrderSet) ||
 						A % PageSize >= GetEleOrderSize(Pg)) break;
 					Element& Nd = GetEleOrder(Pg, A % PageSize);
-					if (NullElementSetTest(Nd, NullElementSet)) break;
+					if (NullElementSetTest(Nd, NullElementSet) ||
+						!ElementOrderSetTest(Nd, ElementOrderSet) ||
+						GetEleOrderSize(Nd) <= NextAddress) break;
+					LastValidA = A;
+					LastValidNd = &Nd;
 					A = GetUIntElement(GetEleOrder(Nd, NextAddress));
+				}
+				if (LastValidNd == nullptr) {
+					GetUIntElement(GetEleOrder(FE, Heads[H])) = UINT_MAX;
+					GetUIntElement(GetEleOrder(FE, Tails[H])) = UINT_MAX;
+				}
+				else {
+					GetUIntElement(GetEleOrder(*LastValidNd, NextAddress)) = UINT_MAX;
+					GetUIntElement(GetEleOrder(FE, Tails[H])) = LastValidA;
 				}
 			}
 			// 保护尚未执行 SolutionReplace 的待替换解法（SolutionState == Solution_Pending）：
@@ -6490,12 +6675,13 @@ static bool SandboxBusinessLive(Element& Eng)
 						ZeroElementFunction(EmptyElement, GetEleOrder(SPair, 0));
 						ZeroElementFunction(EmptyElement, GetEleOrder(SPair, 1));
 						if (!NullElementSetTest(SNode, NullElementSet)) {
-							unsigned int St = 0;
-							try { St = GetUIntElement(
-								GetEleOrder(SNode, QuestionNode_Struct::MapActiveState)) & 0x7; }
-							catch (...) { St = 0; }
+							unsigned int RawSt = 0;
+							try { RawSt = GetUIntElement(
+								GetEleOrder(SNode, QuestionNode_Struct::MapActiveState)); }
+							catch (...) { RawSt = 0; }
+							unsigned int St = RawSt & 0x7;
 							ZeroElementFunction(EmptyElement, SNode);
-							if (St != 0 && St != 1 && St != 6) {
+							if ((RawSt & 0x200u) != 0 || (St != 0 && St != 1 && St != 6)) {
 								if (SvcDiagOn()) {
 									fprintf(stderr, "[BL] -> live by pending-sweep st=%u%c", St, 10);
 									fflush(stderr);
@@ -7002,7 +7188,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			// nullptr+偏移。`catch(...)` 接不到访问违例，整个常量播种会因此
 			// 被外层 [CVM] seh 放弃（[CVMI] 只打到 I=0/I=1、[CVM] enter 从不出现，
 			// DbgRoutes 因而始终没被播种）。
-			if (Out.IsSI && BaseE.KeySpace != nullptr && BaseE.Size > 0) {
+			if (BaseE.KeySpace != nullptr && BaseE.Size > 0 && BaseE.Size <= sizeof(unsigned int)) {
 				unsigned int KU = 0;
 				Element U;
 				NewUIntElementFunction(EmptyElement, U);
@@ -7353,6 +7539,10 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 					ReleaseElementFunction(EmptyElement, UIntEl);
 					Logged = LoginElementEnvironmentSearcherFunction(Pair3, EES);
 				}
+				if (Logged) {
+					try { SortElementEnvironmentSearcherFunction(EmptyElement, EES); }
+					catch (...) {}
+				}
 				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3, 0));
 				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3, 1));
 				ReleaseElementFunction(EmptyElement, Pair3);
@@ -7443,14 +7633,17 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				ReleaseElementFunction(EmptyElement, RD);
 			}
 			// 追加绑定记录 {�?,ctxSI,项键=Info元素} —�?? 变量面板与�??出注�?共用�?
-			Element Rec3, RU;
+			Element Rec3, RU, ModeE;
 			NewUIntElementFunction(EmptyElement, RU);
-			GetUIntElement(RU) = 3;
+			GetUIntElement(RU) = 4;
 			UIntNewElementOrderFunction(RU, Rec3);
 			ReleaseElementFunction(EmptyElement, RU);
 			CopyElementFunction(NameE, GetEleOrder(Rec3, 0));
 			CopyElementFunction(CtxSI, GetEleOrder(Rec3, 1));
 			CopyElementFunction(InfoE, GetEleOrder(Rec3, 2));
+			NewUIntElementFunction(EmptyElement, ModeE);
+			GetUIntElement(ModeE) = Common_Type;
+			GetEleOrder(Rec3, 3) &= ModeE;
 			GetEleOrder(Added, AddN) &= Rec3;
 			ReleaseElementFunction(EmptyElement, Rec3);
 			ReleaseElementFunction(EmptyElement, InfoC);
@@ -7624,6 +7817,22 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			// 结构侧已确认合法（SLM 7 槽、页 2×112 槽、End=25/Page=16），
 			// 所以这不是容量越界，而是"个别键本身为空"。
 			if (KeyE.KeySpace == nullptr || KeyE.Size == 0) continue;
+			if (KeyE.Size <= sizeof(unsigned int)) {
+				unsigned int RsvKU = 0;
+				try {
+					Element RU0;
+					NewUIntElementFunction(EmptyElement, RU0);
+					SuperIndexToUIntFunction(KeyE, RU0);
+					RsvKU = GetUIntElement(RU0);
+					ReleaseElementFunction(EmptyElement, RU0);
+				}
+				catch (...) { RsvKU = 0; }
+				if (RsvKU == BootstrapInspireContext::DictionariesManagerSI ||
+					RsvKU == BootstrapInspireContext::KRSPDZSI ||
+					RsvKU == BootstrapInspireContext::AddressCreaterSI) {
+					continue;
+				}
+			}
 			Element RecK, RK;
 			NewUIntElementFunction(EmptyElement, RK);
 			GetUIntElement(RK) = 2;
@@ -7813,14 +8022,47 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			if (!SeedRowLocate(GetEleOrder(MP, SLPD_Order), Page, I, &RowP)) continue;
 			if (RowP == nullptr) continue;
 			Element& Row = *RowP;
+			Element& NameE = GetEleOrder(Row, SLPD_ParameterName);
+			Element& BITypeE = GetEleOrder(Row, SLPD_BIType);
 			Element& InfoE = GetEleOrder(Row, SLPD_Information);
 			Element& BaseE = GetEleOrder(Row, SLPD_BaseInformation);
 			Element& KeyE = (InfoE.KeySpace != nullptr && InfoE.Size > 0)
 				? InfoE : BaseE;
 			if (KeyE.KeySpace == nullptr || KeyE.Size == 0) continue;
+			// 严禁触碰 0xFF00 保留机件项（1=BSDM, 2=Engine, 3=ACM）：防止被当作普通 Login 键覆写机件本体
+			if (KeyE.Size <= sizeof(unsigned int)) {
+				unsigned int RsvKU = 0;
+				try {
+					Element RU0;
+					NewUIntElementFunction(EmptyElement, RU0);
+					SuperIndexToUIntFunction(KeyE, RU0);
+					RsvKU = GetUIntElement(RU0);
+					ReleaseElementFunction(EmptyElement, RU0);
+				}
+				catch (...) { RsvKU = 0; }
+				if (RsvKU == BootstrapInspireContext::DictionariesManagerSI ||
+					RsvKU == BootstrapInspireContext::KRSPDZSI ||
+					RsvKU == BootstrapInspireContext::AddressCreaterSI) {
+					continue;
+				}
+			}
+
+			unsigned int RowBIType = (BITypeE.KeySpace != nullptr &&
+				BITypeE.Size >= sizeof(unsigned int))
+				? GetUIntElement(BITypeE) : 999u;
+			// 常量规则：Common 参数的基础信息为常量初值；而 Login 参数若基础信息与参数名同名
+			// （如 Result1 String Result1 Unlimited Login）或类型为 Empty_Type，其基础信息仅作
+			// 语境注册键名，绝非字符串常量！未开始步进（gSandboxStepCount==0）、槽为空或槽内
+			// 残留键名字面量时，统一置 {null, null} 空序偶占位（DumpSandboxVars 输出 0B 待构造，
+			// 且 PD 构造不抛 empty-get），在调试过程中由 NewUIntElement 等构造为 UInt 操作并释放。
+			bool IsUninitLoginVar = (RowBIType == DomainInformationTypeName::Empty_Type) ||
+				(RowBIType == DomainInformationTypeName::String_Type &&
+					NameE.KeySpace != nullptr && NameE.Size == KeyE.Size &&
+					memcmp(NameE.KeySpace, KeyE.KeySpace, KeyE.Size) == 0);
 
 			bool Logged = false;
 			bool EmptyVal = false;
+			bool HoldsRawKeyName = false;
 			{
 				Element PD0, PU0, PV;
 				NewUIntElementFunction(EmptyElement, PU0);
@@ -7834,6 +8076,9 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 					Logged = ReadElementEnvironmentSearcherFunction(PD0, PV);
 					EmptyVal = Logged &&
 						(PV.KeySpace == nullptr || PV.Size == 0);
+					HoldsRawKeyName = Logged && !EmptyVal &&
+						PV.Size == KeyE.Size &&
+						memcmp(PV.KeySpace, KeyE.KeySpace, KeyE.Size) == 0;
 				}
 				catch (...) { Logged = false; }
 				ZeroElementFunction(EmptyElement, PV);
@@ -7870,6 +8115,10 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 					ReleaseElementFunction(EmptyElement, UIntEl);
 					Logged = LoginElementEnvironmentSearcherFunction(Pair3, EES);
 				}
+				if (Logged) {
+					try { SortElementEnvironmentSearcherFunction(EmptyElement, EES); }
+					catch (...) {}
+				}
 				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3, 0));
 				ZeroElementFunction(EmptyElement, GetEleOrder(Pair3, 1));
 				ReleaseElementFunction(EmptyElement, Pair3);
@@ -7878,7 +8127,28 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			catch (...) { Logged = false; }
 			if (!Logged) continue;
 
-			if (EmptyVal) try {
+			if (IsUninitLoginVar) {
+				if (EmptyVal || HoldsRawKeyName || gSandboxStepCount == 0) {
+					try {
+						Element PutD, PU2, EmptySlot;
+						NewUIntElementFunction(EmptyElement, PU2);
+						GetUIntElement(PU2) = 3;
+						UIntNewElementOrderFunction(PU2, PutD);
+						ReleaseElementFunction(EmptyElement, PU2);
+						GetEleOrder(PutD, 0) |= CtxSI;
+						GetEleOrder(PutD, 1) |= KeyE;
+						NewOrderedPairFunction(EmptyElement, EmptySlot);
+						GetEleOrder(PutD, 2) &= EmptySlot;
+						PutElementEnvironmentSearcherFunction(PutD, EES);
+						ZeroElementFunction(EmptyElement, GetEleOrder(PutD, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PutD, 1));
+						ZeroElementFunction(EmptyElement, GetEleOrder(PutD, 2));
+						ReleaseElementFunction(EmptyElement, PutD);
+					}
+					catch (...) {}
+				}
+			}
+			else if (EmptyVal) try {
 				Element PutD, PU2;
 				NewUIntElementFunction(EmptyElement, PU2);
 				GetUIntElement(PU2) = 3;
@@ -7886,10 +8156,6 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				ReleaseElementFunction(EmptyElement, PU2);
 				GetEleOrder(PutD, 0) |= CtxSI;
 				GetEleOrder(PutD, 1) |= KeyE;
-				// Placeholder-fill fingerprint: a value slot that was emptied
-				// (consumed by a release node) gets refilled with the KEY NAME
-				// here, which readers can mistake for data. Report the name once
-				// per key so a bad run names the exact slot that was clobbered.
 				if (KeyE.KeySpace != nullptr && KeyE.Size > 0 && KeyE.Size < 48) {
 					static std::set<std::string> PlSeen;
 					std::string KN(KeyE.KeySpace, KeyE.Size);
@@ -7900,10 +8166,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 						fputc(10, stderr); fflush(stderr);
 					}
 				}
-				Element& BITypeE = GetEleOrder(Row, SLPD_BIType);
-				bool IsBoolLoginRow = (BITypeE.KeySpace != nullptr &&
-					BITypeE.Size >= sizeof(unsigned int) &&
-					GetUIntElement(BITypeE) == DomainInformationTypeName::Bool_Type);
+				bool IsBoolLoginRow = (RowBIType == DomainInformationTypeName::Bool_Type);
 				if (IsBoolLoginRow) {
 					bool InitB = false;
 					if (KeyE.Size == sizeof(unsigned int) && KeyE.KeySpace != nullptr) {
@@ -8105,6 +8368,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		// sandbox.step 泵一�?主循�?四相位，变量值随真实执�?��?��?�更新�??
 		{
 			std::lock_guard<std::mutex> GL(gSandboxStepMtx);
+			BootstrapBranchFilterResetGates();
 			gSandboxStepEngine = new Element();
 			*gSandboxStepEngine &= Engine;
 			gSandboxStepACM = new Element();
@@ -8128,6 +8392,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			PDZInSandboxStepPump = true;  // sync pump thread: skip machinery AllotPD inline dispatch
 			SandboxPhaseSafe(KRSPollingDrivenZeroRecursionReplaceFunction, Eng);
 			SandboxPhaseSafe(KRSPollingDrivenZeroReplaceFunction, Eng);
+			gDbgLoopDeployQueued.store(false);
 			// 派单上工作线程：载入含等待节点的解法时，
 			// 同步 AllotPD 会把 load 堵到该节点超时（可达 60s）。
 			// 异步派单 + 有界排空：快节点（Login 物化）照常完成，
@@ -8408,10 +8673,32 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 						BALP->KeySpace != nullptr && !GetBoolElement((*BALP))) continue;
 					Element* KeyP = BepdEntrySlot(Dict, E, BEPD_KeyInformation);
 					if (KeyP == nullptr || NullElementSetTest(*KeyP, NullElementSet)) continue;
+					Element* EffectiveKeyP = KeyP;
+					// BEPD 多分支候选的 KeyInformation 是序 {父问题键, 判据/符号}：
+					// 解包首元素（父问题键）交付给字典键扫描与捕获比对，同时校验子元素指针合法性，避免 16B/32B 纯文本串误判为序。
+					if (ElementOrderSetTest(*KeyP, ElementOrderSet) &&
+						KeyP->KeySpace != nullptr && GetEleOrderSize(*KeyP) > 0 && GetEleOrderSize(*KeyP) <= 64) {
+						bool ValidOrd = true;
+						for (unsigned int K = 0; K < GetEleOrderSize(*KeyP); K++) {
+							Element& KE = GetEleOrder(*KeyP, K);
+							if (KE.KeySpace == nullptr) {
+								if (KE.Size != 0) { ValidOrd = false; break; }
+								continue;
+							}
+							unsigned long long PtrU = (unsigned long long)(uintptr_t)KE.KeySpace;
+							if (PtrU < 0x10000ull || (PtrU >> 48) != 0ull || KE.Size > 4096) {
+								ValidOrd = false;
+								break;
+							}
+						}
+						if (ValidOrd && !NullElementSetTest(GetEleOrder(*KeyP, 0), NullElementSet)) {
+							EffectiveKeyP = &GetEleOrder(*KeyP, 0);
+						}
+					}
 					if (!Fn(GetEleOrder(GetEleOrder(GetEleOrder(
 						BSDM, BSDM_Order), D / PgSize),
 						(D % PgSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex),
-						*SIP, *KeyP, EmptyElement)) return;
+						*SIP, *EffectiveKeyP, EmptyElement)) return;
 				}
 			}
 		}
@@ -8455,7 +8742,77 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		NewOrderedPairFunction(EmptyElement, PP);
 		NewBoolElementFunction(EmptyElement, BB);
 		bool Found = false;
-		try {
+		std::string MIStr = CalcStreamStr(MI);
+		const unsigned int DedicatedBranchPageSI = MIStr.empty() ? 0u : BootstrapBranchFilterPageSIOf(MIStr);
+
+		// ===== 专属分支候选页优先（若该问题已登记分支候选/专属筛选方案）=====
+		// attach=1 时 SMIMD 中可能同时挂着同一父问题的全部归档分支（如 RealCalcToIntAdd..Mod），
+		// 若先扫 SMIMD 会永远命中第 0 条归档方案而架空专属筛选方案在 BEPD 页上放行的分支。
+		if (DedicatedBranchPageSI != 0u) {
+			try {
+				using namespace BootstrapSolutionDictionariesManager_Struct;
+				using namespace BootstrapEmptyParentDictionaries_Struct;
+				Element WantPageKey;
+				{
+					Element TmpU;
+					NewUIntElementFunction(EmptyElement, TmpU);
+					GetUIntElement(TmpU) = DedicatedBranchPageSI;
+					UIntToSuperIndexFunction(TmpU, WantPageKey);
+					ReleaseElementFunction(EmptyElement, TmpU);
+				}
+				unsigned int PgSize = GetUIntElement(GetEleOrder(
+					GetEleOrder(BSDM, BSDM_Parameter), BSDM_PageSize));
+				unsigned int PEnd = GetUIntElement(GetEleOrder(
+					GetEleOrder(BSDM, BSDM_Parameter), BSDM_End));
+				for (unsigned int P = 0; P < PEnd && PgSize != 0 && !Found; P++) {
+					Element& PgKey = GetEleOrder(GetEleOrder(
+						GetEleOrder(BSDM, BSDM_Order), P / PgSize),
+						(P % PgSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+					if (NullElementSetTest(PgKey, NullElementSet)) continue;
+					GetEleOrder(PP, 0) |= PgKey;
+					GetEleOrder(PP, 1) |= WantPageKey;
+					ElementEqualFunction(PP, BB);
+					ZeroElementFunction(EmptyElement, GetEleOrder(PP, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(PP, 1));
+					if (!GetBoolElement(BB)) continue;
+
+					Element& PgDict = GetEleOrder(GetEleOrder(
+						GetEleOrder(BSDM, BSDM_Order), P / PgSize),
+						(P % PgSize) * BSDM_OrderSize + BSDM_Dictionaries);
+					if (!NullElementSetTest(PgDict, NullElementSet) &&
+						BootstrapEmptyParentDictionariesTest(PgDict, BootstrapEmptyParentDictionaries)) {
+						Element SD, SI;
+						NewUIntElementFunction(EmptyElement, SI);
+						NewOrderedPairFunction(EmptyElement, SD);
+						GetEleOrder(SD, 0) |= PgDict;
+						GetEleOrder(SD, 1) |= MI;
+						GetUIntElement(SI) = UINT_MAX;
+						try { BootstrapBranchCandidateSelectFunction(SD, SI); }
+						catch (...) { GetUIntElement(SI) = UINT_MAX; }
+						ZeroElementFunction(EmptyElement, GetEleOrder(SD, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(SD, 1));
+						unsigned int Hit = GetUIntElement(SI);
+						unsigned int EPg = GetUIntElement(GetEleOrder(
+							GetEleOrder(PgDict, BEPD_Parameter), BEPD_PageSize));
+						if (Hit != UINT_MAX && EPg != 0) {
+							Element* CandP = BepdEntrySlot(PgDict, Hit, BEPD_SolutionInformation);
+							if (CandP != nullptr && !NullElementSetTest(*CandP, NullElementSet) &&
+								SolutionLanguageExplainManagerSetTest(*CandP, SolutionLanguageExplainManager)) {
+								SLMOut |= *CandP;
+								Found = true;
+							}
+						}
+						ReleaseElementFunction(EmptyElement, SI);
+						ReleaseElementFunction(EmptyElement, SD);
+					}
+					break;
+				}
+				ReleaseElementFunction(EmptyElement, WantPageKey);
+			}
+			catch (...) {}
+		}
+
+		if (!Found && DedicatedBranchPageSI == 0u) try {
 			DbgDictEach(BSDM, [&](Element& DSI, Element& SolSI,
 				Element& KeyEl, Element& SMIM) -> bool {
 				GetEleOrder(PP, 0) |= MI;
@@ -8660,6 +9017,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			Element PP, Addr, BI;
 			NewOrderedPairFunction(EmptyElement, PP);
 			NewUIntElementFunction(EmptyElement, Addr);
+		GetUIntElement(Addr) = UINT_MAX;
 			GetEleOrder(PP, 0) |= LP[1];
 			GetEleOrder(PP, 1) |= SLPD;
 			try {
@@ -8947,6 +9305,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		Element& QFMap = GetEleOrder(Eng, KRSPDZ_QuestionMap);
 		Element Addr, Next, Pair, Node, BoolE;
 		NewUIntElementFunction(EmptyElement, Addr);
+		GetUIntElement(Addr) = UINT_MAX;
 		NewUIntElementFunction(EmptyElement, Next);
 		NewOrderedPairFunction(EmptyElement, Pair);
 		NewBoolElementFunction(EmptyElement, BoolE);
@@ -9042,6 +9401,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		Element& QFMap = GetEleOrder(Eng, KRSPDZ_QuestionMap);
 		Element Addr, Next, Pair, Node, BoolE;
 		NewUIntElementFunction(EmptyElement, Addr);
+		GetUIntElement(Addr) = UINT_MAX;
 		NewUIntElementFunction(EmptyElement, Next);
 		NewOrderedPairFunction(EmptyElement, Pair);
 		NewBoolElementFunction(EmptyElement, BoolE);
@@ -9087,7 +9447,12 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 					}
 					if (InspireNode && DbgNodeAntecedentsReady(QFMap, Node, Pair)) {
 						Element& MI = GetEleOrder(Node, MapInformation);
-						DbgDictEach(BSDM, [&](Element& DSI, Element& SolSI,
+						std::string MIStr;
+						try { MIStr = CalcStreamStr(MI); } catch (...) {}
+						if (!MIStr.empty() && BootstrapBranchFilterHasProblem(MIStr)) {
+							Hit = true;
+						}
+						if (!Hit) DbgDictEach(BSDM, [&](Element& DSI, Element& SolSI,
 							Element& KeyEl, Element& SMIM) -> bool {
 							GetEleOrder(Pair, 0) |= MI;
 							GetEleOrder(Pair, 1) |= KeyEl;
@@ -9142,6 +9507,9 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
+		if (gDbgLoopDeployQueued.load() && (gSandboxStepEngine == nullptr || gSandboxStepEngine == &Eng)) {
+			return true;
+		}
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element& QFMap = GetEleOrder(Eng, KRSPDZ_QuestionMap);
 		unsigned int End = GetUIntElement(GetEleOrder(
@@ -9240,6 +9608,9 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionFlowMap_Struct;
 		using namespace QuestionNode_Struct;
+		if (gDbgLoopDeployQueued.load() && (gSandboxStepEngine == nullptr || gSandboxStepEngine == &Eng)) {
+			return true;
+		}
 		std::lock_guard<std::recursive_mutex> QFMLock(QuestionFlowMapMutex);
 		Element& QFMap = GetEleOrder(Eng, KRSPDZ_QuestionMap);
 		unsigned int End = GetUIntElement(GetEleOrder(
@@ -9401,6 +9772,7 @@ static void SandboxResetQuestionMap(Element& Eng)
 {
 	using namespace KRSPollingDrivenZero_Struct;
 	using namespace QuestionFlowMap_Struct;
+	BootstrapBranchFilterResetGates();
 	try {
 		Element& QFM = GetEleOrder(Eng, KRSPDZ_QuestionMap);
 		if (NullElementSetTest(QFM, NullElementSet) || QFM.KeySpace == nullptr ||
@@ -9429,6 +9801,31 @@ static void SandboxResetQuestionMap(Element& Eng)
 			Element& PE = GetEleOrder(Prm, QFM_End);
 			if (PE.KeySpace != nullptr && PE.Size == sizeof(unsigned int))
 				GetUIntElement(PE) = 0;
+			if (GetEleOrderSize(Prm) > QFM_LazyNumber) {
+				Element& LZ = GetEleOrder(Prm, QFM_LazyNumber);
+				if (LZ.KeySpace != nullptr && LZ.Size == sizeof(unsigned int))
+					GetUIntElement(LZ) = 0;
+			}
+		}
+		// 同步重置引擎内的解决方案管理器与轮询驱动管理器：若上一会话未跑完即重载/退出，
+		// 旧会话残留的解决方案槽位仍记住低地址节点（0..N），会干扰新会话首轮展开与单步分波。
+		if (GetEleOrderSize(Eng) > KRSPDZ_SolutionManager) {
+			if (!NullElementSetTest(GetEleOrder(Eng, KRSPDZ_SolutionManager), NullElementSet)) {
+				try { ReleaseKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_SolutionManager)); }
+				catch (...) {}
+			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_SolutionManager));
+			try { NewKRSSolutionManagerFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_SolutionManager)); }
+			catch (...) {}
+		}
+		if (GetEleOrderSize(Eng) > KRSPDZ_PDManager) {
+			if (!NullElementSetTest(GetEleOrder(Eng, KRSPDZ_PDManager), NullElementSet)) {
+				try { ReleasePollingDrivenManagerFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_PDManager)); }
+				catch (...) {}
+			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_PDManager));
+			try { NewPollingDrivenManagerFunction(EmptyElement, GetEleOrder(Eng, KRSPDZ_PDManager)); }
+			catch (...) {}
 		}
 		fprintf(stderr, "[IST] qmap-reset pages=%u%c", Pages, 10);
 		fflush(stderr);
@@ -10337,6 +10734,16 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		return S;
 	}
 
+	static void SvcClearDbgPrefetchMissCallback()
+	{
+		DbgPrefetchMissSet().clear();
+	}
+	namespace {
+		struct SvcInstallLcClearHook {
+			SvcInstallLcClearHook() { KBLifecycleSetSandboxClearMissFn(&SvcClearDbgPrefetchMissCallback); }
+		} gSvcInstallLcClearHook;
+	}
+
 	static unsigned int DbgCollectPendingInspireMI(Element& Eng,
 		std::vector<std::string>& Out, unsigned int Cap)
 	{
@@ -10361,6 +10768,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			}
 			Element Addr, Next, Pair, Node;
 			NewUIntElementFunction(EmptyElement, Addr);
+		GetUIntElement(Addr) = UINT_MAX;
 			NewUIntElementFunction(EmptyElement, Next);
 			NewOrderedPairFunction(EmptyElement, Pair);
 			for (unsigned int ChainSel = 0; ChainSel < 2; ChainSel++) {
@@ -10432,6 +10840,10 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		for (unsigned int I = 0; I < MIs.size() && Added < MaxAdd; I++) {
 			const std::string& Nm = MIs[I];
 			if (Nm.empty()) continue;
+			if (BootstrapBranchFilterHasProblem(Nm)) {
+				try { SvcAutoRegisterRouteKey(Env, Nm); } catch (...) {}
+				continue;
+			}
 			if (SvcRouteOwnsName(Nm)) continue;
 			if (DbgPrefetchMissSet().count(Nm) != 0) continue;
 			bool Ok = false;
@@ -10465,9 +10877,38 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 	static std::map<unsigned int, unsigned int> gNodeRound;
 	static unsigned int gNodeRoundMax = 0;
 
-	static unsigned int SandboxCollectNewDone(Element& Eng, std::set<unsigned int>& Seen)
+	static void SandboxResetStepRoundState()
+	{
+		gNodeRound.clear();
+		gNodeRoundMax = 0;
+		gDbgLoopDeployQueued.store(false);
+	}
+
+	static bool SandboxIsBizMI(const std::string& MI)
+	{
+		if (MI.empty()) return false;
+		if (MI.compare(0, 9, "Bootstrap") == 0) return false;
+		if (MI.compare(0, 3, "Dbg") == 0) return false;
+		if (MI.compare(0, 7, "Service") == 0) return false;
+		if (MI.compare(0, 16, "KRSPollingDriven") == 0) return false;
+		return true;
+	}
+
+	// 单步入口基线采样：记录当前已处于 Processed/Success 的地址（Seen）与
+	// 存活中的业务节点（BizLive: addr -> MI），不推进轮次计数。
+	// 随后同一 step 内无论是节点留驻 Processed/Success，还是在同一泵轮内被
+	// RecyclePD / RecursionRecycle / SolutionReplace 回收或替换，都能被
+	// SandboxCollectNewDone 精确捕获为"推进了一波"并立即停步。
+	static unsigned int SandboxCollectNewDone(Element& Eng,
+		std::set<unsigned int>& Seen,
+		std::map<unsigned int, std::string>& BizLive,
+		bool BaselineOnly)
 	{
 		unsigned int New = 0;
+		std::map<unsigned int, std::string> LiveNow;
+		bool Scanned = false;
+		const unsigned int WaveRound = gNodeRoundMax + 1;
+		unsigned int MaxRInWave = gNodeRoundMax;
 		try {
 			using namespace KRSPollingDrivenZero_Struct;
 			using namespace QuestionFlowMap_Struct;
@@ -10480,6 +10921,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 				GetEleOrder(GetEleOrder(QFM, QFM_Parameter), QFM_PageSize));
 			if (PageSize == 0) return 0;
 			unsigned int Pages = GetEleOrderSize(Order);
+			Scanned = true;
 			for (unsigned int P = 0; P < Pages; P++) {
 				Element& Pg = GetEleOrder(Order, P);
 				if (NullElementSetTest(Pg, NullElementSet) ||
@@ -10491,34 +10933,26 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					unsigned int St = 0xFFFFFFFFu;
 					try { St = GetUIntElement(GetEleOrder(Nd, MapActiveState)) & 0x7; }
 					catch (...) { continue; }
-					if (St != 1 && St != 6) continue;   // Processed / Success
-					// 只统计业务节点：引导机件（Bootstrap*/Dbg*/Service*/KRSPollingDriven*）
-					// 每个泵轮都会落定，把它们算进来会让"轮次"与业务推进脱钩
-					// （实测轮次飞涨而 qflow 一个业务节点都没动）。
-					{
-						std::string MI;
-						try {
-							Element& MIE = GetEleOrder(Nd, MapInformation);
-							if (MIE.KeySpace != nullptr && MIE.Size > 0) {
-								MI.assign(MIE.KeySpace, MIE.Size);
-								while (!MI.empty() && MI.back() == '\0') MI.pop_back();
-							}
+					if (St == 0) continue;
+					std::string MI;
+					try {
+						Element& MIE = GetEleOrder(Nd, MapInformation);
+						if (MIE.KeySpace != nullptr && MIE.Size > 0) {
+							MI.assign(MIE.KeySpace, MIE.Size);
+							while (!MI.empty() && MI.back() == '\0') MI.pop_back();
 						}
-						catch (...) {}
-						if (MI.empty()) continue;
-						if (MI.compare(0, 9, "Bootstrap") == 0) continue;
-						if (MI.compare(0, 3, "Dbg") == 0) continue;
-						if (MI.compare(0, 7, "Service") == 0) continue;
-						if (MI.compare(0, 15, "KRSPollingDriven") == 0) continue;
 					}
+					catch (...) {}
+					if (!SandboxIsBizMI(MI)) continue;
 					unsigned int Addr = P * PageSize + S;
+					if (St != 1 && St != 6) {
+						LiveNow[Addr] = MI;
+						continue;
+					}
 					if (!Seen.insert(Addr).second) continue;
+					if (BaselineOnly) continue;
 					New++;
-					// 轮次按拓扑深度算：轮次(n) = 1 + max(轮次(前驱))。
-					// 这样"并行同轮 / 串行不同轮"由完成关系本身决定，
-					// 与 step 调度、派发批次都无关（一次 step 内推进多层时，
-					// 各层的轮次仍然递增，串行节点绝不会落在同一轮）。
-					unsigned int R = 1;
+					unsigned int R = WaveRound;
 					try {
 						Element& AnteOrd = GetEleOrder(Nd, AntecedentQuestionOrder);
 						if (ElementOrderSetTest(AnteOrd, ElementOrderSet)) {
@@ -10532,11 +10966,29 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					}
 					catch (...) {}
 					gNodeRound[Addr] = R;
-					if (R > gNodeRoundMax) gNodeRoundMax = R;
+					if (R > MaxRInWave) MaxRInWave = R;
 				}
 			}
 		}
 		catch (...) {}
+		if (!Scanned) return New;
+		if (!BaselineOnly) {
+			// 同波内并行完成并被直接回收（或被子图替换移除）的业务节点共享同一波轮次 WaveRound，
+			// 避免两个并行节点把轮次虚增 +2。
+			for (auto& KV : BizLive) {
+				auto It = LiveNow.find(KV.first);
+				if (It != LiveNow.end() && It->second == KV.second) continue;
+				if (Seen.count(KV.first)) continue;
+				Seen.insert(KV.first);
+				New++;
+				gNodeRound[KV.first] = WaveRound;
+				if (WaveRound > MaxRInWave) MaxRInWave = WaveRound;
+			}
+			if (New != 0 && MaxRInWave > gNodeRoundMax) {
+				gNodeRoundMax = MaxRInWave;
+			}
+		}
+		BizLive.swap(LiveNow);
 		return New;
 	}
 
@@ -10739,8 +11191,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 			static Element* SeenEngine = nullptr;
 			if (SeenEngine != gSandboxStepEngine) {
 				SeenEngine = gSandboxStepEngine;
-				gNodeRound.clear();
-				gNodeRoundMax = 0;
+				SandboxResetStepRoundState();
 				gSandboxStepCount = 0;
 			}
 		}
@@ -10816,6 +11267,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					PDZPumpTLSGuard() { PDZInSandboxStepPump = true; }
 					~PDZPumpTLSGuard() { PDZInSandboxStepPump = false; }
 				} PumpTLSGuard;
+				const unsigned long long StepEntryBaseline = PDZAllotSeq;
 				unsigned long long Baseline = PDZAllotSeq;
 				unsigned int Rearms = 0;
 				bool MadeProgress = false;
@@ -10826,16 +11278,9 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		{ extern void PdZRoundClearHeld(); PdZRoundClearHeld(); }
 				gPDZRoundHeld.store(0);
 				gPDZRoundDoneNow.store(0);
-				// 注意：**不要**在这里清 `gPDZRoundWrittenN`。
-				// 写回（退役 put-back）与派单（AllotPD）在泵里交替进行，
-				// 每次进 AllotPD 清一次等于把本层刚写回的地址全抹掉，
-				// 门控随后只能读到 rdy=0 —— 实测
-				// `[GATE] hold a=3 mi=BootstrapBuildKeyedSolution p2=hit1/rdy0`
-				// 每轮重复、构建段一次都没跑起来。旁路表只在 step 入口
-				// 和"层推进"时清零（与 gPDZRoundDoneN 同生命周期）。
-				// 本步开始时的"已落定"基线 + 本步是否推进过一轮。
 				std::set<unsigned int> DoneSeen;
-				SandboxCollectNewDone(Eng, DoneSeen);
+				std::map<unsigned int, std::string> BizLive;
+				SandboxCollectNewDone(Eng, DoneSeen, BizLive, true);
 
 				// 硬阻塞时函数不会返回，析构里的指纹永远打不出来——在泵循环
 				// 内部按时间兜一次，保证"卡住"也有可判读的证据。
@@ -10885,6 +11330,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecursionReplaceFunction, Eng);
 					gSvcPumpCrumb = 12;
 					SandboxPhaseSafe(KRSPollingDrivenZeroReplaceFunction, Eng);
+					gDbgLoopDeployQueued.store(false);
 					// 占位自解析：把本轮 Pending 里的启发占位名落到路由表，
 					// 让下一轮捕获就能命中（不再依赖外部逐条 register）。
 					// 放在 Replace 之后：本轮刚展开的占位当轮即可被试解析。
@@ -10909,36 +11355,44 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 							fflush(stderr);
 						}
 					}
+					const unsigned long long SeqBeforeAllot = PDZAllotSeq;
+					const bool WasBusyBeforeAllot = gSandboxAllotBusy.load();
 					SandboxAllotAsync(&Eng);
+					// 仅在本轮新发起派单（入场时工作线程空闲）时给快原语短窗口（<=500ms）内联完成，
+					// 确保 UIntAdd / UIntSub 等算术原语同轮必定被 RecyclePD 收割写回 EES、再 PushBack 仅晋升直接后继层；
+					// 若上一轮已有 60s 表单/等待型 PD 在飞（WasBusyBeforeAllot==true），本轮绝不重复睡眠阻塞泵循环。
+					if (!WasBusyBeforeAllot) {
+						unsigned int SpinA = 0;
+						while (gSandboxAllotBusy.load() && SpinA < 256) {
+							SwitchToThread();
+							SpinA++;
+						}
+						if (gSandboxAllotBusy.load()) {
+							unsigned long long AllotWaitEnd = GetTickCount64() + 500ull;
+							while (gSandboxAllotBusy.load() && GetTickCount64() < AllotWaitEnd) Sleep(1);
+						}
+					}
+					if (!WasBusyBeforeAllot && PDZAllotSeq != SeqBeforeAllot) {
+						unsigned int SpinE = 0;
+						unsigned long long ExecWaitEnd = GetTickCount64() + 300ull;
+						while (GetTickCount64() < ExecWaitEnd) {
+							unsigned int InFNow = 0;
+							try { InFNow = QuestionFlowExecInFlight(Eng); } catch (...) { InFNow = 0; }
+							if (InFNow == 0 && !gSandboxAllotBusy.load()) break;
+							if (SpinE < 256) { SwitchToThread(); SpinE++; }
+							else Sleep(1);
+						}
+					}
 					gSvcPumpCrumb = 14;
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecursionActiveFunction, Eng);
+					// 先收割已完成 PD（把输出写回 EES 并置节点 Success），再执行 PushBack 晋升下一串行层并回收本层 Processed 节点。
+					gSvcPumpCrumb = 17;
+					SandboxPhaseSafe(KRSPollingDrivenZeroRecyclePDFunction, Eng);
 					gSvcPumpCrumb = 15;
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecursionPushBackFunction, Eng);
-					// ★ 业务图 PushBack（缺它则部署后的业务链永久卡死）：
-					// Recursion* 变体全部只作用于 KRSPDZ_RecursionMap（机件图，
-					// End≈6），业务图 QuestionMap（End 可到上百）从来没有被
-					// PushBack 扫描过。后果是：业务图里任何 .lan 图2 声明为
-					// Untractable / TraUntractable 的节点永远留在不可执行链，
-					// 即使全部图内前驱都已 Processed 也不会被提升，整条下游
-					// 子图（连同共享槽的等待者）就此冻结。
-					// 实证：ParadigmStep 图2 的 UIntLE 写 Untractable、其上游
-					// ParadigmSyllogismRun 图2 的 SyllogismStage1..ParadigmTrace
-					// 全链 0x104 恒不变，[SCN] ante-wait 每轮重复打同一组
-					// （a=54..59），而 [PROM] blk 里从未出现过它们 —— 说明根本
-					// 没进晋升评估。sandbox.load 初始化路径（见上文本文件
-					// 「Business-graph PushBack」段）早已补了这一相，主泵循环
-					// 漏掉了，两处必须同时存在。
-					gSvcPumpCrumb = 15;
 					SandboxPhaseSafe(KRSPollingDrivenZeroPushBackFunction, Eng);
 					gSvcPumpCrumb = 16;
 					SandboxPhaseSafe(KRSPollingDrivenZeroRecursionRecycleFunction, Eng);
-					// PD 完成收割兜底：KRSPollingDrivenZeroRecyclePD 正常
-					// 只随 Pending 扩展链执行——任务 Pending 耗尽后链不再
-					// 生成，已派发 PD 永远等不到完成轮询（节点滞留 Wait、
-					// 结果不回写）。每轮泵尾直接补一轮收割，与扩展链
-					// 语义等价且幂等（未完成 PD 跳过、坏槽防护内置）。
-					gSvcPumpCrumb = 17;
-					SandboxPhaseSafe(KRSPollingDrivenZeroRecyclePDFunction, Eng);
 					// 地址空间缩容只在**收敛时刻**做整表压实（见下方
 					// SandboxMaybeDefrag）。泵内的尾部截断默认关闭：实测它会把
 					// End 砍到 3/4 而业务图尚未收敛（[DFT] end=72->4），
@@ -10968,6 +11422,36 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					gSvcPumpCrumb = 18;
 					if ((R & 15) == 15) SandboxChainHeal(Eng);
 					gSvcPumpCrumb = 19;
+					// ★ 单步闸门必须位于 GuardEnd()/Drained/Starved 分支之前！
+					// 否则当 DbgInspireLoop 机件图排空（GuardEnd()==true）而业务图仍有后继层时，
+					// 下方 `if (SandboxBusinessLive(Eng)) continue;` 会直接跳过新落定检测，
+					// 把全部串行层在单次 sandbox.step 内一口气跑完。
+					{
+						unsigned int NewDone = SandboxCollectNewDone(Eng, DoneSeen, BizLive, false);
+						if (NewDone != 0) {
+							gSandboxStepCount++;
+							StepRoundAdvanced = true;
+							(void)RoundsDone;
+							gPDZRoundDoneN.store(0);
+							{ extern void PdZRoundClearHeld(); PdZRoundClearHeld(); }
+							gPDZRoundHeld.store(0);
+							gPDZRoundWrittenN = 0;
+							RoundsDone++;
+							if (SvcDiagOn()) {
+								fprintf(stderr, "[RD] round done+%u round=%u%c",
+									NewDone, gSandboxStepCount, 10);
+								fflush(stderr);
+							}
+							// 若本波恰好是业务图最后一层（无存活业务节点、无在飞 PD、无待捕挂起），直接锁存收敛标志。
+							unsigned int InFDone = 0;
+							try { InFDone = QuestionFlowExecInFlight(Eng); } catch (...) { InFDone = 0; }
+							if (ExitRequested() ||
+								(InFDone == 0 && BizLive.empty() && !SandboxBusinessLive(Eng))) {
+								gSandboxStepFinished = true;
+							}
+							break;
+						}
+					}
 					bool Drained = false;
 					// Starved: the KRS-engine end state recycle never flags -
 					// pendings remain but nothing can dispatch (no tractable
@@ -10998,6 +11482,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 						// live instances contend on the shared Engine/DbgRoutes
 						// context items - mass occupy contention wedges every
 						// generation at Wait and the rearm storm never ends.
+						SandboxChainHeal(Eng);
 						if (!ExitRequested() && Rearms < 32 &&
 							gSandboxStepACM != nullptr &&
 							QuestionFlowExecInFlight(Eng) == 0 &&
@@ -11062,48 +11547,18 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 						catch (...) {}
 						break;
 					}
-					gSvcPumpCrumb = 19;
-					// 一层一 step（轮次口径）：本泵轮只要有新的业务节点落定，
-					// 就构成"一轮"，随即结束本步。同一轮内并行落定的节点一起
-					// 计入这一轮；串行后继必然出现在后续泵轮 → 下一次 step。
-					{
-						// 派单是异步线程：先等本批跑完再判定，这样"这一次派发
-						// 产生的全部落定"都算同一轮。
-						{
-							unsigned long long BatchEnd = GetTickCount64() + 2500ull;
-							while (gSandboxAllotBusy.load() && GetTickCount64() < BatchEnd) Sleep(2);
-						}
-						unsigned int NewDone = SandboxCollectNewDone(Eng, DoneSeen);
-						if (NewDone != 0) {
-							// 一层已完成 = 推进一轮（并行落定的节点已一并计入本层）。
-							// 随后清空本轮闸门集合，让串行后继在**下一轮**被派发：
-							// 一次 step 内可以连续推进多层，但每层各计一轮，
-							// 串行的两个节点仍分属不同轮次。
-							gSandboxStepCount++;
-							StepRoundAdvanced = true;
-							(void)RoundsDone;
-							gPDZRoundDoneN.store(0);
-		{ extern void PdZRoundClearHeld(); PdZRoundClearHeld(); }
-							gPDZRoundHeld.store(0);
-							gPDZRoundWrittenN = 0;
-							RoundsDone++;
-							if (SvcDiagOn()) {
-								fprintf(stderr, "[RD] round done+%u round=%u%c",
-									NewDone, gSandboxStepCount, 10);
-								fflush(stderr);
-							}
-							// 一步一层：本层落定后结束本次调用。轮次已按拓扑
-							// 深度结算（gNodeRoundMax），串行后继必然在下一轮，
-							// 因此这里 break 不会破坏轮次语义，只控制单次调用
-							// 的耗时（连泵会让一步变成 10s 级的长尾）。
-							break;
-						}
-					}
 					if (PDZAllotSeq != Baseline) {
 						// 有派单进展：等这批执行完，继续泵下一层。
 						// 轮次由上面的"新落定检测"逐层结算，不在这里退出。
-						unsigned long long BatchEnd = GetTickCount64() + 2500ull;
-						while (gSandboxAllotBusy.load() && GetTickCount64() < BatchEnd) Sleep(2);
+						unsigned int SpinB = 0;
+						while (gSandboxAllotBusy.load() && SpinB < 256) {
+							SwitchToThread();
+							SpinB++;
+						}
+						if (gSandboxAllotBusy.load()) {
+							unsigned long long BatchEnd = GetTickCount64() + 2500ull;
+							while (gSandboxAllotBusy.load() && GetTickCount64() < BatchEnd) Sleep(1);
+						}
 						Baseline = PDZAllotSeq;
 						MadeProgress = true;
 						LastProgressTick = GetTickCount64();
@@ -11133,8 +11588,10 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 					// （上一个任务排空后全部退出），此处补部署一个，否则后续
 					// 投递的挂起永远无人认领（链路卡在输入表单之后）。
 					bool ReDeployed = false;
+					SandboxChainHeal(Eng);
 					if (gSandboxStepACM != nullptr &&
 						QuestionFlowExecInFlight(Eng) == 0 &&
+						!DbgCatchGenLive(Eng) &&
 						(DbgPendingDictHit(GetEleOrder(Domain, 0), Eng) ||
 							 DbgPendingRouteHit(Eng)) &&
 						gDbgRoutesEl != nullptr &&
@@ -11173,7 +11630,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 						if (InFTail == 0 && !SandboxBusinessLive(Eng)) gSandboxStepFinished = true;
 					}
 				}
-				FillSandboxAllotted(Baseline, Range);
+				FillSandboxAllotted(StepEntryBaseline, Range);
 			}
 		}
 		// 轮次口径：只有"本轮有节点被执行完成"才算推进一轮。
@@ -11224,7 +11681,7 @@ static void DbgMakeBytesE(const char* Data, unsigned int Size, Element& Out);
 		// 每步末尾都尝试一次维护：内部会判定"是否可以安全压实"
 		// （无在飞 PD + 业务图静默 + 空洞足够）。收敛时刻必然满足，
 		// 业务图静默的中间态也满足——这正是维护知识库的合法时机。
-		if (SandboxMaybeDefrag(Eng)) gNodeRound.clear();
+		if (SandboxMaybeDefrag(Eng)) { gNodeRound.clear(); }
 		gSvcPumpCrumb = 31;
 		unsigned long long TSnap0 = GetTickCount64();
 		std::set<unsigned int> ScopeAddrs;
@@ -12089,13 +12546,21 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				Element PB;
 				ElementViewGuard GPB(PB);
 				try {
-					BsdmHealthy = DbgFetchBSDM(GetEleOrder(Domain, 0), PB) &&
+					if (DbgFetchBSDM(GetEleOrder(Domain, 0), PB) &&
 						PB.KeySpace != nullptr &&
 						ElementOrderSetTest(PB, ElementOrderSet) &&
 						GetEleOrderSize(PB) >= 2 &&
 						DcReadable(PB.KeySpace, PB.Size) &&
-						GetEleOrder(PB, 0).KeySpace != nullptr &&
-						GetEleOrder(PB, 1).KeySpace != nullptr;
+						GetEleOrder(PB, 1).KeySpace != nullptr) {
+						using namespace BootstrapSolutionDictionariesManager_Struct;
+						Element& PrmB = GetEleOrder(PB, BSDM_Parameter);
+						unsigned int EndB = (ElementOrderSetTest(PrmB, ElementOrderSet) &&
+							GetEleOrderSize(PrmB) > BSDM_End &&
+							GetEleOrder(PrmB, BSDM_End).KeySpace != nullptr &&
+							GetEleOrder(PrmB, BSDM_End).Size >= sizeof(unsigned int))
+							? GetUIntElement(GetEleOrder(PrmB, BSDM_End)) : 0u;
+						BsdmHealthy = (EndB == 0u || GetEleOrder(PB, 0).KeySpace != nullptr);
+					}
 				}
 				catch (...) { BsdmHealthy = false; }
 			}
@@ -12145,7 +12610,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			BootstrapPostGateReset();
 		}
 		SvcHeapChk("start-entry");
-		TeardownSandboxStepEngine();
+		if (gSandboxStepEngine != nullptr || gSandboxAllotBusy.load()) {
+			TeardownSandboxStepEngine();
+		}
 		gSandboxWaitAbort = false;
 		// 在飞信号量：沙盒调试链启用门控（主流水线不经此路径，
 		// 门控保持关闭——旧引擎行为不变）。复位清上轮残留。
@@ -12252,14 +12719,15 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		// 一遍启发字典加载进活动 BSDM——统一调度的解法数据源。
 		// （幂等：已持久化字典的库仅走 Login 探测。）
 		if (DoAttach) {
-			gSandboxAttachDone = SvcArchiveAttachBlock(Env);
+			if (!gSandboxAttachDone) {
+				gSandboxAttachDone = SvcArchiveAttachBlock(Env);
+			}
 			gSandboxAttachSkipped = false;
 		}
-		else {
+		else if (!gSandboxAttachDone) {
 			// 跳过档案挂接：脚本调试常态（SLM 由 stem 物化、运算走运算字典）。
 			// 若脚本引用档案复合解法，step 停滞时由懒挂接补一次。
 			gSandboxAttachSkipped = true;
-			gSandboxAttachDone = false;
 		}
 
 		// Purge the service-loop chain prepare registered on the shared
@@ -12319,6 +12787,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			ReleaseElementFunction(EmptyElement, VarBind);
 			return true;
 		}
+		gDbgLoopDeployQueued.store(true);
 		extern bool BootstrapConstructInspireSLMSolutionFunction(
 			Element& Domain, Element& Range);
 		if (FullBootLoop) {
@@ -12445,7 +12914,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			ReleaseElementFunction(EmptyElement, Cp);
 			ReleaseElementFunction(EmptyElement, Fl);
 			ReleaseElementFunction(EmptyElement, Ent);
-			static std::vector<Element> s_RetiredRouteTables;
+			static std::deque<Element> s_RetiredRouteTables;
 			if (gDbgRoutesEl == nullptr) {
 				gDbgRoutesEl = new Element();
 			} else if (gDbgRoutesEl->KeySpace != nullptr) {
@@ -12456,15 +12925,23 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			}
 			*gDbgRoutesEl &= Routes;
 			gDbgRoutesCount = 1;
+			SvcAutoRouteSubScannedSet().clear();
+			SvcAutoRouteBranchScannedSet().clear();
+			DbgPrefetchMissSet().clear();
 			DbgCtxPutItem(Env, kDbgRoutesKey, *gDbgRoutesEl);
 			ReleaseElementFunction(EmptyElement, Routes);
 		}
 		ProbeBSDM("post-routes");
+		BootstrapBranchFilterResetGates();
+		try {
+			BootstrapBranchFilterScanAllKRS(nullptr);
+			SvcSandboxPopulateBranchFilters(Env);
+		}
+		catch (...) {}
 		fprintf(stderr, "[IST] s8b pre-calc-routes%c", 10); fflush(stderr);
-		// 计算链的键在路由表建立之后登记：改走自举字典通道后，未被"按名
-		// 投递"过的键（CalcCompute 等静态占位）必须有路由可解析，否则
-		// BuildKeyed 拿不到 SLM，链停在部署点（实测：只有表单、无结果）。
-		{
+		// 计算链的键在路由表建立之后登记：仅在 attach=1（系统调试/完整挂接）时预编译整套 13 条计算子链；
+		// attach=0（单脚本调试）下被引用子方案已由 refs + SandboxPrefetchRoutes 按需即时编译登记，省掉每次载入 13×(.lan+.pi) 磁盘重编与 ~325 次语境播种。
+		if (DoAttach) {
 			static const char* CalcChainKeys[] = {
 				"CalcCompute", "CalcIntInit", "CalcIntInitB",
 				"CalcIntAdd", "CalcIntSub", "CalcIntMul",
@@ -12510,9 +12987,9 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		catch (...) {}
 		ProbeBSDM("post-lititems");
 		// SI-keyed service constants (mirror of ServiceEnginePrepareFunction):
-		// without them .pi SuperIndex leaves resolve empty - WaitMs becomes
-		// a zero timeout and the form-receipt chain dies after FormSubmit.
-		try {
+		// 只读固定 SI 常量（164170..164196, 65280）在同一 EES 实例内仅需播种一次。
+		static char* s_SeededSIConstEES = nullptr;
+		if (s_SeededSIConstEES != EES.KeySpace) try {
 			DbgCtxPutSIConstStr(Env, 164170, "..\\..\\KRS\\Service_Exchange");
 			DbgCtxPutSIConstUInt(Env, 164171, 1000);
 			DbgCtxPutSIConstStr(Env, 164172,
@@ -12551,6 +13028,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				ReleaseElementFunction(EmptyElement, CtxSelfSI);
 				ReleaseElementFunction(EmptyElement, CtxSelfU);
 			}
+			s_SeededSIConstEES = EES.KeySpace;
 		}
 		catch (...) {}
 		ReleaseElementFunction(EmptyElement, SLM);
@@ -12565,22 +13043,26 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		{
 			std::lock_guard<std::mutex> GL(gSandboxStepMtx);
 			// 上一代残留：本函数开头已 Teardown，这里只清理本地指针。
-			if (gSandboxStepEngine != nullptr && gSandboxStepEngineOwned) {
-				ReleaseElementFunction(EmptyElement, *gSandboxStepEngine);
+			if (gSandboxStepEngine != nullptr) {
+				if (gSandboxStepEngineOwned) ReleaseElementFunction(EmptyElement, *gSandboxStepEngine);
+				else ZeroElementFunction(EmptyElement, *gSandboxStepEngine);
 				delete gSandboxStepEngine;
 			}
-			if (gSandboxStepACM != nullptr && gSandboxStepEngineOwned) {
-				ReleaseElementFunction(EmptyElement, *gSandboxStepACM);
+			if (gSandboxStepACM != nullptr) {
+				if (gSandboxStepEngineOwned) ReleaseElementFunction(EmptyElement, *gSandboxStepACM);
+				else ZeroElementFunction(EmptyElement, *gSandboxStepACM);
 				delete gSandboxStepACM;
 			}
 			gSandboxStepEngine = new Element();
-			*gSandboxStepEngine &= Engine;      // 转移：Engine 变 {0,null}
+			*gSandboxStepEngine &= Engine;      // 转移借用视图：Engine 变 {0,null}
 			gSandboxStepACM = new Element();
 			*gSandboxStepACM &= ACM;
 			gSandboxStepCount = 0;
 			gSandboxStepFinished = false;
 			gSandboxStepIdle = 0;
-			gSandboxStepEngineOwned = true;
+			// Engine 与 ACM 是 0xFF00 共享语境条目的借用视图（见 DbgInspireFetch），跨会话复用并在 SandboxResetQuestionMap 原地清空，
+			// 绝不可置 Owned=true 在 Teardown 时直接 ReleaseKRSPollingDrivenZero，否则会使 EES 中 ACM 持有的 QuestionMap 视图悬空。
+			gSandboxStepEngineOwned = false;
 			// The shared context engine is reused across sessions: a
 			// previous generation may leave RecursionState=PDZ_End or
 			// Exit set, which would latch GuardEnd on the first step
@@ -13259,6 +13741,12 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			AllowAnyKey = GetBoolElement(GetEleOrder(Domain, 5));
 		InitSandboxStepRange(Range);
 		{
+			Element ZU;
+			NewUIntElementFunction(EmptyElement, ZU);
+			GetEleOrder(Range, 1) &= ZU;
+			ReleaseElementFunction(EmptyElement, ZU);
+		}
+		{
 			std::string Nm0;
 			if (GetEleOrderSize(Domain) > 1 && GetEleOrder(Domain, 1).KeySpace != nullptr &&
 				GetEleOrder(Domain, 1).Size > 0) {
@@ -13275,14 +13763,6 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				fprintf(stderr, "[ENTRY] post rejected key=%s%c", Nm0.c_str(), 10);
 				fflush(stderr);
 				SetSandboxCode(Range, 6);
-				// Range[1] 必须落成 UInt：InitSandboxStepRange 只给它建了空序，
-				// 宿主无条件 GetUIntElement(Range[1]) 打包回参 → 空指针 AV。
-				{
-					Element ZU;
-					NewUIntElementFunction(EmptyElement, ZU);
-					GetEleOrder(Range, 1) &= ZU;
-					ReleaseElementFunction(EmptyElement, ZU);
-				}
 				return true;
 			}
 		}
@@ -13314,7 +13794,8 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		// 退出，若此时没有新实例，本次投递的挂起无人认领（链路卡在输入
 		// 表单之后）。WasEnd 只覆盖"刚判定完成"的情形，跨轮次连续投递
 		// 会漏掉，故改为无条件重部署（重复实例由构建端去重兜住）。
-		if (gDbgRoutesEl != nullptr &&
+		if (!DbgCatchGenLive(Eng) &&
+			gDbgRoutesEl != nullptr &&
 			ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet) &&
 			GetEleOrderSize(*gDbgRoutesEl) > 0 &&
 			gSandboxStepACM != nullptr) {
@@ -13375,7 +13856,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 			// Gate 2 for posts: reject anything not on the allow-list even when
 			// the caller bypasses the UI. Gate 1 (reachability) is enforced by
 			// the dict/route lookup right below -- an unknown key already fails.
-			if (!SvcPostKeyAllowed(Nm)) {
+			if (!AllowAnyKey && !SvcPostKeyAllowed(Nm)) {
 				SvcDiagF("[ALW] post-denied key=%s", Nm.c_str());
 				fputc(10, stderr); fflush(stderr);
 				SetSandboxCode(Range, 3);
@@ -13398,39 +13879,19 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				}
 			}
 
-			SvcDiagF("[POST] findkey begin\n"); fflush(stderr);
-			try {
-				if (DbgDictFindKey(GetEleOrder(Domain, 0), UseNm, PostKey, &SpecPair)) {
-					PostMI = &PostKey;
-					SvcDiagF("[POST] key-hit spec=%d\n",
-						(int)!NullElementSetTest(SpecPair, NullElementSet)); fflush(stderr);
-					if (!NullElementSetTest(SpecPair, NullElementSet)) {
-						GetEleOrder(PostDom, 3) |= SpecPair;
-						try {
-							DbgSeedSandboxTaskVars(Eng, SpecPair,
-								GetEleOrderSize(Domain) > 4 ? &GetEleOrder(Domain, 4) : nullptr,
-								UseNm);
-						}
-						catch (...) {}
-					}
-				}
-			}
-			catch (...) { SvcDiagF("[POST] findkey exc\n"); fflush(stderr); }
-			SvcDiagF("[POST] findkey done\n"); fflush(stderr);
-
-			// 字典未命中时的回退：从路由表取 spec。
-			//
-			// 只对"显式放行任意键"的调试通路生效（Domain[5]=true）。
-			// 系统调试的常规投递不走到这里——它投的都是入口字典里的键，
-			// 字典命中即已建好 spec 对，行为完全不变。
-			if (AllowAnyKey && NullElementSetTest(SpecPair, NullElementSet)) {
+			// ROUTE BEFORE DICT (when AllowAnyKey=true, i.e. sandbox.loadTask / sandbox.dbg.case):
+			// 若同一守护进程先跑过 attach=1，BSDM 中会残留归档版同名方案（图1 叶片名已被归档变换剥离），
+			// 若先查 BSDM 会截流并丢失具名参数播种（OperandA/OperandB 维持未初始化空序偶）。
+			// 已显式登记进 DbgRoutes 的源码编译版 SLM 保留完整形参名，优先取其 SpecPair；
+			// 多分支问题（如 RealCalc）不在 DbgRoutes 中，自然回落下方 BSDM 候选集路径。
+			if (AllowAnyKey) {
 				bool RHit = false;
 				try { RHit = DbgRouteFindSpec(UseNm, &SpecPair); }
 				catch (...) { RHit = false; }
 				fprintf(stderr, "[POST] route-spec key=%s hit=%d%c",
 					UseNm.c_str(), RHit ? 1 : 0, 10);
 				fflush(stderr);
-				if (RHit) {
+				if (RHit && !NullElementSetTest(SpecPair, NullElementSet)) {
 					GetEleOrder(PostDom, 3) |= SpecPair;
 					try {
 						DbgSeedSandboxTaskVars(Eng, SpecPair,
@@ -13439,6 +13900,28 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 					}
 					catch (...) {}
 				}
+			}
+
+			if (NullElementSetTest(SpecPair, NullElementSet)) {
+				SvcDiagF("[POST] findkey begin\n"); fflush(stderr);
+				try {
+					if (DbgDictFindKey(GetEleOrder(Domain, 0), UseNm, PostKey, &SpecPair)) {
+						PostMI = &PostKey;
+						SvcDiagF("[POST] key-hit spec=%d\n",
+							(int)!NullElementSetTest(SpecPair, NullElementSet)); fflush(stderr);
+						if (!NullElementSetTest(SpecPair, NullElementSet)) {
+							GetEleOrder(PostDom, 3) |= SpecPair;
+							try {
+								DbgSeedSandboxTaskVars(Eng, SpecPair,
+									GetEleOrderSize(Domain) > 4 ? &GetEleOrder(Domain, 4) : nullptr,
+									UseNm);
+							}
+							catch (...) {}
+						}
+					}
+				}
+				catch (...) { SvcDiagF("[POST] findkey exc\n"); fflush(stderr); }
+				SvcDiagF("[POST] findkey done\n"); fflush(stderr);
 			}
 		}
 		unsigned int Last = 0;
@@ -13471,6 +13954,12 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	bool ServiceSandboxTaskRegisterFunction(Element& Domain, Element& Range)
 	{
 		InitSandboxStepRange(Range);
+		{
+			Element ZU;
+			NewUIntElementFunction(EmptyElement, ZU);
+			GetEleOrder(Range, 1) &= ZU;
+			ReleaseElementFunction(EmptyElement, ZU);
+		}
 		// 注意：register 不做入口门控。它登记的是"某键的 SLM"（构建子链要用），
 		// 属于内部机制；入口限制只作用在投递（sandbox.task.post）上。
 		// 曾经在这里也加门控，结果子方案（CaseQuery/CaseRun/…）注册被拒，
@@ -13521,7 +14010,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		GetEleOrder(Ent, 2) &= Fl;
 		SvcDiagF("[REG] s4 pre-append\n");
 		extern void SvcAutoRouteInvalidateKey(const std::string& Nm);
-		static std::vector<Element> gRetiredRouteSLMs;
+		static std::deque<Element> gRetiredRouteSLMs;
 		std::string RegKeyName;
 		if (GetEleOrder(Domain, 1).KeySpace != nullptr && GetEleOrder(Domain, 1).Size > 0) {
 			RegKeyName.assign((const char*)GetEleOrder(Domain, 1).KeySpace, GetEleOrder(Domain, 1).Size);
@@ -13690,6 +14179,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	{
 		__try {
 			Ok = DeployLoopSolution(Env, Engine, ACM, SLM);
+			if (Ok) gDbgLoopDeployQueued.store(true);
 			return true;
 		}
 		__except (EXCEPTION_EXECUTE_HANDLER) {
@@ -14223,13 +14713,18 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 				catch (...) { fprintf(stderr, "[CANDREG] reselect-throw%c", 10); fflush(stderr); throw; }
 			}
 			fprintf(stderr, "[CANDREG] step=page addr=%u%c", GetUIntElement(DictAddr), 10); fflush(stderr);
-			if (GetUIntElement(DictAddr) == UINT_MAX) {
-				ReleaseElementFunction(EmptyElement, D);
+			DictPageAddress = GetUIntElement(DictAddr);
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(D, 1));
+			ReleaseElementFunction(EmptyElement, D);
+			ReleaseElementFunction(EmptyElement, DictAddr);
+			if (DictPageAddress == UINT_MAX) {
 				ReleaseElementFunction(EmptyElement, DictSI);
-				ReleaseElementFunction(EmptyElement, DictAddr);
+				ReleaseElementFunction(EmptyElement, UIntElement);
+				ReleaseElementFunction(EmptyElement, ParaPair);
+				ReleaseElementFunction(EmptyElement, ItemSI);
 				return false;
 			}
-			DictPageAddress = GetUIntElement(DictAddr);
 		}
 
 		// 2) 物化该键自己的 SLM（与路由表同一来源）。
@@ -14238,42 +14733,56 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 			fprintf(stderr, "[CANDREG] step=materialize fail%c", 10); fflush(stderr);
 			ReleaseElementFunction(EmptyElement, SLM);
 			ReleaseElementFunction(EmptyElement, DictSI);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, ItemSI);
 			return false;
 		}
 		fprintf(stderr, "[CANDREG] step=materialize ok%c", 10); fflush(stderr);
 
-		// 3) 登录为候选：BEPD 条目形状是
-		//      {SuperIndex, AllowLoad, SolutionInformation, KeyInformation}
-		//    通过 LoginBootstrapEmptyParentDictionaries 写入时，Domain 是
-		//    {SuperIndex, SolutionInformation} 两项序——AllowLoad 登录即 false
-		//    （休眠），KeyInformation 留空；随后由筛选段/构建段按 KeyInformation
-		//    放行。这里**必须**把 KeyInformation 写成"本候选服务的问题键"
-		//    （即 Nm 本身），否则 BootstrapBranchCandidateSelect 会因
-		//    "KeyInformation 为空 = 无条件条目，构建段应跳过" 而永远不命中。
+		// 3) 登录为候选：优先取出 BSDM 在 DictPageAddress 已有的候选页（保留既有分支候选），
+		//    仅当该页尚未挂载 BEPD 时新建空字典；SLM 通过 &= 直接移交所有权，严禁浅拷贝后 Release(SLM)。
+		static std::deque<Element> s_RetiredCandSLMs;
 		Element CandDict;
-		NewBootstrapEmptyParentDictionariesFunction(EmptyElement, CandDict);
-		Element Entry, EntrySI, SLMMove;
+		{
+			Element GetDom, AddrU;
+			NewUIntElementFunction(EmptyElement, AddrU);
+			GetUIntElement(AddrU) = DictPageAddress;
+			GetUIntElement(UIntElement) = 2;
+			UIntNewElementOrderFunction(UIntElement, GetDom);
+			GetEleOrder(GetDom, 0) |= AddrU;
+			GetEleOrder(GetDom, 1) |= BSDM;
+			try { GetBootstrapSolutionDictionariesManagerDictionariesFunction(GetDom, CandDict); }
+			catch (...) { ZeroElementFunction(EmptyElement, CandDict); }
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetDom, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(GetDom, 1));
+			ReleaseElementFunction(EmptyElement, GetDom);
+			ReleaseElementFunction(EmptyElement, AddrU);
+		}
+		if (NullElementSetTest(CandDict, NullElementSet) ||
+			!ElementOrderSetTest(CandDict, ElementOrderSet) ||
+			GetEleOrderSize(CandDict) < 2) {
+			ZeroElementFunction(EmptyElement, CandDict);
+			NewBootstrapEmptyParentDictionariesFunction(EmptyElement, CandDict);
+		}
+		Element Entry, EntrySI;
 		GetUIntElement(UIntElement) = 2;
 		UIntNewElementOrderFunction(UIntElement, Entry);
 		const unsigned int CandSI = PostCandidateSI(Nm);
 		GetUIntElement(UIntElement) = CandSI;
 		UIntToSuperIndexFunction(UIntElement, EntrySI);
 		GetEleOrder(Entry, 0) |= EntrySI;
-		CopyElementFunction(SLM, SLMMove);
-		GetEleOrder(Entry, 1) &= SLMMove;
+		GetEleOrder(Entry, 1) &= SLM;
 		bool Logged = false;
 		try { LoginBootstrapEmptyParentDictionariesFunction(Entry, CandDict); Logged = true; }
 		catch (...) { Logged = false; }
-		if (Logged) {
-			// 只放开刚登录的这条（登录会重排序，按超索引回查）。
-			// 同时写入 KeyInformation = 本键名，让筛选段能按父问题命中。
-			Element PDm, PPg, PEnd;
+		{
+			// 按超索引回查刚登录（或已存在同 CandSI）的候选行，刷新 SLM / AllowLoad / KeyInformation。
 			Element& Prm = GetEleOrder(CandDict, BEPD_Parameter);
 			unsigned int Pg2 = GetUIntElement(GetEleOrder(Prm, BEPD_PageSize));
 			unsigned int En2 = GetUIntElement(GetEleOrder(Prm, BEPD_End));
 			Element KeyBytes;
 			DbgMakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, KeyBytes);
-			// 行寻址统一经 BepdEntrySlot（两步取 Row -> Field，与 BepdRow 同源）：
 			for (unsigned int MI2 = 0; Pg2 != 0 && MI2 < En2; MI2++) {
 				Element* SlotSIP = BepdEntrySlot(CandDict, MI2, BEPD_SuperIndex);
 				if (SlotSIP == nullptr) continue;
@@ -14288,6 +14797,13 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 				}
 				catch (...) { SIv = 0; }
 				if (SIv != CandSI) continue;
+				if (!Logged && !NullElementSetTest(GetEleOrder(Entry, 1), NullElementSet)) {
+					if (Element* SlotSolP = BepdEntrySlot(CandDict, MI2, BEPD_SolutionInformation)) {
+						s_RetiredCandSLMs.push_back(Element());
+						s_RetiredCandSLMs.back() &= *SlotSolP;
+						*SlotSolP &= GetEleOrder(Entry, 1);
+					}
+				}
 				Element En;
 				NewOrderedPairFunction(EmptyElement, En);
 				NewUIntElementFunction(EmptyElement, GetEleOrder(En, 0));
@@ -14296,7 +14812,6 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 				GetBoolElement(GetEleOrder(En, 1)) = true;
 				SetBootstrapEmptyParentAllowLoadFunction(En, CandDict);
 				ReleaseElementFunction(EmptyElement, En);
-				// KeyInformation = 本键名（含结尾 NUL，与 StringToStream / DbgRoutes 同口径）
 				Element KIEn;
 				NewOrderedPairFunction(EmptyElement, KIEn);
 				NewUIntElementFunction(EmptyElement, GetEleOrder(KIEn, 0));
@@ -14307,33 +14822,22 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 				ZeroElementFunction(EmptyElement, GetEleOrder(KIEn, 1));
 				ReleaseElementFunction(EmptyElement, KIEn);
 				CandidateAddress = MI2;
+				Logged = true;
 			}
 			ReleaseElementFunction(EmptyElement, KeyBytes);
 		}
+		if (!NullElementSetTest(GetEleOrder(Entry, 1), NullElementSet)) {
+			s_RetiredCandSLMs.push_back(Element());
+			s_RetiredCandSLMs.back() &= GetEleOrder(Entry, 1);
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(Entry, 0));
 		ZeroElementFunction(EmptyElement, GetEleOrder(Entry, 1));
 		ReleaseElementFunction(EmptyElement, Entry);
 		ReleaseElementFunction(EmptyElement, EntrySI);
-		ReleaseElementFunction(EmptyElement, SLM);
 		fprintf(stderr, "[CANDREG] step=login logged=%d cand=%u%c", (int)Logged, CandidateAddress, 10); fflush(stderr);
-		if (!Logged || CandidateAddress == UINT_MAX) {
-			ReleaseElementFunction(EmptyElement, CandDict);
-			ReleaseElementFunction(EmptyElement, DictSI);
-			ReleaseElementFunction(EmptyElement, DictAddr);
-			return false;
-		}
 
-		// 4) 写回候选页（dict 与 map 一起）。
-		// Set 的 Domain 形状是 {Address(UInt), Dictionaries(Element)} 的序，
-		// 而不是 {addr, dict, map} 三元组——地址是独立 UInt 元素。
+		// 4) 写回候选页（即使本次未新增行，也必须把刚 Get 出来的 CandDict 归位写回 BSDM）。
 		{
-			if (DictPageAddress == UINT_MAX) {
-				ReleaseElementFunction(EmptyElement, CandDict);
-				ReleaseElementFunction(EmptyElement, D);
-				ReleaseElementFunction(EmptyElement, DictSI);
-				ReleaseElementFunction(EmptyElement, DictAddr);
-				ReleaseElementFunction(EmptyElement, UIntElement);
-				return false;
-			}
 			Element AddrU, DictMove, DictMap, PW;
 			NewUIntElementFunction(EmptyElement, AddrU);
 			GetUIntElement(AddrU) = DictPageAddress;
@@ -14351,14 +14855,12 @@ __declspec(noinline) bool SvcRegisterPostKeyAsCandidate(Element& Env,
 			ReleaseElementFunction(EmptyElement, PW);
 			ReleaseElementFunction(EmptyElement, AddrU);
 		}
-		ReleaseElementFunction(EmptyElement, D);
 		ReleaseElementFunction(EmptyElement, DictSI);
-		ReleaseElementFunction(EmptyElement, DictAddr);
 		ReleaseElementFunction(EmptyElement, UIntElement);
 		ReleaseElementFunction(EmptyElement, ParaPair);
 		ReleaseElementFunction(EmptyElement, EESPara);
 		ReleaseElementFunction(EmptyElement, ItemSI);
-		return CandidateAddress != UINT_MAX;
+		return Logged && CandidateAddress != UINT_MAX;
 	}
 	catch (...) { return false; }
 }
@@ -14444,9 +14946,69 @@ static std::set<std::string>& SvcAutoRouteSubScannedSet()
 	return S;
 }
 
+static std::set<std::string>& SvcAutoRouteBranchScannedSet()
+{
+	static std::set<std::string> S;
+	return S;
+}
+
 void SvcAutoRouteInvalidateKey(const std::string& Nm)
 {
 	SvcAutoRouteSubScannedSet().erase(Nm);
+	SvcAutoRouteBranchScannedSet().erase(Nm);
+}
+
+void SvcRetireDbgRouteKey(Element& Env, const std::string& K)
+{
+	if (K.empty()) return;
+	SvcAutoRouteInvalidateKey(K);
+	DbgPrefetchMissSet().erase(K);
+	if (gDbgRoutesEl != nullptr && ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet)) {
+		unsigned int ScanMax = GetEleOrderSize(*gDbgRoutesEl);
+		if (gDbgRoutesCount < ScanMax) ScanMax = gDbgRoutesCount;
+		for (unsigned int R = 1; R < ScanMax; R++) {
+			Element& RE = GetEleOrder(*gDbgRoutesEl, R);
+			if (!ElementOrderSetTest(RE, ElementOrderSet) || GetEleOrderSize(RE) < 2) continue;
+			Element& NE = GetEleOrder(RE, 0);
+			if (NE.KeySpace == nullptr || NE.Size == 0) continue;
+			std::string NStr((const char*)NE.KeySpace, NE.Size);
+			while (!NStr.empty() && (NStr.back() == 0 || NStr.back() == 10)) NStr.pop_back();
+			if (NStr == K) {
+				static const char* const kRetired = "__retired_stub__";
+				Element RetKey;
+				DbgMakeBytesE(kRetired, (unsigned int)strlen(kRetired) + 1, RetKey);
+				ReleaseElementFunction(EmptyElement, GetEleOrder(RE, 0));
+				GetEleOrder(RE, 0) &= RetKey;
+				Element RetView;
+				DbgMakeBytesE(kRetired, (unsigned int)strlen(kRetired) + 1, RetView);
+				try { DbgRoutesItemAppend(Env, RetView, 0, kRetired, R); } catch (...) {}
+				ReleaseElementFunction(EmptyElement, RetView);
+			}
+		}
+	}
+}
+
+bool SvcSandboxPopulateBranchFilters(Element& Env)
+{
+	Element BSDM;
+	if (!DbgFetchBSDM(Env, BSDM)) {
+		ZeroElementFunction(EmptyElement, BSDM);
+		return false;
+	}
+	auto LoaderCb = [](const BootstrapBranchCandidateSpec& Spec, void* Ctx, Element& OutSLM) -> bool {
+		Element* EnvP = static_cast<Element*>(Ctx);
+		if (!MaterializeSandboxSLM(Spec.ArchiveSI, Spec.CandidateStem, OutSLM)) {
+			return false;
+		}
+		if (EnvP != nullptr) {
+			try { InitSandboxCommonVarsGuarded(*EnvP, OutSLM); } catch (...) {}
+			try { SeedSandboxLoginVarsGuarded(*EnvP, OutSLM); } catch (...) {}
+		}
+		return true;
+	};
+	unsigned int Logged = BootstrapBranchFilterPopulateBSDM(BSDM, LoaderCb, &Env);
+	ZeroElementFunction(EmptyElement, BSDM);
+	return Logged > 0;
 }
 
 __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
@@ -14454,12 +15016,13 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 {
 	try {
 		if (Nm.empty()) return false;
-		if (DbgPrefetchMissSet().count(Nm) != 0) return false;
 		std::set<std::string>& s_SubScanned = SvcAutoRouteSubScannedSet();
+		std::set<std::string>& s_BrScanned = SvcAutoRouteBranchScannedSet();
 		if (gDbgRoutesEl == nullptr ||
 			!ElementOrderSetTest(*gDbgRoutesEl, ElementOrderSet) ||
 			gDbgRoutesEl->KeySpace == nullptr) {
 			s_SubScanned.clear();
+			s_BrScanned.clear();
 			Element RcU, RcRoutes;
 			NewUIntElementFunction(EmptyElement, RcU);
 			GetUIntElement(RcU) = 256;
@@ -14476,7 +15039,40 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 			*gDbgRoutesEl &= RcRoutes;
 			gDbgRoutesCount = 1;
 		}
-		if (gDbgRoutesCount <= 1) s_SubScanned.clear();
+		if (gDbgRoutesCount <= 1) {
+			s_SubScanned.clear();
+			s_BrScanned.clear();
+		}
+		// 多分支问题键（已由知识库 branch_filters 或专属筛选协议登记）严禁落入 1:1 DbgRoutes 单槽路由表，
+		// 否则同名海报空壳（如 RealCalc.lan）会直接截流并绕过筛选与 BEPD 候选集。
+		// 此处预热其专属筛选方案、各候选分支自身的 Common/Login 槽及候选分支内的全部下游子任务路由。
+		if (BootstrapBranchFilterHasProblem(Nm)) {
+			if (!s_BrScanned.insert(Nm).second) {
+				return false;
+			}
+			std::string Flt = BootstrapBranchFilterKeyOf(Nm);
+			if (!Flt.empty() && Flt != "-" && Flt != Nm) {
+				try { SvcAutoRegisterRouteKey(Env, Flt); } catch (...) {}
+			}
+			std::vector<BootstrapBranchCandidateSpec> Specs;
+			BootstrapBranchFilterCollectProblemSpecs(Nm, Specs);
+			for (size_t SI = 0; SI < Specs.size(); SI++) {
+				if (!Specs[SI].CandidateStem.empty()) {
+					Element CandSLM;
+					if (MaterializeSandboxSLM(Specs[SI].ArchiveSI, Specs[SI].CandidateStem, CandSLM)) {
+						try { InitSandboxCommonVarsGuarded(Env, CandSLM); } catch (...) {}
+						try { SeedSandboxLoginVarsGuarded(Env, CandSLM); } catch (...) {}
+						try { SvcAutoRegisterSubNodes(Env, Specs[SI].CandidateStem, CandSLM); } catch (...) {}
+					}
+					ReleaseElementFunction(EmptyElement, CandSLM);
+				}
+				if (!Specs[SI].NextKey.empty() && Specs[SI].NextKey != Nm) {
+					try { SvcAutoRegisterRouteKey(Env, Specs[SI].NextKey); } catch (...) {}
+				}
+			}
+			return false;
+		}
+		if (DbgPrefetchMissSet().count(Nm) != 0) return false;
 		if (SvcAutoRouteKeyKnown(Nm)) {
 			if (s_SubScanned.insert(Nm).second) {
 				unsigned int RN = GetEleOrderSize(*gDbgRoutesEl);
@@ -14532,44 +15128,37 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env,
 		// 矛盾：路由条目在函数返回后 KeySpace 悬空，ServiceRouteDomain 的
 		// "SLM 非空" 校验判为无效，于是 [RT] valid=0、构建域里没有任何
 		// {key,SLM} 对，BootstrapBuildKeyedSolution 只能建出 0 个节点。
-		if (!SvcDeepCopyElementGuarded(SLM, GetEleOrder(Ent, 1))) {
-			ZeroElementFunction(EmptyElement, GetEleOrder(Ent, 1));
-			CopyElementFunction(SLM, GetEleOrder(Ent, 1));
-		}
-		CopyElementFunction(Fl, GetEleOrder(Ent, 2));
-		CopyElementFunction(Ent, GetEleOrder(*gDbgRoutesEl, gDbgRoutesCount));
-		ReleaseElementFunction(EmptyElement, NmE);
-		ReleaseElementFunction(EmptyElement, Fl);
-		ReleaseElementFunction(EmptyElement, Ent);
-		gDbgRoutesCount++;
-		s_SubScanned.insert(Nm);
 		Element NameEl;
 		DbgMakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, NameEl);
 		try { InitSandboxCommonVarsGuarded(Env, SLM); } catch (...) {}
 		try { SeedSandboxLoginVarsGuarded(Env, SLM); } catch (...) {}
+		const unsigned int MySlot = gDbgRoutesCount;
+		gDbgRoutesCount++;
+		s_SubScanned.insert(Nm);
+		GetEleOrder(Ent, 1) &= SLM;
+		CopyElementFunction(Fl, GetEleOrder(Ent, 2));
+		CopyElementFunction(Ent, GetEleOrder(*gDbgRoutesEl, MySlot));
+		ReleaseElementFunction(EmptyElement, NmE);
+		ReleaseElementFunction(EmptyElement, Fl);
+		ReleaseElementFunction(EmptyElement, Ent);
 		// ä¿¡å·éç§å­ä¼å¨ EES éè¯»é¡µæ§½ï¼EES å½¢ç¶ä¸å¯¹æ¶è¿éä¼ AV
 		// ï¼0xC0000005 @ addr=0x28ï¼ãå®ä¸è½æ register æ´ä¸ªåæï¼ä½
 		// ä¹ä¸è¯¥æè¿ç¨å¸¦ä¸å»ââç¨ SEH å£³åä½ï¼åé¡¹å¤±è´¥ç®éã
 		SvcSeedSemGuarded(Env, NameEl);
 		ReleaseElementFunction(EmptyElement, NameEl);
 		try {
-			Element SLMView, NmView;
-			CopyElementFunction(SLM, SLMView);
+			Element NmView;
 			DbgMakeBytesE(Nm.c_str(), (unsigned int)Nm.size() + 1, NmView);
-			DbgRoutesItemAppend(Env, NmView, 0, Nm, gDbgRoutesCount - 1);
+			DbgRoutesItemAppend(Env, NmView, 0, Nm, MySlot);
 			ReleaseElementFunction(EmptyElement, NmView);
-			ZeroElementFunction(EmptyElement, SLMView);
 		}
 		catch (...) {}
 		ReleaseElementFunction(EmptyElement, U);
 		if (SvcDiagOn()) {
-			fprintf(stderr, "[AUTO] route+ key=%s slot=%u", Nm.c_str(),
-				gDbgRoutesCount - 1);
+			fprintf(stderr, "[AUTO] route+ key=%s slot=%u", Nm.c_str(), MySlot);
 			fputc(10, stderr); fflush(stderr);
 		}
-		SvcAutoRegisterSubNodes(Env, Nm, SLM);
-		try { ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM); }
-		catch (...) { ReleaseElementFunction(EmptyElement, SLM); }
+		SvcAutoRegisterSubNodes(Env, Nm, GetEleOrder(GetEleOrder(*gDbgRoutesEl, MySlot), 1));
 
 		return true;
 	}
@@ -14720,6 +15309,7 @@ static bool CalcPostKeyedTaskFn(Element& Domain, Element& Range)
 		GetEleOrder(PostDom, 2) &= Dup;
 		GetEleOrder(PostDom, 3) |= SpecPair;
 		NewUIntElementFunction(EmptyElement, Addr);
+		GetUIntElement(Addr) = UINT_MAX;
 		// Snapshot which key already owns each pending placeholder BEFORE the
 		// post. Expansion reuses freed slots, and SolutionReplace can hand back
 		// a stale Solution_AddNode[0], so a new post may land on a slot that is
@@ -15259,6 +15849,7 @@ static bool CalcWaitItemFn(Element& Domain, Element& Range)
 		// 行期间业务图不推进），项永远不出现。
 		SandboxPhaseSafe(KRSPollingDrivenZeroRecursionReplaceFunction, Eng);
 		SandboxPhaseSafe(KRSPollingDrivenZeroReplaceFunction, Eng);
+		gDbgLoopDeployQueued.store(false);
 		SandboxPhaseSafe(KRSPollingDrivenZeroAllotPDFunction, Eng);
 		SandboxPhaseSafe(KRSPollingDrivenZeroRecursionActiveFunction, Eng);
 		SandboxPhaseSafe(KRSPollingDrivenZeroRecursionPushBackFunction, Eng);

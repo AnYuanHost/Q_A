@@ -339,8 +339,14 @@ ARemove[ARemoveNumber] = GetUIntElement(GetEleOrder(GetEleOrder(Domain, Solution
         }
 
         		SvcDiagF("[RPLS] s=%d\n", 2); fflush(stderr);
-for (midI = 0; midI < BoundarySize(SL_FirstMapPNode); midI++) {
-            {
+	unsigned int PNodeBound = BoundarySize(SL_FirstMapPNode);
+	bool DirectPIndex = (PNodeBound == 0 && RemoveN > 0);
+	if (DirectPIndex) PNodeBound = RemoveN;
+for (midI = 0; midI < PNodeBound; midI++) {
+            if (DirectPIndex) {
+            	Index = midI;
+            }
+            else {
             	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
             		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_FirstMapPNode), midI);
             	if (IdxEle.KeySpace == nullptr || IdxEle.Size < sizeof(unsigned int)) {
@@ -403,7 +409,11 @@ for (midI = 0; midI < BoundarySize(SL_FirstMapPNode); midI++) {
         }
 
         		SvcDiagF("[RPLS] s=%d\n", 3); fflush(stderr);
-for (midI = 0; midI < BoundarySize(SL_SecoundMapANode); midI++) {
+	unsigned int AddN = NullElementSetTest(GetEleOrder(Domain, Solution_AddNode), NullElementSet)
+		? 0u : GetEleOrderSize(GetEleOrder(Domain, Solution_AddNode));
+	unsigned int SecANodeBound = BoundarySize(SL_SecoundMapANode);
+	if (SecANodeBound > 0) {
+		for (midI = 0; midI < SecANodeBound; midI++) {
             {
             	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
             		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapANode), midI);
@@ -437,9 +447,37 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapANode); midI++) {
 
             AAddNumber++;
         }
+	}
+	else if (AddN > 0) {
+		for (midI = 0; midI < AddN && AAddNumber < 64; midI++) {
+			Element& AE = GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI);
+			if (AE.KeySpace == nullptr || AE.Size < sizeof(unsigned int)) continue;
+			unsigned int CandAddr = GetUIntElement(AE);
+			Element CandNode;
+			GetUIntElement(UIntElement) = CandAddr;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= Range;
+			ReadQuestionFlowMapFunction(ParaPair, CandNode);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			if (NullElementSetTest(CandNode, NullElementSet)) continue;
+			Element& AnteOrd = GetEleOrder(CandNode, AntecedentQuestionOrder);
+			if (NullElementSetTest(AnteOrd, NullElementSet) || GetEleOrderSize(AnteOrd) == 0) {
+				AAdd[AAddNumber] = CandAddr;
+				AAddNode[AAddNumber] |= CandNode;
+				ZeroElementFunction(EmptyElement, CandNode);
+				AAddNumber++;
+			}
+			else {
+				ZeroElementFunction(EmptyElement, CandNode);
+			}
+		}
+	}
 
         		SvcDiagF("[RPLS] s=%d ap=%u pa=%u aadd=%u padd=%u\n", 4, APNumber, PANumber, AAddNumber, PAddNumber); fflush(stderr);
-for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
+	unsigned int SecPNodeBound = BoundarySize(SL_SecoundMapPNode);
+	if (SecPNodeBound > 0) {
+		for (midI = 0; midI < SecPNodeBound; midI++) {
             {
             	Element& IdxEle = GetEleOrder(GetEleOrder(GetEleOrder(
             		GetEleOrder(Domain, Solution_Information), SL_APNode), SL_SecoundMapPNode), midI);
@@ -471,6 +509,32 @@ for (midI = 0; midI < BoundarySize(SL_SecoundMapPNode); midI++) {
 
             PAddNumber++;
         }
+	}
+	else if (AddN > 0) {
+		for (midI = 0; midI < AddN && PAddNumber < 64; midI++) {
+			Element& AE = GetEleOrder(GetEleOrder(Domain, Solution_AddNode), midI);
+			if (AE.KeySpace == nullptr || AE.Size < sizeof(unsigned int)) continue;
+			unsigned int CandAddr = GetUIntElement(AE);
+			Element CandNode;
+			GetUIntElement(UIntElement) = CandAddr;
+			GetEleOrder(ParaPair, 0) |= UIntElement;
+			GetEleOrder(ParaPair, 1) |= Range;
+			ReadQuestionFlowMapFunction(ParaPair, CandNode);
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			if (NullElementSetTest(CandNode, NullElementSet)) continue;
+			Element& PostOrd = GetEleOrder(CandNode, PostQuestionOrder);
+			if (NullElementSetTest(PostOrd, NullElementSet) || GetEleOrderSize(PostOrd) == 0) {
+				PAdd[PAddNumber] = CandAddr;
+				PAddNode[PAddNumber] |= CandNode;
+				ZeroElementFunction(EmptyElement, CandNode);
+				PAddNumber++;
+			}
+			else {
+				ZeroElementFunction(EmptyElement, CandNode);
+			}
+		}
+	}
 
         // AP 只在对父节点后置序的命中中增长。若"图1 有尾节点边界"却一个
         // 命中都没有，子图首节点就会成为孤儿（state=wait, ante=[]），

@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBVersionUpdateHot Unlimited Login
+HotIdCopy String Slot_HotIdCopy_KBVersionUpdateHot Unlimited Login
+OnePolVr String 1 Unlimited Common
+HotUnldCode String Slot_HotUnldCode_KBVersionUpdateHot Unlimited Login
+HotPullCode String Slot_HotPullCode_KBVersionUpdateHot Unlimited Login
+SyncedRevVr String Slot_SyncedRevVr_KBVersionUpdateHot Unlimited Login
+HotReloadCode String Slot_HotReloadCode_KBVersionUpdateHot Unlimited Login
+UpdateActCode String Slot_UpdateActCode_KBVersionUpdateHot Unlimited Login

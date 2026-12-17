@@ -1,0 +1,28 @@
+{
+	KBVersionCheckAndUpdate
+	( TargetKBId )
+	VersionResultCode
+	Pending
+}
+{
+	KBVersionCompareTarget
+	( TargetKBId )
+	CmpOrdV
+	Tractable
+	UIntFromStream
+	( ZeroTxtVr )
+	Idx0Vr
+	TraUntractable
+	ServiceOrderItemKeep
+	( CmpOrdV Idx0Vr )
+	DiffVerdict
+	TraUntractable
+	KBVersionDispatchUpdate
+	( TargetKBId )
+	UpdateActCode
+	Untractable
+	UIntAdd
+	( DiffVerdict UpdateActCode )
+	VersionResultCode
+	TraUntractable
+}

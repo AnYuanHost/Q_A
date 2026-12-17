@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+BSDM SuperIndex 1 Unlimited Common
+RosterTag String Slot_RosterTag_KBSyncRosterPrimaryFilter Unlimited Login
+RosRoute1 String Slot_RosRoute1_KBSyncRosterPrimaryFilter Unlimited Login
+RosPriProbS String KBSyncPullRosterPrimary Unlimited Common
+Mode4Ros1 UInt 4 Unlimited Common
+FilterOpened String Slot_FilterOpened_KBSyncRosterPrimaryFilter Unlimited Login

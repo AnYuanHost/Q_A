@@ -1,0 +1,20 @@
+{
+	KBPublishAllocateStep
+	( TargetKBId SemverHint )
+	AllocRevPb
+	Pending
+}
+{
+	KBPublishAllocOrBumpAnchor
+	( TargetKBId SemverHint )
+	AllocOrdPb
+	Tractable
+	UIntFromStream
+	( ThreeTxtPb )
+	Idx3Pb
+	TraUntractable
+	ServiceOrderItemKeep
+	( AllocOrdPb Idx3Pb )
+	AllocRevPb
+	TraUntractable
+}

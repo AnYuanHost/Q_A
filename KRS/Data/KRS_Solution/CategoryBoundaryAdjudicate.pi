@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetEntry UInt 65623 Unlimited Common
+QuerySymbol String ServicePack Unlimited Common
+ZeroTextAdj String 0 Unlimited Common
+IdxZeroAdj UInt 194 Unlimited Login
+AdjProbeOrder String CatAdjProbeSlot Unlimited Login
+AdjProbeOk UInt 195 Unlimited Login
+ChildVerdict UInt 196 Unlimited Login
+VerdictCode UInt 197 Unlimited Login

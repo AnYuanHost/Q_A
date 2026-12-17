@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_KBSyncPullKBSource Unlimited Common
+TargetKBId String RemoteDemo_KRS Unlimited Common
+SyncCopyId String Slot_SyncCopyId_KBSyncPullKBSource Unlimited Login
+SyncSrcOut String Slot_SyncSrcOut_KBSyncPullKBSource Unlimited Login

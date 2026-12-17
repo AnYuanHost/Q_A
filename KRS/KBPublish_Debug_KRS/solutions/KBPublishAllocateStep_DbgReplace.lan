@@ -1,0 +1,12 @@
+{
+	KBPublishAllocateStep
+	( TargetKBId SemverHint )
+	AllocRevPb
+	Pending
+}
+{
+	KBPublishDebugSim
+	( SimKeyS SimDefaultOut )
+	AllocRevPb
+	Tractable
+}

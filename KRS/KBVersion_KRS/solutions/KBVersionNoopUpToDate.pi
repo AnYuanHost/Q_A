@@ -1,0 +1,4 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBVersionNoopUpToDate Unlimited Login
+Code300Txt String 300 Unlimited Common
+UpdateActCode String Slot_UpdateActCode_KBVersionNoopUpToDate Unlimited Login

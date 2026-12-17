@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_KBPublishRegisterKBSource Unlimited Common
+TargetKBId String CategoryService_KRS Unlimited Common
+SemverHint String 1.0.0 Unlimited Common
+PubCopyId String Slot_PubCopyId_KBPublishRegisterKBSource Unlimited Login
+PubSrcOut String Slot_PubSrcOut_KBPublishRegisterKBSource Unlimited Login

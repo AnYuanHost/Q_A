@@ -274,6 +274,11 @@ SuperIndex 编号。
 - **专属领域调试库体系**：平台除 `SandboxDebug_KRS`（`entry=66206`，段 `0x550000`，登记全部 13 个 `sandbox.*` op 与 8 阶段调试规约）外，为 16 个功能知识库家族配套了专属 `<Domain>_Debug_KRS`（`Calc_Debug_KRS` .. `Constant_Debug_KRS`，`entry=66207..66222`，段 `0x600000..0x6F0000`）。每个专属调试库同时依赖被测本体库与 `SandboxDebug_KRS`，提供领域确定性模拟原语 `*DebugSim` 与替换方案 `KRS/<Domain>_Debug_KRS/solutions/<Child>_DbgReplace.{lan,pi}`，在检验父方案拆分逻辑时通过原生 `SolutionReplace` 替换后置图中的 `Untractable` 子任务并记录 `simTrace`。
 - **依赖关系意向性对象（`ConnInfo`）**：每个知识库维护一个 `ConnInfo`（`连接信息`）意向性对象，按实测跨库对象引用与方案脚本调用写入 `IntentionalDependencyType`（`66170`）、`ScriptLanguageDependencyType`（`66171`）布尔槽及 `66223` / `66224` 目标库计数槽，供前端知识库依赖图直接读取渲染。
 
+### 4.6 知识库动态生命周期与扩展名录（18 静态种子 + `kb_catalog.json`）
+
+- **内核种子解耦边界**：`KRS/KRS_Base/65558.txt` 仅保留 **18 个静态种子知识库**（10 个基础引擎/服务/筛选/范畴库 + `KBEntry`、`KBComm`、`KBSync`、`KBDepend`、`KBLoadFlow`、`KBUnloadFlow`、`KBVersion`、`KBPublish` 8 个生命周期核心库）；其余 **86+ 个业务与调试知识库**统一登记在 `KRS/Data/KB_Registry/kb_catalog.json` 中，启动期按 `autoMount && isLocalized` 在内存中挂载，运行期动态加载（`kb.lifecycle.load`）、安全/级联卸载（`kb.lifecycle.unload`）、单仓稀疏 Git / 服务器双源拉取（`kb.sync.pull`）、线性版本热更新（`kb.version.check`）与发布登记（`kb.publish.register`）均**零字节改动** `KRS_Base`。
+- **新业务知识库发布准入**：新增非种子业务知识库无需改写 `65558.txt`——建库并合并出 `merged.txt`、补齐《意向性对象手册.md》/`CategoryInfo`/`ConnInfo` 后，调用 `kb.publish.register {"kbId":"<Dir>_KRS","semver":"1.0.0"}` 即可自动分配 `anchorUid`、计算确定性 `manifestSha256` 并写入 `kb_catalog.json`（打包脚本 `tools/package-service.ps1` 自动校验并将 `KRS/Data/KB_Registry` 打入分发包）。
+
 ### 4.4 参数绑定：`Login` vs `Common`（高频错误）
 
 - `Login`：参数值来自**语境项**（`{语境SI, 键名}` 的查表），读写共享数据用它

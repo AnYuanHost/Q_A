@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_KBLifecycleServiceLoopSource Unlimited Common
+PollBudget UInt 1 Unlimited Common
+BudgetCopyLf String Slot_BudgetCopyLf_KBLifecycleServiceLoopSource Unlimited Login
+LoopSrcCode String Slot_LoopSrcCode_KBLifecycleServiceLoopSource Unlimited Login

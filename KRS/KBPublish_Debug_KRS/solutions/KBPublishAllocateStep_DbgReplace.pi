@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBPublishAllocateStep_DbgReplace Unlimited Login
+SemverHint String Slot_SemverHint_KBPublishAllocateStep_DbgReplace Unlimited Login
+AllocRevPb String Slot_AllocRevPb_KBPublishAllocateStep_DbgReplace Unlimited Login
+SimKeyS String KBPublishAllocateStep Unlimited Common
+SimDefaultOut UInt 190 Unlimited Common

@@ -1,0 +1,24 @@
+{
+	KBLoadOnly
+	( TargetKBId )
+	OnlyLoadCode
+	Pending
+}
+{
+	KBEntryTryLock
+	( TargetKBId )
+	LockFlagO
+	Tractable
+	KBLoadExecute
+	( TargetKBId )
+	ActualExecCode
+	Untractable
+	KBEntryUnlock
+	( TargetKBId )
+	UnlockFlagO
+	TraUntractable
+	CopyElement
+	ActualExecCode
+	OnlyLoadCode
+	TraUntractable
+}

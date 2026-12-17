@@ -1030,11 +1030,41 @@
     return clean;
   }
 
+  function dbgVarMode(v) {
+    if (v && v.mode) return String(v.mode);
+    const pv = dbg.inspection && dbg.inspection.piVars && v ? dbg.inspection.piVars[v.name] : null;
+    return (pv && pv.mode) ? String(pv.mode) : '';
+  }
+
+  function dbgVarRoleLabel(v) {
+    const m = dbgVarMode(v);
+    if (m === 'Login' || m === 'LoginOut') return '变量';
+    if (m === 'Common') return '常量';
+    if (m === 'Logout') return '注销';
+    return '';
+  }
+
   function dbgVarDisplay(v) {
-    if (v && v.size > 0 && v.data) return { v, released: false };
+    if (v && v.size > 0 && v.data) return { v, released: false, pendingConstruct: false };
     const g = dbg.varLastGood && v ? dbg.varLastGood[v.name] : null;
-    if (g) return { v: Object.assign({}, v, { data: g.data, size: g.size }), released: true };
-    return { v, released: false };
+    if (g) return { v: Object.assign({}, v, { data: g.data, size: g.size }), released: true, pendingConstruct: false };
+    const m = dbgVarMode(v);
+    return { v, released: false, pendingConstruct: (m === 'Login' || m === 'LoginOut') };
+  }
+
+  function dbgVarMetaText(v, disp) {
+    const role = dbgVarRoleLabel(v);
+    const prefix = role ? `${role} · ` : '';
+    if (disp && disp.released) return `${prefix}0 B · 已释放`;
+    if (disp && disp.pendingConstruct) return `${prefix}0 B · 待构造`;
+    return `${prefix}${v.size} B · ${v.addr}`;
+  }
+
+  function dbgVarDataText(v, t, disp) {
+    if (disp && disp.pendingConstruct) return '（待构造）';
+    let out = dbgVarParse(disp ? disp.v : v, t);
+    if (disp && disp.released) out += '（已释放·最后有效值）';
+    return out;
   }
 
   function renderDbgVars() {
@@ -1044,7 +1074,7 @@
     const stat = root.querySelector('#dbg-vars-stat');
     if (!box) return;
     if (stat) stat.textContent = dbg.vars.length
-      ? `${dbg.vars.length} 变量${dbg.solution ? ' · ' + dbg.solution : ''}` : '未转储';
+      ? `${dbg.vars.length} 项${dbg.solution ? ' · ' + dbg.solution : ''}` : '未转储';
     if (!dbg.vars.length) {
       dbg._varKeys = '';
       box.innerHTML = '<div class="ide-hint" style="padding:10px">沙盒运行后此处显示变量的 KeySpace 数据</div>';
@@ -1058,17 +1088,16 @@
       dbg.vars.forEach((v, i) => {
         const card = cards[i];
         const t = dbg.varTypes[v.name] || 'auto';
+        const disp = dbgVarDisplay(v);
         const meta = card.querySelector('.dv-meta');
-        if (meta) meta.textContent = `${v.size} B · ${v.addr}`;
+        if (meta) meta.textContent = dbgVarMetaText(v, disp);
         const name = card.querySelector('.dv-name');
-        if (name) name.title = `si=${v.si} · ctx=${v.context}`;
+        if (name) name.title = `si=${v.si} · ctx=${v.context}${dbgVarMode(v) ? ' · ' + dbgVarMode(v) : ''}`;
         const sel = card.querySelector('.dv-type');
         if (sel && sel.value !== t) sel.value = t;
         const dataEl = card.querySelector('.dv-data');
         if (dataEl) {
-          const disp = dbgVarDisplay(v);
-          let out = dbgVarParse(disp.v, t);
-          if (disp.released) out += '（已释放·最后有效值）';
+          const out = dbgVarDataText(v, t, disp);
           if (dataEl.textContent !== out) dataEl.textContent = out;
           dataEl.title = out;
         }
@@ -1078,13 +1107,15 @@
     dbg._varKeys = keys;
     box.innerHTML = dbg.vars.map((v, i) => {
       const t = dbg.varTypes[v.name] || 'auto';
+      const disp = dbgVarDisplay(v);
+      const out = dbgVarDataText(v, t, disp);
       const opts = DBG_VAR_TYPES.map(([k, l]) =>
         `<option value="${k}"${k === t ? ' selected' : ''}>${l}</option>`).join('');
       return `<div class="dbg-var" data-i="${i}">` +
-        `<div class="dv-name" title="si=${v.si} · ctx=${v.context}">${esc(v.name)}</div>` +
-        `<div class="dv-meta">${v.size} B · ${esc(v.addr)}</div>` +
+        `<div class="dv-name" title="si=${v.si} · ctx=${v.context}${dbgVarMode(v) ? ' · ' + dbgVarMode(v) : ''}">${esc(v.name)}</div>` +
+        `<div class="dv-meta">${esc(dbgVarMetaText(v, disp))}</div>` +
         `<div class="dv-body"><select class="dv-type">${opts}</select>` +
-        `<span class="dv-data" title="${esc(dbgVarDisplay(v).released ? dbgVarParse(dbgVarDisplay(v).v, t) + '（已释放·最后有效值）' : dbgVarParse(v, t))}">${esc(dbgVarDisplay(v).released ? dbgVarParse(dbgVarDisplay(v).v, t) + '（已释放·最后有效值）' : dbgVarParse(v, t))}</span></div>` +
+        `<span class="dv-data" title="${esc(out)}">${esc(out)}</span></div>` +
         `</div>`;
     }).join('');
     box.querySelectorAll('.dbg-var .dv-type').forEach((sel) => {
@@ -1093,8 +1124,7 @@
         const v = dbg.vars[Number(card.dataset.i)];
         dbg.varTypes[v.name] = sel.value;
         const disp = dbgVarDisplay(v);
-        let out = dbgVarParse(disp.v, sel.value);
-        if (disp.released) out += '（已释放·最后有效值）';
+        const out = dbgVarDataText(v, sel.value, disp);
         const dataEl = card.querySelector('.dv-data');
         dataEl.textContent = out;
         dataEl.title = out;
@@ -1161,17 +1191,19 @@
     }
     const prev = dbg.qflow ? dbgQflowNodes(dbg.qflow) : [];
     const next = new Set(dbgQflowNodes(qf).map((n) => Number(n.addr)));
+    const isChained = Array.isArray(qf.chains) && qf.chains.length > 0;
+    dbg.qflow = qf;
+    dbgSyncAddrNodeMap();
     for (const n of prev) {
       const a = Number(n.addr);
       if (DBG_QFLOW_ACTIVE.has(n.state) && !next.has(a)) {
-        // 任务流水线下 addr 是启发引擎 QFM 槽位而非静态下标——
-        // 原始槽位与解析出的静态 id 都记，renderDbgFlow 双路检查。
-        dbg.doneAddr.add(a);
+        // 任务流水线（chains 模式）下 addr 是启发引擎全局 QFM 槽位而非静态下标——
+        // 仅记录解析出的静态节点 id，防止 QFM 槽号与 g.nodes[idx] 发生下标串位。
         const id = dbgNodeIdByAddr(a, n.label);
         if (id) dbg.doneAddr.add(id);
+        else if (!isChained && !n.label) dbg.doneAddr.add(a);
       }
     }
-    dbg.qflow = qf;
   }
   /** 主链节点：启发流水线下 qflow.chains 按任务键分链——取 key=草稿名
    *  的链（单脚本调试只着色投递任务本体；派生启发链属系统调试视图）。
@@ -1185,72 +1217,150 @@
     }
     return Array.isArray(q.nodes) ? q.nodes.filter((n) => n && typeof n === 'object') : [];
   }
+  /** 构建 QFM 节点地址 -> 静态流图节点 id 的确定性 1-to-1 映射：
+   *  启发流水线下 QFM 槽号（如 0,1,2,5,6,7）与静态 g.nodes 下标（0..5）错位；
+   *  旧版按 `!execSet.has(x.id)` 无状态查找会导致：
+   *    1) UIntSub(addr=5) 加入 execSet 后 renderDbgFlow 反查返回 null；
+   *    2) 两个并行 ReleaseElement(addr=6,7) 均撞到首个 '1-4'，导致 Result2 的释放节点滞留「待前驱」。
+   *  按主链业务节点构造序与静态 g.nodes 一一配对并持久化到 _addrToNodeId，彻底消除错位与同名碰撞。 */
+  function dbgSyncAddrNodeMap() {
+    if (!dbg._addrToNodeId) dbg._addrToNodeId = new Map();
+    const g = dbg.graph;
+    if (!g || !Array.isArray(g.nodes) || !g.nodes.length) return dbg._addrToNodeId;
+    const gNodes = g.nodes;
+    const chainNodes = dbgMainChainNodes();
+    if (!chainNodes.length) return dbg._addrToNodeId;
+    const bizNodes = chainNodes.filter((n, idx) => {
+      if (!n || typeof n !== 'object') return false;
+      if (Number(n.inspire) === 1 && chainNodes.length > gNodes.length && idx === 0) return false;
+      if (idx === 0 && dbg.solution && n.label === dbg.solution && chainNodes.length === gNodes.length + 1) return false;
+      return true;
+    });
+    if (bizNodes.length === gNodes.length &&
+        bizNodes.every((bn, k) => gNodes[k] && (!bn.label || bn.label === gNodes[k].label))) {
+      bizNodes.forEach((bn, k) => {
+        dbg._addrToNodeId.set(Number(bn.addr), gNodes[k].id);
+      });
+      return dbg._addrToNodeId;
+    }
+    const claimed = new Set();
+    bizNodes.forEach((bn, k) => {
+      const addr = Number(bn.addr);
+      if (dbg._addrToNodeId.has(addr)) {
+        claimed.add(dbg._addrToNodeId.get(addr));
+        return;
+      }
+      if (k < gNodes.length && gNodes[k] && gNodes[k].label === bn.label && !claimed.has(gNodes[k].id)) {
+        dbg._addrToNodeId.set(addr, gNodes[k].id);
+        claimed.add(gNodes[k].id);
+        return;
+      }
+      if (gNodes[addr] && (!bn.label || gNodes[addr].label === bn.label) && !claimed.has(gNodes[addr].id)) {
+        dbg._addrToNodeId.set(addr, gNodes[addr].id);
+        claimed.add(gNodes[addr].id);
+        return;
+      }
+      const hit = gNodes.find((x) => x && x.label === bn.label && !claimed.has(x.id));
+      if (hit) {
+        dbg._addrToNodeId.set(addr, hit.id);
+        claimed.add(hit.id);
+      }
+    });
+    return dbg._addrToNodeId;
+  }
   function dbgNodeIdByAddr(addr, label) {
     const g = dbg.graph;
     if (!g || !Array.isArray(g.nodes)) return null;
-    const n = g.nodes[addr];
+    const a = Number(addr);
+    if (dbg._addrToNodeId && dbg._addrToNodeId.has(a)) return dbg._addrToNodeId.get(a);
+    dbgSyncAddrNodeMap();
+    if (dbg._addrToNodeId && dbg._addrToNodeId.has(a)) return dbg._addrToNodeId.get(a);
+    const n = g.nodes[a];
     if (n && (!label || n.label === label)) return n.id;
-    const hit = g.nodes.find((x) => x.label === label && !dbg.execSet.has(x.id));
+    const hit = g.nodes.find((x) => x && x.label === label && !dbg.execSet.has(x.id));
     return hit ? hit.id : null;
   }
-  function dbgApplyWave(allotted) {
+  function dbgApplyWave(allotted, isInitial) {
+    const prevExec = new Set(dbg.execSet);
     dbg.waveSet = new Set();
-    const ids = [];
-    if (Array.isArray(allotted)) {
-      // allotted=本波派单节点。启发流水线下是机件节点（DbgCatch*
-      // 等）——映射不到静态图即自然跳过，与链状态推导互为并集。
-      for (const a of allotted) {
-        if (!a || typeof a !== 'object') continue;
-        const id = dbgNodeIdByAddr(Number(a.addr), a.label);
-        if (id) { dbg.execSet.add(id); ids.push(id); }
-      }
-    }
+    const readyIds = [];
+    const justDoneIds = [];
     if (dbg.qflow && (Array.isArray(dbg.qflow.nodes) || Array.isArray(dbg.qflow.chains))) {
-      // 启发流水线（loadTask）：allotted 只有机件——业务波次从主链
-      // 实时状态推导。wait/tractable=本波在飞（琥珀）；
-      // success/processed/done=已完成（绿）；经 SolutionReplace 命中模拟原语的
-      // 启发性子节点在 simTrace 记录 calls>0 后也同步标为已执行。
+      // 严格区分「已完成（execSet）」与「本轮待执行（readyIds）」：
+      // 载入首帧（isInitial=true）首批节点为 tractable（待执行），绝不能提前标为已执行；
+      // 每次点击「下一步」执行完一波后，本波刚落定的节点记入 execSet 与 justDoneIds，
+      // 刚晋升为 tractable/wait 的直接后继记入 readyIds 作为下一波高亮提示。
       const activeLabels = new Set();
       for (const n of dbgMainChainNodes()) {
         if (n && n.label) activeLabels.add(n.label);
         const id = dbgNodeIdByAddr(Number(n.addr), n.label);
         if (!id) continue;
-        if (n.state === 'success' || n.state === 'processed' || n.state === 'done') { dbg.execSet.add(id); continue; }
-        if (n.state === 'wait' || n.state === 'tractable') { dbg.execSet.add(id); ids.push(id); }
+        if (n.state === 'success' || n.state === 'processed' || n.state === 'done') {
+          if (!prevExec.has(id)) justDoneIds.push(id);
+          dbg.execSet.add(id);
+          continue;
+        }
+        if (n.state === 'wait' || n.state === 'tractable') {
+          readyIds.push(id);
+        }
+      }
+      if (dbg.graph && Array.isArray(dbg.graph.nodes)) {
+        dbg.graph.nodes.forEach((gn, idx) => {
+          if (!gn) return;
+          if (dbg.doneAddr.has(gn.id) || dbg.doneAddr.has(idx)) {
+            if (!prevExec.has(gn.id)) justDoneIds.push(gn.id);
+            dbg.execSet.add(gn.id);
+          }
+        });
       }
       if (Array.isArray(dbg.simTrace) && dbg.graph && Array.isArray(dbg.graph.nodes)) {
         for (const t of dbg.simTrace) {
           if (!t || !t.taskKey || !(Number(t.calls) > 0)) continue;
           for (const gn of dbg.graph.nodes) {
             if (gn && gn.label === t.taskKey && !activeLabels.has(gn.label)) {
+              if (!prevExec.has(gn.id)) justDoneIds.push(gn.id);
               dbg.execSet.add(gn.id);
               dbg.doneAddr.add(gn.id);
             }
           }
         }
       }
-    } else if (!Array.isArray(allotted) && dbg.i < dbg.trace.length - 1) {
-      // 无快照（旧 daemon/快照未到）：退化为逐节点步
+    } else if (!isInitial && Array.isArray(allotted) && allotted.length) {
+      for (const a of allotted) {
+        if (!a || typeof a !== 'object') continue;
+        const id = dbgNodeIdByAddr(Number(a.addr), a.label);
+        if (id) {
+          if (!prevExec.has(id)) justDoneIds.push(id);
+          dbg.execSet.add(id);
+        }
+      }
+    } else if (!isInitial && !Array.isArray(allotted) && dbg.i < dbg.trace.length - 1) {
       dbg.i++;
       const t = dbg.trace[dbg.i];
-      if (t) { dbg.execSet.add(t.nodeId); ids.push(t.nodeId); }
+      if (t) { dbg.execSet.add(t.nodeId); justDoneIds.push(t.nodeId); }
     }
-    ids.forEach((id) => dbg.waveSet.add(id));
+    const waveTargets = isInitial ? readyIds : (justDoneIds.length ? justDoneIds : readyIds);
+    waveTargets.forEach((id) => dbg.waveSet.add(id));
+    if (isInitial) {
+      dbg.i = -1;
+      return;
+    }
+    const cursorSet = new Set(justDoneIds.length ? justDoneIds : [...dbg.execSet]);
     let last = -1;
-    dbg.trace.forEach((t, i) => { if (dbg.waveSet.has(t.nodeId) && i > last) last = i; });
+    dbg.trace.forEach((t, i) => { if (cursorSet.has(t.nodeId) && i > last) last = i; });
     if (last >= 0) dbg.i = last;
-    else if (dbg.i < dbg.trace.length - 1 && Array.isArray(allotted) && allotted.length === 0 && dbg.finished) {
-      // 收尾波无派单：游标不动，等 finished 标志呈现
-    }
   }
 
-  /** 主链图状态签名：轮次推进的判定依据（与问答流图高度绑定）。
-   *  只有主链节点状态集或完成标志变化才算「推进了一轮」——引擎内部的
-   *  捕获/构建空转泵不再单独计数，避免「已执行 N 轮但图不动」。 */
+  /** 全图+引擎轮次状态签名：
+   *  覆盖全部链（主链 + 展开的子方案链）、引擎拓扑步数、变量活值摘要与模拟命中，
+   *  防止多方案子图单步执行期间主链节点状态暂未变化而被前端误判为"空转"连泵多步。 */
   function dbgChainSig() {
-    const st = dbgMainChainNodes().map((n) => n.state || '').join(',');
+    const allNodes = dbgQflowNodes(dbg.qflow)
+      .map((n) => `${n.addr}:${n.label || ''}:${n.state || ''}`).join(',');
     const sim = (dbg.simTrace || []).map((t) => `${t.taskKey}:${t.calls}`).join(',');
-    return st + '|' + sim + (dbg.finished ? '|F' : '');
+    const varSig = (dbg.vars || []).map((v) => `${v.name}:${v.size}:${v.data || ''}`).join(',');
+    return `${dbg.engineStep || 0}|${dbg.doneAddr.size}|${allNodes}|${sim}|${varSig}` +
+      (dbg.finished ? '|F' : '');
   }
 
   /** 单次泵：sandbox.step 一轮，应用 qflow/allotted/vars/simTrace，**不渲染**。
@@ -1275,7 +1385,7 @@
     dbg.solution = dbg.solution || p.solution || '';
     dbg.engineStep = Number(p.step) || dbg.engineStep || 0;
     dbg.finished = !!p.finished;
-    try { dbgApplyQflow(p.qflow); dbgApplyWave(p.allotted); } catch (e) { console.warn('[dbg] apply failed', e); }
+    try { dbgApplyQflow(p.qflow); dbgApplyWave(p.allotted, false); } catch (e) { console.warn('[dbg] apply failed', e); }
     const sig = dbgChainSig();
     dbg._changed = sig !== dbg._chainSig;
     if (dbg._changed) { dbg._chainSig = sig; dbg.step = (dbg.step || 0) + 1; }
@@ -1291,7 +1401,9 @@
     dbg.stepping = true;
     QAPluginHost.status(`第 ${(dbg.step || 0) + 1} 轮推进中…`);
     try {
-      for (let i = 0; i < 24; i++) {
+      // 内核 sandbox.step 已内置「单波次落定即停步」语义（内部自动消化机件泵）；
+      // 一次点击「下一步」严格对应一次可见波次推进（仅在机件重臂/懒挂接空泵时最多补 1 次）。
+      for (let i = 0; i < 2; i++) {
         const st = await dbgPumpOnce();
         if (st === 'error' || st === 'unloaded') return false;
         if (st === 'finished' || dbg._changed) break;
@@ -1324,6 +1436,7 @@
     dbg.step = 0; dbg.engineStep = 0; dbg._chainSig = ''; dbg._changed = false;
     dbg.finished = false; dbg.simTrace = []; dbg.caseReport = null;
     dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
+    dbg._addrToNodeId = new Map();
     dbg.qflow = null;
     try { renderDbgSimPanel(); applyStep(); } catch (e) { console.warn('[dbg] reset render failed', e); }
     const lan = scriptEl() ? scriptEl().value : '';
@@ -1346,6 +1459,7 @@
     if (!r || r.ok === false) { QAPluginHost.status('重置失败：' + ((r && r.err) || '无响应')); return; }
     const p = r.payload || {};
     dbg.varLastGood = {};
+    if (Array.isArray(p.lastGoodVars)) dbgCaptureVars(p.lastGoodVars);
     if (Array.isArray(p.vars)) dbg.vars = dbgCaptureVars(p.vars);
     dbg.simTrace = Array.isArray(p.simTrace) ? p.simTrace : [];
     dbg.solution = p.name || dbg.solution || p.solution || '_debug_draft';
@@ -1354,7 +1468,8 @@
     dbg.loaded = p.code === 1;
     dbg.i = -1; dbg._flowStepKey = -2;
     dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
-    try { dbgApplyQflow(p.qflow); dbgApplyWave(p.allotted); } catch (e) { console.warn('[dbg] qflow apply failed', e); }
+    dbg._addrToNodeId = new Map();
+    try { dbgApplyQflow(p.qflow); dbgApplyWave(p.allotted, true); } catch (e) { console.warn('[dbg] qflow apply failed', e); }
     dbg._chainSig = dbgChainSig(); dbg._changed = false;
     try { renderDbgVars(); renderDbgSimPanel(); applyStep(); } catch (e) { console.warn('[dbg] render failed', e); }
     QAPluginHost.status(p.code === 1
@@ -1392,6 +1507,7 @@
     }
     const p = r.payload || {};
     dbg.varLastGood = {};
+    if (Array.isArray(p.lastGoodVars)) dbgCaptureVars(p.lastGoodVars);
     if (Array.isArray(p.vars)) dbg.vars = dbgCaptureVars(p.vars);
     dbg.simTrace = Array.isArray(p.simTrace) ? p.simTrace : [];
     dbg.caseReport = Object.assign({ source: 'dbgCase' }, p);
@@ -1419,6 +1535,7 @@
     dbg.finished = false; dbg.loaded = false;
     dbg._varKeys = ''; dbg.graph = null; dbg._flowRefit = false; dbg._flowStepKey = -2;
     dbg.qflow = null; dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
+    dbg._addrToNodeId = new Map();
     dbg._listSig = ''; dbg._drawSig = '';
     dbg.varLastGood = {}; dbg.simTrace = []; dbg.caseReport = null;
     renderDbgVars();
@@ -1434,12 +1551,14 @@
     const activeStubCnt = Object.values(dbg.stubConfigs).filter((c) => c && c.enabled).length;
     const simCnt = (dbg.simTrace || []).reduce((n, t) => n + (Number(t.calls) || 0), 0);
     root.querySelector('#dbg-stat').textContent = (dbg.trace.length || dbg.loaded || dbg.caseReport)
-      ? `${dbg.solution ? dbg.solution + ' · ' : ''}第 ${Math.max(0, dbg.i + 1)}/${dbg.trace.length} 步 · 已推进 ${dbg.step} 轮（引擎 ${dbg.engineStep || 0} 泵）${dbg.finished ? ' · 已收敛' : ''} · 替换桩 ${activeStubCnt} · 模拟命中 ${simCnt}`
+      ? `${dbg.solution ? dbg.solution + ' · ' : ''}已完成 ${dbg.execSet.size}/${dbg.trace.length} 节点 · 第 ${dbg.step} 步（引擎 ${dbg.engineStep || 0} 轮）${dbg.finished ? ' · 已收敛' : ''} · 替换桩 ${activeStubCnt} · 模拟命中 ${simCnt}`
       : '未载入';
     root.querySelector('#dbg-cur').textContent = cur
-      ? `#${cur.step} 图${cur.graph} L${cur.layer} ${cur.node} · ${cur.action}\n定义域 ${cur.domain || '—'} → 值域 ${cur.range || '—'}` +
+      ? `#${cur.step} 图${cur.graph} L${cur.layer} ${cur.node} · ${cur.action}` +
+        (dbg.execSet.has(cur.nodeId) ? '（已执行）' : '（静态预览 · 尚未执行至该步，点击「下一步」推进后捕获结果）') +
+        `\n定义域 ${cur.domain || '—'} → 值域 ${cur.range || '—'}` +
         (dbg.blocked.length ? `\n\n阻塞：\n` + dbg.blocked.map((x) => `- ${x.label}：${x.reason}`).join('\n') : '')
-      : '（进入调试视图自动载入方案）';
+      : (dbg.loaded ? '（方案已载入就绪 · 点击「下一步」逐波推进）' : '（进入调试视图自动载入方案）');
     // 同 (graph,layer) 多节点 = 并行组：加徽标标识；已执行/本波
     // 分别着 is-done/is-active（本波可多个同时点亮）。
     const layerCnt = {};
@@ -1451,8 +1570,9 @@
     dbg._listSig = listSig;
     root.querySelector('#dbg-list').innerHTML = dbg.trace.map((t, i) => {
       const par = layerCnt[t.graph + '-' + t.layer] > 1;
-      const cls = (!dbg.finished && dbg.waveSet.has(t.nodeId)) ? ' is-active'
-        : (dbg.execSet.has(t.nodeId) ? ' is-done' : '');
+      const cls = dbg.execSet.has(t.nodeId)
+        ? ((!dbg.finished && dbg.waveSet.has(t.nodeId)) ? ' is-done is-active' : ' is-done')
+        : ((!dbg.finished && dbg.waveSet.has(t.nodeId)) ? ' is-active' : '');
       return `<div class="ide-item${cls}" data-i="${i}"><b>#${t.step}</b>` +
         `<span>${esc(t.node)} · ${esc(t.action)}${par ? ' <i class="dbg-par">并行</i>' : ''}</span></div>`;
     }).join('');
@@ -1499,7 +1619,11 @@
       nodes: g.nodes.map((n, i) => {
         const sn = snapById.get(n.id);
         if (sn) {
-          return Object.assign({}, n, { state: sn.state, stateText: sn.stateText });
+          const doneLike = sn.state === 'processed' || sn.state === 'success' || sn.state === 'done';
+          return Object.assign({}, n, {
+            state: doneLike ? 'done' : sn.state,
+            stateText: doneLike ? '已完成' : sn.stateText,
+          });
         }
         if (dbg.execSet.has(n.id) || dbg.doneAddr.has(n.id) || dbg.doneAddr.has(i)) {
           return Object.assign({}, n, { state: 'success', stateText: '已完成' });
@@ -1579,51 +1703,68 @@
     dbg.loading = true;
     try {
       dbg.playing = false;
-      // 新调试会话：立即清上一轮节点解析数据（步骤列表/当前节点/游标）——
-      // script-runner 失败时也不会残留旧方案的节点信息。
-      dbg.trace = []; dbg.blocked = []; dbg.i = -1;
+      // 新调试会话：若脚本未变更且已有静态推演图，直接复用已有 trace/graph，省掉重复推演与目录轮询瀑布流
+      const canReuseStatic = !changed && Array.isArray(dbg.trace) && dbg.trace.length > 0 && dbg.graph;
+      if (!canReuseStatic) {
+        dbg.trace = []; dbg.blocked = [];
+      }
+      dbg.i = -1;
       dbg.step = 0; dbg.engineStep = 0; dbg._chainSig = ''; dbg._changed = false;
       dbg.finished = false; dbg.loaded = false;
       dbg.simTrace = []; dbg.caseReport = null;
       dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.qflow = null; dbg.doneAddr = new Set();
+      dbg._addrToNodeId = new Map();
       renderDebug();
-      // script-runner 静态推演、debugCatalog 脚本签名/替换桩分析、沙盒确保三路并行发起
-      const trP = safe(() => QAPluginHost.call('script-runner', 'run', { lan }), null);
-      const catP = safe(() => QAPluginHost.call('sandbox', 'debugCatalog', { lan, pi }), null);
       if (changed) {
         dbg.vars = []; dbg.solution = ''; dbg.varTypes = {}; dbg._varKeys = '';
         dbg.varLastGood = {};
         renderDbgVars();
       }
-      const [tr, catRes, ensured] = await Promise.all([trP, catP, dbgEnsureSandbox()]);
-      if (catRes && catRes.inspection) {
-        dbgSyncInspection(catRes.inspection);
-        renderDbgConfig();
-      }
+      // 单阶段并行加载：loadTask 在服务端自确保沙盒就绪、按需自动推导默认 args/stubs 并一并返回 inspection，
+      // 消除旧版「list -> create -> start + debugCatalog -> loadTask」两级串行 HTTP 瀑布等待。
+      const useAutoDefaults = changed || !dbg.inspection;
+      const activeArgs = useAutoDefaults ? dbgParseKvPairs(dbg.extraArgsText) : dbgCollectArgs();
+      const activeStubs = useAutoDefaults ? {} : dbgCollectStubs();
+      QAPluginHost.status(useAutoDefaults
+        ? '沙盒载入部署中…'
+        : `沙盒载入部署中…（参数 ${Object.keys(activeArgs).length} 项 · 替换桩 ${Object.keys(activeStubs).length} 个）`);
+      const trP = canReuseStatic
+        ? Promise.resolve(null)
+        : safe(() => QAPluginHost.call('script-runner', 'run', { lan }), null);
+      const loadReq = {
+        id: dbg.sandboxId,
+        lan,
+        pi,
+        attach: dbg.attach,
+        args: activeArgs,
+        stubs: activeStubs,
+        autoDefaults: useAutoDefaults,
+      };
+      const loadP = safe(() => QAPluginHost.call('sandbox', 'loadTask', loadReq), null);
+      let [tr, r] = await Promise.all([trP, loadP]);
       if (tr) {
         dbg.trace = tr.trace; dbg.blocked = tr.blocked; dbg.i = -1; dbg._listSig = '';
         if (tr.graph) { dbg.graph = tr.graph; dbg._flowRefit = true; dbg._flowStepKey = -2; }
         renderDebug();
       }
-      if (!ensured) { QAPluginHost.status('沙盒不可用'); renderDebug(); return; }
-      const activeArgs = dbgCollectArgs();
-      const activeStubs = dbgCollectStubs();
-      QAPluginHost.status(`沙盒载入部署中…（参数 ${Object.keys(activeArgs).length} 项 · 替换桩 ${Object.keys(activeStubs).length} 个）`);
-      let r = await safe(() => QAPluginHost.call('sandbox', 'loadTask',
-        { id: dbg.sandboxId, lan, pi, attach: dbg.attach, args: activeArgs, stubs: activeStubs }), null);
       const timedOut = !r || (r.ok === false && /timeout|timed out|无响应/i.test(r.err || ''));
       if (timedOut) {
         QAPluginHost.status('沙盒载入无响应，重启沙盒 daemon…');
         if (await dbgRestartSandbox()) {
-          r = await safe(() => QAPluginHost.call('sandbox', 'loadTask',
-            { id: dbg.sandboxId, lan, pi, attach: dbg.attach, args: activeArgs, stubs: activeStubs }), null);
+          r = await safe(() => QAPluginHost.call('sandbox', 'loadTask', loadReq), null);
         }
+      }
+      if (r && r.inspection) {
+        dbgSyncInspection(r.inspection);
+        renderDbgConfig();
       }
       if (!r || r.ok === false) {
         QAPluginHost.status('沙盒载入失败：' + ((r && r.err) || '无响应'));
         renderDebug(); return;
       }
       const p = r.payload || {};
+      const effStubCount = Object.keys(dbgCollectStubs()).length;
+      dbg.varLastGood = {};
       if (Array.isArray(p.vars)) dbg.vars = dbgCaptureVars(p.vars);
       dbg.simTrace = Array.isArray(p.simTrace) ? p.simTrace : [];
       dbg.solution = p.name || p.solution || '_debug_draft';
@@ -1631,7 +1772,8 @@
       dbg.finished = !!p.finished;
       dbg.loaded = p.code === 1;
       dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
-      try { dbgApplyQflow(p.qflow); dbgApplyWave(p.allotted); } catch (e) { console.warn('[dbg] qflow apply failed', e); }
+      dbg._addrToNodeId = new Map();
+      try { dbgApplyQflow(p.qflow); dbgApplyWave(p.allotted, true); } catch (e) { console.warn('[dbg] qflow apply failed', e); }
       dbg._chainSig = dbgChainSig();
       dbg._attachTried = false;
       if (dbg.loaded) { dbg.lastLan = lan; dbg.lastPi = pi; }
@@ -1639,7 +1781,7 @@
       const hint = p.code === 3 ? ' · 物化失败（检查 .lan/.pi 语法）'
         : (p.code === 0 ? ' · 部署失败' : '');
       QAPluginHost.status(p.code === 1
-        ? `载入完成（${dbg.solution}）· 替换桩 ${Object.keys(activeStubs).length} 个 · 变量 ${dbg.vars.length}`
+        ? `载入完成（${dbg.solution}）· 替换桩 ${effStubCount} 个 · 变量 ${dbg.vars.length}`
         : `载入失败 code=${p.code}${hint}`);
     } finally { dbg.loading = false; }
   }

@@ -1,0 +1,14 @@
+{
+  "primaryChannel": "git",
+  "fallbackChannel": "server",
+  "gitEnabled": true,
+  "gitRepoUrl": "..\\..\\KRS\\Data\\KB_RemoteGitRepo",
+  "gitBranch": "master",
+  "gitRosterPath": "kb_catalog.remote.json",
+  "gitPackagesPrefix": "packages",
+  "serverEnabled": true,
+  "serverEndpoint": "..\\..\\KRS\\Data\\KB_RemoteServerShare",
+  "serverProtocol": "exchange",
+  "serverRosterPath": "kb_catalog.remote.json",
+  "serverPackagesPrefix": "packages"
+}

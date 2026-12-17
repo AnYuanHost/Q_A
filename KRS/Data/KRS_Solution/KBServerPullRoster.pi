@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+RosterTag String Slot_RosterTag_KBServerPullRoster Unlimited Login
+ZeroTxtCm String 0 Unlimited Common
+OneTxtCm String 1 Unlimited Common
+TwoTxtCm String 2 Unlimited Common
+PingOkC String Slot_PingOkC_KBServerPullRoster Unlimited Login
+XferOrdC String Slot_XferOrdC_KBServerPullRoster Unlimited Login
+Idx0Cm String Slot_Idx0Cm_KBServerPullRoster Unlimited Login
+XferOkC String Slot_XferOkC_KBServerPullRoster Unlimited Login
+Idx1Cm String Slot_Idx1Cm_KBServerPullRoster Unlimited Login
+StagePathC String Slot_StagePathC_KBServerPullRoster Unlimited Login
+Idx2Cm String Slot_Idx2Cm_KBServerPullRoster Unlimited Login
+ExpectShaC String Slot_ExpectShaC_KBServerPullRoster Unlimited Login
+VerOrdC String Slot_VerOrdC_KBServerPullRoster Unlimited Login
+VerOkC String Slot_VerOkC_KBServerPullRoster Unlimited Login
+PullVerifyOk String Slot_PullVerifyOk_KBServerPullRoster Unlimited Login

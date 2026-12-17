@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBVersionUpdateCold Unlimited Login
+ColdIdCopy String Slot_ColdIdCopy_KBVersionUpdateCold Unlimited Login
+ColdPullRes String Slot_ColdPullRes_KBVersionUpdateCold Unlimited Login
+UpdateActCode String Slot_UpdateActCode_KBVersionUpdateCold Unlimited Login

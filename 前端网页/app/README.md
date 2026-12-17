@@ -10,7 +10,7 @@
 ..\..\start-all.cmd
 
 # 方式二（离线直开）：双击打开 web/index.html 即可，无需任何环境
-#   （自动使用离线快照数据：12813 超索引 / 87 知识库 / 316 套方案，功能与在线一致）
+#   （自动使用离线快照数据：13097 超索引 / 105 知识库 / 834 方案条目，功能与在线一致）
 
 # 方式三（仅起 Web 后端）：需要 Node（>= v18，v24 已验证）
 cd app
@@ -102,8 +102,9 @@ app/
 │   ├── lan-flow.js            分层问答流图（flow-preview / script-runner 共用）
 │   ├── ledger.js              问题台账解析（adapter 与快照生成器共用）
 │   └── data/
-│       ├── dbg_cases.all.json ★ 16 个专属调试知识库 61 条父子拆分回归检验案例集
-│       ├── kb_depend.json     87 个知识库依赖判定与双色边快照
+│       ├── dbg_cases.all.json ★ 25 个专属调试知识库 71 条父子拆分回归检验案例集
+│       ├── kb_categories.json 105 个知识库自身范畴认识（CategoryInfo）快照
+│       ├── kb_depend.json     105 个知识库依赖判定与双色边快照
 │       ├── case-results.json  VS2026 案例矩阵实测结果（9 案例构建+运行）
 │       └── plugin-state/      插件持久化状态（运行时生成）
 ├── 验收截图/                  Playwright 全视图验收截图（0 控制台错误留证）

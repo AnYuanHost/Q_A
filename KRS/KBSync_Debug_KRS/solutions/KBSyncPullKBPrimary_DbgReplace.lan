@@ -1,0 +1,12 @@
+{
+	KBSyncPullKBPrimary
+	( TargetKBId )
+	PrimaryOk
+	Pending
+}
+{
+	KBSyncDebugSim
+	( SimKeyS SimDefaultOut )
+	PrimaryOk
+	Tractable
+}

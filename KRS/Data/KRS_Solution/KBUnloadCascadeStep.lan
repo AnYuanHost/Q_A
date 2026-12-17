@@ -1,0 +1,28 @@
+{
+	KBUnloadExecute
+	( TargetKBId PolicyCode )
+	UnloadExecCode
+	Pending
+}
+{
+	KBUnloadFirstDependent
+	( TargetKBId )
+	DepKBIdUf
+	Tractable
+	KBEntryShutdownLeaf
+	( DepKBIdUf )
+	DepUnldCode
+	Untractable
+	KBUnloadDrainRemainingDeps
+	( Engine TargetKBId )
+	DrainedRemUf
+	TraUntractable
+	KBEntryShutdownTarget
+	( TargetKBId )
+	SelfUnldCode
+	Untractable
+	CopyElement
+	SelfUnldCode
+	UnloadExecCode
+	TraUntractable
+}

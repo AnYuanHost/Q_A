@@ -1,0 +1,16 @@
+{
+	KBPublishRegisterKBSource
+	( DummyIn )
+	PubSrcOut
+	Pending
+}
+{
+	CopyElement
+	TargetKBId
+	PubCopyId
+	Tractable
+	KBPublishRegisterKB
+	( PubCopyId SemverHint )
+	PubSrcOut
+	Untractable
+}

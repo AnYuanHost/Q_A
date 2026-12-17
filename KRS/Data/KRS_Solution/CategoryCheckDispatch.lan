@@ -1,0 +1,22 @@
+{
+	CategoryCheckDispatch
+	( TargetEntry QuerySymbol )
+	ChildVerdict
+	Pending
+}
+{
+	CategoryBoundaryCheck
+	( TargetEntry QuerySymbol )
+	CheckOrder
+	Tractable
+
+	UIntFromStream
+	( ZeroTextChk )
+	IdxZeroChk
+	TraUntractable
+
+	ServiceOrderItemKeep
+	( CheckOrder IdxZeroChk )
+	ChildVerdict
+	TraUntractable
+}

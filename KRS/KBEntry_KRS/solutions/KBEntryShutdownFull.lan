@@ -1,0 +1,28 @@
+{
+	KBUnloadExecute
+	( TargetKBId PolicyCode )
+	UnloadExecCode
+	Pending
+}
+{
+	KBEntryUnregisterSolutions
+	( Engine TargetKBId )
+	UnregOrdU
+	Tractable
+	KBEntryUnloadPluginDll
+	( TargetKBId )
+	UnldDllOkU
+	TraUntractable
+	KBEntryReleaseContext
+	( TargetKBId )
+	RelCtxOkU
+	TraUntractable
+	KBEntryUpsertState
+	( TargetKBId OneLocU ZeroMntU ZeroRevU )
+	UpsertOrdU
+	TraUntractable
+	CopyElement
+	Code201U
+	UnloadExecCode
+	TraUntractable
+}

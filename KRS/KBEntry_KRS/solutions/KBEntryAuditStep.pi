@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBEntryAuditStep Unlimited Login
+ExistsFlag String Slot_ExistsFlag_KBEntryAuditStep Unlimited Login
+TenBaseE UInt 10 Unlimited Common
+AuditCode String Slot_AuditCode_KBEntryAuditStep Unlimited Login

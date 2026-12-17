@@ -1,0 +1,24 @@
+{
+	KBDependTailFilter
+	( PlanId Cursor )
+	FilterOpened
+	Pending
+}
+{
+	KBDependPlanNext
+	( PlanId Cursor )
+	NextStepOrdF
+	Tractable
+	UIntFromStream
+	( FourTxtDp )
+	IdxFourDp
+	TraUntractable
+	ServiceOrderItemKeep
+	( NextStepOrdF IdxFourDp )
+	TailTag
+	TraUntractable
+	FilterApplyAllowLoad
+	( BSDM TravProbKeyS Mode4Dp TravProbKeyS TailTag )
+	FilterOpened
+	TraUntractable
+}

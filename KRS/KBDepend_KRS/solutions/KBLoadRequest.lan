@@ -1,0 +1,36 @@
+{
+	KBLoadRequest
+	( TargetKBId )
+	LoadResultCode
+	Pending
+}
+{
+	KBDependBuildTopoPlan
+	( TargetKBId )
+	PlanOrd
+	Tractable
+	UIntFromStream
+	( OneTxtDp )
+	IdxOneDp
+	TraUntractable
+	ServiceOrderItemKeep
+	( PlanOrd IdxOneDp )
+	PlanId
+	TraUntractable
+	UIntFromStream
+	( ZeroTxtDp )
+	ZeroCursor
+	TraUntractable
+	KBDependTraverseStep
+	( PlanId ZeroCursor )
+	TravCode
+	Untractable
+	KBDependReleasePlan
+	( PlanId )
+	RelPlanOk
+	TraUntractable
+	CopyElement
+	TravCode
+	LoadResultCode
+	TraUntractable
+}

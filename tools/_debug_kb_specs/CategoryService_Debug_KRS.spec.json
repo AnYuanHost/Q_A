@@ -1,0 +1,614 @@
+{
+ "lib": {
+  "name": "范畴服务调试知识库",
+  "folder": "..\\..\\KRS\\CategoryService_Debug_KRS",
+  "offset": 7340032,
+  "depends": [
+   66231,
+   66206
+  ]
+ },
+ "objects": [
+  {
+   "id": "debug-type",
+   "name": "catdbg:type:debug-type"
+  },
+  {
+   "id": "sim-prim-type",
+   "name": "catdbg:type:sim-prim-type"
+  },
+  {
+   "id": "target-bind-type",
+   "name": "catdbg:type:target-bind-type"
+  },
+  {
+   "id": "replace-sol-type",
+   "name": "catdbg:type:replace-sol-type"
+  },
+  {
+   "id": "decomp-case-type",
+   "name": "catdbg:type:decomp-case-type"
+  },
+  {
+   "id": "sim-symbol",
+   "name": "catdbg:q:sim-symbol"
+  },
+  {
+   "id": "sandbox-sim-ref",
+   "name": "catdbg:q:sandbox-sim-ref"
+  },
+  {
+   "id": "target-anchor-ref",
+   "name": "catdbg:q:target-anchor-ref"
+  },
+  {
+   "id": "target-kb-dir",
+   "name": "catdbg:q:target-kb-dir"
+  },
+  {
+   "id": "replace-target-task",
+   "name": "catdbg:q:replace-target-task"
+  },
+  {
+   "id": "replace-stem",
+   "name": "catdbg:q:replace-stem"
+  },
+  {
+   "id": "case-parent",
+   "name": "catdbg:q:case-parent"
+  },
+  {
+   "id": "case-stubs",
+   "name": "catdbg:q:case-stubs"
+  },
+  {
+   "id": "case-expect",
+   "name": "catdbg:q:case-expect"
+  },
+  {
+   "id": "sim-primitive",
+   "name": "catdbg:c:sim-primitive"
+  },
+  {
+   "id": "target-kb-0",
+   "name": "catdbg:c:target-kb-0"
+  },
+  {
+   "id": "rep-categoryderiveboundary",
+   "name": "catdbg:c:rep-categoryderiveboundary"
+  },
+  {
+   "id": "rep-categoryverifymaintain",
+   "name": "catdbg:c:rep-categoryverifymaintain"
+  },
+  {
+   "id": "rep-categorycheckdispatch",
+   "name": "catdbg:c:rep-categorycheckdispatch"
+  },
+  {
+   "id": "case-cat_define_pipeline_decomp",
+   "name": "catdbg:c:case-cat_define_pipeline_decomp"
+  },
+  {
+   "id": "case-cat_boundary_adjudicate_decomp",
+   "name": "catdbg:c:case-cat_boundary_adjudicate_decomp"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "catdbg:type:debug-type",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:type:debug-type",
+   "q": 786464,
+   "data": "专属调试类型"
+  },
+  {
+   "obj": "catdbg:type:debug-type",
+   "q": 786466,
+   "data": "范畴服务调试知识库的顶层调试对象类型。"
+  },
+  {
+   "obj": "catdbg:type:debug-type",
+   "q": 786463,
+   "data": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:type:sim-prim-type",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:type:sim-prim-type",
+   "q": 786464,
+   "data": "领域模拟原语类型"
+  },
+  {
+   "obj": "catdbg:type:sim-prim-type",
+   "q": 786466,
+   "data": "封装本库提供给沙盒调试库使用的确定性模拟原语（CategoryDebugSim）。"
+  },
+  {
+   "obj": "catdbg:type:sim-prim-type",
+   "q": 786463,
+   "data": "catdbg:type:sim-prim-type"
+  },
+  {
+   "obj": "catdbg:type:target-bind-type",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:type:target-bind-type",
+   "q": 786464,
+   "data": "被测本体绑定类型"
+  },
+  {
+   "obj": "catdbg:type:target-bind-type",
+   "q": 786466,
+   "data": "显式指向范畴服务知识库权威对象的跨库意向性锚点。"
+  },
+  {
+   "obj": "catdbg:type:target-bind-type",
+   "q": 786463,
+   "data": "catdbg:type:target-bind-type"
+  },
+  {
+   "obj": "catdbg:type:replace-sol-type",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:type:replace-sol-type",
+   "q": 786464,
+   "data": "子图替换方案类型"
+  },
+  {
+   "obj": "catdbg:type:replace-sol-type",
+   "q": 786466,
+   "data": "用于经 SolutionReplace 替换范畴服务父方案 Untractable 启发性子任务的模拟方案。"
+  },
+  {
+   "obj": "catdbg:type:replace-sol-type",
+   "q": 786463,
+   "data": "catdbg:type:replace-sol-type"
+  },
+  {
+   "obj": "catdbg:type:decomp-case-type",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:type:decomp-case-type",
+   "q": 786464,
+   "data": "父子拆分检验案例类型"
+  },
+  {
+   "obj": "catdbg:type:decomp-case-type",
+   "q": 786466,
+   "data": "检验范畴服务父解决方案拆分为子任务后完整收敛的声明式回归案例。"
+  },
+  {
+   "obj": "catdbg:type:decomp-case-type",
+   "q": 786463,
+   "data": "catdbg:type:decomp-case-type"
+  },
+  {
+   "obj": "catdbg:q:sim-symbol",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:q:sim-symbol",
+   "q": 786464,
+   "data": "模拟映射符号"
+  },
+  {
+   "obj": "catdbg:q:sim-symbol",
+   "q": 786466,
+   "data": "C++ 导出的模拟原语 Map 符号名。"
+  },
+  {
+   "obj": "catdbg:q:sim-symbol",
+   "q": 786463,
+   "data": "catdbg:q:sim-symbol"
+  },
+  {
+   "obj": "catdbg:q:sandbox-sim-ref",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:q:sandbox-sim-ref",
+   "q": 786464,
+   "data": "沙盒调试原语登记引用"
+  },
+  {
+   "obj": "catdbg:q:sandbox-sim-ref",
+   "q": 786466,
+   "data": "指向 SandboxDebug_KRS 中对应模拟原语登记对象的超索引引用。"
+  },
+  {
+   "obj": "catdbg:q:sandbox-sim-ref",
+   "q": 786463,
+   "data": "catdbg:q:sandbox-sim-ref"
+  },
+  {
+   "obj": "catdbg:q:target-anchor-ref",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:q:target-anchor-ref",
+   "q": 786464,
+   "data": "被测库对象锚点引用"
+  },
+  {
+   "obj": "catdbg:q:target-anchor-ref",
+   "q": 786466,
+   "data": "指向 CategoryService_KRS 独占对象的超索引引用。"
+  },
+  {
+   "obj": "catdbg:q:target-anchor-ref",
+   "q": 786463,
+   "data": "catdbg:q:target-anchor-ref"
+  },
+  {
+   "obj": "catdbg:q:target-kb-dir",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:q:target-kb-dir",
+   "q": 786464,
+   "data": "被测库目录"
+  },
+  {
+   "obj": "catdbg:q:target-kb-dir",
+   "q": 786466,
+   "data": "被测本体知识库目录标识。"
+  },
+  {
+   "obj": "catdbg:q:target-kb-dir",
+   "q": 786463,
+   "data": "catdbg:q:target-kb-dir"
+  },
+  {
+   "obj": "catdbg:q:replace-target-task",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:q:replace-target-task",
+   "q": 786464,
+   "data": "被替换子任务名"
+  },
+  {
+   "obj": "catdbg:q:replace-target-task",
+   "q": 786466,
+   "data": "父方案后置问答流图中待替换的启发性节点名。"
+  },
+  {
+   "obj": "catdbg:q:replace-target-task",
+   "q": 786463,
+   "data": "catdbg:q:replace-target-task"
+  },
+  {
+   "obj": "catdbg:q:replace-stem",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:q:replace-stem",
+   "q": 786464,
+   "data": "替换方案脚本名"
+  },
+  {
+   "obj": "catdbg:q:replace-stem",
+   "q": 786466,
+   "data": "本库 solutions/ 目录下的替换脚本 stem。"
+  },
+  {
+   "obj": "catdbg:q:replace-stem",
+   "q": 786463,
+   "data": "catdbg:q:replace-stem"
+  },
+  {
+   "obj": "catdbg:q:case-parent",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:q:case-parent",
+   "q": 786464,
+   "data": "被测父方案"
+  },
+  {
+   "obj": "catdbg:q:case-parent",
+   "q": 786466,
+   "data": "案例投递并检验其子任务拆分过程的父方案名。"
+  },
+  {
+   "obj": "catdbg:q:case-parent",
+   "q": 786463,
+   "data": "catdbg:q:case-parent"
+  },
+  {
+   "obj": "catdbg:q:case-stubs",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:q:case-stubs",
+   "q": 786464,
+   "data": "替换桩集合"
+  },
+  {
+   "obj": "catdbg:q:case-stubs",
+   "q": 786466,
+   "data": "案例运行前注入 DbgRoutes 的子任务→替换方案映射。"
+  },
+  {
+   "obj": "catdbg:q:case-stubs",
+   "q": 786463,
+   "data": "catdbg:q:case-stubs"
+  },
+  {
+   "obj": "catdbg:q:case-expect",
+   "q": 786462,
+   "dataSI": "catdbg:type:debug-type"
+  },
+  {
+   "obj": "catdbg:q:case-expect",
+   "q": 786464,
+   "data": "收敛断言"
+  },
+  {
+   "obj": "catdbg:q:case-expect",
+   "q": 786466,
+   "data": "父方案收敛后的输出槽与模拟原语命中轨迹断言。"
+  },
+  {
+   "obj": "catdbg:q:case-expect",
+   "q": 786463,
+   "data": "catdbg:q:case-expect"
+  },
+  {
+   "obj": "catdbg:c:sim-primitive",
+   "q": 786462,
+   "dataSI": "catdbg:type:sim-prim-type"
+  },
+  {
+   "obj": "catdbg:c:sim-primitive",
+   "q": 786464,
+   "data": "范畴服务调试模拟原语（CategoryDebugSim）"
+  },
+  {
+   "obj": "catdbg:c:sim-primitive",
+   "q": 786466,
+   "data": "为 CategoryService_KRS 的后置流图 Untractable 启发性节点提供类型保持输出与调用轨迹记录。"
+  },
+  {
+   "obj": "catdbg:c:sim-primitive",
+   "q": 786463,
+   "data": "catdbg:c:sim-primitive"
+  },
+  {
+   "obj": "catdbg:c:sim-primitive",
+   "q": "catdbg:q:sim-symbol",
+   "data": "CategoryDebugSim"
+  },
+  {
+   "obj": "catdbg:c:sim-primitive",
+   "q": "catdbg:q:sandbox-sim-ref",
+   "dataSI": 5570644
+  },
+  {
+   "obj": "catdbg:c:target-kb-0",
+   "q": 786462,
+   "dataSI": "catdbg:type:target-bind-type"
+  },
+  {
+   "obj": "catdbg:c:target-kb-0",
+   "q": 786464,
+   "data": "被测本体锚点·CategoryService_KRS"
+  },
+  {
+   "obj": "catdbg:c:target-kb-0",
+   "q": 786466,
+   "data": "绑定被测本体知识库 CategoryService_KRS 的权威意向性对象锚点，维护范畴服务功能与方案拆分正确性。"
+  },
+  {
+   "obj": "catdbg:c:target-kb-0",
+   "q": 786463,
+   "data": "catdbg:c:target-kb-0"
+  },
+  {
+   "obj": "catdbg:c:target-kb-0",
+   "q": "catdbg:q:target-kb-dir",
+   "data": "CategoryService_KRS"
+  },
+  {
+   "obj": "catdbg:c:target-kb-0",
+   "q": "catdbg:q:target-anchor-ref",
+   "dataSI": 5636141
+  },
+  {
+   "obj": "catdbg:c:rep-categoryderiveboundary",
+   "q": 786462,
+   "dataSI": "catdbg:type:replace-sol-type"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryderiveboundary",
+   "q": 786464,
+   "data": "替换方案·CategoryDeriveBoundary_DbgReplace"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryderiveboundary",
+   "q": 786466,
+   "data": "通过 SolutionReplace 替换父方案抛出的启发性子任务 CategoryDeriveBoundary，调用 CategoryDebugSim 完成确定性闭环。"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryderiveboundary",
+   "q": 786463,
+   "data": "catdbg:c:rep-categoryderiveboundary"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryderiveboundary",
+   "q": "catdbg:q:replace-target-task",
+   "data": "CategoryDeriveBoundary"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryderiveboundary",
+   "q": "catdbg:q:replace-stem",
+   "data": "CategoryDeriveBoundary_DbgReplace"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryderiveboundary",
+   "q": "catdbg:q:sim-symbol",
+   "data": "CategoryDebugSim"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryverifymaintain",
+   "q": 786462,
+   "dataSI": "catdbg:type:replace-sol-type"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryverifymaintain",
+   "q": 786464,
+   "data": "替换方案·CategoryVerifyMaintain_DbgReplace"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryverifymaintain",
+   "q": 786466,
+   "data": "通过 SolutionReplace 替换父方案抛出的启发性子任务 CategoryVerifyMaintain，调用 CategoryDebugSim 完成确定性闭环。"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryverifymaintain",
+   "q": 786463,
+   "data": "catdbg:c:rep-categoryverifymaintain"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryverifymaintain",
+   "q": "catdbg:q:replace-target-task",
+   "data": "CategoryVerifyMaintain"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryverifymaintain",
+   "q": "catdbg:q:replace-stem",
+   "data": "CategoryVerifyMaintain_DbgReplace"
+  },
+  {
+   "obj": "catdbg:c:rep-categoryverifymaintain",
+   "q": "catdbg:q:sim-symbol",
+   "data": "CategoryDebugSim"
+  },
+  {
+   "obj": "catdbg:c:rep-categorycheckdispatch",
+   "q": 786462,
+   "dataSI": "catdbg:type:replace-sol-type"
+  },
+  {
+   "obj": "catdbg:c:rep-categorycheckdispatch",
+   "q": 786464,
+   "data": "替换方案·CategoryCheckDispatch_DbgReplace"
+  },
+  {
+   "obj": "catdbg:c:rep-categorycheckdispatch",
+   "q": 786466,
+   "data": "通过 SolutionReplace 替换父方案抛出的启发性子任务 CategoryCheckDispatch，调用 CategoryDebugSim 完成确定性闭环。"
+  },
+  {
+   "obj": "catdbg:c:rep-categorycheckdispatch",
+   "q": 786463,
+   "data": "catdbg:c:rep-categorycheckdispatch"
+  },
+  {
+   "obj": "catdbg:c:rep-categorycheckdispatch",
+   "q": "catdbg:q:replace-target-task",
+   "data": "CategoryCheckDispatch"
+  },
+  {
+   "obj": "catdbg:c:rep-categorycheckdispatch",
+   "q": "catdbg:q:replace-stem",
+   "data": "CategoryCheckDispatch_DbgReplace"
+  },
+  {
+   "obj": "catdbg:c:rep-categorycheckdispatch",
+   "q": "catdbg:q:sim-symbol",
+   "data": "CategoryDebugSim"
+  },
+  {
+   "obj": "catdbg:c:case-cat_define_pipeline_decomp",
+   "q": 786462,
+   "dataSI": "catdbg:type:decomp-case-type"
+  },
+  {
+   "obj": "catdbg:c:case-cat_define_pipeline_decomp",
+   "q": 786464,
+   "data": "拆分检验·cat_define_pipeline_decomp"
+  },
+  {
+   "obj": "catdbg:c:case-cat_define_pipeline_decomp",
+   "q": 786466,
+   "data": "检验父方案 CategoryDefinePipeline 的子任务分解与汇聚闭环（替换桩：CategoryDeriveBoundary->CategoryDeriveBoundary_DbgReplace, CategoryVerifyMaintain->CategoryVerifyMaintain_DbgReplace）。"
+  },
+  {
+   "obj": "catdbg:c:case-cat_define_pipeline_decomp",
+   "q": 786463,
+   "data": "catdbg:c:case-cat_define_pipeline_decomp"
+  },
+  {
+   "obj": "catdbg:c:case-cat_define_pipeline_decomp",
+   "q": "catdbg:q:case-parent",
+   "data": "CategoryDefinePipeline"
+  },
+  {
+   "obj": "catdbg:c:case-cat_define_pipeline_decomp",
+   "q": "catdbg:q:case-stubs",
+   "data": "CategoryDeriveBoundary->CategoryDeriveBoundary_DbgReplace, CategoryVerifyMaintain->CategoryVerifyMaintain_DbgReplace"
+  },
+  {
+   "obj": "catdbg:c:case-cat_define_pipeline_decomp",
+   "q": "catdbg:q:case-expect",
+   "data": "{\"expect\": {\"ProbeOk\": 1, \"SyncOk\": 10, \"VerifyOk\": 20, \"PipelineCode\": 30}, \"expectStubs\": [\"CategoryDeriveBoundary\", \"CategoryVerifyMaintain\"]}"
+  },
+  {
+   "obj": "catdbg:c:case-cat_boundary_adjudicate_decomp",
+   "q": 786462,
+   "dataSI": "catdbg:type:decomp-case-type"
+  },
+  {
+   "obj": "catdbg:c:case-cat_boundary_adjudicate_decomp",
+   "q": 786464,
+   "data": "拆分检验·cat_boundary_adjudicate_decomp"
+  },
+  {
+   "obj": "catdbg:c:case-cat_boundary_adjudicate_decomp",
+   "q": 786466,
+   "data": "检验父方案 CategoryBoundaryAdjudicate 的子任务分解与汇聚闭环（替换桩：CategoryCheckDispatch->CategoryCheckDispatch_DbgReplace）。"
+  },
+  {
+   "obj": "catdbg:c:case-cat_boundary_adjudicate_decomp",
+   "q": 786463,
+   "data": "catdbg:c:case-cat_boundary_adjudicate_decomp"
+  },
+  {
+   "obj": "catdbg:c:case-cat_boundary_adjudicate_decomp",
+   "q": "catdbg:q:case-parent",
+   "data": "CategoryBoundaryAdjudicate"
+  },
+  {
+   "obj": "catdbg:c:case-cat_boundary_adjudicate_decomp",
+   "q": "catdbg:q:case-stubs",
+   "data": "CategoryCheckDispatch->CategoryCheckDispatch_DbgReplace"
+  },
+  {
+   "obj": "catdbg:c:case-cat_boundary_adjudicate_decomp",
+   "q": "catdbg:q:case-expect",
+   "data": "{\"expect\": {\"AdjProbeOk\": 1, \"ChildVerdict\": 2, \"VerdictCode\": 2}, \"expectStubs\": [\"CategoryCheckDispatch\"]}"
+  }
+ ]
+}

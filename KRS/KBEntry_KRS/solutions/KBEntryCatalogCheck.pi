@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBEntryCatalogCheck Unlimited Login
+ZeroTxtE String 0 Unlimited Common
+RecOrdE String Slot_RecOrdE_KBEntryCatalogCheck Unlimited Login
+IdxZeroE String Slot_IdxZeroE_KBEntryCatalogCheck Unlimited Login
+ExistsFlag String Slot_ExistsFlag_KBEntryCatalogCheck Unlimited Login
+AuditCode String Slot_AuditCode_KBEntryCatalogCheck Unlimited Login
+EntryCheckCode String Slot_EntryCheckCode_KBEntryCatalogCheck Unlimited Login

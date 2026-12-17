@@ -1,0 +1,16 @@
+{
+	KBCommChannelCheckSource
+	( DummyIn )
+	CommSrcOut
+	Pending
+}
+{
+	CopyElement
+	ChannelEndpoint
+	EpCopyCm
+	Tractable
+	KBCommChannelCheck
+	( EpCopyCm )
+	CommSrcOut
+	Untractable
+}

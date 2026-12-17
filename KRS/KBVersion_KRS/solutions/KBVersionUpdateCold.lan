@@ -1,0 +1,20 @@
+{
+	KBVersionDispatchUpdate
+	( TargetKBId )
+	UpdateActCode
+	Pending
+}
+{
+	CopyElement
+	TargetKBId
+	ColdIdCopy
+	Tractable
+	KBSyncPullKB
+	( ColdIdCopy )
+	ColdPullRes
+	Untractable
+	KBVersionSyncLocalStamp
+	( ColdIdCopy )
+	UpdateActCode
+	TraUntractable
+}

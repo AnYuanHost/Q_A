@@ -1,0 +1,22 @@
+{
+	CategoryDeriveBoundary
+	( TargetEntry DomainTag )
+	SyncOk
+	Pending
+}
+{
+	CategorySync
+	( TargetEntry DomainTag EmptyScopeS EmptyServicesS EmptyBoundaryS )
+	SyncOrder
+	Tractable
+
+	UIntFromStream
+	( ZeroTextSync )
+	IdxZeroSync
+	TraUntractable
+
+	ServiceOrderItemKeep
+	( SyncOrder IdxZeroSync )
+	SyncOk
+	TraUntractable
+}

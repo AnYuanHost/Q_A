@@ -1155,9 +1155,33 @@ SERVICE_MAPS = [
      '轮询等待计算语境中指定共享项就绪并取出其当前值',
      '[0] EngineOrCtx；[1] ItemKey（Stream）', '就绪元素副本',
      '带超时保护，避免异步表单未提交时忙等烧满 CPU。', '( Engine KeyS )', 'ReadyVal'),
+    ('CategoryProbe', 'ElementOrderSet', 'ElementOrderSet', 'CategoryProbeFunction',
+     '实时内省目标知识库的挂载语境、意向性对象规模、已归档方案数与自身范畴（CategoryInfo）存在状态',
+     '[0] TargetEntryOrName（UInt 登记项 entry 如 65623 / 2，或 UTF-8 Stream 知识库中文名/目录名）',
+     'ElementOrderSet（7 槽：`[0] ok:UInt`、`[1] entry:UInt`、`[2] context:UInt`、`[3] objCount:UInt`、`[4] solCount:UInt`、`[5] hasCategory:UInt`、`[6] profileJson:Stream`）',
+     '范畴服务知识库（`CategoryService_KRS`）核心内省原语：持 `KRSWriteMutex` 只读扫描目标语境 `SubEES`，微秒级提取对象规模、`0x27` 归档方案与既有 `CategoryInfo` 摘要，不产生跨库伪依赖边。',
+     '( TargetEntry )', 'ProbeOrder'),
+    ('CategoryBoundaryCheck', 'ElementOrderSet', 'ElementOrderSet', 'CategoryBoundaryCheckFunction',
+     '依据目标知识库及其受依赖库的 CategoryInfo 与 ConnInfo，裁决请求符号属于范畴内受理、越界委派或越界拒绝',
+     '[0] TargetEntryOrName（UInt 或 Stream）；[1] QuerySymbol（Stream：待判定映射名、方案任务键或概念主题前缀）',
+     'ElementOrderSet（4 槽：`[0] verdict:UInt(1=InScope, 2=Delegated, 0=OutOfScope)`、`[1] ownerEntry:UInt`、`[2] delegateEntry:UInt`、`[3] reason:Stream`）',
+     '范畴服务界限裁决原语：先检索目标库自身 `CategoryProvidedServices`（导出映射/归档方案/受理任务键/概念主题），未命中则沿 `CategoryBoundaryPolicy.delegatedTo` 与 `ConnInfo` 依赖边检索下游协同库，实现跨知识库精确职责边界裁决。',
+     '( TargetEntry QuerySymbol )', 'CheckOrder'),
+    ('CategorySync', 'ElementOrderSet', 'ElementOrderSet', 'CategorySyncFunction',
+     '在目标知识库中幂等创建或更新权威「自身范畴认识（CategoryInfo / 范畴信息）」意向性对象',
+     '[0] TargetEntry（UInt）；[1] DomainTag（Stream）；[2] ScopeJson（Stream）；[3] ServicesJson（Stream）；[4] BoundaryJson（Stream）',
+     'ElementOrderSet（3 槽：`[0] ok:UInt`、`[1] categorySI:UInt`、`[2] verified:UInt`）',
+     '同时兼容系统内核知识库（`entry=2, context=2` 走 `Op=6/Op=7`）与全部插件知识库（走 `Op=1/Op=3`），统一使用 `KRS_Base` 范畴元质性作为槽质性以避免污染知识库间意向性依赖拓扑。',
+     '( TargetEntry DomainTag ScopeS ServicesS BoundaryS )', 'SyncOrder'),
+    ('CategoryAudit', 'ElementOrderSet', 'ElementOrderSet', 'CategoryAuditFunction',
+     '审计目标知识库的 CategoryInfo 自身范畴对象完备性、服务契约合法性及委派目标一致性',
+     '[0] TargetEntryOrName（UInt 或 Stream）',
+     'ElementOrderSet（4 槽：`[0] ok:UInt`、`[1] categorySI:UInt`、`[2] driftCode:UInt(0=一致,1=缺对象,2=缺槽,3=契约失配,4=委派失配)`、`[3] summary:Stream`）',
+     '用于 `CategoryDefinePipeline` 收尾校验与全仓范畴漂移巡检，确保声明的范畴界限与运行期挂载依赖严格一致。',
+     '( TargetEntry )', 'AuditOrder'),
 ]
 
-# 16 个专属 *_Debug_KRS 子图替换模拟原语
+# 17 个专属 *_Debug_KRS 子图替换模拟原语
 DEBUG_SIM_SPECS = [
     ('CalcDebugSim', 'Calc_Debug_KRS', 'Calc_KRS / Calc_Service_KRS', '四则运算表单回显与错误回执子任务（CalcResultForm / CalcResultError / CalcCompute）'),
     ('MathDebugSim', 'Math_Debug_KRS', 'Math_KRS / MathInit_KRS', '算术初始化与基础运算子任务（MathUIntAdd / MathUIntInit 等）'),
@@ -1175,6 +1199,7 @@ DEBUG_SIM_SPECS = [
     ('ZeroPollingDebugSim', 'ZeroPolling_Debug_KRS', 'ZeroPollingRun_KRS', '子零轮询机创建、单步驱动与挂载编排验证子任务'),
     ('QfmDebugSim', 'QuestionFlowMaintain_Debug_KRS', 'QuestionFlowMaintain_KRS', '问答流图在线压实维护验证子任务'),
     ('ConstantDebugSim', 'Constant_Debug_KRS', 'Constant_KRS', '常量跨语境幂等播种验证子任务'),
+    ('CategoryDebugSim', 'CategoryService_Debug_KRS', 'CategoryService_KRS', '范畴确立、界限核定写入、漂移审计与界限裁决子任务（CategoryDeriveBoundary / CategoryVerifyMaintain / CategoryCheckDispatch）'),
 ]
 
 for sim_name, dbg_kb, target_kb, sim_scope in DEBUG_SIM_SPECS:
@@ -1190,11 +1215,12 @@ for sim_name, dbg_kb, target_kb, sim_scope in DEBUG_SIM_SPECS:
 LIB_SPECS.append({
     'project': 'Service_Base-Project',
     'module': 'Service_Base',
-    'kb': 'Service_KRS（服务知识库，0x080000）/ QuestionFlowMaintain_KRS / Calc_Service_KRS / *_Debug_KRS',
+    'kb': 'Service_KRS（服务知识库，0x080000）/ CategoryService_KRS（0x560000）/ QuestionFlowMaintain_KRS / Calc_Service_KRS / *_Debug_KRS',
     'dll': 'Service_Base.exe / Service_Base.dll（全部以 extern "C" 未修饰名导出并直登 SvcPMapTable）',
     'completeness': (
         '集成了前后端文件交换 TLV 协议（15 个）、知识库与运行态检视及流图压实维护（12 个）、'
-        '服务路由/表单回执/算术脚本辅助/候选筛选（18 个）以及 16 个专属 `*_Debug_KRS` 子图替换模拟原语（共 61 个直连原语），'
+        '范畴服务核心原语（CategoryProbe / CategoryBoundaryCheck / CategorySync / CategoryAudit 共 4 个）、'
+        '服务路由/表单回执/算术脚本辅助/候选筛选（18 个）以及 17 个专属 `*_Debug_KRS` 子图替换模拟原语，'
         '全部驻留宿主同模块 `SvcPMapTable`，零跨模块堆释放风险。'
     ),
     'maps': [

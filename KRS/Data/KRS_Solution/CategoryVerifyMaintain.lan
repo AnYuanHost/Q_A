@@ -1,0 +1,22 @@
+{
+	CategoryVerifyMaintain
+	( TargetEntry SyncOk )
+	VerifyOk
+	Pending
+}
+{
+	CategoryAudit
+	( TargetEntry )
+	AuditOrder
+	Tractable
+
+	UIntFromStream
+	( ZeroTextAud )
+	IdxZeroAudit
+	TraUntractable
+
+	ServiceOrderItemKeep
+	( AuditOrder IdxZeroAudit )
+	VerifyOk
+	TraUntractable
+}

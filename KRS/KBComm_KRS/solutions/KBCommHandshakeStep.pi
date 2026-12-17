@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+ChannelEndpoint String Slot_ChannelEndpoint_KBCommHandshakeStep Unlimited Login
+GitAlive String Slot_GitAlive_KBCommHandshakeStep Unlimited Login
+SrvAlive String Slot_SrvAlive_KBCommHandshakeStep Unlimited Login
+HandshakeScore String Slot_HandshakeScore_KBCommHandshakeStep Unlimited Login

@@ -1,0 +1,12 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBEntryShutdownTarget Unlimited Login
+OneLocU String 1 Unlimited Common
+ZeroMntU String 0 Unlimited Common
+ZeroRevU String 0 Unlimited Common
+Code201U UInt 201 Unlimited Common
+UnregOrdU String Slot_UnregOrdU_KBEntryShutdownTarget Unlimited Login
+UnldDllOkU String Slot_UnldDllOkU_KBEntryShutdownTarget Unlimited Login
+RelCtxOkU String Slot_RelCtxOkU_KBEntryShutdownTarget Unlimited Login
+UpsertOrdU String Slot_UpsertOrdU_KBEntryShutdownTarget Unlimited Login
+UnloadExecCode String Slot_UnloadExecCode_KBEntryShutdownTarget Unlimited Login

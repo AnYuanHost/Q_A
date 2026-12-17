@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ResolvedKBId String Slot_ResolvedKBId_KBTargetSpecifyConfirm_DbgReplace Unlimited Login
+SpecOk String Slot_SpecOk_KBTargetSpecifyConfirm_DbgReplace Unlimited Login
+ConfirmCode String Slot_ConfirmCode_KBTargetSpecifyConfirm_DbgReplace Unlimited Login
+SimKeyS String KBTargetSpecifyConfirm Unlimited Common
+SimDefaultOut UInt 130 Unlimited Common

@@ -569,7 +569,8 @@ function createClient(opts = {}) {
         e.code = 502;
         throw e;
       }
-      await new Promise(r => setTimeout(r, 10));
+      const pollMs = (Date.now() - startAt) < 120 ? 2 : 10;
+      await new Promise(r => setTimeout(r, pollMs));
     }
     // 超时：尝试撤回尚未被认领的请求。若 daemon 已读入（ClaimRequestFile 先读再删），
     // 删除失败无副作用——daemon 完成后的孤儿 .rsp 由 gcStale 回收。

@@ -1,0 +1,32 @@
+{
+	KBVersionDispatchUpdate
+	( TargetKBId )
+	UpdateActCode
+	Pending
+}
+{
+	CopyElement
+	TargetKBId
+	HotIdCopy
+	Tractable
+	KBUnloadRequest
+	( HotIdCopy OnePolVr )
+	HotUnldCode
+	Untractable
+	KBSyncPullKB
+	( HotIdCopy )
+	HotPullCode
+	Untractable
+	KBVersionSyncLocalStamp
+	( HotIdCopy )
+	SyncedRevVr
+	TraUntractable
+	KBLoadRequest
+	( HotIdCopy )
+	HotReloadCode
+	Untractable
+	CopyElement
+	SyncedRevVr
+	UpdateActCode
+	TraUntractable
+}

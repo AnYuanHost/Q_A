@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetEntry UInt 65623 Unlimited Common
+SyncOk UInt 189 Unlimited Common
+ZeroTextAud String 0 Unlimited Common
+IdxZeroAudit UInt 193 Unlimited Login
+AuditOrder String CatAuditOrderSlot Unlimited Login
+VerifyOk UInt 190 Unlimited Login

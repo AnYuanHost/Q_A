@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBPublishRegisterKB Unlimited Login
+SemverHint String Slot_SemverHint_KBPublishRegisterKB Unlimited Login
+ZeroTxtPb String 0 Unlimited Common
+ValOrdPb String Slot_ValOrdPb_KBPublishRegisterKB Unlimited Login
+Idx0Pb String Slot_Idx0Pb_KBPublishRegisterKB Unlimited Login
+ValidOkPb String Slot_ValidOkPb_KBPublishRegisterKB Unlimited Login
+AllocRevPb String Slot_AllocRevPb_KBPublishRegisterKB Unlimited Login
+ExportOkPb String Slot_ExportOkPb_KBPublishRegisterKB Unlimited Login
+PublishedCode String Slot_PublishedCode_KBPublishRegisterKB Unlimited Login

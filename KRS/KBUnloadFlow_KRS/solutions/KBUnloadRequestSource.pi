@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_KBUnloadRequestSource Unlimited Common
+TargetKBId String Calc_Debug_KRS Unlimited Common
+PolicyCode UInt 0 Unlimited Common
+TargetCopyUf String Slot_TargetCopyUf_KBUnloadRequestSource Unlimited Login
+UnldSrcOut String Slot_UnldSrcOut_KBUnloadRequestSource Unlimited Login

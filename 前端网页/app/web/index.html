@@ -91,6 +91,8 @@
               <div class="kb-modes" id="kb-modes">
                 <button class="kb-mode is-active" data-kmode="graph">图谱</button>
                 <button class="kb-mode" data-kmode="table">单元表</button>
+                <button class="kb-mode" data-kmode="category" title="本知识库自身范畴认识（CategoryInfo）与服务界限裁决">范畴</button>
+                <button class="kb-mode" data-kmode="lifecycle" title="知识库动态加载/卸载、扩展名录、双源拉取、线性版本检测与发布登记">生命周期</button>
               </div>
             </div>
 
@@ -113,6 +115,78 @@
               <div class="table-wrap">
                 <table class="table" id="kb-table">
                   <thead><tr><th>名称</th><th>说明</th><th>大小</th><th>路径</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="kb-pane" id="kb-category-pane" hidden>
+              <p class="flow-note">自身范畴认识 · 直读本库 CategoryInfo（范畴信息）意向性对象 · 界限裁决由范畴服务知识库 category.check 给出</p>
+              <div id="kb-category-body" style="flex:1;min-height:0;overflow:auto;padding:8px"></div>
+              <div class="si-toolbar">
+                <input id="kb-cat-q" class="filter-input" placeholder="输入映射名 / 方案名 / 概念，裁决是否属于本库范畴…" autocomplete="off" spellcheck="false" />
+                <button class="ws-btn ws-btn-small" id="kb-cat-check" type="button">界限裁决</button>
+              </div>
+              <p id="kb-cat-verdict" class="flow-note"></p>
+            </div>
+
+            <div class="kb-pane" id="kb-lifecycle-pane" hidden style="padding:8px 12px;display:flex;flex-direction:column;gap:8px">
+              <div class="si-toolbar" style="margin-bottom:2px;justify-content:space-between">
+                <span class="flow-note" id="kb-lc-summary" style="margin:0">动态生命周期名录 · 18 静态种子（65558.txt）+ 扩展名录（kb_catalog.json）</span>
+                <button class="ws-btn ws-btn-small" id="kb-lc-refresh" type="button">刷新名录</button>
+              </div>
+
+              <div class="si-toolbar" style="margin-bottom:2px">
+                <b style="font-size:12px;white-space:nowrap">目标指明与加载：</b>
+                <input id="kb-lc-spec-q" class="filter-input" style="flex:1;min-width:220px" placeholder="输入 kbId、中文名或自然语言特征（如：计算器前后端服务知识库）…" autocomplete="off" spellcheck="false" />
+                <button class="ws-btn ws-btn-small" id="kb-lc-spec-btn" type="button" title="KBTargetSpecifyResolve 特征评分与指明解析">指明解析</button>
+                <button class="ws-btn ws-btn-small" id="kb-lc-load-btn" type="button" title="拓扑依赖规划 + 未本地化自动拉取 + 按档位装载">拓扑加载</button>
+              </div>
+
+              <div class="si-toolbar" style="margin-bottom:2px">
+                <b style="font-size:12px;white-space:nowrap">双源路由与同步：</b>
+                <select id="kb-lc-primary" class="filter-input" style="width:128px;flex:none">
+                  <option value="git">主源：Git 稀疏仓</option>
+                  <option value="server">主源：知识库服务器</option>
+                </select>
+                <input id="kb-lc-git-url" class="filter-input" style="flex:1;min-width:150px" placeholder="Git 仓库地址 / 本地裸仓路径" autocomplete="off" spellcheck="false" />
+                <input id="kb-lc-srv-ep" class="filter-input" style="flex:1;min-width:150px" placeholder="服务器端点 / 共享目录路径" autocomplete="off" spellcheck="false" />
+                <label style="font-size:12px;white-space:nowrap"><input type="checkbox" id="kb-lc-git-en" checked /> Git</label>
+                <label style="font-size:12px;white-space:nowrap"><input type="checkbox" id="kb-lc-srv-en" checked /> 服务器</label>
+                <button class="ws-btn ws-btn-small" id="kb-lc-route-save" type="button">保存路由</button>
+                <button class="ws-btn ws-btn-small" id="kb-lc-pull-roster" type="button" title="拉取远端 kb_catalog.remote.json（主源故障自动优先级反转）">拉取远端名录</button>
+              </div>
+
+              <div class="si-toolbar" style="margin-bottom:2px">
+                <span class="pill pill-accent" id="kb-lc-cur-badge">未选中条目</span>
+                <label style="font-size:12px;white-space:nowrap" title="勾选后逆拓扑顺序一并卸载依赖本库的上游非种子库"><input type="checkbox" id="kb-lc-cascade" /> 级联卸载</label>
+                <button class="ws-btn ws-btn-small" id="kb-lc-cur-load" type="button">加载</button>
+                <button class="ws-btn ws-btn-small" id="kb-lc-cur-unload" type="button">卸载</button>
+                <button class="ws-btn ws-btn-small" id="kb-lc-cur-pull" type="button" title="从远端单仓稀疏子目录拉取并原子落盘">单库拉取</button>
+                <button class="ws-btn ws-btn-small" id="kb-lc-cur-vercheck" type="button" title="对比本地与远端线性版本戳 rev / SHA-256">版本检测</button>
+                <button class="ws-btn ws-btn-small" id="kb-lc-cur-verupd" type="button" title="过时库执行在线热更新（卸载→拉取→同步戳→重载）或冷更新">版本更新</button>
+                <input id="kb-lc-semver" class="filter-input" style="width:88px;flex:none" placeholder="1.1.0" autocomplete="off" spellcheck="false" />
+                <button class="ws-btn ws-btn-small" id="kb-lc-pub-btn" type="button" title="校验 merged.txt 与 SHA-256，递增线性版本 rev 并登记导出">发布登记</button>
+              </div>
+
+              <p id="kb-lc-msg" class="flow-note" style="margin:0;min-height:18px"></p>
+
+              <div class="si-toolbar" style="margin-bottom:2px">
+                <input id="kb-lc-filter" class="filter-input" type="search" placeholder="筛选 kbId / 中文名 / 范畴域 / 特征词…" autocomplete="off" spellcheck="false" />
+                <select id="kb-lc-scope" class="filter-input" style="width:146px;flex:none">
+                  <option value="all">全部名录</option>
+                  <option value="seed">静态种子（65558）</option>
+                  <option value="dynamic">动态扩展名录</option>
+                  <option value="mounted">当前已挂载</option>
+                  <option value="unmounted">当前未挂载</option>
+                  <option value="unlocalized">未本地化</option>
+                </select>
+                <span class="filter-count" id="kb-lc-count">—</span>
+              </div>
+
+              <div class="table-wrap" style="flex:1;min-height:180px">
+                <table class="table" id="kb-lc-table">
+                  <thead><tr><th>知识库 ID / 名称</th><th>边界</th><th>装载档位</th><th>运行态</th><th>线性版本戳</th><th>依赖 / 被引</th><th>快捷操作</th></tr></thead>
                   <tbody></tbody>
                 </table>
               </div>

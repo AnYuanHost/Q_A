@@ -360,14 +360,55 @@ namespace Q_A {
 	}
 
 	bool BootstrapAttachInspireDictionariesFunction(Element& Domain, Element& Range);
+	bool BootstrapAttachInspireSolutionsFunction(Element& Domain, Element& Range);
+	bool BootstrapDetachInspireSolutionsFunction(Element& Domain, Element& Range);
+	void BootstrapInvalidateSegFolderCache(unsigned int Base = 0);
 
 	extern Map BootstrapAttachInspireDictionaries;
 	extern Map BootstrapAttachInspireSolutions;
+	extern Map BootstrapDetachInspireSolutions;
 	extern Map FilterApplyAllowLoad;
 
 	// 筛选段实现本体：单元测试与内部调用直接走它（脚本侧走 Map 名）。
-	// Domain = {BSDM, 字典页键|BEPD, Mode, 目标父问题[, 选路符号[, 选中SI]]}
+	// Domain = {BSDM, 字典页键|问题键名流|BEPD, Mode, 目标父问题[, 选路符号[, 选中SI]]}
 	bool FilterApplyAllowLoadFunction(Element& Domain, Element& Range);
+
+	// ==== 知识库多分支候选与问题专属筛选解决方案注册/门控机制 ====
+	struct BootstrapBranchCandidateSpec {
+		std::string ProblemKey;
+		std::string FilterKey;      // 专属筛选解决方案键（空或 "-" 表示仅静态判据/默认首命中）
+		std::string CandidateStem;  // 候选分支解决方案名（或归档方案名）
+		unsigned int ArchiveSI = 0; // 可选归档对象 SI（0 表示按方案名编译/加载）
+		std::string ParamName;      // 可选静态判据参数名（空表示纯分支标签 {ProblemKey, SymbolValue}）
+		std::string SymbolValue;    // 分支选路符号或期望参数值
+		std::string NextKey;        // 可选下游子任务键
+		bool RuntimeOnly = false;   // true 表示沙盒动态注册（reset 时可清理）
+	};
+
+	typedef bool (*BootstrapBranchSlmLoaderFn)(const BootstrapBranchCandidateSpec& Spec,
+		void* UserCtx, Element& OutSLM);
+	typedef void (*BootstrapBranchEnsureRouteFn)(const std::string& Key, void* UserCtx);
+
+	unsigned int BootstrapBranchFilterRegisterSpec(const BootstrapBranchCandidateSpec& Spec);
+	void BootstrapBranchFilterClearRuntimeOnly();
+	unsigned int BootstrapBranchFilterParseAndRegisterText(const char* Text, unsigned int Len,
+		bool RuntimeOnly = false, std::vector<BootstrapBranchCandidateSpec>* OutParsed = nullptr);
+	unsigned int BootstrapBranchFilterScanSingleKRS(const char* DirName,
+		std::vector<BootstrapBranchCandidateSpec>* OutSpecs = nullptr);
+	unsigned int BootstrapBranchFilterScanAllKRS(
+		std::vector<BootstrapBranchCandidateSpec>* OutSpecs = nullptr);
+	unsigned int BootstrapBranchFilterPopulateBSDM(Element& BSDM,
+		BootstrapBranchSlmLoaderFn Loader = nullptr, void* UserCtx = nullptr);
+	bool BootstrapBranchFilterHasProblem(const std::string& ProblemKey);
+	unsigned int BootstrapBranchFilterPageSIOf(const std::string& ProblemKey);
+	std::string BootstrapBranchFilterKeyOf(const std::string& ProblemKey);
+	void BootstrapBranchFilterCollectProblemSpecs(const std::string& ProblemKey,
+		std::vector<BootstrapBranchCandidateSpec>& OutSpecs);
+	void BootstrapBranchFilterResetGates();
+	void BootstrapBranchFilterNotifyNodeBuilt(unsigned int NodeAddr);
+	bool BootstrapBranchFilterGateNode(Element& Engine, unsigned int NodeAddr,
+		Element& NodeMI, BootstrapBranchEnsureRouteFn EnsureRouteFn = nullptr,
+		void* UserCtx = nullptr);
 
 	namespace BootstrapSDMLoginoutDictionaries_Struct {
 		constexpr unsigned int BSDMLD_Order			= 0;
@@ -634,6 +675,7 @@ extern Map BootstrapSemRelease;
 	struct BootstrapDbgScopeVarRow {
 		std::string Name;
 		std::shared_ptr<Element> Key;
+		unsigned int Mode = 2; // DomainInformationLoginoutTypeName: 0=Login,1=Logout,2=Common,3=LoginOut
 	};
 	struct BootstrapDbgScopeBuildRec {
 		std::string Key;

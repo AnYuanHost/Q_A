@@ -409,6 +409,26 @@
    "kind": "Map",
    "lib": "ESM_Base"
   },
+  "CategoryAudit": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "CategoryBoundaryCheck": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "CategoryDebugSim": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "CategoryProbe": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
+  "CategorySync": {
+   "kind": "Map",
+   "lib": "Service_Base"
+  },
   "CharNext": {
    "kind": "Map",
    "lib": "ESM_Base"

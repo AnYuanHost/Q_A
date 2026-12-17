@@ -1,0 +1,16 @@
+{
+	KBSyncRosterPrimaryFilter
+	( RosterTag )
+	FilterOpened
+	Pending
+}
+{
+	KBSyncEvalPrimaryRoute
+	( RosterTag )
+	RosRoute1
+	Tractable
+	FilterApplyAllowLoad
+	( BSDM RosPriProbS Mode4Ros1 RosPriProbS RosRoute1 )
+	FilterOpened
+	TraUntractable
+}

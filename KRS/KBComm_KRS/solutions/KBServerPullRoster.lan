@@ -1,0 +1,52 @@
+{
+	KBServerPullRoster
+	( RosterTag )
+	PullVerifyOk
+	Pending
+}
+{
+	KBServerPing
+	( RosterTag )
+	PingOkC
+	Tractable
+	KBServerTransferRoster
+	( RosterTag )
+	XferOrdC
+	TraUntractable
+	UIntFromStream
+	( ZeroTxtCm )
+	Idx0Cm
+	TraUntractable
+	ServiceOrderItemKeep
+	( XferOrdC Idx0Cm )
+	XferOkC
+	TraUntractable
+	UIntFromStream
+	( OneTxtCm )
+	Idx1Cm
+	TraUntractable
+	ServiceOrderItemKeep
+	( XferOrdC Idx1Cm )
+	StagePathC
+	TraUntractable
+	UIntFromStream
+	( TwoTxtCm )
+	Idx2Cm
+	TraUntractable
+	ServiceOrderItemKeep
+	( XferOrdC Idx2Cm )
+	ExpectShaC
+	TraUntractable
+	KBCommPackVerify
+	( StagePathC ExpectShaC )
+	VerOrdC
+	TraUntractable
+	ServiceOrderItemKeep
+	( VerOrdC Idx0Cm )
+	VerOkC
+	TraUntractable
+	UIntMul
+	( XferOkC VerOkC )
+	PullVerifyOk
+	TraUntractable
+}

@@ -35,7 +35,9 @@ Write-Host "== KRS data =="
 Get-ChildItem (Join-Path $Root 'KRS') -Directory |
   Where-Object { $_.Name -notin @('Data','Service_Exchange','Service_Exchange_Test','_snapshots','Test_KRS') } |
   ForEach-Object { Copy-Tree "KRS\$($_.Name)" "KRS\$($_.Name)" }
-foreach ($d in 'KRS_Solution') { Copy-Tree "KRS\Data\$d" "KRS\Data\$d" }
+foreach ($d in 'KRS_Solution','KB_Registry') {
+    if (Test-Path (Join-Path $Root "KRS\Data\$d")) { Copy-Tree "KRS\Data\$d" "KRS\Data\$d" }
+}
 New-Item -ItemType Directory -Force -Path "$Pkg\KRS\Service_Exchange\requests", "$Pkg\KRS\Service_Exchange\responses" | Out-Null
 Write-Host "  + KRS\Service_Exchange (empty requests/responses)"
 # allow_post.txt is a REAL gate, not runtime residue: the kernel's post path is
@@ -167,7 +169,12 @@ Get-ChildItem (Join-Path $Root 'KRS\Data\KRS_Solution\cases') -Filter *.pi | For
     $pkgF = Join-Path $Pkg "KRS\Data\KRS_Solution\cases\$($_.Name)"
     if ((Get-MD5 $_.FullName) -ne (Get-MD5 $pkgF)) { $VerifyFail += "case pi mismatch: $($_.Name)" }
 }
-# 4) 启动脚本必须与 tools\launch 逐字节一致（否则包内跑的是旧启动流程）
+# 4) 动态知识库扩展名录必须入包且与源一致（否则 86 个动态库在打包态全部缺失）
+$srcCat = Join-Path $Root 'KRS\Data\KB_Registry\kb_catalog.json'
+$pkgCat = Join-Path $Pkg 'KRS\Data\KB_Registry\kb_catalog.json'
+if ((Get-MD5 $srcCat) -ne (Get-MD5 $pkgCat)) { $VerifyFail += 'kb_catalog.json mismatch or missing' }
+else { Write-Host '  = KRS\Data\KB_Registry\kb_catalog.json' }
+# 5) 启动脚本必须与 tools\launch 逐字节一致（否则包内跑的是旧启动流程）
 Get-ChildItem (Join-Path $Root 'tools\launch') -File | ForEach-Object {
     $pkgF = Join-Path $ScriptDir $_.Name
     if ((Get-MD5 $_.FullName) -ne (Get-MD5 $pkgF)) { $VerifyFail += "launch script mismatch: $($_.Name)" }

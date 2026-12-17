@@ -1,0 +1,16 @@
+{
+	KBSyncPullRosterSource
+	( DummyIn )
+	RosSrcOut
+	Pending
+}
+{
+	CopyElement
+	RosterTag
+	RosTagCopy
+	Tractable
+	KBSyncPullRoster
+	( RosTagCopy )
+	RosSrcOut
+	Untractable
+}

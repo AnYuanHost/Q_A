@@ -591,9 +591,9 @@ void ReleaseOrderDeep(Element& E)
 			if (TimeoutMs == 0 || GetTickCount64() >= Deadline) {
 				return true;
 			}
-			// 10ms 粒度轮询：调试步进等交互 op 对认领延迟敏感，
-			// 目录扫描开销在 10ms 周期下仍可忽略。
-			Sleep(10);
+			// 2ms 粒度轮询（配合 daemon 侧 timeBeginPeriod(1)）：把请求认领尾延迟压至 ~1ms，
+			// 单目录 FindFirstFileA 在页缓存命中下仅十余微秒，稳态 CPU 占比 <0.3%。
+			Sleep(2);
 		}
 	}
 

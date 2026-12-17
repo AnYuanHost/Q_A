@@ -1,0 +1,4 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBLoadOnlySkipMounted Unlimited Login
+AlreadyCode100 UInt 100 Unlimited Common
+OnlyLoadCode String Slot_OnlyLoadCode_KBLoadOnlySkipMounted Unlimited Login

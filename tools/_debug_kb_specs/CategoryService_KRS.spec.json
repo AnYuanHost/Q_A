@@ -1,0 +1,1834 @@
+{
+ "lib": {
+  "name": "范畴服务知识库",
+  "folder": "..\\..\\KRS\\CategoryService_KRS",
+  "offset": 5636096,
+  "depends": [
+   65623,
+   65638,
+   65633
+  ]
+ },
+ "objects": [
+  {
+   "id": "category-type",
+   "name": "cat:type:category-type"
+  },
+  {
+   "id": "domain-taxonomy-type",
+   "name": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "id": "service-mode-type",
+   "name": "cat:type:service-mode-type"
+  },
+  {
+   "id": "boundary-verdict-type",
+   "name": "cat:type:boundary-verdict-type"
+  },
+  {
+   "id": "primitive-spec-type",
+   "name": "cat:type:primitive-spec-type"
+  },
+  {
+   "id": "workflow-spec-type",
+   "name": "cat:type:workflow-spec-type"
+  },
+  {
+   "id": "drift-issue-type",
+   "name": "cat:type:drift-issue-type"
+  },
+  {
+   "id": "domain-code",
+   "name": "cat:q:domain-code"
+  },
+  {
+   "id": "layer-tier",
+   "name": "cat:q:layer-tier"
+  },
+  {
+   "id": "in-scope-rule",
+   "name": "cat:q:in-scope-rule"
+  },
+  {
+   "id": "out-scope-rule",
+   "name": "cat:q:out-scope-rule"
+  },
+  {
+   "id": "mode-code",
+   "name": "cat:q:mode-code"
+  },
+  {
+   "id": "mode-criteria",
+   "name": "cat:q:mode-criteria"
+  },
+  {
+   "id": "verdict-code",
+   "name": "cat:q:verdict-code"
+  },
+  {
+   "id": "verdict-action",
+   "name": "cat:q:verdict-action"
+  },
+  {
+   "id": "map-symbol",
+   "name": "cat:q:map-symbol"
+  },
+  {
+   "id": "op-name",
+   "name": "cat:q:op-name"
+  },
+  {
+   "id": "domain-sig",
+   "name": "cat:q:domain-sig"
+  },
+  {
+   "id": "range-sig",
+   "name": "cat:q:range-sig"
+  },
+  {
+   "id": "sol-stem",
+   "name": "cat:q:sol-stem"
+  },
+  {
+   "id": "child-tasks",
+   "name": "cat:q:child-tasks"
+  },
+  {
+   "id": "drift-code",
+   "name": "cat:q:drift-code"
+  },
+  {
+   "id": "upstream-anchor",
+   "name": "cat:q:upstream-anchor"
+  },
+  {
+   "id": "dom-kernel",
+   "name": "cat:c:dom-kernel"
+  },
+  {
+   "id": "dom-engine",
+   "name": "cat:c:dom-engine"
+  },
+  {
+   "id": "dom-formal",
+   "name": "cat:c:dom-formal"
+  },
+  {
+   "id": "dom-epistemology",
+   "name": "cat:c:dom-epistemology"
+  },
+  {
+   "id": "dom-service",
+   "name": "cat:c:dom-service"
+  },
+  {
+   "id": "dom-agent-monitor",
+   "name": "cat:c:dom-agent-monitor"
+  },
+  {
+   "id": "dom-ui",
+   "name": "cat:c:dom-ui"
+  },
+  {
+   "id": "dom-paradigm-doc",
+   "name": "cat:c:dom-paradigm-doc"
+  },
+  {
+   "id": "dom-debug",
+   "name": "cat:c:dom-debug"
+  },
+  {
+   "id": "mode-primitive",
+   "name": "cat:c:mode-primitive"
+  },
+  {
+   "id": "mode-solution",
+   "name": "cat:c:mode-solution"
+  },
+  {
+   "id": "mode-concept",
+   "name": "cat:c:mode-concept"
+  },
+  {
+   "id": "mode-debug-sim",
+   "name": "cat:c:mode-debug-sim"
+  },
+  {
+   "id": "verdict-in-scope",
+   "name": "cat:c:verdict-in-scope"
+  },
+  {
+   "id": "verdict-delegated",
+   "name": "cat:c:verdict-delegated"
+  },
+  {
+   "id": "verdict-out-of-scope",
+   "name": "cat:c:verdict-out-of-scope"
+  },
+  {
+   "id": "prim-category-probe",
+   "name": "cat:c:prim-category-probe"
+  },
+  {
+   "id": "prim-category-boundary-check",
+   "name": "cat:c:prim-category-boundary-check"
+  },
+  {
+   "id": "prim-category-sync",
+   "name": "cat:c:prim-category-sync"
+  },
+  {
+   "id": "prim-category-audit",
+   "name": "cat:c:prim-category-audit"
+  },
+  {
+   "id": "sol-define-source",
+   "name": "cat:c:sol-define-source"
+  },
+  {
+   "id": "sol-define-pipeline",
+   "name": "cat:c:sol-define-pipeline"
+  },
+  {
+   "id": "sol-derive-boundary",
+   "name": "cat:c:sol-derive-boundary"
+  },
+  {
+   "id": "sol-verify-maintain",
+   "name": "cat:c:sol-verify-maintain"
+  },
+  {
+   "id": "sol-adjudicate-source",
+   "name": "cat:c:sol-adjudicate-source"
+  },
+  {
+   "id": "sol-adjudicate-parent",
+   "name": "cat:c:sol-adjudicate-parent"
+  },
+  {
+   "id": "sol-check-dispatch",
+   "name": "cat:c:sol-check-dispatch"
+  },
+  {
+   "id": "drift-missing-object",
+   "name": "cat:c:drift-missing-object"
+  },
+  {
+   "id": "drift-incomplete-slots",
+   "name": "cat:c:drift-incomplete-slots"
+  },
+  {
+   "id": "drift-contract-malformed",
+   "name": "cat:c:drift-contract-malformed"
+  },
+  {
+   "id": "drift-delegation-mismatch",
+   "name": "cat:c:drift-delegation-mismatch"
+  },
+  {
+   "id": "anchor-service",
+   "name": "cat:c:anchor-service"
+  },
+  {
+   "id": "anchor-assist",
+   "name": "cat:c:anchor-assist"
+  },
+  {
+   "id": "anchor-workshop",
+   "name": "cat:c:anchor-workshop"
+  }
+ ],
+ "puts": [
+  {
+   "obj": "cat:type:category-type",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:type:category-type",
+   "q": 786464,
+   "data": "范畴元类型"
+  },
+  {
+   "obj": "cat:type:category-type",
+   "q": 786466,
+   "data": "范畴服务知识库全部本体对象的顶层元类型。"
+  },
+  {
+   "obj": "cat:type:category-type",
+   "q": 786463,
+   "data": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:type:domain-taxonomy-type",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:type:domain-taxonomy-type",
+   "q": 786464,
+   "data": "知识域分类类型"
+  },
+  {
+   "obj": "cat:type:domain-taxonomy-type",
+   "q": 786466,
+   "data": "划分平台全部知识库所属学科/工程领域的分类节点类型。"
+  },
+  {
+   "obj": "cat:type:domain-taxonomy-type",
+   "q": 786463,
+   "data": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "obj": "cat:type:service-mode-type",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:type:service-mode-type",
+   "q": 786464,
+   "data": "服务供给模式类型"
+  },
+  {
+   "obj": "cat:type:service-mode-type",
+   "q": 786466,
+   "data": "描述知识库对外提供知识服务的形态（原语算子/方案编排/静态概念/子图替换检验）。"
+  },
+  {
+   "obj": "cat:type:service-mode-type",
+   "q": 786463,
+   "data": "cat:type:service-mode-type"
+  },
+  {
+   "obj": "cat:type:boundary-verdict-type",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:type:boundary-verdict-type",
+   "q": 786464,
+   "data": "界限裁决结果类型"
+  },
+  {
+   "obj": "cat:type:boundary-verdict-type",
+   "q": 786466,
+   "data": "范畴界限裁决的三值语义类型（范畴内受理 / 越界委派 / 越界拒绝）。"
+  },
+  {
+   "obj": "cat:type:boundary-verdict-type",
+   "q": 786463,
+   "data": "cat:type:boundary-verdict-type"
+  },
+  {
+   "obj": "cat:type:primitive-spec-type",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:type:primitive-spec-type",
+   "q": 786464,
+   "data": "范畴服务原语规格类型"
+  },
+  {
+   "obj": "cat:type:primitive-spec-type",
+   "q": 786466,
+   "data": "登记范畴服务 C++ Map 原语与宿主服务 op 的输入输出契约。"
+  },
+  {
+   "obj": "cat:type:primitive-spec-type",
+   "q": 786463,
+   "data": "cat:type:primitive-spec-type"
+  },
+  {
+   "obj": "cat:type:workflow-spec-type",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:type:workflow-spec-type",
+   "q": 786464,
+   "data": "范畴维护方案规格类型"
+  },
+  {
+   "obj": "cat:type:workflow-spec-type",
+   "q": 786466,
+   "data": "登记本库归档的范畴确立、界限裁决与漂移维护 .lan 解决方案。"
+  },
+  {
+   "obj": "cat:type:workflow-spec-type",
+   "q": 786463,
+   "data": "cat:type:workflow-spec-type"
+  },
+  {
+   "obj": "cat:type:drift-issue-type",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:type:drift-issue-type",
+   "q": 786464,
+   "data": "范畴漂移故障类型"
+  },
+  {
+   "obj": "cat:type:drift-issue-type",
+   "q": 786466,
+   "data": "描述知识库演化过程中自身范畴声明与实际能力脱节的诊断规则。"
+  },
+  {
+   "obj": "cat:type:drift-issue-type",
+   "q": 786463,
+   "data": "cat:type:drift-issue-type"
+  },
+  {
+   "obj": "cat:q:domain-code",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:domain-code",
+   "q": 786464,
+   "data": "范畴域编码"
+  },
+  {
+   "obj": "cat:q:domain-code",
+   "q": 786466,
+   "data": "平台范畴域唯一短码（如 dom.kernel、dom.formal、dom.epistemology）。"
+  },
+  {
+   "obj": "cat:q:domain-code",
+   "q": 786463,
+   "data": "cat:q:domain-code"
+  },
+  {
+   "obj": "cat:q:layer-tier",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:layer-tier",
+   "q": 786464,
+   "data": "架构层级"
+  },
+  {
+   "obj": "cat:q:layer-tier",
+   "q": 786466,
+   "data": "所属平台架构分层（L0-Kernel / L1-Engine / L1-Domain / L2-UI / L3-Service / L4-Debug）。"
+  },
+  {
+   "obj": "cat:q:layer-tier",
+   "q": 786463,
+   "data": "cat:q:layer-tier"
+  },
+  {
+   "obj": "cat:q:in-scope-rule",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:in-scope-rule",
+   "q": 786464,
+   "data": "域内准入准则"
+  },
+  {
+   "obj": "cat:q:in-scope-rule",
+   "q": 786466,
+   "data": "归入该范畴域的知识库必须具备的核心职责特征。"
+  },
+  {
+   "obj": "cat:q:in-scope-rule",
+   "q": 786463,
+   "data": "cat:q:in-scope-rule"
+  },
+  {
+   "obj": "cat:q:out-scope-rule",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:out-scope-rule",
+   "q": 786464,
+   "data": "域外排除准则"
+  },
+  {
+   "obj": "cat:q:out-scope-rule",
+   "q": 786466,
+   "data": "该范畴域明确禁止越界承担的外部职责。"
+  },
+  {
+   "obj": "cat:q:out-scope-rule",
+   "q": 786463,
+   "data": "cat:q:out-scope-rule"
+  },
+  {
+   "obj": "cat:q:mode-code",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:mode-code",
+   "q": 786464,
+   "data": "供给模式编码"
+  },
+  {
+   "obj": "cat:q:mode-code",
+   "q": 786466,
+   "data": "primitive / solution / concept / debug_sim。"
+  },
+  {
+   "obj": "cat:q:mode-code",
+   "q": 786463,
+   "data": "cat:q:mode-code"
+  },
+  {
+   "obj": "cat:q:mode-criteria",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:mode-criteria",
+   "q": 786464,
+   "data": "模式判定判据"
+  },
+  {
+   "obj": "cat:q:mode-criteria",
+   "q": 786466,
+   "data": "依据导出映射数、归档方案数与目录特征判定供给模式的规则。"
+  },
+  {
+   "obj": "cat:q:mode-criteria",
+   "q": 786463,
+   "data": "cat:q:mode-criteria"
+  },
+  {
+   "obj": "cat:q:verdict-code",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:verdict-code",
+   "q": 786464,
+   "data": "裁决状态码"
+  },
+  {
+   "obj": "cat:q:verdict-code",
+   "q": 786466,
+   "data": "1=InScope（范畴内受理）、2=Delegated（越界委派协同）、0=OutOfScope（越界拒绝挂起）。"
+  },
+  {
+   "obj": "cat:q:verdict-code",
+   "q": 786463,
+   "data": "cat:q:verdict-code"
+  },
+  {
+   "obj": "cat:q:verdict-action",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:verdict-action",
+   "q": 786464,
+   "data": "裁决后续动作"
+  },
+  {
+   "obj": "cat:q:verdict-action",
+   "q": 786466,
+   "data": "问答流图或调用方收到该裁决码后的标准处置动作。"
+  },
+  {
+   "obj": "cat:q:verdict-action",
+   "q": 786463,
+   "data": "cat:q:verdict-action"
+  },
+  {
+   "obj": "cat:q:map-symbol",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:map-symbol",
+   "q": 786464,
+   "data": "原语映射符号"
+  },
+  {
+   "obj": "cat:q:map-symbol",
+   "q": 786466,
+   "data": "对应 C++ SvcPMapTable 注册的 Map 符号名。"
+  },
+  {
+   "obj": "cat:q:map-symbol",
+   "q": 786463,
+   "data": "cat:q:map-symbol"
+  },
+  {
+   "obj": "cat:q:op-name",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:op-name",
+   "q": 786464,
+   "data": "服务操作名"
+  },
+  {
+   "obj": "cat:q:op-name",
+   "q": 786466,
+   "data": "对应 ServiceDaemon.cpp 的 category.* 服务交换 op 名。"
+  },
+  {
+   "obj": "cat:q:op-name",
+   "q": 786463,
+   "data": "cat:q:op-name"
+  },
+  {
+   "obj": "cat:q:domain-sig",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:domain-sig",
+   "q": 786464,
+   "data": "定义域槽签名"
+  },
+  {
+   "obj": "cat:q:domain-sig",
+   "q": 786466,
+   "data": "原语或方案的输入槽位与类型契约。"
+  },
+  {
+   "obj": "cat:q:domain-sig",
+   "q": 786463,
+   "data": "cat:q:domain-sig"
+  },
+  {
+   "obj": "cat:q:range-sig",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:range-sig",
+   "q": 786464,
+   "data": "值域槽签名"
+  },
+  {
+   "obj": "cat:q:range-sig",
+   "q": 786466,
+   "data": "原语或方案的输出槽位与类型契约。"
+  },
+  {
+   "obj": "cat:q:range-sig",
+   "q": 786463,
+   "data": "cat:q:range-sig"
+  },
+  {
+   "obj": "cat:q:sol-stem",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:sol-stem",
+   "q": 786464,
+   "data": "方案脚本名"
+  },
+  {
+   "obj": "cat:q:sol-stem",
+   "q": 786466,
+   "data": "归档 .lan/.pi 解决方案名称。"
+  },
+  {
+   "obj": "cat:q:sol-stem",
+   "q": 786463,
+   "data": "cat:q:sol-stem"
+  },
+  {
+   "obj": "cat:q:child-tasks",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:child-tasks",
+   "q": 786464,
+   "data": "拆分子任务集"
+  },
+  {
+   "obj": "cat:q:child-tasks",
+   "q": 786466,
+   "data": "父方案在后置问答流图中抛出的 Untractable 启发性子任务列表。"
+  },
+  {
+   "obj": "cat:q:child-tasks",
+   "q": 786463,
+   "data": "cat:q:child-tasks"
+  },
+  {
+   "obj": "cat:q:drift-code",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:drift-code",
+   "q": 786464,
+   "data": "漂移诊断码"
+  },
+  {
+   "obj": "cat:q:drift-code",
+   "q": 786466,
+   "data": "1=缺失 CategoryInfo、2=必填槽残缺、3=方案清单失配、4=委派目标与 ConnInfo 失配。"
+  },
+  {
+   "obj": "cat:q:drift-code",
+   "q": 786463,
+   "data": "cat:q:drift-code"
+  },
+  {
+   "obj": "cat:q:upstream-anchor",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:q:upstream-anchor",
+   "q": 786464,
+   "data": "上游依赖锚点"
+  },
+  {
+   "obj": "cat:q:upstream-anchor",
+   "q": 786466,
+   "data": "指向 Service_KRS / Assist_KRS / Workshop_KRS 权威对象的跨库意向性引用锚点。"
+  },
+  {
+   "obj": "cat:q:upstream-anchor",
+   "q": 786463,
+   "data": "cat:q:upstream-anchor"
+  },
+  {
+   "obj": "cat:c:dom-kernel",
+   "q": 786462,
+   "dataSI": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "obj": "cat:c:dom-kernel",
+   "q": 786464,
+   "data": "内核基座域"
+  },
+  {
+   "obj": "cat:c:dom-kernel",
+   "q": 786466,
+   "data": "平台九大范畴域之一（dom.kernel，层级 L0-Kernel）：负责基础元素/集合/映射（ESM）、超索引字典、质料类型编码及基础字面量常量注册（KRS_Base、MaterialType_KRS、Constant_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-kernel",
+   "q": 786463,
+   "data": "cat:c:dom-kernel"
+  },
+  {
+   "obj": "cat:c:dom-kernel",
+   "q": "cat:q:domain-code",
+   "data": "dom.kernel"
+  },
+  {
+   "obj": "cat:c:dom-kernel",
+   "q": "cat:q:layer-tier",
+   "data": "L0-Kernel"
+  },
+  {
+   "obj": "cat:c:dom-kernel",
+   "q": "cat:q:in-scope-rule",
+   "data": "负责基础元素/集合/映射（ESM）、超索引字典、质料类型编码及基础字面量常量注册（KRS_Base、MaterialType_KRS、Constant_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-kernel",
+   "q": "cat:q:out-scope-rule",
+   "data": "不承载上层业务问答流图、界面绘制或领域专门推理。"
+  },
+  {
+   "obj": "cat:c:dom-engine",
+   "q": 786462,
+   "dataSI": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "obj": "cat:c:dom-engine",
+   "q": 786464,
+   "data": "自举与流图引擎域"
+  },
+  {
+   "obj": "cat:c:dom-engine",
+   "q": 786466,
+   "data": "平台九大范畴域之一（dom.engine，层级 L1-Engine）：负责问答流图捕获-筛选-语境指派-子图构建替换、子零轮询机生命周期调度与流图碎片压实维护（Bootstrap_KRS、ZeroPolling*_KRS、Context_KRS、Filter_KRS、QuestionFlowMaintain_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-engine",
+   "q": 786463,
+   "data": "cat:c:dom-engine"
+  },
+  {
+   "obj": "cat:c:dom-engine",
+   "q": "cat:q:domain-code",
+   "data": "dom.engine"
+  },
+  {
+   "obj": "cat:c:dom-engine",
+   "q": "cat:q:layer-tier",
+   "data": "L1-Engine"
+  },
+  {
+   "obj": "cat:c:dom-engine",
+   "q": "cat:q:in-scope-rule",
+   "data": "负责问答流图捕获-筛选-语境指派-子图构建替换、子零轮询机生命周期调度与流图碎片压实维护（Bootstrap_KRS、ZeroPolling*_KRS、Context_KRS、Filter_KRS、QuestionFlowMaintain_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-engine",
+   "q": "cat:q:out-scope-rule",
+   "data": "不定义具体学科领域概念，不直接处理前端协议或业务案例语义。"
+  },
+  {
+   "obj": "cat:c:dom-formal",
+   "q": 786462,
+   "dataSI": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "obj": "cat:c:dom-formal",
+   "q": 786464,
+   "data": "形式逻辑与数学计算域"
+  },
+  {
+   "obj": "cat:c:dom-formal",
+   "q": 786466,
+   "data": "平台九大范畴域之一（dom.formal，层级 L1-Domain）：负责形式结构、集合论公理、四则/幂模数值求值以及词项/直言命题/三段论形式演绎推理（Form_KRS、SetTheory*_KRS、Math*_KRS、Calc*_KRS、Logic_*_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-formal",
+   "q": 786463,
+   "data": "cat:c:dom-formal"
+  },
+  {
+   "obj": "cat:c:dom-formal",
+   "q": "cat:q:domain-code",
+   "data": "dom.formal"
+  },
+  {
+   "obj": "cat:c:dom-formal",
+   "q": "cat:q:layer-tier",
+   "data": "L1-Domain"
+  },
+  {
+   "obj": "cat:c:dom-formal",
+   "q": "cat:q:in-scope-rule",
+   "data": "负责形式结构、集合论公理、四则/幂模数值求值以及词项/直言命题/三段论形式演绎推理（Form_KRS、SetTheory*_KRS、Math*_KRS、Calc*_KRS、Logic_*_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-formal",
+   "q": "cat:q:out-scope-rule",
+   "data": "不承担跨进程服务路由、GUI 控件渲染或经验哲学文献考据。"
+  },
+  {
+   "obj": "cat:c:dom-epistemology",
+   "q": 786462,
+   "dataSI": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "obj": "cat:c:dom-epistemology",
+   "q": 786464,
+   "data": "认识论与意向性理论域"
+  },
+  {
+   "obj": "cat:c:dom-epistemology",
+   "q": 786466,
+   "data": "平台九大范畴域之一（dom.epistemology，层级 L1-Domain）：承载 25 个认识论与意向性认知理论知识库（Epi_*_KRS），提供中西方认识论流派、知识来源、辩护理论、认知行为、信念修正与探究案例的结构化概念检索服务。"
+  },
+  {
+   "obj": "cat:c:dom-epistemology",
+   "q": 786463,
+   "data": "cat:c:dom-epistemology"
+  },
+  {
+   "obj": "cat:c:dom-epistemology",
+   "q": "cat:q:domain-code",
+   "data": "dom.epistemology"
+  },
+  {
+   "obj": "cat:c:dom-epistemology",
+   "q": "cat:q:layer-tier",
+   "data": "L1-Domain"
+  },
+  {
+   "obj": "cat:c:dom-epistemology",
+   "q": "cat:q:in-scope-rule",
+   "data": "承载 25 个认识论与意向性认知理论知识库（Epi_*_KRS），提供中西方认识论流派、知识来源、辩护理论、认知行为、信念修正与探究案例的结构化概念检索服务。"
+  },
+  {
+   "obj": "cat:c:dom-epistemology",
+   "q": "cat:q:out-scope-rule",
+   "data": "纯静态概念与论证关系供给库，不导出 C++ 算子映射，不执行有副作用的系统 I/O。"
+  },
+  {
+   "obj": "cat:c:dom-service",
+   "q": 786462,
+   "dataSI": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "obj": "cat:c:dom-service",
+   "q": 786464,
+   "data": "系统服务与工程治理域"
+  },
+  {
+   "obj": "cat:c:dom-service",
+   "q": 786466,
+   "data": "平台九大范畴域之一（dom.service，层级 L3-Service）：负责前后端 TLV 文件交换协议、受控写门控与编译归档、新库构建辅助及全仓知识库范畴界定与维护（Service_KRS、Workshop_KRS、Assist_KRS、CategoryService_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-service",
+   "q": 786463,
+   "data": "cat:c:dom-service"
+  },
+  {
+   "obj": "cat:c:dom-service",
+   "q": "cat:q:domain-code",
+   "data": "dom.service"
+  },
+  {
+   "obj": "cat:c:dom-service",
+   "q": "cat:q:layer-tier",
+   "data": "L3-Service"
+  },
+  {
+   "obj": "cat:c:dom-service",
+   "q": "cat:q:in-scope-rule",
+   "data": "负责前后端 TLV 文件交换协议、受控写门控与编译归档、新库构建辅助及全仓知识库范畴界定与维护（Service_KRS、Workshop_KRS、Assist_KRS、CategoryService_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-service",
+   "q": "cat:q:out-scope-rule",
+   "data": "不越界替代业务领域库执行算术、逻辑推导或具体学科概念解释。"
+  },
+  {
+   "obj": "cat:c:dom-agent-monitor",
+   "q": 786462,
+   "dataSI": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "obj": "cat:c:dom-agent-monitor",
+   "q": 786464,
+   "data": "多智能体与运行监控域"
+  },
+  {
+   "obj": "cat:c:dom-agent-monitor",
+   "q": 786466,
+   "data": "平台九大范畴域之一（dom.agent_monitor，层级 L3-Service）：负责子智能体注册/信箱通信协同以及宿主运行指标采样、阈值规则评估与增量告警输出（SubAgent_KRS、Monitor_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-agent-monitor",
+   "q": 786463,
+   "data": "cat:c:dom-agent-monitor"
+  },
+  {
+   "obj": "cat:c:dom-agent-monitor",
+   "q": "cat:q:domain-code",
+   "data": "dom.agent_monitor"
+  },
+  {
+   "obj": "cat:c:dom-agent-monitor",
+   "q": "cat:q:layer-tier",
+   "data": "L3-Service"
+  },
+  {
+   "obj": "cat:c:dom-agent-monitor",
+   "q": "cat:q:in-scope-rule",
+   "data": "负责子智能体注册/信箱通信协同以及宿主运行指标采样、阈值规则评估与增量告警输出（SubAgent_KRS、Monitor_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-agent-monitor",
+   "q": "cat:q:out-scope-rule",
+   "data": "子零轮询机底层线程句柄委托 ZeroPollingRun_KRS 管理，不在监控库内自建后台轮询线程。"
+  },
+  {
+   "obj": "cat:c:dom-ui",
+   "q": 786462,
+   "dataSI": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "obj": "cat:c:dom-ui",
+   "q": 786464,
+   "data": "声明式界面与即时渲染域"
+  },
+  {
+   "obj": "cat:c:dom-ui",
+   "q": 786466,
+   "data": "平台九大范畴域之一（dom.ui，层级 L2-UI）：严格分层管辖声明式界面结构树（UiFrame_KRS）、渲染解释桥（UiRender_KRS）与即时模式 GUI 原语/控件编解码/主题配色（ImGuiCore/Widget/Theme_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-ui",
+   "q": 786463,
+   "data": "cat:c:dom-ui"
+  },
+  {
+   "obj": "cat:c:dom-ui",
+   "q": "cat:q:domain-code",
+   "data": "dom.ui"
+  },
+  {
+   "obj": "cat:c:dom-ui",
+   "q": "cat:q:layer-tier",
+   "data": "L2-UI"
+  },
+  {
+   "obj": "cat:c:dom-ui",
+   "q": "cat:q:in-scope-rule",
+   "data": "严格分层管辖声明式界面结构树（UiFrame_KRS）、渲染解释桥（UiRender_KRS）与即时模式 GUI 原语/控件编解码/主题配色（ImGuiCore/Widget/Theme_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-ui",
+   "q": "cat:q:out-scope-rule",
+   "data": "UiFrame 不耦合具体渲染后端，ImGuiTheme/Widget 不执行窗口消息循环，业务数据拉取委托服务域原语。"
+  },
+  {
+   "obj": "cat:c:dom-paradigm-doc",
+   "q": 786462,
+   "dataSI": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "obj": "cat:c:dom-paradigm-doc",
+   "q": 786464,
+   "data": "管理范式与知识文档域"
+  },
+  {
+   "obj": "cat:c:dom-paradigm-doc",
+   "q": 786466,
+   "data": "平台九大范畴域之一（dom.paradigm_doc，层级 L1-Domain）：负责管理范式本体/登记/调度/三段论案例结论展示（Paradigm_*_KRS、CaseFixture_KRS）以及平台内核 API/手册/笔记文档结构化导览（Doc*_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-paradigm-doc",
+   "q": 786463,
+   "data": "cat:c:dom-paradigm-doc"
+  },
+  {
+   "obj": "cat:c:dom-paradigm-doc",
+   "q": "cat:q:domain-code",
+   "data": "dom.paradigm_doc"
+  },
+  {
+   "obj": "cat:c:dom-paradigm-doc",
+   "q": "cat:q:layer-tier",
+   "data": "L1-Domain"
+  },
+  {
+   "obj": "cat:c:dom-paradigm-doc",
+   "q": "cat:q:in-scope-rule",
+   "data": "负责管理范式本体/登记/调度/三段论案例结论展示（Paradigm_*_KRS、CaseFixture_KRS）以及平台内核 API/手册/笔记文档结构化导览（Doc*_KRS）。"
+  },
+  {
+   "obj": "cat:c:dom-paradigm-doc",
+   "q": "cat:q:out-scope-rule",
+   "data": "形式三段论校验委派给三段论逻辑域，底层对象存储与检索复用内核检索原语。"
+  },
+  {
+   "obj": "cat:c:dom-debug",
+   "q": 786462,
+   "dataSI": "cat:type:domain-taxonomy-type"
+  },
+  {
+   "obj": "cat:c:dom-debug",
+   "q": 786464,
+   "data": "沙盒与领域调试检验域"
+  },
+  {
+   "obj": "cat:c:dom-debug",
+   "q": 786466,
+   "data": "平台九大范畴域之一（dom.debug，层级 L4-Debug）：涵盖 SandboxDebug_KRS 与 17 个 *_Debug_KRS，专职在隔离沙盒中提供 *DebugSim 模拟原语、*_DbgReplace 子图替换方案与父子拆分回归案例。"
+  },
+  {
+   "obj": "cat:c:dom-debug",
+   "q": 786463,
+   "data": "cat:c:dom-debug"
+  },
+  {
+   "obj": "cat:c:dom-debug",
+   "q": "cat:q:domain-code",
+   "data": "dom.debug"
+  },
+  {
+   "obj": "cat:c:dom-debug",
+   "q": "cat:q:layer-tier",
+   "data": "L4-Debug"
+  },
+  {
+   "obj": "cat:c:dom-debug",
+   "q": "cat:q:in-scope-rule",
+   "data": "涵盖 SandboxDebug_KRS 与 17 个 *_Debug_KRS，专职在隔离沙盒中提供 *DebugSim 模拟原语、*_DbgReplace 子图替换方案与父子拆分回归案例。"
+  },
+  {
+   "obj": "cat:c:dom-debug",
+   "q": "cat:q:out-scope-rule",
+   "data": "严禁介入正式生产环境业务问答流图，仅在 --sandbox 沙盒模式下激活执行。"
+  },
+  {
+   "obj": "cat:c:mode-primitive",
+   "q": 786462,
+   "dataSI": "cat:type:service-mode-type"
+  },
+  {
+   "obj": "cat:c:mode-primitive",
+   "q": 786464,
+   "data": "原语算子供给模式"
+  },
+  {
+   "obj": "cat:c:mode-primitive",
+   "q": 786466,
+   "data": "导出最小完备 C++ Map 原语（注册于 SvcPMapTable / SvcUmsFwdTable），提供脚本层不可直接组合表达的底层算子能力。"
+  },
+  {
+   "obj": "cat:c:mode-primitive",
+   "q": 786463,
+   "data": "cat:c:mode-primitive"
+  },
+  {
+   "obj": "cat:c:mode-primitive",
+   "q": "cat:q:mode-code",
+   "data": "primitive"
+  },
+  {
+   "obj": "cat:c:mode-primitive",
+   "q": "cat:q:mode-criteria",
+   "data": "导出最小完备 C++ Map 原语（注册于 SvcPMapTable / SvcUmsFwdTable），提供脚本层不可直接组合表达的底层算子能力。"
+  },
+  {
+   "obj": "cat:c:mode-solution",
+   "q": 786462,
+   "dataSI": "cat:type:service-mode-type"
+  },
+  {
+   "obj": "cat:c:mode-solution",
+   "q": 786464,
+   "data": "问答方案编排模式"
+  },
+  {
+   "obj": "cat:c:mode-solution",
+   "q": 786466,
+   "data": "归档 0x27 .lan/.pi 解决方案，通过前置匹配模板与后置子任务流图（含 Untractable 启发拆分）对外提供问题求解服务。"
+  },
+  {
+   "obj": "cat:c:mode-solution",
+   "q": 786463,
+   "data": "cat:c:mode-solution"
+  },
+  {
+   "obj": "cat:c:mode-solution",
+   "q": "cat:q:mode-code",
+   "data": "solution"
+  },
+  {
+   "obj": "cat:c:mode-solution",
+   "q": "cat:q:mode-criteria",
+   "data": "归档 0x27 .lan/.pi 解决方案，通过前置匹配模板与后置子任务流图（含 Untractable 启发拆分）对外提供问题求解服务。"
+  },
+  {
+   "obj": "cat:c:mode-concept",
+   "q": 786462,
+   "dataSI": "cat:type:service-mode-type"
+  },
+  {
+   "obj": "cat:c:mode-concept",
+   "q": 786464,
+   "data": "静态概念检索模式"
+  },
+  {
+   "obj": "cat:c:mode-concept",
+   "q": 786466,
+   "data": "不绑定私有 C++ DLL、不执行副作用编排，专注承载结构化类型-质性-概念关系图谱，由 KBOpFindObject/KBOpFetch 统一检索。"
+  },
+  {
+   "obj": "cat:c:mode-concept",
+   "q": 786463,
+   "data": "cat:c:mode-concept"
+  },
+  {
+   "obj": "cat:c:mode-concept",
+   "q": "cat:q:mode-code",
+   "data": "concept"
+  },
+  {
+   "obj": "cat:c:mode-concept",
+   "q": "cat:q:mode-criteria",
+   "data": "不绑定私有 C++ DLL、不执行副作用编排，专注承载结构化类型-质性-概念关系图谱，由 KBOpFindObject/KBOpFetch 统一检索。"
+  },
+  {
+   "obj": "cat:c:mode-debug-sim",
+   "q": 786462,
+   "dataSI": "cat:type:service-mode-type"
+  },
+  {
+   "obj": "cat:c:mode-debug-sim",
+   "q": 786464,
+   "data": "子图替换检验模式"
+  },
+  {
+   "obj": "cat:c:mode-debug-sim",
+   "q": 786466,
+   "data": "面向被测本体知识库提供 *DebugSim 模拟原语与 *_DbgReplace 替换解决方案，在沙盒中经 SolutionReplace 检验父方案拆分正确性。"
+  },
+  {
+   "obj": "cat:c:mode-debug-sim",
+   "q": 786463,
+   "data": "cat:c:mode-debug-sim"
+  },
+  {
+   "obj": "cat:c:mode-debug-sim",
+   "q": "cat:q:mode-code",
+   "data": "debug_sim"
+  },
+  {
+   "obj": "cat:c:mode-debug-sim",
+   "q": "cat:q:mode-criteria",
+   "data": "面向被测本体知识库提供 *DebugSim 模拟原语与 *_DbgReplace 替换解决方案，在沙盒中经 SolutionReplace 检验父方案拆分正确性。"
+  },
+  {
+   "obj": "cat:c:verdict-in-scope",
+   "q": 786462,
+   "dataSI": "cat:type:boundary-verdict-type"
+  },
+  {
+   "obj": "cat:c:verdict-in-scope",
+   "q": 786464,
+   "data": "范畴内受理（InScope）"
+  },
+  {
+   "obj": "cat:c:verdict-in-scope",
+   "q": 786466,
+   "data": "请求符号命中目标知识库 CategoryInfo 声明的导出原语、归档方案、受理任务键或概念主题，由本库直接受理执行。"
+  },
+  {
+   "obj": "cat:c:verdict-in-scope",
+   "q": 786463,
+   "data": "cat:c:verdict-in-scope"
+  },
+  {
+   "obj": "cat:c:verdict-in-scope",
+   "q": "cat:q:verdict-code",
+   "dataUInt": 1
+  },
+  {
+   "obj": "cat:c:verdict-in-scope",
+   "q": "cat:q:verdict-action",
+   "data": "请求符号命中目标知识库 CategoryInfo 声明的导出原语、归档方案、受理任务键或概念主题，由本库直接受理执行。"
+  },
+  {
+   "obj": "cat:c:verdict-delegated",
+   "q": 786462,
+   "dataSI": "cat:type:boundary-verdict-type"
+  },
+  {
+   "obj": "cat:c:verdict-delegated",
+   "q": 786464,
+   "data": "越界协同委派（Delegated）"
+  },
+  {
+   "obj": "cat:c:verdict-delegated",
+   "q": 786466,
+   "data": "请求符号超出目标库直接供给范围，但命中本库 CategoryBoundaryPolicy.delegatedTo 与 ConnInfo 声明的依赖知识库范畴，返回委派目标 entry 交由下游协同解答。"
+  },
+  {
+   "obj": "cat:c:verdict-delegated",
+   "q": 786463,
+   "data": "cat:c:verdict-delegated"
+  },
+  {
+   "obj": "cat:c:verdict-delegated",
+   "q": "cat:q:verdict-code",
+   "dataUInt": 2
+  },
+  {
+   "obj": "cat:c:verdict-delegated",
+   "q": "cat:q:verdict-action",
+   "data": "请求符号超出目标库直接供给范围，但命中本库 CategoryBoundaryPolicy.delegatedTo 与 ConnInfo 声明的依赖知识库范畴，返回委派目标 entry 交由下游协同解答。"
+  },
+  {
+   "obj": "cat:c:verdict-out-of-scope",
+   "q": 786462,
+   "dataSI": "cat:type:boundary-verdict-type"
+  },
+  {
+   "obj": "cat:c:verdict-out-of-scope",
+   "q": 786464,
+   "data": "越界拒绝挂起（OutOfScope）"
+  },
+  {
+   "obj": "cat:c:verdict-out-of-scope",
+   "q": 786466,
+   "data": "请求符号既不在本库服务能力清单内，亦无任何已声明依赖库承接，判定越界拒绝受理或保留挂起等待重路由。"
+  },
+  {
+   "obj": "cat:c:verdict-out-of-scope",
+   "q": 786463,
+   "data": "cat:c:verdict-out-of-scope"
+  },
+  {
+   "obj": "cat:c:verdict-out-of-scope",
+   "q": "cat:q:verdict-code",
+   "dataUInt": 0
+  },
+  {
+   "obj": "cat:c:verdict-out-of-scope",
+   "q": "cat:q:verdict-action",
+   "data": "请求符号既不在本库服务能力清单内，亦无任何已声明依赖库承接，判定越界拒绝受理或保留挂起等待重路由。"
+  },
+  {
+   "obj": "cat:c:prim-category-probe",
+   "q": 786462,
+   "dataSI": "cat:type:primitive-spec-type"
+  },
+  {
+   "obj": "cat:c:prim-category-probe",
+   "q": 786464,
+   "data": "范畴实时内省原语（CategoryProbe）"
+  },
+  {
+   "obj": "cat:c:prim-category-probe",
+   "q": 786466,
+   "data": "实时内省任意已挂载知识库的语境对象规模、0x27 归档方案数及 CategoryInfo 存在状态。"
+  },
+  {
+   "obj": "cat:c:prim-category-probe",
+   "q": 786463,
+   "data": "cat:c:prim-category-probe"
+  },
+  {
+   "obj": "cat:c:prim-category-probe",
+   "q": "cat:q:map-symbol",
+   "data": "CategoryProbe"
+  },
+  {
+   "obj": "cat:c:prim-category-probe",
+   "q": "cat:q:op-name",
+   "data": "category.inspect"
+  },
+  {
+   "obj": "cat:c:prim-category-probe",
+   "q": "cat:q:domain-sig",
+   "data": "Order{ TargetEntryOrName }"
+  },
+  {
+   "obj": "cat:c:prim-category-probe",
+   "q": "cat:q:range-sig",
+   "data": "Order{ ok:UInt, entry:UInt, context:UInt, objCount:UInt, solCount:UInt, hasCategory:UInt, profileJson:Stream }"
+  },
+  {
+   "obj": "cat:c:prim-category-boundary-check",
+   "q": 786462,
+   "dataSI": "cat:type:primitive-spec-type"
+  },
+  {
+   "obj": "cat:c:prim-category-boundary-check",
+   "q": 786464,
+   "data": "范畴界限裁决原语（CategoryBoundaryCheck）"
+  },
+  {
+   "obj": "cat:c:prim-category-boundary-check",
+   "q": 786466,
+   "data": "依据目标库及其受依赖库的 CategoryInfo 与 ConnInfo，对请求能力给出受理(1)/委派(2)/越界(0)三值裁决。"
+  },
+  {
+   "obj": "cat:c:prim-category-boundary-check",
+   "q": 786463,
+   "data": "cat:c:prim-category-boundary-check"
+  },
+  {
+   "obj": "cat:c:prim-category-boundary-check",
+   "q": "cat:q:map-symbol",
+   "data": "CategoryBoundaryCheck"
+  },
+  {
+   "obj": "cat:c:prim-category-boundary-check",
+   "q": "cat:q:op-name",
+   "data": "category.check"
+  },
+  {
+   "obj": "cat:c:prim-category-boundary-check",
+   "q": "cat:q:domain-sig",
+   "data": "Order{ TargetEntryOrName, QuerySymbolStream }"
+  },
+  {
+   "obj": "cat:c:prim-category-boundary-check",
+   "q": "cat:q:range-sig",
+   "data": "Order{ verdict:UInt(1/2/0), ownerEntry:UInt, delegateEntry:UInt, reason:Stream }"
+  },
+  {
+   "obj": "cat:c:prim-category-sync",
+   "q": 786462,
+   "dataSI": "cat:type:primitive-spec-type"
+  },
+  {
+   "obj": "cat:c:prim-category-sync",
+   "q": 786464,
+   "data": "范畴登记同步原语（CategorySync）"
+  },
+  {
+   "obj": "cat:c:prim-category-sync",
+   "q": 786466,
+   "data": "幂等创建或更新目标知识库的 CategoryInfo（范畴信息）意向性对象并置核定标记。"
+  },
+  {
+   "obj": "cat:c:prim-category-sync",
+   "q": 786463,
+   "data": "cat:c:prim-category-sync"
+  },
+  {
+   "obj": "cat:c:prim-category-sync",
+   "q": "cat:q:map-symbol",
+   "data": "CategorySync"
+  },
+  {
+   "obj": "cat:c:prim-category-sync",
+   "q": "cat:q:op-name",
+   "data": "category.register"
+  },
+  {
+   "obj": "cat:c:prim-category-sync",
+   "q": "cat:q:domain-sig",
+   "data": "Order{ TargetEntry:UInt, DomainTag:Stream, ScopeJson:Stream, ServicesJson:Stream, BoundaryJson:Stream }"
+  },
+  {
+   "obj": "cat:c:prim-category-sync",
+   "q": "cat:q:range-sig",
+   "data": "Order{ ok:UInt, categorySI:UInt, verified:UInt }"
+  },
+  {
+   "obj": "cat:c:prim-category-audit",
+   "q": 786462,
+   "dataSI": "cat:type:primitive-spec-type"
+  },
+  {
+   "obj": "cat:c:prim-category-audit",
+   "q": 786464,
+   "data": "范畴漂移审计原语（CategoryAudit）"
+  },
+  {
+   "obj": "cat:c:prim-category-audit",
+   "q": 786466,
+   "data": "校验目标知识库 CategoryInfo 五槽完备性、服务界限契约合法性及委派目标与挂载依赖的一致性。"
+  },
+  {
+   "obj": "cat:c:prim-category-audit",
+   "q": 786463,
+   "data": "cat:c:prim-category-audit"
+  },
+  {
+   "obj": "cat:c:prim-category-audit",
+   "q": "cat:q:map-symbol",
+   "data": "CategoryAudit"
+  },
+  {
+   "obj": "cat:c:prim-category-audit",
+   "q": "cat:q:op-name",
+   "data": "category.audit"
+  },
+  {
+   "obj": "cat:c:prim-category-audit",
+   "q": "cat:q:domain-sig",
+   "data": "Order{ TargetEntryOrName }"
+  },
+  {
+   "obj": "cat:c:prim-category-audit",
+   "q": "cat:q:range-sig",
+   "data": "Order{ ok:UInt, categorySI:UInt, driftCode:UInt(0..4), summary:Stream }"
+  },
+  {
+   "obj": "cat:c:sol-define-source",
+   "q": 786462,
+   "dataSI": "cat:type:workflow-spec-type"
+  },
+  {
+   "obj": "cat:c:sol-define-source",
+   "q": 786464,
+   "data": "范畴确立流水线源头方案"
+  },
+  {
+   "obj": "cat:c:sol-define-source",
+   "q": 786466,
+   "data": "顶层源头方案：产出 CategoryDefinePipeline 挂起任务，满足全部解决方案流图生产-消费不变式。"
+  },
+  {
+   "obj": "cat:c:sol-define-source",
+   "q": 786463,
+   "data": "cat:c:sol-define-source"
+  },
+  {
+   "obj": "cat:c:sol-define-source",
+   "q": "cat:q:sol-stem",
+   "data": "CategoryDefinePipelineSource"
+  },
+  {
+   "obj": "cat:c:sol-define-source",
+   "q": "cat:q:child-tasks",
+   "data": "CategoryDefinePipeline"
+  },
+  {
+   "obj": "cat:c:sol-define-pipeline",
+   "q": 786462,
+   "dataSI": "cat:type:workflow-spec-type"
+  },
+  {
+   "obj": "cat:c:sol-define-pipeline",
+   "q": 786464,
+   "data": "范畴确立与维护父方案"
+  },
+  {
+   "obj": "cat:c:sol-define-pipeline",
+   "q": 786466,
+   "data": "父方案：先调用 CategoryProbe 内省目标库，再拆分为范畴界限核定写入与范畴漂移审计两个启发性子任务并汇聚结果。"
+  },
+  {
+   "obj": "cat:c:sol-define-pipeline",
+   "q": 786463,
+   "data": "cat:c:sol-define-pipeline"
+  },
+  {
+   "obj": "cat:c:sol-define-pipeline",
+   "q": "cat:q:sol-stem",
+   "data": "CategoryDefinePipeline"
+  },
+  {
+   "obj": "cat:c:sol-define-pipeline",
+   "q": "cat:q:child-tasks",
+   "data": "CategoryDeriveBoundary, CategoryVerifyMaintain"
+  },
+  {
+   "obj": "cat:c:sol-derive-boundary",
+   "q": 786462,
+   "dataSI": "cat:type:workflow-spec-type"
+  },
+  {
+   "obj": "cat:c:sol-derive-boundary",
+   "q": 786464,
+   "data": "范畴界限核定写入子方案"
+  },
+  {
+   "obj": "cat:c:sol-derive-boundary",
+   "q": 786466,
+   "data": "子方案：承接父方案拆分出的范畴界限核定任务，调用 CategorySync 将范畴定义写入目标知识库。"
+  },
+  {
+   "obj": "cat:c:sol-derive-boundary",
+   "q": 786463,
+   "data": "cat:c:sol-derive-boundary"
+  },
+  {
+   "obj": "cat:c:sol-derive-boundary",
+   "q": "cat:q:sol-stem",
+   "data": "CategoryDeriveBoundary"
+  },
+  {
+   "obj": "cat:c:sol-derive-boundary",
+   "q": "cat:q:child-tasks",
+   "data": "—"
+  },
+  {
+   "obj": "cat:c:sol-verify-maintain",
+   "q": 786462,
+   "dataSI": "cat:type:workflow-spec-type"
+  },
+  {
+   "obj": "cat:c:sol-verify-maintain",
+   "q": 786464,
+   "data": "范畴漂移审计子方案"
+  },
+  {
+   "obj": "cat:c:sol-verify-maintain",
+   "q": 786466,
+   "data": "子方案：承接父方案拆分出的维护核验任务，调用 CategoryAudit 验证零漂移。"
+  },
+  {
+   "obj": "cat:c:sol-verify-maintain",
+   "q": 786463,
+   "data": "cat:c:sol-verify-maintain"
+  },
+  {
+   "obj": "cat:c:sol-verify-maintain",
+   "q": "cat:q:sol-stem",
+   "data": "CategoryVerifyMaintain"
+  },
+  {
+   "obj": "cat:c:sol-verify-maintain",
+   "q": "cat:q:child-tasks",
+   "data": "—"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-source",
+   "q": 786462,
+   "dataSI": "cat:type:workflow-spec-type"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-source",
+   "q": 786464,
+   "data": "服务界限裁决源头方案"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-source",
+   "q": 786466,
+   "data": "顶层源头方案：产出 CategoryBoundaryAdjudicate 挂起任务，满足生产-消费不变式。"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-source",
+   "q": 786463,
+   "data": "cat:c:sol-adjudicate-source"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-source",
+   "q": "cat:q:sol-stem",
+   "data": "CategoryBoundaryAdjudicateSource"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-source",
+   "q": "cat:q:child-tasks",
+   "data": "CategoryBoundaryAdjudicate"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-parent",
+   "q": 786462,
+   "dataSI": "cat:type:workflow-spec-type"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-parent",
+   "q": 786464,
+   "data": "知识服务界限裁决父方案"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-parent",
+   "q": 786466,
+   "data": "父方案：先探测确认目标库在线，再抛出 CategoryCheckDispatch 启发性子任务完成 InScope/Delegated/OutOfScope 裁决。"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-parent",
+   "q": 786463,
+   "data": "cat:c:sol-adjudicate-parent"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-parent",
+   "q": "cat:q:sol-stem",
+   "data": "CategoryBoundaryAdjudicate"
+  },
+  {
+   "obj": "cat:c:sol-adjudicate-parent",
+   "q": "cat:q:child-tasks",
+   "data": "CategoryCheckDispatch"
+  },
+  {
+   "obj": "cat:c:sol-check-dispatch",
+   "q": 786462,
+   "dataSI": "cat:type:workflow-spec-type"
+  },
+  {
+   "obj": "cat:c:sol-check-dispatch",
+   "q": 786464,
+   "data": "界限裁决执行子方案"
+  },
+  {
+   "obj": "cat:c:sol-check-dispatch",
+   "q": 786466,
+   "data": "子方案：调用 CategoryBoundaryCheck 原语提取目标库对请求符号的最终裁决码。"
+  },
+  {
+   "obj": "cat:c:sol-check-dispatch",
+   "q": 786463,
+   "data": "cat:c:sol-check-dispatch"
+  },
+  {
+   "obj": "cat:c:sol-check-dispatch",
+   "q": "cat:q:sol-stem",
+   "data": "CategoryCheckDispatch"
+  },
+  {
+   "obj": "cat:c:sol-check-dispatch",
+   "q": "cat:q:child-tasks",
+   "data": "—"
+  },
+  {
+   "obj": "cat:c:drift-missing-object",
+   "q": 786462,
+   "dataSI": "cat:type:drift-issue-type"
+  },
+  {
+   "obj": "cat:c:drift-missing-object",
+   "q": 786464,
+   "data": "缺失自身范畴对象（漂移码 1）"
+  },
+  {
+   "obj": "cat:c:drift-missing-object",
+   "q": 786466,
+   "data": "知识库尚未创建 CategoryInfo（范畴信息）意向性对象，需执行 CategoryDefinePipeline 或 category.register 建立自身范畴。"
+  },
+  {
+   "obj": "cat:c:drift-missing-object",
+   "q": 786463,
+   "data": "cat:c:drift-missing-object"
+  },
+  {
+   "obj": "cat:c:drift-missing-object",
+   "q": "cat:q:drift-code",
+   "dataUInt": 1
+  },
+  {
+   "obj": "cat:c:drift-incomplete-slots",
+   "q": 786462,
+   "dataSI": "cat:type:drift-issue-type"
+  },
+  {
+   "obj": "cat:c:drift-incomplete-slots",
+   "q": 786464,
+   "data": "范畴质性槽残缺（漂移码 2）"
+  },
+  {
+   "obj": "cat:c:drift-incomplete-slots",
+   "q": 786466,
+   "data": "CategoryInfo 对象缺少范畴域、概念疆界、服务能力、界限契约或核定标记中任一必填质性槽。"
+  },
+  {
+   "obj": "cat:c:drift-incomplete-slots",
+   "q": 786463,
+   "data": "cat:c:drift-incomplete-slots"
+  },
+  {
+   "obj": "cat:c:drift-incomplete-slots",
+   "q": "cat:q:drift-code",
+   "dataUInt": 2
+  },
+  {
+   "obj": "cat:c:drift-contract-malformed",
+   "q": 786462,
+   "dataSI": "cat:type:drift-issue-type"
+  },
+  {
+   "obj": "cat:c:drift-contract-malformed",
+   "q": 786464,
+   "data": "服务或界限契约失配（漂移码 3）"
+  },
+  {
+   "obj": "cat:c:drift-contract-malformed",
+   "q": 786466,
+   "data": "CategoryProvidedServices 或 CategoryBoundaryPolicy JSON 结构残缺或与本库真实供给模式不一致。"
+  },
+  {
+   "obj": "cat:c:drift-contract-malformed",
+   "q": 786463,
+   "data": "cat:c:drift-contract-malformed"
+  },
+  {
+   "obj": "cat:c:drift-contract-malformed",
+   "q": "cat:q:drift-code",
+   "dataUInt": 3
+  },
+  {
+   "obj": "cat:c:drift-delegation-mismatch",
+   "q": 786462,
+   "dataSI": "cat:type:drift-issue-type"
+  },
+  {
+   "obj": "cat:c:drift-delegation-mismatch",
+   "q": 786464,
+   "data": "委派目标失配（漂移码 4）"
+  },
+  {
+   "obj": "cat:c:drift-delegation-mismatch",
+   "q": 786466,
+   "data": "CategoryBoundaryPolicy.delegatedTo 指向了不存在或未挂载的目标知识库，需与 ConnInfo 依赖同步对齐。"
+  },
+  {
+   "obj": "cat:c:drift-delegation-mismatch",
+   "q": 786463,
+   "data": "cat:c:drift-delegation-mismatch"
+  },
+  {
+   "obj": "cat:c:drift-delegation-mismatch",
+   "q": "cat:q:drift-code",
+   "dataUInt": 4
+  },
+  {
+   "obj": "cat:c:anchor-service",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:c:anchor-service",
+   "q": 786464,
+   "data": "服务知识库协同锚点"
+  },
+  {
+   "obj": "cat:c:anchor-service",
+   "q": 786466,
+   "data": "显式绑定上游基础服务库 Service_KRS 的独占意向性对象锚点，供范畴服务原语与维护方案协同调用。"
+  },
+  {
+   "obj": "cat:c:anchor-service",
+   "q": 786463,
+   "data": "cat:c:anchor-service"
+  },
+  {
+   "obj": "cat:c:anchor-service",
+   "q": "cat:q:domain-code",
+   "data": "Service_KRS"
+  },
+  {
+   "obj": "cat:c:anchor-service",
+   "q": "cat:q:upstream-anchor",
+   "dataSI": 524575
+  },
+  {
+   "obj": "cat:c:anchor-assist",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:c:anchor-assist",
+   "q": 786464,
+   "data": "辅助知识库协同锚点"
+  },
+  {
+   "obj": "cat:c:anchor-assist",
+   "q": 786466,
+   "data": "显式绑定上游基础服务库 Assist_KRS 的独占意向性对象锚点，供范畴服务原语与维护方案协同调用。"
+  },
+  {
+   "obj": "cat:c:anchor-assist",
+   "q": 786463,
+   "data": "cat:c:anchor-assist"
+  },
+  {
+   "obj": "cat:c:anchor-assist",
+   "q": "cat:q:domain-code",
+   "data": "Assist_KRS"
+  },
+  {
+   "obj": "cat:c:anchor-assist",
+   "q": "cat:q:upstream-anchor",
+   "dataSI": 721114
+  },
+  {
+   "obj": "cat:c:anchor-workshop",
+   "q": 786462,
+   "dataSI": "cat:type:category-type"
+  },
+  {
+   "obj": "cat:c:anchor-workshop",
+   "q": 786464,
+   "data": "工作坊知识库协同锚点"
+  },
+  {
+   "obj": "cat:c:anchor-workshop",
+   "q": 786466,
+   "data": "显式绑定上游基础服务库 Workshop_KRS 的独占意向性对象锚点，供范畴服务原语与维护方案协同调用。"
+  },
+  {
+   "obj": "cat:c:anchor-workshop",
+   "q": 786463,
+   "data": "cat:c:anchor-workshop"
+  },
+  {
+   "obj": "cat:c:anchor-workshop",
+   "q": "cat:q:domain-code",
+   "data": "Workshop_KRS"
+  },
+  {
+   "obj": "cat:c:anchor-workshop",
+   "q": "cat:q:upstream-anchor",
+   "dataSI": 655707
+  }
+ ]
+}

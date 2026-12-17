@@ -214,6 +214,72 @@ namespace Q_A {
 	// 一并挂载。纯脚本库无 DLL 信息槽。幂等。
 	bool AssistGenerateKRSDataFunction(Element& Domain, Element& Range);
 	extern Map AssistGenerateKRSData;
+
+	// ===== 范畴服务知识库（CategoryService_KRS, 0x560000）核心能力 =====
+	Element* SvcFindSubEES(Element& EES, unsigned int CtxUInt, Element& UIntE);
+
+	struct SvcCategoryKbState {
+		unsigned int Entry = 0;
+		unsigned int Context = 0;
+		unsigned int Offset = 0;
+		unsigned int MaxSI = 0;
+		unsigned int ObjCount = 0;
+		unsigned int SolCount = 0;
+		unsigned int CategorySI = 0;
+		unsigned int ConnSI = 0;
+		bool Verified = false;
+		bool HasIntentDep = false;
+		bool HasScriptDep = false;
+		std::string Name;
+		std::string Dir;
+		std::string DomainTag;
+		std::string Doc;
+		std::string ConceptScopeJson;
+		std::string ProvidedServicesJson;
+		std::string BoundaryPolicyJson;
+		std::vector<std::string> ArchivedSolutions;
+		std::vector<unsigned int> Depends;
+		std::vector<unsigned int> ConnTargetEntries;
+	};
+	struct SvcCategoryCheckResult {
+		unsigned int Verdict = 0;       // 1=InScope, 2=Delegated, 0=OutOfScope
+		unsigned int OwnerEntry = 0;
+		unsigned int DelegateEntry = 0;
+		std::string Reason;
+	};
+	struct SvcCategorySyncResult {
+		unsigned int Ok = 0;
+		unsigned int CategorySI = 0;
+		unsigned int Verified = 0;
+		std::string Err;
+	};
+	struct SvcCategoryAuditResult {
+		unsigned int Ok = 0;
+		unsigned int Entry = 0;
+		unsigned int CategorySI = 0;
+		unsigned int DriftCode = 0;     // 0=consistent, 1=missing, 2=incomplete, 3=solution_drift, 4=delegation_drift
+		std::string Name;
+		std::string Dir;
+		std::string DomainTag;
+		std::string Summary;
+	};
+
+	bool SvcCategoryProbeImpl(unsigned int TargetEntry, const std::string& TargetQuery,
+		SvcCategoryKbState& Out);
+	bool SvcCategoryListAllImpl(std::vector<SvcCategoryKbState>& OutList);
+	bool SvcCategoryCheckImpl(unsigned int TargetEntry, const std::string& TargetQuery,
+		const std::string& QuerySymbol, SvcCategoryCheckResult& Out);
+	bool SvcCategorySyncImpl(unsigned int TargetEntry, const std::string& DomainTag,
+		const std::string& ScopeJson, const std::string& ServicesJson,
+		const std::string& BoundaryJson, const std::string& DocText,
+		bool DoMerge, SvcCategorySyncResult& Out);
+	bool SvcCategoryAuditImpl(unsigned int TargetEntry, const std::string& TargetQuery,
+		SvcCategoryAuditResult& Out);
+
+	bool CategoryProbeFunction(Element& Domain, Element& Range);
+	bool CategoryBoundaryCheckFunction(Element& Domain, Element& Range);
+	bool CategorySyncFunction(Element& Domain, Element& Range);
+	bool CategoryAuditFunction(Element& Domain, Element& Range);
 }
 extern "C" {
 	// Map 对象本体须以未修饰名导出，内核桥接按符号名 GetProcAddress 取得
@@ -261,4 +327,9 @@ extern "C" {
 	__declspec(dllexport) extern Q_A::Map ZeroPollingDebugSim;
 	__declspec(dllexport) extern Q_A::Map QfmDebugSim;
 	__declspec(dllexport) extern Q_A::Map ConstantDebugSim;
+	__declspec(dllexport) extern Q_A::Map CategoryDebugSim;
+	__declspec(dllexport) extern Q_A::Map CategoryProbe;
+	__declspec(dllexport) extern Q_A::Map CategoryBoundaryCheck;
+	__declspec(dllexport) extern Q_A::Map CategorySync;
+	__declspec(dllexport) extern Q_A::Map CategoryAudit;
 }

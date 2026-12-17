@@ -1,4 +1,8 @@
 ﻿#include"All_Service_Base.h"
+#include"KBLifecycle_Base.h"
+#include"Fast_CMD/h.cpp/Dictionaries_CMD.h"
+extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int uPeriod);
+#pragma comment(lib, "winmm.lib")
 
 // 魔数分配器的活跃指针统计（定义在 ServiceTestMain.cpp）。
 // 一次操作前后各取一次，差值 = 该操作的净泄漏量：
@@ -31,6 +35,7 @@ namespace Q_A {
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"Bootstrap_Base/h.cpp/SolutionBootstrap.h"
 #include<mutex>
 #include<exception>
 #include<set>
@@ -1631,15 +1636,23 @@ namespace {
 			std::string Data;
 			if (GetEleOrder(R, 6).KeySpace != nullptr && GetEleOrder(R, 6).Size > 0)
 				Data.assign(GetEleOrder(R, 6).KeySpace, GetEleOrder(R, 6).Size);
-			Element NP, CP, SP, ZP, AP, DP, One;
+			unsigned int ModeU = (GetEleOrderSize(R) >= 8 &&
+				GetEleOrder(R, 7).KeySpace != nullptr &&
+				GetEleOrder(R, 7).Size >= sizeof(unsigned int))
+				? GetUIntElement(GetEleOrder(R, 7)) : 2u;
+			const char* ModeStr = (ModeU == 0u) ? "Login"
+				: (ModeU == 1u) ? "Logout"
+				: (ModeU == 3u) ? "LoginOut" : "Common";
+			Element NP, CP, SP, ZP, AP, DP, MP, One;
 			StrPkgN(SvcGbkToUtf8(Nm), NP);
 			UIntPkg(GetEleOrder(R, 1).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 1)) : 0, CP);
 			UIntPkg(GetEleOrder(R, 2).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 2)) : 0, SP);
 			UIntPkg(GetEleOrder(R, 3).KeySpace != nullptr ? GetUIntElement(GetEleOrder(R, 3)) : 0, ZP);
 			StrPkgN(Hex, AP);
 			StrPkgN(SvcWsB64(Data), DP);
+			StrPkgN(ModeStr, MP);
 			ObjPkg({ {"name",&NP},{"context",&CP},{"si",&SP},
-				{"size",&ZP},{"addr",&AP},{"data",&DP} }, One);
+				{"size",&ZP},{"addr",&AP},{"data",&DP},{"mode",&MP} }, One);
 			Store.push_back(One);
 			ReleaseElementFunction(EmptyElement, NP);
 			ReleaseElementFunction(EmptyElement, CP);
@@ -1647,6 +1660,7 @@ namespace {
 			ReleaseElementFunction(EmptyElement, ZP);
 			ReleaseElementFunction(EmptyElement, AP);
 			ReleaseElementFunction(EmptyElement, DP);
+			ReleaseElementFunction(EmptyElement, MP);
 		}
 		for (auto& E2 : Store) Items.push_back(&E2);
 		ArrPkg(Items, ArrPkgOut);
@@ -2892,6 +2906,1005 @@ namespace {
 		WideCharToMultiByte(CP_UTF8, 0, W.c_str(), WLen, &U[0], ULen, nullptr, nullptr);
 		return U;
 	}
+
+	// ===== 范畴服务知识库（CategoryService_KRS）核心实现 =====
+	struct SvcCategoryMetaQuals {
+		unsigned int InfoType = 0;
+		unsigned int Domain = 0;
+		unsigned int ConceptScope = 0;
+		unsigned int ProvidedServices = 0;
+		unsigned int BoundaryPolicy = 0;
+		unsigned int VerifiedFlag = 0;
+		unsigned int ConnIntentTargets = 0;
+		unsigned int ConnScriptTargets = 0;
+	};
+
+	static std::string SvcCatTrimMatStr(const Element& Mat)
+	{
+		if (Mat.KeySpace == nullptr || Mat.Size == 0) return "";
+		size_t Len = Mat.Size;
+		while (Len > 0 && Mat.KeySpace[Len - 1] == '\0') Len--;
+		if (Len == 0) return "";
+		return SvcScriptToUtf8(std::string(Mat.KeySpace, Len));
+	}
+
+	static std::string SvcCatLowerAscii(const std::string& S)
+	{
+		std::string R = S;
+		for (size_t I = 0; I < R.size(); I++) {
+			if (R[I] >= 'A' && R[I] <= 'Z') R[I] = (char)(R[I] - 'A' + 'a');
+		}
+		return R;
+	}
+
+	static size_t SvcCatParseJsonStr(const std::string& J, size_t QuotePos, std::string& Out)
+	{
+		Out.clear();
+		if (QuotePos >= J.size() || J[QuotePos] != '"') return std::string::npos;
+		size_t I = QuotePos + 1;
+		while (I < J.size()) {
+			char C = J[I++];
+			if (C == '\\' && I < J.size()) {
+				char N = J[I++];
+				if (N == '"' || N == '\\' || N == '/') Out.push_back(N);
+				else if (N == 'n') Out.push_back('\n');
+				else if (N == 't') Out.push_back('\t');
+				else if (N == 'r') Out.push_back('\r');
+				else Out.push_back(N);
+			}
+			else if (C == '"') {
+				return I;
+			}
+			else {
+				Out.push_back(C);
+			}
+		}
+		return std::string::npos;
+	}
+
+	static void SvcCatExtractJsonArray(const std::string& J, const char* Key,
+		std::vector<std::string>& Out)
+	{
+		Out.clear();
+		if (J.empty() || Key == nullptr) return;
+		std::string Needle = std::string("\"") + Key + "\"";
+		size_t P = J.find(Needle);
+		if (P == std::string::npos) return;
+		P = J.find('[', P + Needle.size());
+		if (P == std::string::npos) return;
+		size_t I = P + 1;
+		while (I < J.size()) {
+			while (I < J.size() && (J[I] == ' ' || J[I] == '\t' || J[I] == '\r' || J[I] == '\n' || J[I] == ',')) I++;
+			if (I >= J.size() || J[I] == ']') break;
+			if (J[I] == '"') {
+				std::string Val;
+				size_t Next = SvcCatParseJsonStr(J, I, Val);
+				if (Next == std::string::npos) break;
+				if (!Val.empty()) Out.push_back(Val);
+				I = Next;
+			}
+			else {
+				while (I < J.size() && J[I] != ',' && J[I] != ']') I++;
+			}
+		}
+	}
+
+	static void SvcCatExtractJsonMapKeys(const std::string& J, const char* Key,
+		std::vector<std::pair<std::string, std::string> >& Out)
+	{
+		Out.clear();
+		if (J.empty() || Key == nullptr) return;
+		std::string Needle = std::string("\"") + Key + "\"";
+		size_t P = J.find(Needle);
+		if (P == std::string::npos) return;
+		P = J.find('{', P + Needle.size());
+		if (P == std::string::npos) return;
+		size_t I = P + 1;
+		while (I < J.size()) {
+			while (I < J.size() && (J[I] == ' ' || J[I] == '\t' || J[I] == '\r' || J[I] == '\n' || J[I] == ',')) I++;
+			if (I >= J.size() || J[I] == '}') break;
+			if (J[I] != '"') break;
+			std::string K;
+			size_t Next = SvcCatParseJsonStr(J, I, K);
+			if (Next == std::string::npos) break;
+			I = Next;
+			while (I < J.size() && (J[I] == ' ' || J[I] == '\t' || J[I] == '\r' || J[I] == '\n')) I++;
+			if (I >= J.size() || J[I] != ':') break;
+			I++;
+			while (I < J.size() && (J[I] == ' ' || J[I] == '\t' || J[I] == '\r' || J[I] == '\n')) I++;
+			std::string V;
+			if (I < J.size() && J[I] == '"') {
+				size_t NextV = SvcCatParseJsonStr(J, I, V);
+				if (NextV == std::string::npos) break;
+				I = NextV;
+			}
+			else {
+				size_t Start = I;
+				int Depth = 0;
+				while (I < J.size()) {
+					if (J[I] == '{' || J[I] == '[') Depth++;
+					else if (J[I] == '}' || J[I] == ']') {
+						if (Depth == 0) break;
+						Depth--;
+					}
+					else if (J[I] == ',' && Depth == 0) break;
+					I++;
+				}
+				V = J.substr(Start, I - Start);
+			}
+			if (!K.empty()) Out.push_back(std::make_pair(K, V));
+		}
+	}
+
+	static void SvcCatParseTopJsonUIntKeys(const std::string& J, std::vector<unsigned int>& OutEntries)
+	{
+		if (J.empty()) return;
+		size_t P = J.find('{');
+		if (P == std::string::npos) return;
+		size_t I = P + 1;
+		while (I < J.size()) {
+			while (I < J.size() && (J[I] == ' ' || J[I] == '\t' || J[I] == '\r' || J[I] == '\n' || J[I] == ',')) I++;
+			if (I >= J.size() || J[I] == '}') break;
+			if (J[I] != '"') break;
+			std::string K;
+			size_t Next = SvcCatParseJsonStr(J, I, K);
+			if (Next == std::string::npos) break;
+			I = Next;
+			unsigned int V = (unsigned int)strtoul(K.c_str(), nullptr, 10);
+			if (V == 2u || V >= 0x10000u) {
+				if (std::find(OutEntries.begin(), OutEntries.end(), V) == OutEntries.end()) {
+					OutEntries.push_back(V);
+				}
+			}
+			while (I < J.size() && J[I] != ',' && J[I] != '}') I++;
+		}
+	}
+
+	static unsigned int SvcCatCreateCtx2MetaObj(const char* Sid, const char* Zh, const char* Doc)
+	{
+		if (G_KbEnvP == nullptr) return 0;
+		Element DP2, DU2;
+		MakeUIntE(5, DU2);
+		UIntNewElementOrderFunction(DU2, DP2);
+		ReleaseElementFunction(EmptyElement, DU2);
+		MakeUIntE(6, GetEleOrder(DP2, 0));
+		MakeUIntE(0, GetEleOrder(DP2, 1));
+		MakeUIntE(0, GetEleOrder(DP2, 2));
+		MakeUIntE(0, GetEleOrder(DP2, 3));
+		MakeBytesE(Zh, (unsigned int)strlen(Zh) + 1, GetEleOrder(DP2, 4));
+		bool RD = false;
+		try { RD = SvcSehGuardCall("cat_ctx2_new", CoreKRSObjectOpServiceFunction, *G_KbEnvP, DP2); }
+		catch (...) {}
+		unsigned int NewSI = GetEleOrder(DP2, 2).KeySpace != nullptr ?
+			GetUIntElement(GetEleOrder(DP2, 2)) : 0;
+		for (unsigned int S = 0; S < 5; S++) {
+			if (GetEleOrder(DP2, S).KeySpace != nullptr)
+				ReleaseElementFunction(EmptyElement, GetEleOrder(DP2, S));
+		}
+		ReleaseElementFunction(EmptyElement, DP2);
+		if (!RD || NewSI == 0) return 0;
+
+		const std::pair<unsigned int, const char*> Slots[] = {
+			{ 65540u, Zh },
+			{ 786463u, Sid },
+			{ 786464u, Zh },
+			{ 786466u, Doc },
+		};
+		for (size_t K = 0; K < sizeof(Slots) / sizeof(Slots[0]); K++) {
+			Element DP3, DU3;
+			MakeUIntE(7, DU3);
+			UIntNewElementOrderFunction(DU3, DP3);
+			ReleaseElementFunction(EmptyElement, DU3);
+			MakeUIntE(7, GetEleOrder(DP3, 0));
+			MakeUIntE(2, GetEleOrder(DP3, 1));
+			MakeUIntE(NewSI, GetEleOrder(DP3, 2));
+			MakeUIntE(Slots[K].first, GetEleOrder(DP3, 3));
+			MakeBytesE(Slots[K].second, (unsigned int)strlen(Slots[K].second) + 1, GetEleOrder(DP3, 4));
+			MakeUIntE(0, GetEleOrder(DP3, 5));
+			MakeUIntE(0, GetEleOrder(DP3, 6));
+			try { SvcSehGuardCall("cat_ctx2_put", CoreKRSObjectOpServiceFunction, *G_KbEnvP, DP3); }
+			catch (...) {}
+			for (unsigned int S = 0; S < 7; S++) {
+				if (GetEleOrder(DP3, S).KeySpace != nullptr)
+					ReleaseElementFunction(EmptyElement, GetEleOrder(DP3, S));
+			}
+			ReleaseElementFunction(EmptyElement, DP3);
+		}
+		return NewSI;
+	}
+
+	static SvcCategoryMetaQuals SvcEnsureCategoryMetaQualities(bool CreateIfMissing)
+	{
+		static SvcCategoryMetaQuals Cached;
+		if (G_KbEnvP == nullptr) return Cached;
+		if (Cached.InfoType && Cached.Domain && Cached.ConceptScope &&
+			Cached.ProvidedServices && Cached.BoundaryPolicy && Cached.VerifiedFlag) {
+			return Cached;
+		}
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		Element& EES = GetEleOrder(*G_KbEnvP, Environment::EES);
+		Element UIntE;
+		NewUIntElementFunction(EmptyElement, UIntE);
+		Element* Sub = SvcFindSubEES(EES, 2u, UIntE);
+		if (Sub != nullptr) {
+			Element CtxSIEle, Para3;
+			GetUIntElement(UIntE) = 2u;
+			UIntToSuperIndexFunction(UIntE, CtxSIEle);
+			GetUIntElement(UIntE) = 3u;
+			UIntNewElementOrderFunction(UIntE, Para3);
+			GetEleOrder(Para3, 0) |= CtxSIEle;
+			GetEleOrder(Para3, 2) |= EES;
+
+			Element& SubEle = GetEleOrder(*Sub, EES_Base_Struct::SubEESEle);
+			if (ElementOrderSetTest(SubEle, ElementOrderSet) &&
+				GetEleOrderSize(SubEle) > SuperIndexSubEES_Struct::SEES_SI_Parameter) {
+				Element& SISP = GetEleOrder(SubEle, SuperIndexSubEES_Struct::SEES_SI_Parameter);
+				unsigned int PageSize = GetUIntElement(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_PageSize));
+				unsigned int Total = GetUIntElement(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_End));
+				Element& Pages = GetEleOrder(SubEle, SuperIndexSubEES_Struct::SEES_SI_Order);
+				unsigned int PageCount = GetEleOrderSize(Pages);
+				for (unsigned int I = 0; PageSize > 0 && I < Total; I++) {
+					unsigned int PIdx = I / PageSize;
+					if (PIdx >= PageCount) break;
+					Element& Page = GetEleOrder(Pages, PIdx);
+					unsigned int SlotSI = (I % PageSize) * 3;
+					if (SlotSI >= GetEleOrderSize(Page)) break;
+					Element& ObjSI = GetEleOrder(Page, SlotSI);
+					if (!SuperIndexSetTest(ObjSI, SuperIndexSet) || ObjSI.KeySpace == nullptr) continue;
+					SuperIndexToUIntFunction(ObjSI, UIntE);
+					unsigned int SI = GetUIntElement(UIntE);
+					if (SI < 66170u) continue;
+					try {
+						Element ObjEle;
+						GetEleOrder(Para3, 1) |= ObjSI;
+						ReadElementEnvironmentSearcherFunction(Para3, ObjEle);
+						if (ElementOrderSetTest(ObjEle, ElementOrderSet) && GetEleOrderSize(ObjEle) >= 1 &&
+							ElementOrderSetTest(GetEleOrder(ObjEle, 0), ElementOrderSet)) {
+							Element& PT = GetEleOrder(ObjEle, 0);
+							for (unsigned int P = 0; P < GetEleOrderSize(PT); P++) {
+								Element& Pr = GetEleOrder(PT, P);
+								if (!ElementOrderSetTest(Pr, ElementOrderSet) || GetEleOrderSize(Pr) < 2) continue;
+								if (!SuperIndexToUIntFunction(GetEleOrder(Pr, 0), UIntE)) continue;
+								unsigned int Q = GetUIntElement(UIntE);
+								if (Q == 786463u || Q == 65540u || Q == 786464u) {
+									std::string V = SvcCatTrimMatStr(GetEleOrder(Pr, 1));
+									if (V == "CategoryInfoType" || V == (const char*)u8"范畴信息类型") Cached.InfoType = SI;
+									else if (V == "CategoryDomain" || V == (const char*)u8"范畴域标识") Cached.Domain = SI;
+									else if (V == "CategoryConceptScope" || V == (const char*)u8"范畴概念疆界") Cached.ConceptScope = SI;
+									else if (V == "CategoryProvidedServices" || V == (const char*)u8"范畴服务能力") Cached.ProvidedServices = SI;
+									else if (V == "CategoryBoundaryPolicy" || V == (const char*)u8"范畴界限契约") Cached.BoundaryPolicy = SI;
+									else if (V == "CategoryVerifiedFlag" || V == (const char*)u8"范畴核定状态") Cached.VerifiedFlag = SI;
+									else if (V == "IntentionalDependencyTargets" || V == (const char*)u8"意向性依赖目标") Cached.ConnIntentTargets = SI;
+									else if (V == "ScriptLanguageDependencyTargets" || V == (const char*)u8"脚本语言依赖目标") Cached.ConnScriptTargets = SI;
+								}
+							}
+						}
+						ZeroElementFunction(EmptyElement, ObjEle);
+					}
+					catch (...) {}
+				}
+			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 2));
+			ReleaseElementFunction(EmptyElement, Para3);
+			ReleaseElementFunction(EmptyElement, CtxSIEle);
+		}
+		ReleaseElementFunction(EmptyElement, UIntE);
+
+		if (CreateIfMissing) {
+			if (!Cached.InfoType) Cached.InfoType = SvcCatCreateCtx2MetaObj("CategoryInfoType",
+				(const char*)u8"范畴信息类型",
+				(const char*)u8"范畴元类型：标识某意向性对象为知识库权威的自身范畴认识（CategoryInfo）实例。");
+			if (!Cached.Domain) Cached.Domain = SvcCatCreateCtx2MetaObj("CategoryDomain",
+				(const char*)u8"范畴域标识",
+				(const char*)u8"自身范畴质性：记录知识库所属平台范畴域、二级角色与服务供给模式编码。");
+			if (!Cached.ConceptScope) Cached.ConceptScope = SvcCatCreateCtx2MetaObj("CategoryConceptScope",
+				(const char*)u8"范畴概念疆界",
+				(const char*)u8"自身范畴质性：记录知识库管辖的超索引偏移段、对象规模及核心类型/质性/概念摘要（UTF-8 JSON）。");
+			if (!Cached.ProvidedServices) Cached.ProvidedServices = SvcCatCreateCtx2MetaObj("CategoryProvidedServices",
+				(const char*)u8"范畴服务能力",
+				(const char*)u8"自身范畴质性：记录知识库对外承诺提供的 C++ Map 原语、归档解决方案、可受理任务键与概念检索主题（UTF-8 JSON）。");
+			if (!Cached.BoundaryPolicy) Cached.BoundaryPolicy = SvcCatCreateCtx2MetaObj("CategoryBoundaryPolicy",
+				(const char*)u8"范畴界限契约",
+				(const char*)u8"自身范畴质性：记录知识库的服务受理判据（inScope）、越界排除项（outOfScope）、协同委派映射（delegatedTo）与拒绝规则（UTF-8 JSON）。");
+			if (!Cached.VerifiedFlag) Cached.VerifiedFlag = SvcCatCreateCtx2MetaObj("CategoryVerifiedFlag",
+				(const char*)u8"范畴核定状态",
+				(const char*)u8"自身范畴质性：布尔质料 true 表示该知识库的自身范畴信息已通过范畴服务一致性核验。");
+		}
+		return Cached;
+	}
+
+	struct SvcCatBasicEntry {
+		unsigned int Entry = 0;
+		unsigned int Context = 0;
+		std::string Name;
+		std::string Dir;
+		std::vector<unsigned int> Depends;
+	};
+
+	static void SvcCatEnumMountedEntries(std::vector<SvcCatBasicEntry>& Out)
+	{
+		Out.clear();
+		if (G_KbEnvP == nullptr) return;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		using namespace CoreKRSManager_Struct;
+		Element& Manager = GetEleOrder(*G_KbEnvP, Environment::CoreKRSManager);
+		Element& Dictionaries = GetEleOrder(*G_KbEnvP, Environment::CoreKRSDictionaries);
+		Element& CoreCtx = GetEleOrder(*G_KbEnvP, Environment::CoreKRSSuperIndex);
+		Element UE;
+		NewUIntElementFunction(EmptyElement, UE);
+
+		unsigned int CoreU = 2u;
+		if (SuperIndexSetTest(CoreCtx, SuperIndexSet)) {
+			SuperIndexToUIntFunction(CoreCtx, UE);
+			if (GetUIntElement(UE) != 0) CoreU = GetUIntElement(UE);
+		}
+		{
+			SvcCatBasicEntry Root;
+			Root.Entry = CoreU;
+			Root.Context = CoreU;
+			Root.Name = (const char*)u8"系统内核知识库";
+			Root.Dir = "KRS_Base";
+			Out.push_back(Root);
+		}
+
+		Element ParaPair;
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Manager, CoreKRSM_Parameter), CoreKRSM_End));
+		unsigned int Pg = GetUIntElement(GetEleOrder(GetEleOrder(Manager, CoreKRSM_Parameter), CoreKRSM_PageSize));
+		for (unsigned int I = 0; Pg > 0 && I < End; I++) {
+			Element& KeySI = GetEleOrder(GetEleOrder(GetEleOrder(Manager, CoreKRSM_Order), I / Pg),
+				(I % Pg) * CoreKRSM_OrderSize + CoreKRSM_SuperIndex);
+			if (NullElementSetTest(KeySI, NullElementSet)) continue;
+			SuperIndexToUIntFunction(KeySI, UE);
+			unsigned int EU = GetUIntElement(UE);
+			if (EU == 0) continue;
+
+			unsigned int CtxU = 0;
+			Element CtxSlot;
+			try {
+				GetEleOrder(ParaPair, 0) |= KeySI;
+				GetEleOrder(ParaPair, 1) |= Dictionaries;
+				ReadCoreKRSDictionariesContextFunction(ParaPair, CtxSlot);
+				if (!NullElementSetTest(CtxSlot, NullElementSet) && SuperIndexSetTest(CtxSlot, SuperIndexSet)) {
+					SuperIndexToUIntFunction(CtxSlot, UE);
+					CtxU = GetUIntElement(UE);
+				}
+			}
+			catch (...) {}
+			ZeroElementFunction(EmptyElement, CtxSlot);
+			if (CtxU == 0) continue;
+
+			SvcCatBasicEntry Item;
+			Item.Entry = EU;
+			Item.Context = CtxU;
+
+			Element P4, U4, E1, E2;
+			MakeUIntE(4, U4); UIntNewElementOrderFunction(U4, P4);
+			ReleaseElementFunction(EmptyElement, U4);
+			MakeUIntE(EU, GetEleOrder(P4, 0));
+			MakeBytesE("", 1, E1); MakeBytesE("", 1, E2);
+			GetEleOrder(P4, 1) &= E1; GetEleOrder(P4, 2) &= E2;
+			MakeBoolE(false, GetEleOrder(P4, 3));
+			try { CoreKRSEntryInfoServiceFunction(*G_KbEnvP, P4); }
+			catch (...) {}
+			std::string F = GetEleOrder(P4, 1).KeySpace != nullptr ?
+				std::string(GetEleOrder(P4, 1).KeySpace) : "";
+			std::string N = GetEleOrder(P4, 2).KeySpace != nullptr ?
+				std::string(GetEleOrder(P4, 2).KeySpace) : "";
+			for (unsigned int S = 0; S < 4; S++) {
+				if (GetEleOrder(P4, S).KeySpace != nullptr)
+					ReleaseElementFunction(EmptyElement, GetEleOrder(P4, S));
+			}
+			ReleaseElementFunction(EmptyElement, P4);
+
+			Item.Name = SvcScriptToUtf8(N);
+			std::string Bn = F;
+			while (!Bn.empty() && (Bn.back() == '\\' || Bn.back() == '/')) Bn.pop_back();
+			size_t K = Bn.find_last_of("\\/");
+			if (K != std::string::npos) Bn = Bn.substr(K + 1);
+			Item.Dir = SvcScriptToUtf8(Bn);
+
+			Element DepView;
+			try {
+				GetEleOrder(ParaPair, 0) |= KeySI;
+				GetEleOrder(ParaPair, 1) |= Dictionaries;
+				ReadCoreKRSDictionariesDependFunction(ParaPair, DepView);
+				if (ElementOrderSetTest(DepView, ElementOrderSet)) {
+					for (unsigned int D = 0; D < GetEleOrderSize(DepView); D++) {
+						Element& DepSI = GetEleOrder(DepView, D);
+						if (SuperIndexSetTest(DepSI, SuperIndexSet) && SuperIndexToUIntFunction(DepSI, UE)) {
+							unsigned int DU = GetUIntElement(UE);
+							if (DU != 0) Item.Depends.push_back(DU);
+						}
+					}
+				}
+			}
+			catch (...) {}
+			ZeroElementFunction(EmptyElement, DepView);
+			Out.push_back(Item);
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, UE);
+	}
+
+	static void SvcCatPopulateKbState(const SvcCatBasicEntry& Base,
+		const SvcCategoryMetaQuals& MQ, SvcCategoryKbState& Out)
+	{
+		Out = SvcCategoryKbState();
+		Out.Entry = Base.Entry;
+		Out.Context = Base.Context;
+		Out.Name = Base.Name;
+		Out.Dir = Base.Dir;
+		Out.Depends = Base.Depends;
+		if (G_KbEnvP == nullptr || Base.Context == 0) return;
+
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		Element& EES = GetEleOrder(*G_KbEnvP, Environment::EES);
+		Element UIntE;
+		NewUIntElementFunction(EmptyElement, UIntE);
+		Element* Sub = SvcFindSubEES(EES, Base.Context, UIntE);
+		if (Sub == nullptr) {
+			ReleaseElementFunction(EmptyElement, UIntE);
+			return;
+		}
+		Element CtxSIEle, Para3;
+		GetUIntElement(UIntE) = Base.Context;
+		UIntToSuperIndexFunction(UIntE, CtxSIEle);
+		GetUIntElement(UIntE) = 3u;
+		UIntNewElementOrderFunction(UIntE, Para3);
+		GetEleOrder(Para3, 0) |= CtxSIEle;
+		GetEleOrder(Para3, 2) |= EES;
+
+		unsigned int MinSI = UINT_MAX;
+		Element& SubEle = GetEleOrder(*Sub, EES_Base_Struct::SubEESEle);
+		if (ElementOrderSetTest(SubEle, ElementOrderSet) &&
+			GetEleOrderSize(SubEle) > SuperIndexSubEES_Struct::SEES_SI_Parameter) {
+			Element& SISP = GetEleOrder(SubEle, SuperIndexSubEES_Struct::SEES_SI_Parameter);
+			unsigned int PageSize = GetUIntElement(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_PageSize));
+			unsigned int Total = GetUIntElement(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_End));
+			Element& Pages = GetEleOrder(SubEle, SuperIndexSubEES_Struct::SEES_SI_Order);
+			unsigned int PageCount = GetEleOrderSize(Pages);
+
+			for (unsigned int I = 0; PageSize > 0 && I < Total; I++) {
+				unsigned int PIdx = I / PageSize;
+				if (PIdx >= PageCount) break;
+				Element& Page = GetEleOrder(Pages, PIdx);
+				unsigned int SlotSI = (I % PageSize) * 3;
+				if (SlotSI >= GetEleOrderSize(Page)) break;
+				Element& ObjSI = GetEleOrder(Page, SlotSI);
+				if (!SuperIndexSetTest(ObjSI, SuperIndexSet) || ObjSI.KeySpace == nullptr || ObjSI.Size == 0) continue;
+				if (!SuperIndexToUIntFunction(ObjSI, UIntE)) continue;
+				unsigned int SI = GetUIntElement(UIntE);
+				if (SI == 0) continue;
+				Out.ObjCount++;
+				if (SI < MinSI) MinSI = SI;
+				if (SI > Out.MaxSI) Out.MaxSI = SI;
+
+				try {
+					Element ObjEle;
+					GetEleOrder(Para3, 1) |= ObjSI;
+					ReadElementEnvironmentSearcherFunction(Para3, ObjEle);
+					if (ElementOrderSetTest(ObjEle, ElementOrderSet) && GetEleOrderSize(ObjEle) >= 1 &&
+						ElementOrderSetTest(GetEleOrder(ObjEle, 0), ElementOrderSet)) {
+						Element& PT = GetEleOrder(ObjEle, 0);
+						bool IsArchive = false, IsCat = false, IsConn = false;
+						std::string ShowNm;
+						for (unsigned int P = 0; P < GetEleOrderSize(PT); P++) {
+							Element& Pr = GetEleOrder(PT, P);
+							if (!ElementOrderSetTest(Pr, ElementOrderSet) || GetEleOrderSize(Pr) < 2) continue;
+							if (!SuperIndexToUIntFunction(GetEleOrder(Pr, 0), UIntE)) continue;
+							unsigned int Q = GetUIntElement(UIntE);
+							Element& Mat = GetEleOrder(Pr, 1);
+							unsigned int Lo = Q & 0xFFFFu;
+							if (Lo == 0x27u || (Lo >= 0x28u && Lo <= 0x2Eu)) {
+								IsArchive = true;
+							}
+							else if (Lo == 2u && Mat.KeySpace != nullptr && Mat.Size >= 2 && Mat.Size <= 4 &&
+								SuperIndexToUIntFunction(Mat, UIntE) && (GetUIntElement(UIntE) & 0xFFFFu) == 0x27u) {
+								IsArchive = true;
+							}
+							if (Lo == 4u || Q == 786463u || Q == 786464u) {
+								std::string T = SvcCatTrimMatStr(Mat);
+								if (Lo == 4u && !T.empty()) ShowNm = T;
+								if (T == "CategoryInfo" || T == (const char*)u8"范畴信息") IsCat = true;
+								else if (T == "ConnInfo" || T == (const char*)u8"连接信息") IsConn = true;
+							}
+						}
+						if (IsArchive && !ShowNm.empty()) {
+							if (std::find(Out.ArchivedSolutions.begin(), Out.ArchivedSolutions.end(), ShowNm) == Out.ArchivedSolutions.end()) {
+								Out.ArchivedSolutions.push_back(ShowNm);
+							}
+						}
+						if (IsConn && Out.ConnSI == 0) {
+							Out.ConnSI = SI;
+							for (unsigned int P = 0; P < GetEleOrderSize(PT); P++) {
+								Element& Pr = GetEleOrder(PT, P);
+								if (!ElementOrderSetTest(Pr, ElementOrderSet) || GetEleOrderSize(Pr) < 2) continue;
+								if (!SuperIndexToUIntFunction(GetEleOrder(Pr, 0), UIntE)) continue;
+								unsigned int Q = GetUIntElement(UIntE);
+								Element& Mat = GetEleOrder(Pr, 1);
+								if (Q == 66170u) Out.HasIntentDep = (Mat.KeySpace != nullptr && Mat.Size >= 1 && Mat.KeySpace[0] != 0);
+								else if (Q == 66171u) Out.HasScriptDep = (Mat.KeySpace != nullptr && Mat.Size >= 1 && Mat.KeySpace[0] != 0);
+								else if ((MQ.ConnIntentTargets && Q == MQ.ConnIntentTargets) ||
+									(MQ.ConnScriptTargets && Q == MQ.ConnScriptTargets)) {
+									SvcCatParseTopJsonUIntKeys(SvcCatTrimMatStr(Mat), Out.ConnTargetEntries);
+								}
+							}
+						}
+						if (IsCat && Out.CategorySI == 0) {
+							Out.CategorySI = SI;
+							for (unsigned int P = 0; P < GetEleOrderSize(PT); P++) {
+								Element& Pr = GetEleOrder(PT, P);
+								if (!ElementOrderSetTest(Pr, ElementOrderSet) || GetEleOrderSize(Pr) < 2) continue;
+								if (!SuperIndexToUIntFunction(GetEleOrder(Pr, 0), UIntE)) continue;
+								unsigned int Q = GetUIntElement(UIntE);
+								Element& Mat = GetEleOrder(Pr, 1);
+								if (Q == 786466u) Out.Doc = SvcCatTrimMatStr(Mat);
+								else if (MQ.Domain && Q == MQ.Domain) Out.DomainTag = SvcCatTrimMatStr(Mat);
+								else if (MQ.ConceptScope && Q == MQ.ConceptScope) Out.ConceptScopeJson = SvcCatTrimMatStr(Mat);
+								else if (MQ.ProvidedServices && Q == MQ.ProvidedServices) Out.ProvidedServicesJson = SvcCatTrimMatStr(Mat);
+								else if (MQ.BoundaryPolicy && Q == MQ.BoundaryPolicy) Out.BoundaryPolicyJson = SvcCatTrimMatStr(Mat);
+								else if (MQ.VerifiedFlag && Q == MQ.VerifiedFlag) {
+									Out.Verified = (Mat.KeySpace != nullptr && Mat.Size >= 1 && Mat.KeySpace[0] != 0);
+								}
+							}
+						}
+					}
+					ZeroElementFunction(EmptyElement, ObjEle);
+				}
+				catch (...) {}
+			}
+		}
+		if (MinSI != UINT_MAX) Out.Offset = MinSI & 0xFFFF0000u;
+		Out.SolCount = (unsigned int)Out.ArchivedSolutions.size();
+
+		ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 1));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 2));
+		ReleaseElementFunction(EmptyElement, Para3);
+		ReleaseElementFunction(EmptyElement, CtxSIEle);
+		ReleaseElementFunction(EmptyElement, UIntE);
+	}
+
+	static bool SvcCatFindBasicEntry(const std::vector<SvcCatBasicEntry>& Entries,
+		unsigned int TargetEntry, const std::string& TargetQuery, SvcCatBasicEntry& Out)
+	{
+		if (TargetEntry != 0) {
+			for (size_t I = 0; I < Entries.size(); I++) {
+				if (Entries[I].Entry == TargetEntry) { Out = Entries[I]; return true; }
+			}
+		}
+		if (!TargetQuery.empty()) {
+			std::string QLow = SvcCatLowerAscii(TargetQuery);
+			for (size_t I = 0; I < Entries.size(); I++) {
+				if (Entries[I].Name == TargetQuery || Entries[I].Dir == TargetQuery ||
+					SvcCatLowerAscii(Entries[I].Dir) == QLow ||
+					SvcCatLowerAscii(Entries[I].Name) == QLow) {
+					Out = Entries[I];
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	} // end anonymous namespace temporarily for Q_A::SvcCategory*Impl
+
+	namespace Q_A {
+
+	bool SvcCategoryProbeImpl(unsigned int TargetEntry, const std::string& TargetQuery,
+		SvcCategoryKbState& Out)
+	{
+		std::vector<SvcCatBasicEntry> Entries;
+		SvcCatEnumMountedEntries(Entries);
+		SvcCatBasicEntry Hit;
+		if (!SvcCatFindBasicEntry(Entries, TargetEntry, TargetQuery, Hit)) return false;
+		SvcCategoryMetaQuals MQ = SvcEnsureCategoryMetaQualities(false);
+		SvcCatPopulateKbState(Hit, MQ, Out);
+		return true;
+	}
+
+	bool SvcCategoryListAllImpl(std::vector<SvcCategoryKbState>& OutList)
+	{
+		OutList.clear();
+		std::vector<SvcCatBasicEntry> Entries;
+		SvcCatEnumMountedEntries(Entries);
+		if (Entries.empty()) return false;
+		SvcCategoryMetaQuals MQ = SvcEnsureCategoryMetaQualities(false);
+		OutList.resize(Entries.size());
+		for (size_t I = 0; I < Entries.size(); I++) {
+			SvcCatPopulateKbState(Entries[I], MQ, OutList[I]);
+		}
+		return true;
+	}
+
+	static bool SvcCatMatchesInScope(const SvcCategoryKbState& St, const std::string& QuerySym,
+		std::string& OutMatchKind)
+	{
+		if (QuerySym.empty()) return false;
+		std::string QLow = SvcCatLowerAscii(QuerySym);
+		std::vector<std::string> Arr;
+
+		SvcCatExtractJsonArray(St.ProvidedServicesJson, "exportedMaps", Arr);
+		for (size_t I = 0; I < Arr.size(); I++) {
+			if (Arr[I] == QuerySym || SvcCatLowerAscii(Arr[I]) == QLow) {
+				OutMatchKind = "exported_map:" + Arr[I];
+				return true;
+			}
+		}
+		SvcCatExtractJsonArray(St.ProvidedServicesJson, "ownedSolutions", Arr);
+		for (size_t I = 0; I < Arr.size(); I++) {
+			if (Arr[I] == QuerySym || SvcCatLowerAscii(Arr[I]) == QLow) {
+				OutMatchKind = "owned_solution:" + Arr[I];
+				return true;
+			}
+		}
+		SvcCatExtractJsonArray(St.ProvidedServicesJson, "acceptedTasks", Arr);
+		for (size_t I = 0; I < Arr.size(); I++) {
+			if (Arr[I] == QuerySym || SvcCatLowerAscii(Arr[I]) == QLow) {
+				OutMatchKind = "accepted_task:" + Arr[I];
+				return true;
+			}
+		}
+		for (size_t I = 0; I < St.ArchivedSolutions.size(); I++) {
+			if (St.ArchivedSolutions[I] == QuerySym || SvcCatLowerAscii(St.ArchivedSolutions[I]) == QLow) {
+				OutMatchKind = "archived_solution:" + St.ArchivedSolutions[I];
+				return true;
+			}
+		}
+		std::string ConceptQ = QuerySym;
+		if (ConceptQ.compare(0, 8, "concept:") == 0) ConceptQ = ConceptQ.substr(8);
+		std::string ConceptLow = SvcCatLowerAscii(ConceptQ);
+		SvcCatExtractJsonArray(St.ProvidedServicesJson, "conceptTopics", Arr);
+		for (size_t I = 0; I < Arr.size(); I++) {
+			std::string TLow = SvcCatLowerAscii(Arr[I]);
+			if (Arr[I] == ConceptQ || TLow == ConceptLow ||
+				(ConceptQ.size() >= 3 && Arr[I].find(ConceptQ) != std::string::npos)) {
+				OutMatchKind = "concept_topic:" + Arr[I];
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool SvcCategoryCheckImpl(unsigned int TargetEntry, const std::string& TargetQuery,
+		const std::string& QuerySymbol, SvcCategoryCheckResult& Out)
+	{
+		Out = SvcCategoryCheckResult();
+		if (QuerySymbol.empty()) {
+			Out.Reason = "empty_query";
+			return false;
+		}
+		std::vector<SvcCatBasicEntry> Entries;
+		SvcCatEnumMountedEntries(Entries);
+		SvcCatBasicEntry Hit;
+		if (!SvcCatFindBasicEntry(Entries, TargetEntry, TargetQuery, Hit)) {
+			Out.Reason = "target_kb_not_found";
+			return false;
+		}
+		SvcCategoryMetaQuals MQ = SvcEnsureCategoryMetaQualities(false);
+		SvcCategoryKbState St;
+		SvcCatPopulateKbState(Hit, MQ, St);
+		Out.OwnerEntry = St.Entry;
+
+		std::string MatchKind;
+		if (SvcCatMatchesInScope(St, QuerySymbol, MatchKind)) {
+			Out.Verdict = 1u;
+			Out.DelegateEntry = 0u;
+			Out.Reason = std::string("in_scope:") + St.Dir + ":" + MatchKind;
+			return true;
+		}
+
+		// 检查越界协同委派：收集本库显式声明的委派目标（delegatedTo + ConnInfo 目标 + DependOrder）
+		std::vector<unsigned int> AllowedDeps = St.Depends;
+		for (size_t I = 0; I < St.ConnTargetEntries.size(); I++) {
+			if (std::find(AllowedDeps.begin(), AllowedDeps.end(), St.ConnTargetEntries[I]) == AllowedDeps.end()) {
+				AllowedDeps.push_back(St.ConnTargetEntries[I]);
+			}
+		}
+		std::vector<std::pair<std::string, std::string> > DelegatedPairs;
+		SvcCatExtractJsonMapKeys(St.BoundaryPolicyJson, "delegatedTo", DelegatedPairs);
+		for (size_t I = 0; I < DelegatedPairs.size(); I++) {
+			SvcCatBasicEntry DepHit;
+			unsigned int DE = (unsigned int)strtoul(DelegatedPairs[I].first.c_str(), nullptr, 10);
+			if (SvcCatFindBasicEntry(Entries, (DE == 2u || DE >= 0x10000u) ? DE : 0u, DelegatedPairs[I].first, DepHit)) {
+				if (std::find(AllowedDeps.begin(), AllowedDeps.end(), DepHit.Entry) == AllowedDeps.end()) {
+					AllowedDeps.push_back(DepHit.Entry);
+				}
+			}
+		}
+
+		for (size_t I = 0; I < AllowedDeps.size(); I++) {
+			if (AllowedDeps[I] == St.Entry) continue;
+			SvcCatBasicEntry DepBase;
+			if (!SvcCatFindBasicEntry(Entries, AllowedDeps[I], "", DepBase)) continue;
+			SvcCategoryKbState DepSt;
+			SvcCatPopulateKbState(DepBase, MQ, DepSt);
+			std::string DepMatch;
+			if (SvcCatMatchesInScope(DepSt, QuerySymbol, DepMatch)) {
+				Out.Verdict = 2u;
+				Out.DelegateEntry = DepSt.Entry;
+				Out.Reason = std::string("delegated_to:") + DepSt.Dir + "(" + std::to_string(DepSt.Entry) + "):" + DepMatch;
+				return true;
+			}
+		}
+
+		Out.Verdict = 0u;
+		Out.DelegateEntry = 0u;
+		Out.Reason = std::string("out_of_scope:") + St.Dir;
+		return true;
+	}
+
+	static bool SvcCatPutSlotUnified(unsigned int EntryU, unsigned int ObjSI,
+		unsigned int QualSI, const std::string& Data, bool IsBool, bool BoolVal)
+	{
+		if (G_KbEnvP == nullptr || ObjSI == 0 || QualSI == 0) return false;
+		unsigned int MatMode = IsBool ? 3u : 0u;
+		unsigned int MatVal = (IsBool && BoolVal) ? 1u : 0u;
+		if (EntryU == 2u) {
+			Element DP3, DU3;
+			MakeUIntE(7, DU3);
+			UIntNewElementOrderFunction(DU3, DP3);
+			ReleaseElementFunction(EmptyElement, DU3);
+			MakeUIntE(7, GetEleOrder(DP3, 0));
+			MakeUIntE(2, GetEleOrder(DP3, 1));
+			MakeUIntE(ObjSI, GetEleOrder(DP3, 2));
+			MakeUIntE(QualSI, GetEleOrder(DP3, 3));
+			MakeBytesE(Data.c_str(), (unsigned int)Data.size() + 1, GetEleOrder(DP3, 4));
+			MakeUIntE(MatMode, GetEleOrder(DP3, 5));
+			MakeUIntE(MatVal, GetEleOrder(DP3, 6));
+			bool RW = false;
+			try { RW = SvcSehGuardCall("cat_put_ctx2", CoreKRSObjectOpServiceFunction, *G_KbEnvP, DP3); }
+			catch (...) {}
+			for (unsigned int S = 0; S < 7; S++) {
+				if (GetEleOrder(DP3, S).KeySpace != nullptr)
+					ReleaseElementFunction(EmptyElement, GetEleOrder(DP3, S));
+			}
+			ReleaseElementFunction(EmptyElement, DP3);
+			return RW;
+		}
+		Element Prms, U8;
+		MakeUIntE(8, U8);
+		UIntNewElementOrderFunction(U8, Prms);
+		ReleaseElementFunction(EmptyElement, U8);
+		MakeUIntE(3u, GetEleOrder(Prms, 0));
+		MakeUIntE(EntryU, GetEleOrder(Prms, 1));
+		MakeUIntE(ObjSI, GetEleOrder(Prms, 2));
+		MakeUIntE(QualSI, GetEleOrder(Prms, 3));
+		MakeBytesE(Data.c_str(), (unsigned int)Data.size() + 1, GetEleOrder(Prms, 4));
+		MakeUIntE(0, GetEleOrder(Prms, 5));
+		MakeUIntE(MatMode, GetEleOrder(Prms, 6));
+		MakeUIntE(MatVal, GetEleOrder(Prms, 7));
+		bool R2 = false;
+		try { R2 = SvcSehGuardCall("cat_put_lib", CoreKRSObjectOpServiceFunction, *G_KbEnvP, Prms); }
+		catch (...) {}
+		ReleaseElementFunction(EmptyElement, Prms);
+		return R2;
+	}
+
+	bool SvcCategorySyncImpl(unsigned int TargetEntry, const std::string& DomainTag,
+		const std::string& ScopeJson, const std::string& ServicesJson,
+		const std::string& BoundaryJson, const std::string& DocText,
+		bool DoMerge, SvcCategorySyncResult& Out)
+	{
+		Out = SvcCategorySyncResult();
+		if (G_KbEnvP == nullptr || TargetEntry == 0 || DomainTag.empty()) {
+			Out.Err = "bad_params";
+			return false;
+		}
+		SvcCategoryMetaQuals MQ = SvcEnsureCategoryMetaQualities(true);
+		if (!MQ.Domain || !MQ.ConceptScope || !MQ.ProvidedServices ||
+			!MQ.BoundaryPolicy || !MQ.VerifiedFlag) {
+			Out.Err = "meta_qualities_unavailable";
+			return false;
+		}
+		SvcCategoryKbState Cur;
+		if (!SvcCategoryProbeImpl(TargetEntry, "", Cur)) {
+			Out.Err = "target_kb_not_mounted";
+			return false;
+		}
+		unsigned int CatSI = Cur.CategorySI;
+		const char* CatZh = (const char*)u8"范畴信息";
+		if (CatSI == 0) {
+			if (TargetEntry == 2u) {
+				Element DP2, DU2;
+				MakeUIntE(5, DU2);
+				UIntNewElementOrderFunction(DU2, DP2);
+				ReleaseElementFunction(EmptyElement, DU2);
+				MakeUIntE(6, GetEleOrder(DP2, 0));
+				MakeUIntE(0, GetEleOrder(DP2, 1));
+				MakeUIntE(0, GetEleOrder(DP2, 2));
+				MakeUIntE(0, GetEleOrder(DP2, 3));
+				MakeBytesE(CatZh, (unsigned int)strlen(CatZh) + 1, GetEleOrder(DP2, 4));
+				try { SvcSehGuardCall("cat_new_ctx2", CoreKRSObjectOpServiceFunction, *G_KbEnvP, DP2); }
+				catch (...) {}
+				CatSI = GetEleOrder(DP2, 2).KeySpace != nullptr ?
+					GetUIntElement(GetEleOrder(DP2, 2)) : 0;
+				for (unsigned int S = 0; S < 5; S++) {
+					if (GetEleOrder(DP2, S).KeySpace != nullptr)
+						ReleaseElementFunction(EmptyElement, GetEleOrder(DP2, S));
+				}
+				ReleaseElementFunction(EmptyElement, DP2);
+			}
+			else {
+				// 先把 ISID 末端推进到语境内真实最大 SI：Op=1 按「ISID 末端 + 1」分配，
+				// 若库内已有对象落在 ISID 末端之外（实测 Constant_KRS 的 ConnInfo=458758
+				// 而末端=458757），新建会直接覆盖该既有对象。
+				if (Cur.MaxSI != 0) {
+					Element P8r, U8r;
+					MakeUIntE(8, U8r); UIntNewElementOrderFunction(U8r, P8r);
+					ReleaseElementFunction(EmptyElement, U8r);
+					MakeUIntE(5u, GetEleOrder(P8r, 0));
+					MakeUIntE(TargetEntry, GetEleOrder(P8r, 1));
+					MakeUIntE(Cur.MaxSI, GetEleOrder(P8r, 2));
+					MakeUIntE(0, GetEleOrder(P8r, 3));
+					MakeBytesE("", 1, GetEleOrder(P8r, 4));
+					MakeUIntE(0, GetEleOrder(P8r, 5));
+					MakeUIntE(0, GetEleOrder(P8r, 6));
+					MakeUIntE(0, GetEleOrder(P8r, 7));
+					try { SvcSehGuardCall("cat_pre_resync", CoreKRSObjectOpServiceFunction, *G_KbEnvP, P8r); }
+					catch (...) {}
+					ReleaseElementFunction(EmptyElement, P8r);
+				}
+				Element Prms, U8;
+				MakeUIntE(8, U8);
+				UIntNewElementOrderFunction(U8, Prms);
+				ReleaseElementFunction(EmptyElement, U8);
+				MakeUIntE(1u, GetEleOrder(Prms, 0));
+				MakeUIntE(TargetEntry, GetEleOrder(Prms, 1));
+				MakeUIntE(0, GetEleOrder(Prms, 2));
+				MakeUIntE(0, GetEleOrder(Prms, 3));
+				MakeBytesE("CategoryInfo", 13, GetEleOrder(Prms, 4));
+				MakeUIntE(0, GetEleOrder(Prms, 5));
+				MakeUIntE(0, GetEleOrder(Prms, 6));
+				MakeUIntE(0, GetEleOrder(Prms, 7));
+				try { SvcSehGuardCall("cat_new_lib", CoreKRSObjectOpServiceFunction, *G_KbEnvP, Prms); }
+				catch (...) {}
+				CatSI = GetEleOrder(Prms, 5).KeySpace != nullptr ?
+					GetUIntElement(GetEleOrder(Prms, 5)) : 0;
+				ReleaseElementFunction(EmptyElement, Prms);
+			}
+		}
+		if (CatSI == 0) {
+			Out.Err = "create_category_object_failed";
+			return false;
+		}
+		if (Cur.CategorySI == 0 && TargetEntry != 2u && CatSI <= Cur.MaxSI) {
+			// 防御：新分配 SI 不得落在既有对象区间内（否则即覆盖既有对象）
+			fprintf(stderr, "[CAT] refuse si=%u <= maxSI=%u entry=%u\n", CatSI, Cur.MaxSI, TargetEntry);
+			fflush(stderr);
+			Out.Err = "category_si_collision";
+			return false;
+		}
+
+		std::string FinalDoc = DocText.empty() ?
+			(Cur.Doc.empty() ? (Cur.Name + (const char*)u8"（" + Cur.Dir +
+				(const char*)u8"）自身范畴认识对象：定义本知识库所属范畴域、概念疆界、知识服务能力与越界委派契约。") : Cur.Doc)
+			: DocText;
+		std::string FinalScope = ScopeJson.empty() ?
+			(Cur.ConceptScopeJson.empty() ? (std::string("{\"kbDir\":\"") + Cur.Dir + "\",\"objectCount\":" + std::to_string(Cur.ObjCount) + "}") : Cur.ConceptScopeJson)
+			: ScopeJson;
+		std::string FinalSvcs = ServicesJson.empty() ?
+			(Cur.ProvidedServicesJson.empty() ? "{\"serviceMode\":\"concept\",\"exportedMaps\":[],\"ownedSolutions\":[],\"acceptedTasks\":[],\"conceptTopics\":[]}" : Cur.ProvidedServicesJson)
+			: ServicesJson;
+		std::string FinalBound = BoundaryJson.empty() ?
+			(Cur.BoundaryPolicyJson.empty() ? "{\"inScope\":\"domain_self\",\"outOfScope\":[],\"delegatedTo\":{},\"rejectRule\":\"reject_or_suspend\"}" : Cur.BoundaryPolicyJson)
+			: BoundaryJson;
+
+		unsigned int ShowQ = (CatSI & 0xFFFF0000u) + 4u;
+		SvcCatPutSlotUnified(TargetEntry, CatSI, ShowQ, CatZh, false, false);
+		SvcCatPutSlotUnified(TargetEntry, CatSI, 786463u, "CategoryInfo", false, false);
+		SvcCatPutSlotUnified(TargetEntry, CatSI, 786464u, CatZh, false, false);
+		SvcCatPutSlotUnified(TargetEntry, CatSI, 786466u, FinalDoc, false, false);
+		SvcCatPutSlotUnified(TargetEntry, CatSI, MQ.Domain, DomainTag, false, false);
+		SvcCatPutSlotUnified(TargetEntry, CatSI, MQ.ConceptScope, FinalScope, false, false);
+		SvcCatPutSlotUnified(TargetEntry, CatSI, MQ.ProvidedServices, FinalSvcs, false, false);
+		SvcCatPutSlotUnified(TargetEntry, CatSI, MQ.BoundaryPolicy, FinalBound, false, false);
+		SvcCatPutSlotUnified(TargetEntry, CatSI, MQ.VerifiedFlag, "", true, true);
+
+		if (DoMerge && TargetEntry != 2u) {
+			unsigned int EndU = CatSI > Cur.MaxSI ? CatSI : Cur.MaxSI;
+			if (EndU != 0) {
+				Element P8, U8;
+				MakeUIntE(8, U8); UIntNewElementOrderFunction(U8, P8);
+				ReleaseElementFunction(EmptyElement, U8);
+				MakeUIntE(5u, GetEleOrder(P8, 0));
+				MakeUIntE(TargetEntry, GetEleOrder(P8, 1));
+				MakeUIntE(EndU, GetEleOrder(P8, 2));
+				MakeUIntE(0, GetEleOrder(P8, 3));
+				MakeBytesE("", 1, GetEleOrder(P8, 4));
+				MakeUIntE(0, GetEleOrder(P8, 5));
+				MakeUIntE(0, GetEleOrder(P8, 6));
+				MakeUIntE(0, GetEleOrder(P8, 7));
+				try { SvcSehGuardCall("cat_resync", CoreKRSObjectOpServiceFunction, *G_KbEnvP, P8); }
+				catch (...) {}
+				ReleaseElementFunction(EmptyElement, P8);
+			}
+			Element MP4, MU8;
+			MakeUIntE(2, MU8); UIntNewElementOrderFunction(MU8, MP4);
+			ReleaseElementFunction(EmptyElement, MU8);
+			MakeUIntE(TargetEntry, GetEleOrder(MP4, 0));
+			MakeBoolE(false, GetEleOrder(MP4, 1));
+			try { CoreKRSMergeKRSStorageFunction(*G_KbEnvP, MP4); }
+			catch (...) {}
+			ReleaseElementFunction(EmptyElement, MP4);
+		}
+
+		Out.Ok = 1u;
+		Out.CategorySI = CatSI;
+		Out.Verified = 1u;
+		return true;
+	}
+
+	bool SvcCategoryAuditImpl(unsigned int TargetEntry, const std::string& TargetQuery,
+		SvcCategoryAuditResult& Out)
+	{
+		Out = SvcCategoryAuditResult();
+		std::vector<SvcCatBasicEntry> Entries;
+		SvcCatEnumMountedEntries(Entries);
+		SvcCatBasicEntry Hit;
+		if (!SvcCatFindBasicEntry(Entries, TargetEntry, TargetQuery, Hit)) {
+			Out.DriftCode = 1u;
+			Out.Summary = "target_kb_not_found";
+			return false;
+		}
+		SvcCategoryMetaQuals MQ = SvcEnsureCategoryMetaQualities(false);
+		SvcCategoryKbState St;
+		SvcCatPopulateKbState(Hit, MQ, St);
+
+		Out.Entry = St.Entry;
+		Out.Name = St.Name;
+		Out.Dir = St.Dir;
+		Out.CategorySI = St.CategorySI;
+		Out.DomainTag = St.DomainTag;
+
+		if (St.CategorySI == 0) {
+			Out.Ok = 0u;
+			Out.DriftCode = 1u;
+			Out.Summary = "missing_category_info";
+			return true;
+		}
+		if (St.DomainTag.empty() || St.ConceptScopeJson.empty() ||
+			St.ProvidedServicesJson.empty() || St.BoundaryPolicyJson.empty() || !St.Verified) {
+			Out.Ok = 0u;
+			Out.DriftCode = 2u;
+			Out.Summary = "incomplete_category_slots";
+			return true;
+		}
+		if (St.ProvidedServicesJson.find("\"serviceMode\"") == std::string::npos ||
+			St.BoundaryPolicyJson.find("\"inScope\"") == std::string::npos) {
+			Out.Ok = 0u;
+			Out.DriftCode = 3u;
+			Out.Summary = "malformed_service_or_boundary_contract";
+			return true;
+		}
+		// 校验 delegatedTo 中的目标库均在已挂载知识库集合中且与本库依赖集合自洽
+		std::vector<std::pair<std::string, std::string> > DelegatedPairs;
+		SvcCatExtractJsonMapKeys(St.BoundaryPolicyJson, "delegatedTo", DelegatedPairs);
+		for (size_t I = 0; I < DelegatedPairs.size(); I++) {
+			SvcCatBasicEntry DepHit;
+			unsigned int DE = (unsigned int)strtoul(DelegatedPairs[I].first.c_str(), nullptr, 10);
+			if (!SvcCatFindBasicEntry(Entries, (DE == 2u || DE >= 0x10000u) ? DE : 0u, DelegatedPairs[I].first, DepHit)) {
+				Out.Ok = 0u;
+				Out.DriftCode = 4u;
+				Out.Summary = std::string("unknown_delegated_target:") + DelegatedPairs[I].first;
+				return true;
+			}
+		}
+
+		Out.Ok = 1u;
+		Out.DriftCode = 0u;
+		Out.Summary = std::string("consistent:") + St.DomainTag;
+		return true;
+	}
+
+	} // namespace Q_A
+
+	namespace { // resume anonymous namespace
 	std::string SvcWsObjStr(Element& Pkg, const char* Key)
 	{
 		Element* V = ObjField(Pkg, Key);
@@ -3922,6 +4935,8 @@ int ServiceDaemonMain(bool Sandbox)
 				catch (...) {}
 			}
 		}).detach();
+		// 提升 Windows 定时器精度至 1ms（默认 15.625ms）：消除请求轮询 Sleep(2) 与步进泵 Sleep(1) 的 15.6ms 量化延迟
+		timeBeginPeriod(1);
 		// 监控自走循环：判定在 DLL（可替换的知识库行为），
 		// 节拍器在宿主（避免 DLL 卸载后线程悬空）。
 		MonStartLoop(500);
@@ -3993,6 +5008,7 @@ int ServiceDaemonMain(bool Sandbox)
 			G_KbEnvP = &Environment;
 			extern Element* SvcUiDataEnvP;
 			SvcUiDataEnvP = &Environment;
+			KBLifecycleBindEnvironment(&Environment, nullptr);
 			std::cout << "kernel dictionaries loaded\n";
 
 // ===== 统一挂接两个插件库的宿主表 =====
@@ -4045,6 +5061,7 @@ int ServiceDaemonMain(bool Sandbox)
 					GetEleOrder(PrepDomain, 1).KeySpace != nullptr) {
 					gSvcEngine |= GetEleOrder(PrepDomain, 1);
 					gSvcEngineP = &gSvcEngine;
+					KBLifecycleBindEnvironment(&Environment, &gSvcEngine);
 					// 默�?��?�主派发：ServiceLoop 脚本�?�?尚未稳定领取请求�?
 					// 显式设置 Q_A_SVC_ENGINE=1 才启用引擎驱动�??
 					gEngineDriven = GetEnvironmentVariableA("Q_A_SVC_ENGINE", nullptr, 0) != 0;
@@ -9759,6 +10776,110 @@ else if (Op == "imgui.runscript") {
 					unsigned int RoundsRun = 0;
 					bool Finished = false;
 					bool ExpectSeen = false;
+					struct DbgCaseVarPod {
+						std::string Name;
+						unsigned int Ctx = 0;
+						unsigned int Si = 0;
+						unsigned int Sz = 0;
+						unsigned int AddrHi = 0;
+						unsigned int AddrLo = 0;
+						std::string Data;
+						unsigned int Mode = 2u;
+					};
+					std::vector<DbgCaseVarPod> FinalVarPods;
+					std::vector<DbgCaseVarPod> LastGoodVarPods;
+					std::map<std::string, unsigned int> StepLastGot;
+					std::map<std::string, bool> StepLastOk;
+					auto CaptureStepVars = [&](Element& StepVars) {
+						if (!ElementOrderSetTest(StepVars, ElementOrderSet)) return;
+						unsigned int VN = GetEleOrderSize(StepVars);
+						if (VN == 0) return;
+						std::vector<DbgCaseVarPod> Cur;
+						Cur.reserve(VN);
+						for (unsigned int VI = 0; VI < VN; VI++) {
+							Element& SrcR = GetEleOrder(StepVars, VI);
+							if (!ElementOrderSetTest(SrcR, ElementOrderSet) ||
+								GetEleOrderSize(SrcR) < 7) continue;
+							DbgCaseVarPod P2;
+							Element& NE = GetEleOrder(SrcR, 0);
+							if (NE.KeySpace != nullptr && NE.Size > 0) {
+								P2.Name.assign(NE.KeySpace, NE.Size);
+								while (!P2.Name.empty() && P2.Name.back() == '\0') P2.Name.pop_back();
+							}
+							P2.Ctx = GetEleOrder(SrcR, 1).KeySpace != nullptr ? GetUIntElement(GetEleOrder(SrcR, 1)) : 0u;
+							P2.Si = GetEleOrder(SrcR, 2).KeySpace != nullptr ? GetUIntElement(GetEleOrder(SrcR, 2)) : 0u;
+							P2.Sz = GetEleOrder(SrcR, 3).KeySpace != nullptr ? GetUIntElement(GetEleOrder(SrcR, 3)) : 0u;
+							P2.AddrHi = GetEleOrder(SrcR, 4).KeySpace != nullptr ? GetUIntElement(GetEleOrder(SrcR, 4)) : 0u;
+							P2.AddrLo = GetEleOrder(SrcR, 5).KeySpace != nullptr ? GetUIntElement(GetEleOrder(SrcR, 5)) : 0u;
+							Element& DE = GetEleOrder(SrcR, 6);
+							if (DE.KeySpace != nullptr && DE.Size > 0) {
+								P2.Data.assign(DE.KeySpace, DE.Size);
+							}
+							if (GetEleOrderSize(SrcR) >= 8 &&
+								GetEleOrder(SrcR, 7).KeySpace != nullptr &&
+								GetEleOrder(SrcR, 7).Size >= sizeof(unsigned int)) {
+								P2.Mode = GetUIntElement(GetEleOrder(SrcR, 7));
+							}
+							if (P2.Sz > 0 && !P2.Name.empty() && !P2.Data.empty()) {
+								if (P2.Data.size() == sizeof(unsigned int)) {
+									unsigned int UV = 0;
+									memcpy(&UV, P2.Data.data(), sizeof(unsigned int));
+									StepLastGot[P2.Name] = UV;
+									StepLastOk[P2.Name] = true;
+								}
+								else if (P2.Data.size() == sizeof(bool)) {
+									StepLastGot[P2.Name] = ((unsigned char)P2.Data[0] != 0) ? 1u : 0u;
+									StepLastOk[P2.Name] = true;
+								}
+							}
+							Cur.push_back(P2);
+						}
+						if (Cur.empty()) return;
+						FinalVarPods = Cur;
+						if (LastGoodVarPods.size() != Cur.size()) {
+							LastGoodVarPods = Cur;
+						}
+						else {
+							for (size_t VI = 0; VI < Cur.size(); VI++) {
+								if (Cur[VI].Sz > 0 && !Cur[VI].Data.empty()) {
+									LastGoodVarPods[VI] = Cur[VI];
+								}
+							}
+						}
+					};
+					auto PackPodVarsArr = [&](const std::vector<DbgCaseVarPod>& Pods, Element& ArrOut) {
+						std::vector<Element> Store(Pods.size());
+						std::vector<Element*> Items;
+						Items.reserve(Pods.size());
+						for (size_t VI = 0; VI < Pods.size(); VI++) {
+							const DbgCaseVarPod& P2 = Pods[VI];
+							char Hex[24];
+							snprintf(Hex, sizeof(Hex), "0x%08X%08X", P2.AddrHi, P2.AddrLo);
+							const char* ModeStr = (P2.Mode == 0u) ? "Login"
+								: (P2.Mode == 1u) ? "Logout"
+								: (P2.Mode == 3u) ? "LoginOut" : "Common";
+							Element NP, CP, SP, ZP, AP, DP, MP;
+							StrPkgN(SvcGbkToUtf8(P2.Name), NP);
+							UIntPkg(P2.Ctx, CP);
+							UIntPkg(P2.Si, SP);
+							UIntPkg(P2.Sz, ZP);
+							StrPkgN(Hex, AP);
+							StrPkgN(SvcWsB64(P2.Data), DP);
+							StrPkgN(ModeStr, MP);
+							ObjPkg({ {"name",&NP},{"context",&CP},{"si",&SP},
+								{"size",&ZP},{"addr",&AP},{"data",&DP},{"mode",&MP} }, Store[VI]);
+							Items.push_back(&Store[VI]);
+							ReleaseElementFunction(EmptyElement, NP);
+							ReleaseElementFunction(EmptyElement, CP);
+							ReleaseElementFunction(EmptyElement, SP);
+							ReleaseElementFunction(EmptyElement, ZP);
+							ReleaseElementFunction(EmptyElement, AP);
+							ReleaseElementFunction(EmptyElement, DP);
+							ReleaseElementFunction(EmptyElement, MP);
+						}
+						ArrPkg(Items, ArrOut);
+						for (size_t VI = 0; VI < Store.size(); VI++) ReleaseElementFunction(EmptyElement, Store[VI]);
+					};
 					if (Fail.empty()) {
 						for (unsigned int R = 0; R < Rounds; R++) {
 							Element SD, SO, SU;
@@ -9773,9 +10894,14 @@ else if (Op == "imgui.runscript") {
 							ZeroElementFunction(EmptyElement, GetEleOrder(SD, 0));
 							ReleaseElementFunction(EmptyElement, SD);
 							RoundsRun++;
-							if (SOk && GetEleOrderSize(SO) > 2 &&
-								GetEleOrder(SO, 2).KeySpace != nullptr)
-								Finished = GetBoolElement(GetEleOrder(SO, 2));
+							if (SOk) {
+								if (GetEleOrderSize(SO) > 4) {
+									try { CaptureStepVars(GetEleOrder(SO, 4)); } catch (...) {}
+								}
+								if (GetEleOrderSize(SO) > 2 &&
+									GetEleOrder(SO, 2).KeySpace != nullptr)
+									Finished = GetBoolElement(GetEleOrder(SO, 2));
+							}
 							ReleaseElementFunction(EmptyElement, SO);
 							if (!SOk) break;
 							if (Finished) break;
@@ -9824,6 +10950,12 @@ else if (Op == "imgui.runscript") {
 									ExpName[I].first, (int)I, V);
 							}
 							catch (...) { Ok2 = false; }
+							// 若案例末层含 ReleaseElement（如 MathCase_UIntAdd 释放 Result1/Result2），
+							// 收敛后语境槽已清空，回退取步进期间捕获到的最后有效计算结果。
+							if (!Ok2 && StepLastOk[ExpName[I].first]) {
+								V = StepLastGot[ExpName[I].first];
+								Ok2 = true;
+							}
 							Got[ExpName[I].first] = V;
 							GotOk[ExpName[I].first] = Ok2;
 						}
@@ -9940,11 +11072,14 @@ else if (Op == "imgui.runscript") {
 						// 表现为 `finished`/`ok`/`present` 在线上全是 null
 						// （实测：passed/failed/expect/got 是 UInt 都正常，
 						//  只有这四个 Bool 字段变 null）。
-						Element RepArr, StubRepArr, TraceArr, PassU, FailU, SPassU, SFailU, RoundsU, FinB, OkB, SeenB;
+						Element RepArr, StubRepArr, TraceArr, VarsArr, LastGoodArr;
+						Element PassU, FailU, SPassU, SFailU, RoundsU, FinB, OkB, SeenB;
 						Element FinRaw, OkRaw, SeenRaw;
 						ArrPkg(Reps, RepArr);
 						ArrPkg(StubReps, StubRepArr);
 						ArrPkg(TraceReps, TraceArr);
+						PackPodVarsArr(FinalVarPods, VarsArr);
+						PackPodVarsArr(LastGoodVarPods, LastGoodArr);
 						UIntPkg(Passed, PassU);
 						UIntPkg(Failed, FailU);
 						UIntPkg(StubPassed, SPassU);
@@ -9964,10 +11099,13 @@ else if (Op == "imgui.runscript") {
 							{"rounds",&RoundsU},{"finished",&FinB},
 							{"expectSeen",&SeenB},
 							{"ok",&OkB},{"reports",&RepArr},
-							{"stubReports",&StubRepArr},{"simTrace",&TraceArr} }, PayPkg);
+							{"stubReports",&StubRepArr},{"simTrace",&TraceArr},
+							{"vars",&VarsArr},{"lastGoodVars",&LastGoodArr} }, PayPkg);
 						ReleaseElementFunction(EmptyElement, RepArr);
 						ReleaseElementFunction(EmptyElement, StubRepArr);
 						ReleaseElementFunction(EmptyElement, TraceArr);
+						ReleaseElementFunction(EmptyElement, VarsArr);
+						ReleaseElementFunction(EmptyElement, LastGoodArr);
 						ReleaseElementFunction(EmptyElement, PassU);
 						ReleaseElementFunction(EmptyElement, FailU);
 						ReleaseElementFunction(EmptyElement, SPassU);
@@ -10285,13 +11423,72 @@ else if (Op == "imgui.runscript") {
 					if (!Fn) { Ok = false; Err = "sandbox_task_failed"; Pack(3, OpOut, PayPkg); }
 					else {
 						Element CP, VP;
-						UIntPkg(GetUIntElement(GetEleOrder(ROut, 0)), CP);
-						UIntPkg(GetUIntElement(GetEleOrder(ROut, 1)), VP);
+						unsigned int CodeV = (ElementOrderSetTest(ROut, ElementOrderSet) &&
+							GetEleOrderSize(ROut) > 0 &&
+							GetEleOrder(ROut, 0).KeySpace != nullptr &&
+							GetEleOrder(ROut, 0).Size == sizeof(unsigned int))
+							? GetUIntElement(GetEleOrder(ROut, 0)) : 0u;
+						unsigned int ValV = (ElementOrderSetTest(ROut, ElementOrderSet) &&
+							GetEleOrderSize(ROut) > 1 &&
+							GetEleOrder(ROut, 1).KeySpace != nullptr &&
+							GetEleOrder(ROut, 1).Size == sizeof(unsigned int))
+							? GetUIntElement(GetEleOrder(ROut, 1)) : 0u;
+						UIntPkg(CodeV, CP);
+						UIntPkg(ValV, VP);
 						ObjPkg({ {"code",&CP},{"value",&VP} }, PayPkg);
 						ReleaseElementFunction(EmptyElement, CP);
 						ReleaseElementFunction(EmptyElement, VP);
 					}
 					ReleaseElementFunction(EmptyElement, ROut);
+				}
+			}
+			else if (Op == "sandbox.branch.register" || Op == "sandbox.branch.clear") {
+				extern bool SvcSandboxPopulateBranchFilters(Element& Env);
+				extern void SvcRetireDbgRouteKey(Element& Env, const std::string& K);
+				if (!Sandbox || KbDomainP == nullptr) {
+					Ok = false; Err = Sandbox ? "kernel_not_ready" : "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else if (Op == "sandbox.branch.clear") {
+					BootstrapBranchFilterClearRuntimeOnly();
+					BootstrapBranchFilterResetGates();
+					try { SvcSandboxPopulateBranchFilters(Environment); } catch (...) {}
+					Element CP;
+					UIntPkg(1u, CP);
+					ObjPkg({ {"code",&CP} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, CP);
+				}
+				else {
+					Element ParamsOut;
+					SvcField(Req, "params", ParamsOut);
+					BootstrapBranchCandidateSpec Spec;
+					Spec.ProblemKey = SvcWsStrParam(ParamsOut, "problem");
+					Spec.FilterKey = SvcWsStrParam(ParamsOut, "filter");
+					Spec.CandidateStem = SvcWsStrParam(ParamsOut, "candidate");
+					Spec.ArchiveSI = SvcWsUIntParam(ParamsOut, "archive", 0);
+					Spec.ParamName = SvcWsStrParam(ParamsOut, "param");
+					Spec.SymbolValue = SvcWsStrParam(ParamsOut, "symbol");
+					if (Spec.SymbolValue.empty()) Spec.SymbolValue = SvcWsStrParam(ParamsOut, "value");
+					Spec.NextKey = SvcWsStrParam(ParamsOut, "nextKey");
+					Spec.RuntimeOnly = true;
+					ReleaseElementFunction(EmptyElement, ParamsOut);
+
+					unsigned int PageSI = BootstrapBranchFilterRegisterSpec(Spec);
+					if (PageSI == 0) {
+						Ok = false; Err = "invalid_branch_spec";
+						Pack(3, OpOut, PayPkg);
+					}
+					else {
+						try { SvcRetireDbgRouteKey(Environment, Spec.ProblemKey); } catch (...) {}
+						bool PopOk = false;
+						try { PopOk = SvcSandboxPopulateBranchFilters(Environment); } catch (...) { PopOk = false; }
+						Element CP, PP;
+						UIntPkg(PopOk ? 1u : 3u, CP);
+						UIntPkg(PageSI, PP);
+						ObjPkg({ {"code",&CP},{"pageSI",&PP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, CP);
+						ReleaseElementFunction(EmptyElement, PP);
+					}
 				}
 			}
 			else if (Op == "sandbox.load") {
@@ -10574,8 +11771,10 @@ else if (Op == "imgui.runscript") {
 							extern bool SvcRegisterPostKeyAsCandidate(Element&, const std::string&,
 								unsigned int&);
 							try { SvcAutoRegisterRouteKey(Environment, NmL); } catch (...) {}
-							unsigned int CA = UINT_MAX;
-							try { SvcRegisterPostKeyAsCandidate(Environment, NmL, CA); } catch (...) {}
+							if (AttachU != 0) {
+								unsigned int CA = UINT_MAX;
+								try { SvcRegisterPostKeyAsCandidate(Environment, NmL, CA); } catch (...) {}
+							}
 						}
 						NewUIntElementFunction(EmptyElement, POut);
 						bool POk = false;
@@ -10832,6 +12031,562 @@ else if (Op == "imgui.runscript") {
 					}
 				}
 			}
+			else if (Op == "category.inspect") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				std::string NameQ = SvcWsStrParam(ParamsOut, "name");
+				bool WantAll = SvcWsBoolParam(ParamsOut, "all", false) ||
+					(EntryU == 0 && NameQ.empty());
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				auto PackKbCat = [&](const SvcCategoryKbState& St, Element& OutObj) {
+					Element EP, CP, OP, OJP, SLP, CSI, VP, NP, DP, DMP, DOCP, SCP, SVP, BPP;
+					UIntPkg(St.Entry, EP);
+					UIntPkg(St.Context, CP);
+					UIntPkg(St.Offset, OP);
+					UIntPkg(St.ObjCount, OJP);
+					UIntPkg(St.SolCount, SLP);
+					UIntPkg(St.CategorySI, CSI);
+					{
+						Element BC;
+						MakeBoolE(St.Verified, BC);
+						Pack(1, BC, VP);
+						ReleaseElementFunction(EmptyElement, BC);
+					}
+					StrPkgN(St.Name, NP);
+					StrPkgN(St.Dir, DP);
+					StrPkgN(St.DomainTag, DMP);
+					StrPkgN(St.Doc, DOCP);
+					StrPkgN(St.ConceptScopeJson, SCP);
+					StrPkgN(St.ProvidedServicesJson, SVP);
+					StrPkgN(St.BoundaryPolicyJson, BPP);
+					ObjPkg({
+						{"entry",&EP},{"context",&CP},{"offset",&OP},
+						{"objects",&OJP},{"solutions",&SLP},{"categorySI",&CSI},
+						{"verified",&VP},{"name",&NP},{"dir",&DP},
+						{"domain",&DMP},{"doc",&DOCP},
+						{"conceptScope",&SCP},{"providedServices",&SVP},
+						{"boundaryPolicy",&BPP}
+					}, OutObj);
+					ReleaseElementFunction(EmptyElement, EP);
+					ReleaseElementFunction(EmptyElement, CP);
+					ReleaseElementFunction(EmptyElement, OP);
+					ReleaseElementFunction(EmptyElement, OJP);
+					ReleaseElementFunction(EmptyElement, SLP);
+					ReleaseElementFunction(EmptyElement, CSI);
+					ReleaseElementFunction(EmptyElement, VP);
+					ReleaseElementFunction(EmptyElement, NP);
+					ReleaseElementFunction(EmptyElement, DP);
+					ReleaseElementFunction(EmptyElement, DMP);
+					ReleaseElementFunction(EmptyElement, DOCP);
+					ReleaseElementFunction(EmptyElement, SCP);
+					ReleaseElementFunction(EmptyElement, SVP);
+					ReleaseElementFunction(EmptyElement, BPP);
+				};
+
+				if (WantAll) {
+					std::vector<SvcCategoryKbState> All;
+					SvcCategoryListAllImpl(All);
+					std::vector<Element> Items(All.size());
+					std::vector<Element*> ItemPtrs;
+					unsigned int WithCat = 0;
+					for (size_t I = 0; I < All.size(); I++) {
+						if (All[I].CategorySI != 0) WithCat++;
+						PackKbCat(All[I], Items[I]);
+						ItemPtrs.push_back(&Items[I]);
+					}
+					Element ArrE, TotP, CatCntP;
+					ArrPkg(ItemPtrs, ArrE);
+					UIntPkg((unsigned int)All.size(), TotP);
+					UIntPkg(WithCat, CatCntP);
+					ObjPkg({ {"total",&TotP},{"categorized",&CatCntP},{"items",&ArrE} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, ArrE);
+					ReleaseElementFunction(EmptyElement, TotP);
+					ReleaseElementFunction(EmptyElement, CatCntP);
+					for (size_t I = 0; I < Items.size(); I++) ReleaseElementFunction(EmptyElement, Items[I]);
+					Ok = true;
+				}
+				else {
+					SvcCategoryKbState St;
+					if (!SvcCategoryProbeImpl(EntryU, NameQ, St)) {
+						Ok = false; Err = "kb_not_found";
+						EmptyOrderPkg(PayPkg);
+					}
+					else {
+						PackKbCat(St, PayPkg);
+						Ok = true;
+					}
+				}
+			}
+			else if (Op == "category.check") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				std::string NameQ = SvcWsStrParam(ParamsOut, "name");
+				std::string QueryS = SvcWsStrParam(ParamsOut, "query");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				SvcCategoryCheckResult Res;
+				if (!SvcCategoryCheckImpl(EntryU, NameQ, QueryS, Res)) {
+					static thread_local std::string CatChkErr;
+					CatChkErr = Res.Reason.empty() ? "category_check_failed" : Res.Reason;
+					Ok = false; Err = CatChkErr.c_str();
+					EmptyOrderPkg(PayPkg);
+				}
+				else {
+					const char* VLabel = Res.Verdict == 1u ? "in_scope" :
+						(Res.Verdict == 2u ? "delegated" : "out_of_scope");
+					Element VP, VLP, OP, DP, RP;
+					UIntPkg(Res.Verdict, VP);
+					StrPkg(VLabel, VLP);
+					UIntPkg(Res.OwnerEntry, OP);
+					UIntPkg(Res.DelegateEntry, DP);
+					StrPkgN(Res.Reason, RP);
+					ObjPkg({
+						{"verdict",&VP},{"verdictLabel",&VLP},
+						{"ownerEntry",&OP},{"delegateEntry",&DP},
+						{"reason",&RP}
+					}, PayPkg);
+					ReleaseElementFunction(EmptyElement, VP);
+					ReleaseElementFunction(EmptyElement, VLP);
+					ReleaseElementFunction(EmptyElement, OP);
+					ReleaseElementFunction(EmptyElement, DP);
+					ReleaseElementFunction(EmptyElement, RP);
+					Ok = true;
+				}
+			}
+			else if (Op == "category.register") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				std::string DomainTag = SvcWsStrParam(ParamsOut, "domain");
+				std::string ScopeJ = SvcWsStrParam(ParamsOut, "conceptScope");
+				std::string SvcsJ = SvcWsStrParam(ParamsOut, "providedServices");
+				std::string BoundJ = SvcWsStrParam(ParamsOut, "boundaryPolicy");
+				std::string DocS = SvcWsStrParam(ParamsOut, "doc");
+				bool DoMerge = SvcWsBoolParam(ParamsOut, "merge", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				SvcCategorySyncResult Res;
+				if (!SvcCategorySyncImpl(EntryU, DomainTag, ScopeJ, SvcsJ, BoundJ, DocS, DoMerge, Res)) {
+					static thread_local std::string CatRegErr;
+					CatRegErr = Res.Err.empty() ? "category_register_failed" : Res.Err;
+					Ok = false; Err = CatRegErr.c_str();
+					EmptyOrderPkg(PayPkg);
+				}
+				else {
+					Element OKP, SIP, VP;
+					UIntPkg(Res.Ok, OKP);
+					UIntPkg(Res.CategorySI, SIP);
+					UIntPkg(Res.Verified, VP);
+					ObjPkg({ {"ok",&OKP},{"categorySI",&SIP},{"verified",&VP} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, OKP);
+					ReleaseElementFunction(EmptyElement, SIP);
+					ReleaseElementFunction(EmptyElement, VP);
+					Ok = true;
+				}
+			}
+			else if (Op == "category.audit") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				std::string NameQ = SvcWsStrParam(ParamsOut, "name");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				if (EntryU != 0 || !NameQ.empty()) {
+					SvcCategoryAuditResult Res;
+					if (!SvcCategoryAuditImpl(EntryU, NameQ, Res)) {
+						static thread_local std::string CatAudErr;
+						CatAudErr = Res.Summary.empty() ? "kb_not_found" : Res.Summary;
+						Ok = false; Err = CatAudErr.c_str();
+						EmptyOrderPkg(PayPkg);
+					}
+					else {
+						Element OKP, EP, SIP, DCP, NP, DP, DMP, SMP;
+						UIntPkg(Res.Ok, OKP);
+						UIntPkg(Res.Entry, EP);
+						UIntPkg(Res.CategorySI, SIP);
+						UIntPkg(Res.DriftCode, DCP);
+						StrPkgN(Res.Name, NP);
+						StrPkgN(Res.Dir, DP);
+						StrPkgN(Res.DomainTag, DMP);
+						StrPkgN(Res.Summary, SMP);
+						ObjPkg({
+							{"ok",&OKP},{"entry",&EP},{"categorySI",&SIP},
+							{"driftCode",&DCP},{"name",&NP},{"dir",&DP},
+							{"domain",&DMP},{"summary",&SMP}
+						}, PayPkg);
+						ReleaseElementFunction(EmptyElement, OKP);
+						ReleaseElementFunction(EmptyElement, EP);
+						ReleaseElementFunction(EmptyElement, SIP);
+						ReleaseElementFunction(EmptyElement, DCP);
+						ReleaseElementFunction(EmptyElement, NP);
+						ReleaseElementFunction(EmptyElement, DP);
+						ReleaseElementFunction(EmptyElement, DMP);
+						ReleaseElementFunction(EmptyElement, SMP);
+						Ok = true;
+					}
+				}
+				else {
+					std::vector<SvcCatBasicEntry> Entries;
+					SvcCatEnumMountedEntries(Entries);
+					std::vector<Element> Items(Entries.size());
+					std::vector<Element*> ItemPtrs;
+					unsigned int Passed = 0, Drifted = 0;
+					for (size_t I = 0; I < Entries.size(); I++) {
+						SvcCategoryAuditResult R;
+						SvcCategoryAuditImpl(Entries[I].Entry, "", R);
+						if (R.Ok && R.DriftCode == 0) Passed++;
+						else Drifted++;
+						Element OKP, EP, SIP, DCP, NP, DP, DMP, SMP;
+						UIntPkg(R.Ok, OKP);
+						UIntPkg(R.Entry, EP);
+						UIntPkg(R.CategorySI, SIP);
+						UIntPkg(R.DriftCode, DCP);
+						StrPkgN(R.Name, NP);
+						StrPkgN(R.Dir, DP);
+						StrPkgN(R.DomainTag, DMP);
+						StrPkgN(R.Summary, SMP);
+						ObjPkg({
+							{"ok",&OKP},{"entry",&EP},{"categorySI",&SIP},
+							{"driftCode",&DCP},{"name",&NP},{"dir",&DP},
+							{"domain",&DMP},{"summary",&SMP}
+						}, Items[I]);
+						ItemPtrs.push_back(&Items[I]);
+						ReleaseElementFunction(EmptyElement, OKP);
+						ReleaseElementFunction(EmptyElement, EP);
+						ReleaseElementFunction(EmptyElement, SIP);
+						ReleaseElementFunction(EmptyElement, DCP);
+						ReleaseElementFunction(EmptyElement, NP);
+						ReleaseElementFunction(EmptyElement, DP);
+						ReleaseElementFunction(EmptyElement, DMP);
+						ReleaseElementFunction(EmptyElement, SMP);
+					}
+					Element ArrE, TotP, PassP, DriftP;
+					ArrPkg(ItemPtrs, ArrE);
+					UIntPkg((unsigned int)Entries.size(), TotP);
+					UIntPkg(Passed, PassP);
+					UIntPkg(Drifted, DriftP);
+					ObjPkg({
+						{"total",&TotP},{"passed",&PassP},
+						{"drifted",&DriftP},{"items",&ArrE}
+					}, PayPkg);
+					ReleaseElementFunction(EmptyElement, ArrE);
+					ReleaseElementFunction(EmptyElement, TotP);
+					ReleaseElementFunction(EmptyElement, PassP);
+					ReleaseElementFunction(EmptyElement, DriftP);
+					for (size_t I = 0; I < Items.size(); I++) ReleaseElementFunction(EmptyElement, Items[I]);
+					Ok = true;
+				}
+			}
+			else if (Op == "kb.catalog.list") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				bool ForceReload = SvcWsBoolParam(ParamsOut, "reload", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				unsigned int Tot = 0, Mnt = 0;
+				KBLifecycleReloadCatalogImpl(ForceReload, Tot, Mnt);
+				std::vector<KBCatalogEntryView> Entries;
+				KBLifecycleListCatalogImpl(Entries);
+				std::vector<Element> Items(Entries.size());
+				std::vector<Element*> ItemPtrs;
+				unsigned int SeedCnt = 0, LocCnt = 0;
+				for (size_t I = 0; I < Entries.size(); I++) {
+					const KBCatalogEntryView& E = Entries[I];
+					if (E.IsSeed) SeedCnt++;
+					if (E.IsLocalized) LocCnt++;
+					std::vector<Element> DepStrs(E.DependKBIds.size());
+					std::vector<Element*> DepPtrs;
+					for (size_t D = 0; D < E.DependKBIds.size(); D++) {
+						StrPkgN(E.DependKBIds[D], DepStrs[D]);
+						DepPtrs.push_back(&DepStrs[D]);
+					}
+					Element IdP, NmP, SeedP, AutoP, UidP, OffP, LocP, MntP, ProfP, CtxP, RefP, RevP, SemP, ShaP;
+					Element DllP, SolP, OrigP, DomP, SumP, KwP, DepsArrP;
+					StrPkgN(E.KBId, IdP);
+					StrPkgN(E.Name, NmP);
+					UIntPkg(E.IsSeed ? 1u : 0u, SeedP);
+					UIntPkg(E.AutoMount ? 1u : 0u, AutoP);
+					UIntPkg(E.AnchorUid, UidP);
+					UIntPkg(E.ISIOffset, OffP);
+					UIntPkg(E.IsLocalized ? 1u : 0u, LocP);
+					UIntPkg(E.IsMounted ? 1u : 0u, MntP);
+					StrPkgN(E.LoadProfile, ProfP);
+					UIntPkg(E.RuntimeContextSI, CtxP);
+					UIntPkg(E.ActiveRefCount, RefP);
+					UIntPkg(E.Rev, RevP);
+					StrPkgN(E.Semver, SemP);
+					StrPkgN(E.ManifestSha256, ShaP);
+					UIntPkg(E.HasDll ? 1u : 0u, DllP);
+					UIntPkg((E.HasSolutions || E.HasBranchFilters) ? 1u : 0u, SolP);
+					StrPkgN(E.OriginChannel, OrigP);
+					StrPkgN(E.EvalDomain, DomP);
+					StrPkgN(E.EvalSummary, SumP);
+					StrPkgN(E.EvalKeywords, KwP);
+					ArrPkg(DepPtrs, DepsArrP);
+					ObjPkg({
+						{"kbId",&IdP},{"name",&NmP},{"isSeed",&SeedP},{"autoMount",&AutoP},
+						{"anchorUid",&UidP},{"isiOffset",&OffP},{"isLocalized",&LocP},
+						{"isMounted",&MntP},{"loadProfile",&ProfP},{"contextSI",&CtxP},
+						{"activeRefCount",&RefP},{"rev",&RevP},{"semver",&SemP},{"manifestSha256",&ShaP},
+						{"hasDll",&DllP},{"hasSolutions",&SolP},{"originChannel",&OrigP},
+						{"evalDomain",&DomP},{"evalSummary",&SumP},{"evalKeywords",&KwP},
+						{"dependKBIds",&DepsArrP}
+					}, Items[I]);
+					ItemPtrs.push_back(&Items[I]);
+				}
+				KBSyncRouteConfigView RCfg;
+				KBLifecycleGetRouteConfigImpl(RCfg);
+				Element RPrimP, RFbP, RGitP, RSrvP, RGitEnP, RSrvEnP, RouteObjP;
+				StrPkgN(RCfg.PrimaryChannel, RPrimP);
+				StrPkgN(RCfg.FallbackChannel, RFbP);
+				StrPkgN(RCfg.GitRepoUrl, RGitP);
+				StrPkgN(RCfg.ServerEndpoint, RSrvP);
+				UIntPkg(RCfg.GitEnabled ? 1u : 0u, RGitEnP);
+				UIntPkg(RCfg.ServerEnabled ? 1u : 0u, RSrvEnP);
+				ObjPkg({
+					{"primaryChannel",&RPrimP},{"fallbackChannel",&RFbP},
+					{"gitRepoUrl",&RGitP},{"serverEndpoint",&RSrvP},
+					{"gitEnabled",&RGitEnP},{"serverEnabled",&RSrvEnP}
+				}, RouteObjP);
+
+				Element ArrE, TotP, MntTotP, SeedTotP, LocTotP;
+				ArrPkg(ItemPtrs, ArrE);
+				UIntPkg(Tot, TotP);
+				UIntPkg(Mnt, MntTotP);
+				UIntPkg(SeedCnt, SeedTotP);
+				UIntPkg(LocCnt, LocTotP);
+				ObjPkg({
+					{"total",&TotP},{"mounted",&MntTotP},{"seeds",&SeedTotP},
+					{"localized",&LocTotP},{"routeConfig",&RouteObjP},{"entries",&ArrE}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.catalog.reload") {
+				unsigned int Tot = 0, Mnt = 0;
+				KBLifecycleReloadCatalogImpl(true, Tot, Mnt);
+				Element TotP, MntP;
+				UIntPkg(Tot, TotP);
+				UIntPkg(Mnt, MntP);
+				ObjPkg({ {"total",&TotP},{"mounted",&MntP} }, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.sync.route") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				bool GetOnly = SvcWsBoolParam(ParamsOut, "getOnly", false);
+				std::string Primary = SvcWsStrParam(ParamsOut, "primaryChannel");
+				std::string GitRepo = SvcWsStrParam(ParamsOut, "gitRepoUrl");
+				std::string ServerEp = SvcWsStrParam(ParamsOut, "serverEndpoint");
+				bool GitEn = SvcWsBoolParam(ParamsOut, "gitEnabled", true);
+				bool SrvEn = SvcWsBoolParam(ParamsOut, "serverEnabled", true);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				bool Saved = GetOnly ? true : KBLifecycleSetRouteConfigImpl(Primary, GitRepo, ServerEp, GitEn, SrvEn);
+				KBSyncRouteConfigView RCfg;
+				KBLifecycleGetRouteConfigImpl(RCfg);
+				Element OkP, RPrimP, RFbP, RGitP, RSrvP, RGitEnP, RSrvEnP;
+				UIntPkg(Saved ? 1u : 0u, OkP);
+				StrPkgN(RCfg.PrimaryChannel, RPrimP);
+				StrPkgN(RCfg.FallbackChannel, RFbP);
+				StrPkgN(RCfg.GitRepoUrl, RGitP);
+				StrPkgN(RCfg.ServerEndpoint, RSrvP);
+				UIntPkg(RCfg.GitEnabled ? 1u : 0u, RGitEnP);
+				UIntPkg(RCfg.ServerEnabled ? 1u : 0u, RSrvEnP);
+				ObjPkg({
+					{"saved",&OkP},{"primaryChannel",&RPrimP},{"fallbackChannel",&RFbP},
+					{"gitRepoUrl",&RGitP},{"serverEndpoint",&RSrvP},
+					{"gitEnabled",&RGitEnP},{"serverEnabled",&RSrvEnP}
+				}, PayPkg);
+				Ok = Saved;
+				if (!Saved) Err = "route_save_failed";
+			}
+			else if (Op == "kb.lifecycle.specify") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Query = SvcWsStrParam(ParamsOut, "query");
+				if (Query.empty()) Query = SvcWsStrParam(ParamsOut, "kbId");
+				std::string Mode = SvcWsStrParam(ParamsOut, "mode");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostSpecifyResult R;
+				KBLifecycleHostSpecifyImpl(Query, Mode, R);
+				Element OkP, IdP, NmP, ScP, SdP, LocP, MntP, PfP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				StrPkgN(R.KBId, IdP);
+				StrPkgN(R.Name, NmP);
+				UIntPkg(R.Score, ScP);
+				UIntPkg(R.IsSeed ? 1u : 0u, SdP);
+				UIntPkg(R.IsLocalized ? 1u : 0u, LocP);
+				UIntPkg(R.IsMounted ? 1u : 0u, MntP);
+				StrPkgN(R.LoadProfile, PfP);
+				ObjPkg({
+					{"ok",&OkP},{"kbId",&IdP},{"name",&NmP},{"score",&ScP},
+					{"isSeed",&SdP},{"isLocalized",&LocP},{"isMounted",&MntP},{"loadProfile",&PfP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.lifecycle.load") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Target = SvcWsStrParam(ParamsOut, "kbId");
+				if (Target.empty()) Target = SvcWsStrParam(ParamsOut, "query");
+				std::string Mode = SvcWsStrParam(ParamsOut, "mode");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostLoadResult R;
+				KBLifecycleHostLoadImpl(Target, Mode, R);
+				std::vector<Element> PlanStrs(R.PlanOrder.size()), LoadStrs(R.LoadedKBs.size());
+				std::vector<Element*> PlanPtrs, LoadPtrs;
+				for (size_t I = 0; I < R.PlanOrder.size(); I++) {
+					StrPkgN(R.PlanOrder[I], PlanStrs[I]);
+					PlanPtrs.push_back(&PlanStrs[I]);
+				}
+				for (size_t I = 0; I < R.LoadedKBs.size(); I++) {
+					StrPkgN(R.LoadedKBs[I], LoadStrs[I]);
+					LoadPtrs.push_back(&LoadStrs[I]);
+				}
+				Element OkP, CdP, IdP, NmP, PfP, ScP, CtxP, PlanArrP, LoadArrP, SumP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				UIntPkg(R.Code, CdP);
+				StrPkgN(R.KBId, IdP);
+				StrPkgN(R.Name, NmP);
+				StrPkgN(R.LoadProfile, PfP);
+				UIntPkg(R.Score, ScP);
+				UIntPkg(R.ContextSI, CtxP);
+				ArrPkg(PlanPtrs, PlanArrP);
+				ArrPkg(LoadPtrs, LoadArrP);
+				StrPkgN(R.Summary, SumP);
+				ObjPkg({
+					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"name",&NmP},
+					{"loadProfile",&PfP},{"score",&ScP},{"contextSI",&CtxP},
+					{"planOrder",&PlanArrP},{"loadedKBs",&LoadArrP},{"summary",&SumP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.lifecycle.unload") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string KBId = SvcWsStrParam(ParamsOut, "kbId");
+				bool Cascade = SvcWsBoolParam(ParamsOut, "cascade", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostUnloadResult R;
+				KBLifecycleHostUnloadImpl(KBId, Cascade, R);
+				Element OkP, CdP, IdP, CntP, RefP, DepP, SumP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				UIntPkg(R.Code, CdP);
+				StrPkgN(R.KBId, IdP);
+				UIntPkg(R.UnloadedCount, CntP);
+				UIntPkg(R.ActiveRefCount, RefP);
+				StrPkgN(R.FirstDependent, DepP);
+				StrPkgN(R.Summary, SumP);
+				ObjPkg({
+					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"unloadedCount",&CntP},
+					{"activeRefCount",&RefP},{"firstDependent",&DepP},{"summary",&SumP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.sync.pull") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string KBId = SvcWsStrParam(ParamsOut, "kbId");
+				bool RosterOnly = SvcWsBoolParam(ParamsOut, "rosterOnly", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostSyncResult R;
+				KBLifecycleHostSyncPullImpl(KBId, RosterOnly, R);
+				Element OkP, CdP, IdP, RosP, ChP, InvP, RevP, SemP, ShaP, SumP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				UIntPkg(R.Code, CdP);
+				StrPkgN(R.KBId, IdP);
+				UIntPkg(R.RosterOnly ? 1u : 0u, RosP);
+				StrPkgN(R.ChannelUsed, ChP);
+				UIntPkg(R.PriorityInverted ? 1u : 0u, InvP);
+				UIntPkg(R.Rev, RevP);
+				StrPkgN(R.Semver, SemP);
+				StrPkgN(R.ManifestSha256, ShaP);
+				StrPkgN(R.Summary, SumP);
+				ObjPkg({
+					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"rosterOnly",&RosP},
+					{"channelUsed",&ChP},{"priorityInverted",&InvP},{"rev",&RevP},
+					{"semver",&SemP},{"manifestSha256",&ShaP},{"summary",&SumP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.version.check") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string KBId = SvcWsStrParam(ParamsOut, "kbId");
+				bool ApplyUpd = SvcWsBoolParam(ParamsOut, "applyUpdate", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostVersionResult R;
+				KBLifecycleHostVersionCheckImpl(KBId, ApplyUpd, R);
+				Element OkP, CdP, IdP, VdP, ActP, UpdP, MntP, LRevP, RRevP, SemP, ShaP, SumP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				UIntPkg(R.Code, CdP);
+				StrPkgN(R.KBId, IdP);
+				UIntPkg(R.Verdict, VdP);
+				StrPkgN(R.Action, ActP);
+				UIntPkg(R.Updated ? 1u : 0u, UpdP);
+				UIntPkg(R.IsMounted ? 1u : 0u, MntP);
+				UIntPkg(R.LocalRev, LRevP);
+				UIntPkg(R.RemoteRev, RRevP);
+				StrPkgN(R.Semver, SemP);
+				StrPkgN(R.ManifestSha256, ShaP);
+				StrPkgN(R.Summary, SumP);
+				ObjPkg({
+					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"verdict",&VdP},
+					{"action",&ActP},{"updated",&UpdP},{"isMounted",&MntP},
+					{"localRev",&LRevP},{"remoteRev",&RRevP},{"semver",&SemP},
+					{"manifestSha256",&ShaP},{"summary",&SumP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.publish.register") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string KBId = SvcWsStrParam(ParamsOut, "kbId");
+				std::string Semver = SvcWsStrParam(ParamsOut, "semver");
+				bool ExportRemote = SvcWsBoolParam(ParamsOut, "exportRemote", true);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostPublishResult R;
+				KBLifecycleHostPublishImpl(KBId, Semver, ExportRemote, R);
+				Element OkP, CdP, IdP, UidP, OffP, RevP, SemP, ExpP, ShaP, SumP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				UIntPkg(R.Code, CdP);
+				StrPkgN(R.KBId, IdP);
+				UIntPkg(R.AnchorUid, UidP);
+				UIntPkg(R.ISIOffset, OffP);
+				UIntPkg(R.Rev, RevP);
+				StrPkgN(R.Semver, SemP);
+				UIntPkg(R.Exported ? 1u : 0u, ExpP);
+				StrPkgN(R.ManifestSha256, ShaP);
+				StrPkgN(R.Summary, SumP);
+				ObjPkg({
+					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"anchorUid",&UidP},
+					{"isiOffset",&OffP},{"rev",&RevP},{"semver",&SemP},
+					{"exported",&ExpP},{"manifestSha256",&ShaP},{"summary",&SumP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.seed.mark") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				bool IsSeed = SvcWsBoolParam(ParamsOut, "isSeed", true);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				if (EntryU == 0) {
+					Ok = false; Err = "bad_params";
+					EmptyOrderPkg(PayPkg);
+				}
+				else {
+					CoreKRSMarkEntryAsSeed(EntryU, IsSeed);
+					Element EP, SP;
+					UIntPkg(EntryU, EP);
+					UIntPkg(IsSeed ? 1u : 0u, SP);
+					ObjPkg({ {"entry",&EP},{"isSeed",&SP} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, EP);
+					ReleaseElementFunction(EmptyElement, SP);
+					Ok = true;
+				}
+			}
 			else {
 				Ok = false;
 				Err = "unknown_op";
@@ -10849,7 +12604,14 @@ else if (Op == "imgui.runscript") {
 		}
 		ReleaseElementFunction(EmptyElement, FilterC);
 		ReleaseElementFunction(EmptyElement, DirC);
+		DeleteFileA((ExchangeDir + "\\owner.txt").c_str());
 		std::cout << "ServiceDaemon exit, served=" << Served << "\n";
+		fflush(stdout);
+		fflush(stderr);
+		// 宿主内含多个 detach 的后台常驻线程（看门狗 / MonStartLoop / 沙盒零轮询机线程）且挂载了 89 个插件 DLL；
+		// 若走 return 0 触发 CRT exit -> LdrShutdownProcess，会在 PEB Loader Lock 与静态析构中与后台线程死锁，
+		// 导致进程退出码虽变为 0（kill(pid,0)=ESRCH）但内核句柄长期悬留。响应完 bye 后直接由内核态终止本进程。
+		TerminateProcess(GetCurrentProcess(), 0);
 		return 0;
 	}
 }

@@ -1,0 +1,24 @@
+{
+	KBVersionActionFilter
+	( TargetKBId )
+	FilterOpened
+	Pending
+}
+{
+	KBVersionCompareTarget
+	( TargetKBId )
+	CmpOrdVf
+	Tractable
+	UIntFromStream
+	( FourTxtVf )
+	Idx4Vf
+	TraUntractable
+	ServiceOrderItemKeep
+	( CmpOrdVf Idx4Vf )
+	ActTagVf
+	TraUntractable
+	FilterApplyAllowLoad
+	( BSDM VerProbS Mode4Vf VerProbS ActTagVf )
+	FilterOpened
+	TraUntractable
+}

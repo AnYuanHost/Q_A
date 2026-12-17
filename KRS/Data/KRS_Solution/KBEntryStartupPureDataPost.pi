@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBEntryStartupPureDataPost Unlimited Login
+OneLocPP String 1 Unlimited Common
+OneMntPP String 1 Unlimited Common
+ZeroRevPP String 0 Unlimited Common
+Code101PP UInt 101 Unlimited Common
+AllocOrdPP String Slot_AllocOrdPP_KBEntryStartupPureDataPost Unlimited Login
+LoadIntOrdPP String Slot_LoadIntOrdPP_KBEntryStartupPureDataPost Unlimited Login
+UpsertOrdPP String Slot_UpsertOrdPP_KBEntryStartupPureDataPost Unlimited Login
+LoadExecCode String Slot_LoadExecCode_KBEntryStartupPureDataPost Unlimited Login

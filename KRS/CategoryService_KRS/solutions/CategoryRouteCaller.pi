@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetEntry UInt 65623 Unlimited Common
+QuerySymbol String ServicePack Unlimited Common
+DispatchedCode String DispatchedCode Unlimited Login
+FinalRouteCode String FinalRouteCode Unlimited Login

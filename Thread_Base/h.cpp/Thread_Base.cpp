@@ -165,57 +165,6 @@ namespace Q_A {
 			ThreadCrashLog(B);
 			return 2;
 		}
-		unsigned int N = Dom.Size / sizeof(Element);
-		if (N > 1024) { N = 1024; }
-		for (unsigned int I = 0; I < N; I++) {
-			Element& C = ((Element*)Dom.KeySpace)[I];
-			// {0,null} 叶 = EmptyElement 字面量参数（如 ServiceResponseMake
-			// 的第三操作数）——合法空参数，放行执行。未绑定叶描述符
-			// （{ctx,key} 槽位缺失）已在构造期抛异常回退，到不了这里。
-			// 仅 Size==0 放行；Size>0 无缓冲属畸形叶，落下方野指针检查。
-			if (C.Size == 0) {
-				continue;
-			}
-			if (C.Size > (64u << 20) ||
-				!PDMemReadable(C.KeySpace, C.Size < 512 ? C.Size : 512)) {
-				char B[160];
-				snprintf(B, sizeof(B), "[PDP] stage=3 leaf=%u wild sz=%u ks=%p",
-					I, C.Size, (void*)C.KeySpace);
-				ThreadCrashLog(B);
-				return 3;
-			}
-			// 子序下探一层：BKDom 类域的子项是 Routes/BCR/Engine 的
-			// 视图——视图缓冲悬垂在此命中（BuildKeyed+0x28f 型）。
-			// 扁平数据（字符串/流）前 16 字节会伪造成孙级描述符——
-			// 先按 Size/VA 上界做合规格预扫，不合规格按叶跳过；
-			// 合规格但缓冲不可读才是真野视图。
-			if (C.Size % sizeof(Element) == 0 && C.Size >= sizeof(Element) &&
-				C.Size <= 4096 * sizeof(Element)) {
-				unsigned int GN = C.Size / sizeof(Element);
-				if (GN > 512) { GN = 512; }
-				bool Plausible = true;
-				for (unsigned int G = 0; G < GN && Plausible; G++) {
-					Element& GC = ((Element*)C.KeySpace)[G];
-					if (GC.Size > 0x4000000u ||
-						(unsigned long long)(uintptr_t)GC.KeySpace >= 0x0000800000000000ull) {
-						Plausible = false;
-					}
-				}
-				if (Plausible) {
-					for (unsigned int G = 0; G < GN; G++) {
-						Element& GC = ((Element*)C.KeySpace)[G];
-						if (GC.KeySpace == nullptr || GC.Size == 0) { continue; }
-						if (!PDMemReadable(GC.KeySpace, GC.Size < 256 ? GC.Size : 256)) {
-							char B[192];
-							snprintf(B, sizeof(B), "[PDP] stage=5 leaf=%u sub=%u wild sz=%u ks=%p",
-								I, G, GC.Size, (void*)GC.KeySpace);
-							ThreadCrashLog(B);
-							return 5;
-						}
-					}
-				}
-			}
-		}
 		Element& Mp = ((Element*)AM.KeySpace)[2];
 		if (Mp.KeySpace == nullptr || Mp.Size < sizeof(Map) ||
 			!PDMemReadable(Mp.KeySpace, sizeof(Map))) {
@@ -224,6 +173,80 @@ namespace Q_A {
 				Mp.Size, (void*)Mp.KeySpace);
 			ThreadCrashLog(B);
 			return 4;
+		}
+		Set* DomSet = ((Map*)Mp.KeySpace)->Domain;
+		const bool StrictOrderDom = (DomSet == &ElementOrderSet || DomSet == &OrderedPairSet);
+		bool ProbeSubElements = false;
+		if (Dom.Size % sizeof(Element) == 0) {
+			if (StrictOrderDom) {
+				ProbeSubElements = true;
+			}
+			else if (DomSet != &UniversalSet) {
+				unsigned int PN = Dom.Size / sizeof(Element);
+				if (PN > 1024) { PN = 1024; }
+				ProbeSubElements = (PN > 0);
+				for (unsigned int PI = 0; PI < PN && ProbeSubElements; PI++) {
+					Element& PC = ((Element*)Dom.KeySpace)[PI];
+					if (PC.Size == 0 && PC.KeySpace == nullptr) continue;
+					unsigned long long PtrU = (unsigned long long)(uintptr_t)PC.KeySpace;
+					if (PC.Size > 0x4000000u || PtrU < 0x10000ull || PtrU >= 0x0000800000000000ull) {
+						ProbeSubElements = false;
+					}
+				}
+			}
+		}
+		if (ProbeSubElements) {
+			unsigned int N = Dom.Size / sizeof(Element);
+			if (N > 1024) { N = 1024; }
+			for (unsigned int I = 0; I < N; I++) {
+				Element& C = ((Element*)Dom.KeySpace)[I];
+				// {0,null} 叶 = EmptyElement 字面量参数（如 ServiceResponseMake
+				// 的第三操作数）——合法空参数，放行执行。未绑定叶描述符
+				// （{ctx,key} 槽位缺失）已在构造期抛异常回退，到不了这里。
+				// 仅 Size==0 放行；Size>0 无缓冲属畸形叶，落下方野指针检查。
+				if (C.Size == 0) {
+					continue;
+				}
+				if (C.Size > (64u << 20) ||
+					!PDMemReadable(C.KeySpace, C.Size < 512 ? C.Size : 512)) {
+					char B[160];
+					snprintf(B, sizeof(B), "[PDP] stage=3 leaf=%u wild sz=%u ks=%p",
+						I, C.Size, (void*)C.KeySpace);
+					ThreadCrashLog(B);
+					return 3;
+				}
+				// 子序下探一层：BKDom 类域的子项是 Routes/BCR/Engine 的
+				// 视图——视图缓冲悬垂在此命中（BuildKeyed+0x28f 型）。
+				// 扁平数据（字符串/流）前 16 字节会伪造成孙级描述符——
+				// 先按 Size/VA 上界做合规格预扫，不合规格按叶跳过；
+				// 合规格但缓冲不可读才是真野视图。
+				if (C.Size % sizeof(Element) == 0 && C.Size >= sizeof(Element) &&
+					C.Size <= 4096 * sizeof(Element)) {
+					unsigned int GN = C.Size / sizeof(Element);
+					if (GN > 512) { GN = 512; }
+					bool Plausible = true;
+					for (unsigned int G = 0; G < GN && Plausible; G++) {
+						Element& GC = ((Element*)C.KeySpace)[G];
+						if (GC.Size > 0x4000000u ||
+							(unsigned long long)(uintptr_t)GC.KeySpace >= 0x0000800000000000ull) {
+							Plausible = false;
+						}
+					}
+					if (Plausible) {
+						for (unsigned int G = 0; G < GN; G++) {
+							Element& GC = ((Element*)C.KeySpace)[G];
+							if (GC.KeySpace == nullptr || GC.Size == 0) { continue; }
+							if (!PDMemReadable(GC.KeySpace, GC.Size < 256 ? GC.Size : 256)) {
+								char B[192];
+								snprintf(B, sizeof(B), "[PDP] stage=5 leaf=%u sub=%u wild sz=%u ks=%p",
+									I, G, GC.Size, (void*)GC.KeySpace);
+								ThreadCrashLog(B);
+								return 5;
+							}
+						}
+					}
+				}
+			}
 		}
 		return 0;
 	}

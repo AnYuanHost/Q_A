@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetEntry String TargetEntry Unlimited Login
+QuerySymbol String QuerySymbol Unlimited Login
+InScopeCode UInt 111 Unlimited Common
+RouteVerdict String RouteVerdict Unlimited Login

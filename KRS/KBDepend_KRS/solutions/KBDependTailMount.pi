@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+PlanId String Slot_PlanId_KBDependTailMount Unlimited Login
+Cursor String Slot_Cursor_KBDependTailMount Unlimited Login
+OneTxtTM String 1 Unlimited Common
+NextOrdTM String Slot_NextOrdTM_KBDependTailMount Unlimited Login
+IdxOneTM String Slot_IdxOneTM_KBDependTailMount Unlimited Login
+CurKBIdTM String Slot_CurKBIdTM_KBDependTailMount Unlimited Login
+TailOnlyCodeTM String Slot_TailOnlyCodeTM_KBDependTailMount Unlimited Login
+TravCode String Slot_TravCode_KBDependTailMount Unlimited Login

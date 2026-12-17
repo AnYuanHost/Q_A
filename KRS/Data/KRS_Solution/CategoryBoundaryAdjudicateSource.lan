@@ -1,0 +1,8 @@
+{
+}
+{
+	CategoryBoundaryAdjudicate
+	( TargetEntry QuerySymbol )
+	VerdictCode
+	Pending
+}

@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBEntryStartupPluginDllPost Unlimited Login
+OneLocDP String 1 Unlimited Common
+OneMntDP String 1 Unlimited Common
+ZeroRevDP String 0 Unlimited Common
+Code102DP UInt 102 Unlimited Common
+AllocOrdDP String Slot_AllocOrdDP_KBEntryStartupPluginDllPost Unlimited Login
+LoadIntOrdDP String Slot_LoadIntOrdDP_KBEntryStartupPluginDllPost Unlimited Login
+LoadDllOrdDP String Slot_LoadDllOrdDP_KBEntryStartupPluginDllPost Unlimited Login
+UpsertOrdDP String Slot_UpsertOrdDP_KBEntryStartupPluginDllPost Unlimited Login
+LoadExecCode String Slot_LoadExecCode_KBEntryStartupPluginDllPost Unlimited Login

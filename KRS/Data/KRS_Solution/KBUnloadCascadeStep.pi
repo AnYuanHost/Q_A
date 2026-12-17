@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBUnloadCascadeStep Unlimited Login
+PolicyCode String Slot_PolicyCode_KBUnloadCascadeStep Unlimited Login
+DepKBIdUf String Slot_DepKBIdUf_KBUnloadCascadeStep Unlimited Login
+DepUnldCode String Slot_DepUnldCode_KBUnloadCascadeStep Unlimited Login
+DrainedRemUf String Slot_DrainedRemUf_KBUnloadCascadeStep Unlimited Login
+SelfUnldCode String Slot_SelfUnldCode_KBUnloadCascadeStep Unlimited Login
+UnloadExecCode String Slot_UnloadExecCode_KBUnloadCascadeStep Unlimited Login

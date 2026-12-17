@@ -1,0 +1,14 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+PlanId String Slot_PlanId_KBDependStepMore Unlimited Login
+Cursor String Slot_Cursor_KBDependStepMore Unlimited Login
+OneTxtM String 1 Unlimited Common
+TailSentinelTxt String 9999 Unlimited Common
+NextOrdM String Slot_NextOrdM_KBDependStepMore Unlimited Login
+IdxOneM String Slot_IdxOneM_KBDependStepMore Unlimited Login
+CurKBIdM String Slot_CurKBIdM_KBDependStepMore Unlimited Login
+MidDrainedM String Slot_MidDrainedM_KBDependStepMore Unlimited Login
+TailCursorM String Slot_TailCursorM_KBDependStepMore Unlimited Login
+DepOnlyCode String Slot_DepOnlyCode_KBDependStepMore Unlimited Login
+RestTravCode String Slot_RestTravCode_KBDependStepMore Unlimited Login
+TravCode String Slot_TravCode_KBDependStepMore Unlimited Login

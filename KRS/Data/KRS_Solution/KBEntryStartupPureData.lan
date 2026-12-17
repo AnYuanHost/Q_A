@@ -1,0 +1,24 @@
+{
+	KBLoadExecute
+	( TargetKBId )
+	LoadExecCode
+	Pending
+}
+{
+	KBEntryAllocContext
+	( TargetKBId )
+	AllocOrdP
+	Tractable
+	KBEntryLoadIntentionality
+	( TargetKBId )
+	LoadIntOrdP
+	TraUntractable
+	KBEntryUpsertState
+	( TargetKBId OneLocP OneMntP ZeroRevP )
+	UpsertOrdP
+	TraUntractable
+	CopyElement
+	Code101P
+	LoadExecCode
+	TraUntractable
+}

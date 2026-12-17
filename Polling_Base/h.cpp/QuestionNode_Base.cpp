@@ -2221,14 +2221,10 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 		using namespace QuestionNode_StateCode;
 		using namespace QuestionNode_Struct;
 
-		Element UIntElement;
-		NewUIntElementFunction(EmptyElement, UIntElement);
 		Element ParaPair;
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
 		Element KeyNode;
-
-		Element LinkNode;
 		// Resolve the chain-head/tail order ONCE. Every access below used to
 		// re-walk GetEleOrder(Range, QFM_FEAddress), and a concurrent recycle
 		// can swap that child between two reads of it: [CASEX] prints uf/ue
@@ -2238,8 +2234,7 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			GetEleOrderSize(Range) <= QFM_FEAddress ||
 			!ElementOrderSetTest(GetEleOrder(Range, QFM_FEAddress), ElementOrderSet) ||
 			GetEleOrderSize(GetEleOrder(Range, QFM_FEAddress)) <= QFM_UntractableE) {
-			ZeroElementFunction(EmptyElement, UIntElement);
-			ZeroElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, ParaPair);
 			return true;
 		}
 		Element& FE = GetEleOrder(Range, QFM_FEAddress);
@@ -2263,232 +2258,107 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			}
 		}
 		ReadQuestionFlowMapFunction(ParaPair, KeyNode);
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		if (NullElementSetTest(KeyNode, NullElementSet) || KeyNode.KeySpace == nullptr ||
+			GetEleOrderSize(KeyNode) <= NextAddress) {
+			ZeroElementFunction(EmptyElement, KeyNode);
+			return true;
+		}
 
+		unsigned int HeadSlot = QFM_TractableF;
+		unsigned int TailSlot = QFM_TractableE;
 		switch (GetUIntElement(GetEleOrder(KeyNode, MapActiveState)) & 0x7) {
 		case QN_TraUntractable:
 		case QN_Untractable:
-
-			if (GetUIntElement(GetEleOrder(FE, QFM_UntractableF)) == UINT_MAX) {
-				if (QN_DiagOn()) {
-					static unsigned int s_Link = 0;
-					if (s_Link < 8) {
-						s_Link++;
-						fprintf(stderr, "[LINK] newhead a=%u ordsz=%u fk=%d%c",
-							GetUIntElement(Domain),
-							GetEleOrderSize(GetEleOrder(Range, QFM_Order)),
-							GetEleOrder(FE, QFM_UntractableF).KeySpace != nullptr,
-							10);
-						fflush(stderr);
-					}
-				}
-				GetUIntElement(GetEleOrder(FE, QFM_UntractableE)) = GetUIntElement(Domain);
-				GetUIntElement(GetEleOrder(FE, QFM_UntractableF)) = GetUIntElement(Domain);
-				if (QN_DiagOn()) {
-					static unsigned int s_Link2 = 0;
-					if (s_Link2 < 8) {
-						s_Link2++;
-						fprintf(stderr, "[LINK] head-now=%u%c",
-							GetUIntElement(GetEleOrder(FE, QFM_UntractableF)), 10);
-						fflush(stderr);
-					}
-				}
-
-				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
-				GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-			}
-			else {
-				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(FE, QFM_UntractableE));
-				if (QN_DiagOn()) {
-					Element& PP0 = GetEleOrder(Range, QFM_Parameter);
-					unsigned int E0 = PP0.KeySpace != nullptr ?
-						GetUIntElement(GetEleOrder(PP0, QFM_End)) : 0u;
-					unsigned int PS0 = PP0.KeySpace != nullptr ?
-						GetUIntElement(GetEleOrder(PP0, QFM_PageSize)) : 0u;
-					unsigned int PG0 = GetEleOrderSize(GetEleOrder(Range, QFM_Order));
-					unsigned int TAIL = GetUIntElement(UIntElement);
-					if (ACoreDbgTailCount() < 16) {
-						ACoreDbgTailCount()++;
-						fprintf(stderr, "[TAILX] tail=%u end=%u ps=%u pgs=%u ok=%d%c",
-							TAIL, E0, PS0, PG0,
-							(int)(TAIL < E0 && PS0 != 0 && TAIL / PS0 < PG0), 10);
-						fflush(stderr);
-					}
-				}
-				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= Range;
-				ReadQuestionFlowMapFunction(ParaPair, LinkNode);
-				// 死尾自愈：链尾槽已被移除时按空链重启本链——原实现会
-				// 把新节点追加到死尾后成不可达孤儿（tractable 挂死根因）。
-				if (NullElementSetTest(LinkNode, NullElementSet)) {
-					GetUIntElement(GetEleOrder(FE, QFM_UntractableE)) = GetUIntElement(Domain);
-					GetUIntElement(GetEleOrder(FE, QFM_UntractableF)) = GetUIntElement(Domain);
-					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
-					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-				}
-				else {
-				// LinkNode is a fresh local: when ReadQFMInner bails out on a
-				// shape check it returns an element with KeySpace == nullptr
-				// WITHOUT throwing, so NullElementSetTest is the only signal
-				// that the tail slot is unusable. Writing NextAddress through a
-				// null KeySpace here is the 0xC0000005 the repair pass sees as
-				// "ok=0" - the node then never rejoins the chain and freezes.
-				if (LinkNode.KeySpace == nullptr ||
-					!ElementOrderSetTest(LinkNode, ElementOrderSet) ||
-					GetEleOrderSize(LinkNode) <= NextAddress) {
-					ZeroElementFunction(EmptyElement, LinkNode);
-					GetUIntElement(GetEleOrder(FE, QFM_UntractableE)) = GetUIntElement(Domain);
-					GetUIntElement(GetEleOrder(FE, QFM_UntractableF)) = GetUIntElement(Domain);
-					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
-					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-					goto utra_done;
-				}
-				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
-
-				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = GetUIntElement(GetEleOrder(FE, QFM_UntractableE));
-				GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-
-				ZeroElementFunction(EmptyElement, LinkNode);
-
-				GetUIntElement(GetEleOrder(FE, QFM_UntractableE)) = GetUIntElement(Domain);
-
-				}
-			utra_done:;
-			}
-
+			HeadSlot = QFM_UntractableF;
+			TailSlot = QFM_UntractableE;
 			break;
-
 		case QN_Pending:
-
-			if (GetUIntElement(GetEleOrder(FE, QFM_PendingE)) == UINT_MAX) {
-				
-				GetUIntElement(GetEleOrder(FE, QFM_PendingE)) = GetUIntElement(Domain);
-				GetUIntElement(GetEleOrder(FE, QFM_PendingF)) = GetUIntElement(Domain);
-
-				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
-				GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-			}
-			else {
-				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(FE, QFM_PendingE));
-				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= Range;
-			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
-				// 死尾自愈：链尾槽已被移除时按空链重启本链——原实现会
-				// 把新节点追加到死尾后成不可达孤儿（tractable 挂死根因）。
-				if (NullElementSetTest(LinkNode, NullElementSet)) {
-					GetUIntElement(GetEleOrder(FE, QFM_PendingE)) = GetUIntElement(Domain);
-					GetUIntElement(GetEleOrder(FE, QFM_PendingF)) = GetUIntElement(Domain);
-					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
-					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-				}
-				else {
-
-
-				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
-
-				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = GetUIntElement(GetEleOrder(FE, QFM_PendingE));
-				GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-
-				ZeroElementFunction(EmptyElement, LinkNode);
-
-				GetUIntElement(GetEleOrder(FE, QFM_PendingE)) = GetUIntElement(Domain);
-
-				}
-			}
-
+			HeadSlot = QFM_PendingF;
+			TailSlot = QFM_PendingE;
 			break;
-
 		case QN_Processed:
-
-			if (GetUIntElement(GetEleOrder(FE, QFM_ProcessedE)) == UINT_MAX) {
-				
-				GetUIntElement(GetEleOrder(FE, QFM_ProcessedE)) = GetUIntElement(Domain);
-				GetUIntElement(GetEleOrder(FE, QFM_ProcessedF)) = GetUIntElement(Domain);
-			
-				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
-				GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-			}
-			else {
-				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(FE, QFM_ProcessedE));
-				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= Range;
-			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
-				// 死尾自愈：链尾槽已被移除时按空链重启本链——原实现会
-				// 把新节点追加到死尾后成不可达孤儿（tractable 挂死根因）。
-				if (NullElementSetTest(LinkNode, NullElementSet)) {
-					GetUIntElement(GetEleOrder(FE, QFM_ProcessedE)) = GetUIntElement(Domain);
-					GetUIntElement(GetEleOrder(FE, QFM_ProcessedF)) = GetUIntElement(Domain);
-					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
-					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-				}
-				else {
-
-
-				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
-
-				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = GetUIntElement(GetEleOrder(FE, QFM_ProcessedE));
-				GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-
-				ZeroElementFunction(EmptyElement, LinkNode);
-
-				GetUIntElement(GetEleOrder(FE, QFM_ProcessedE)) = GetUIntElement(Domain);
-
-				}
-			}
-
+			HeadSlot = QFM_ProcessedF;
+			TailSlot = QFM_ProcessedE;
 			break;
-
 		default:
+			HeadSlot = QFM_TractableF;
+			TailSlot = QFM_TractableE;
+			break;
+		}
 
-			if (GetUIntElement(GetEleOrder(FE, QFM_TractableE)) == UINT_MAX) {
+		const unsigned int TargetAddr = GetUIntElement(Domain);
+		Element& OrderRef = GetEleOrder(Range, QFM_Order);
+		Element& ParamRef = GetEleOrder(Range, QFM_Parameter);
+		const unsigned int PageSize = (ParamRef.KeySpace != nullptr && GetEleOrderSize(ParamRef) > QFM_PageSize)
+			? GetUIntElement(GetEleOrder(ParamRef, QFM_PageSize)) : 0u;
+		const unsigned int PageCnt = ElementOrderSetTest(OrderRef, ElementOrderSet)
+			? GetEleOrderSize(OrderRef) : 0u;
+		const unsigned int TotalCap = PageSize * PageCnt;
 
-				GetUIntElement(GetEleOrder(FE, QFM_TractableE)) = GetUIntElement(Domain);
-				GetUIntElement(GetEleOrder(FE, QFM_TractableF)) = GetUIntElement(Domain);
+		auto FetchSlotPtr = [&](unsigned int Addr) -> Element* {
+			if (PageSize == 0 || Addr == UINT_MAX || Addr >= TotalCap) return nullptr;
+			Element& Pg = GetEleOrder(OrderRef, Addr / PageSize);
+			if (!ElementOrderSetTest(Pg, ElementOrderSet) || (Addr % PageSize) >= GetEleOrderSize(Pg)) return nullptr;
+			Element& Nd = GetEleOrder(Pg, Addr % PageSize);
+			if (NullElementSetTest(Nd, NullElementSet) || Nd.KeySpace == nullptr ||
+				!ElementOrderSetTest(Nd, ElementOrderSet) || GetEleOrderSize(Nd) <= NextAddress) return nullptr;
+			return &Nd;
+		};
 
-				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
-				GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-
-			}
-			else {
-				GetUIntElement(UIntElement) = GetUIntElement(GetEleOrder(FE, QFM_TractableE));
-				GetEleOrder(ParaPair, 0) |= UIntElement;
-				GetEleOrder(ParaPair, 1) |= Range;
-			ReadQuestionFlowMapFunction(ParaPair, LinkNode);
-				// 死尾自愈：链尾槽已被移除时按空链重启本链——原实现会
-				// 把新节点追加到死尾后成不可达孤儿（tractable 挂死根因）。
-				if (NullElementSetTest(LinkNode, NullElementSet)) {
-					// Dead-tail restart. Only the TAIL may be reseated here.
-					//
-					// The head is a different fact: if the tail slot was
-					// removed while the head still names a live node, that
-					// head is correct and overwriting it silently drops every
-					// node between it and this new one - measured as trF
-					// jumping 1 -> 0 while node 1 was still pending.
-					fprintf(stderr, "[DEADTAIL] a=%u head=%u tail=%u%c", GetUIntElement(Domain),
-						GetUIntElement(GetEleOrder(FE, QFM_TractableF)),
-						GetUIntElement(GetEleOrder(FE, QFM_TractableE)), 10);
-					fflush(stderr);
-					GetUIntElement(GetEleOrder(FE, QFM_TractableE)) = GetUIntElement(Domain);
-					if (GetUIntElement(GetEleOrder(FE, QFM_TractableF)) == UINT_MAX) {
-						GetUIntElement(GetEleOrder(FE, QFM_TractableF)) = GetUIntElement(Domain);
-					}
-					GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
-					GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
+		// Walk from FE[HeadSlot] to verify reachability, detect duplicate TargetAddr,
+		// and repair any split/dead FE[TailSlot] so Head..Tail always stays one connected chain.
+		unsigned int CurA = GetUIntElement(GetEleOrder(FE, HeadSlot));
+		unsigned int LastValidA = UINT_MAX;
+		Element* LastValidNd = nullptr;
+		bool AlreadyOnChain = false;
+		if (CurA != UINT_MAX && TotalCap > 0) {
+			std::vector<unsigned char> Seen(TotalCap, 0);
+			while (CurA != UINT_MAX && CurA < TotalCap && !Seen[CurA]) {
+				Seen[CurA] = 1;
+				Element* CurNd = FetchSlotPtr(CurA);
+				if (CurNd == nullptr) {
+					break;
+				}
+				if (CurA == TargetAddr) {
+					AlreadyOnChain = true;
+				}
+				if (LastValidNd != nullptr) {
+					GetUIntElement(GetEleOrder(*CurNd, LastAddress)) = LastValidA;
 				}
 				else {
-
-
-				GetUIntElement(GetEleOrder(LinkNode, NextAddress)) = GetUIntElement(Domain);
-
-				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = GetUIntElement(GetEleOrder(FE, QFM_TractableE));
-				GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
-
-				ZeroElementFunction(EmptyElement, LinkNode);
-
-				GetUIntElement(GetEleOrder(FE, QFM_TractableE)) = GetUIntElement(Domain);
+					GetUIntElement(GetEleOrder(*CurNd, LastAddress)) = UINT_MAX;
 				}
+				LastValidA = CurA;
+				LastValidNd = CurNd;
+				unsigned int NextA = GetUIntElement(GetEleOrder(*CurNd, NextAddress));
+				if (NextA == CurA) {
+					GetUIntElement(GetEleOrder(*CurNd, NextAddress)) = UINT_MAX;
+					break;
+				}
+				CurA = NextA;
 			}
+		}
 
-			break;
+		if (LastValidNd == nullptr) {
+			// Chain was empty or its head pointed at a dead/invalid slot.
+			GetUIntElement(GetEleOrder(FE, HeadSlot)) = TargetAddr;
+			GetUIntElement(GetEleOrder(FE, TailSlot)) = TargetAddr;
+			GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = UINT_MAX;
+			GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
+		}
+		else {
+			// Ensure the walkable tail terminates cleanly at UINT_MAX and FE[TailSlot] agrees with it.
+			GetUIntElement(GetEleOrder(*LastValidNd, NextAddress)) = UINT_MAX;
+			GetUIntElement(GetEleOrder(FE, TailSlot)) = LastValidA;
+			if (!AlreadyOnChain) {
+				GetUIntElement(GetEleOrder(*LastValidNd, NextAddress)) = TargetAddr;
+				GetUIntElement(GetEleOrder(KeyNode, LastAddress)) = LastValidA;
+				GetUIntElement(GetEleOrder(KeyNode, NextAddress)) = UINT_MAX;
+				GetUIntElement(GetEleOrder(FE, TailSlot)) = TargetAddr;
+			}
 		}
 
 		ZeroElementFunction(EmptyElement, KeyNode);
@@ -2859,8 +2729,14 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 
 				NodeLastAddress = GetUIntElement(GetEleOrder(TractableNode, LastAddress));
 				NodeNextAddress = GetUIntElement(GetEleOrder(TractableNode, NextAddress));
+				if (NodeLastAddress == NodeAddress) NodeLastAddress = UINT_MAX;
+				if (NodeNextAddress == NodeAddress) NodeNextAddress = UINT_MAX;
+				const bool WasTrHead =
+					(GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) == NodeAddress);
+				const bool WasTrTail =
+					(GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) == NodeAddress);
 
-				if (NodeLastAddress != UINT_MAX && !BadAddr(NodeLastAddress)) {
+				if (!WasTrHead && NodeLastAddress != UINT_MAX && !BadAddr(NodeLastAddress)) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress)) =
 						NodeNextAddress;
@@ -2870,16 +2746,19 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						fprintf(stderr, "[SUCCHEAD] last=MAX next=%u%c", NodeNextAddress, 10);
 						fflush(stderr);
 					}
+					NodeLastAddress = UINT_MAX;
 					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableF)) = NodeNextAddress;
 				}
 
-				if (NodeNextAddress != UINT_MAX && !BadAddr(NodeNextAddress)) {
+				if (!WasTrTail && NodeNextAddress != UINT_MAX && !BadAddr(NodeNextAddress)) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, QFM_Order), NodeNextAddress / PageSize), NodeNextAddress % PageSize), LastAddress)) =
 						NodeLastAddress;
 				}
 				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) = NodeLastAddress;
+					NodeNextAddress = UINT_MAX;
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_TractableE)) =
+						WasTrHead ? UINT_MAX : NodeLastAddress;
 				}
 
 				NodeLastAddress = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_ProcessedE));
@@ -3034,18 +2913,25 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 					unsigned int ST2 = GetUIntElement(GetEleOrder(PN2, MapActiveState)) & 0x7;
 					if (ST2 != QN_TraUntractable && ST2 != QN_Untractable &&
 						ST2 != QN_Tractable && ST2 != QN_Pending) continue;
-					// Already reachable from the chain head? Skip.
-					unsigned int UH = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF));
-					unsigned int CI2 = 0;
-					bool OnChain = false;
-					while (UH != UINT_MAX && CI2++ < ChainCap) {
-						if (UH == ai2) { OnChain = true; break; }
-						if (BadAddr(UH)) break;
-						Element& CN2 = GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order),
-							UH / PS2), UH % PS2);
-						UH = GetUIntElement(GetEleOrder(CN2, NextAddress));
+					// Already reachable from its matching chain head? Skip.
+					// (ST2==QN_Tractable must check QFM_TractableF rather than QFM_UntractableF;
+					// checking QFM_UntractableF falsely relinked live Tractable nodes onto
+					// TractableE and corrupted LastAddress, causing Recycle to follow into Tractable!)
+					if (ST2 != QN_Pending) {
+						unsigned int CheckHeadSlot = (ST2 == QN_Tractable)
+							? QFM_TractableF : QFM_UntractableF;
+						unsigned int UH = GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), CheckHeadSlot));
+						unsigned int CI2 = 0;
+						bool OnChain = false;
+						while (UH != UINT_MAX && CI2++ < ChainCap) {
+							if (UH == ai2) { OnChain = true; break; }
+							if (BadAddr(UH)) break;
+							Element& CN2 = GetEleOrder(GetEleOrder(GetEleOrder(Range, QFM_Order),
+								UH / PS2), UH % PS2);
+							UH = GetUIntElement(GetEleOrder(CN2, NextAddress));
+						}
+						if (OnChain) continue;
 					}
-					if (OnChain) continue;
 					// ★ Pending 不是链成员，也不是"可派单"状态：AllotPD 只沿
 					// Tractable 链派单，BackPush 兜底扫只认 Untractable/
 					// TraUntractable/Tractable，捕获器只认 0x103/0x104。于是
@@ -3084,13 +2970,16 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 								if (AP[0].KeySpace != nullptr &&
 									AP[0].Size >= sizeof(unsigned int)) {
 									unsigned int AAddr = GetUIntElement(AP[0]);
-									if (AAddr != UINT_MAX && !BadAddr(AAddr)) {
+									extern bool PdZIsConsumed(unsigned int Addr);
+									if (AAddr != UINT_MAX && !BadAddr(AAddr) && !PdZIsConsumed(AAddr)) {
 										Element& AN = GetEleOrder(GetEleOrder(GetEleOrder(
 											Range, QFM_Order), AAddr / PS2), AAddr % PS2);
-										unsigned int AS = GetUIntElement(
-											GetEleOrder(AN, MapActiveState)) & 0x7;
-										if (AS != QN_Processed && AS != QN_Success &&
-											AS != QN_Zero && AS != QN_Tractable) {
+										unsigned int RawAS = GetUIntElement(
+											GetEleOrder(AN, MapActiveState));
+										unsigned int AS = RawAS & 0x7;
+										if ((RawAS & 0x200u) != 0 ||
+											(AS != QN_Processed && AS != QN_Success &&
+											AS != QN_Zero)) {
 											Ready = false;
 										}
 									}
@@ -3100,12 +2989,15 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 								for (unsigned int ai3 = 0;
 									ai3 + 1 < GetEleOrderSize(AOrd) && ai3 < 64; ai3 += 2) {
 									unsigned int APx = GetUIntElement(GetEleOrder(AOrd, ai3));
-									if (APx == UINT_MAX || BadAddr(APx)) continue;
+									extern bool PdZIsConsumed(unsigned int Addr);
+									if (APx == UINT_MAX || BadAddr(APx) || PdZIsConsumed(APx)) continue;
 									Element& AN = GetEleOrder(GetEleOrder(GetEleOrder(
 										Range, QFM_Order), APx / PS2), APx % PS2);
-									unsigned int AS = GetUIntElement(GetEleOrder(AN, MapActiveState)) & 0x7;
-									if (AS != QN_Processed && AS != QN_Success &&
-										AS != QN_Zero && AS != QN_Tractable) {
+									unsigned int RawAS = GetUIntElement(GetEleOrder(AN, MapActiveState));
+									unsigned int AS = RawAS & 0x7;
+									if ((RawAS & 0x200u) != 0 ||
+										(AS != QN_Processed && AS != QN_Success &&
+										AS != QN_Zero)) {
 										Ready = false;
 										break;
 									}
@@ -3262,9 +3154,10 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				}
 
 				TractableAddress = GetUIntElement(GetEleOrder(GetEleOrder(*UntractableEle, AntecedentQuestionOrder), midJ));
-				// 死前驱视为已满足：父挂起节点被 SolutionReplace 消费后
-				// 其槽为空/越界——等同已处理；继续等待会把整条子图冻死。
-				if (BadAddr(TractableAddress)) {
+				// 死前驱或已被替换消费的父占位视为已满足：父挂起节点被 SolutionReplace 消费后
+				// 其槽为空/越界/已标记消费——等同已处理；继续等待会把整条子图冻死。
+				extern bool PdZIsConsumed(unsigned int Addr);
+				if (BadAddr(TractableAddress) || PdZIsConsumed(TractableAddress)) {
 					continue;
 				}
 				Element& AntNode = GetEleOrder(GetEleOrder(GetEleOrder(
@@ -3273,8 +3166,14 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 				if (NullElementSetTest(AntNode, NullElementSet)) {
 					continue;
 				}
-				unsigned int AntState =
-					GetUIntElement(GetEleOrder(AntNode, MapActiveState)) & 0x7;
+				unsigned int RawAntState =
+					GetUIntElement(GetEleOrder(AntNode, MapActiveState));
+				unsigned int AntState = RawAntState & 0x7;
+				// 0x200u = 已建子图但尚未经 SolutionReplace 重连 PANode->PAdd 的占位墓碑，不能当作已完结前驱提前放行后继。
+				if ((RawAntState & 0x200u) != 0) {
+					PendingState = false;
+					continue;
+				}
 				// QN_Zero 前驱=已摘除槽位残留（RemoveNode 释放节点后
 				// 槽位仍存但状态归零）——与死前驱同义，视为已满足，
 				// 否则其存活过的整条后继链被永久冻结。
@@ -3300,14 +3199,12 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 						continue;
 					}
 				}
-				// QN_Tractable 也算"前驱已满足"：前驱被晋升/重连成 Tractable 后
-				// 正要被 AllotPD 执行；这里只认 Processed/Success 会让后继一直
-				// 等前驱变 Success，而前驱自身往往正因后继未推进才迟迟不结算
-				// （实测 ContextMaintainPut 前驱 ContextMaintainSelfTest 已是
-				// 0x2 且在链头，Put 仍恒 0x7 待前驱）。Tractable 表示"已可执行"，
-				// 在"不再阻塞后继"这一点上与 Success 等价。
-				if (AntState != QN_Processed && AntState != QN_Success &&
-					AntState != QN_Tractable) {
+				// ★ 严禁把 QN_Tractable 视为"前驱已满足"！
+				// QN_Tractable 表示前驱尚未执行完（甚至尚未被 AllotPD 派发）；
+				// 若将其当作已满足，单次 BackPush 循环就会沿拓扑链级联把整张图2的全部
+				// TraUntractable 串行节点一次性全晋升为 QN_Tractable，导致下一轮 AllotPD
+				// 把所有串行层并发派发、一步跑完整条链且破坏数据依赖顺序。
+				if (AntState != QN_Processed && AntState != QN_Success) {
 					PendingState = false;
 					// [PROM] blk: ante not satisfied -> node cannot promote.
 					// rate-limited; shows which ante addr blocks and its raw state.
@@ -3345,21 +3242,30 @@ __declspec(noinline) static bool SafeQuestionNodeTouch(Element& Node)
 			if (PendingState) {
 				NodeNextAddress = GetUIntElement(GetEleOrder(*UntractableEle, NextAddress));
 				NodeLastAddress = GetUIntElement(GetEleOrder(*UntractableEle, LastAddress));
-				if (NodeLastAddress != UINT_MAX && !BadAddr(NodeLastAddress)) {
+				if (NodeLastAddress == UntractableAddress) NodeLastAddress = UINT_MAX;
+				if (NodeNextAddress == UntractableAddress) NodeNextAddress = UINT_MAX;
+				const bool WasUnHead =
+					(GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) == UntractableAddress);
+				const bool WasUnTail =
+					(GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) == UntractableAddress);
+				if (!WasUnHead && NodeLastAddress != UINT_MAX && !BadAddr(NodeLastAddress)) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, QFM_Order), NodeLastAddress / PageSize), NodeLastAddress % PageSize), NextAddress))
 						= NodeNextAddress;
 				}
 				else {
+					NodeLastAddress = UINT_MAX;
 					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableF)) = NodeNextAddress;
 				}
-				if (NodeNextAddress != UINT_MAX && !BadAddr(NodeNextAddress)) {
+				if (!WasUnTail && NodeNextAddress != UINT_MAX && !BadAddr(NodeNextAddress)) {
 					GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(
 						Range, QFM_Order), NodeNextAddress / PageSize), NodeNextAddress % PageSize), LastAddress))
 						= NodeLastAddress;
 				}
 				else {
-					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) = NodeLastAddress;
+					NodeNextAddress = UINT_MAX;
+					GetUIntElement(GetEleOrder(GetEleOrder(Range, QFM_FEAddress), QFM_UntractableE)) =
+						WasUnHead ? UINT_MAX : NodeLastAddress;
 				}
 
 			switch (GetUIntElement(GetEleOrder(*UntractableEle, MapActiveState)) & 0x7) {

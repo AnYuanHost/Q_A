@@ -1,0 +1,16 @@
+{
+	KBSyncPullKBRetry
+	( TargetKBId PrimaryOk )
+	BranchPullOk
+	Pending
+}
+{
+	CopyElement
+	TargetKBId
+	TargetCopyBr
+	Tractable
+	KBGitPullSingleKB
+	( TargetCopyBr )
+	BranchPullOk
+	Untractable
+}

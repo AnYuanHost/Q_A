@@ -1,0 +1,12 @@
+{
+	KBVersionDispatchUpdate
+	( TargetKBId )
+	UpdateActCode
+	Pending
+}
+{
+	UIntFromStream
+	( Code300Txt )
+	UpdateActCode
+	Tractable
+}

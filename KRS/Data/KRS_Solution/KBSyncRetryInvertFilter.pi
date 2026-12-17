@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+BSDM SuperIndex 1 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBSyncRetryInvertFilter Unlimited Login
+PrimaryOk String Slot_PrimaryOk_KBSyncRetryInvertFilter Unlimited Login
+RouteTag2 String Slot_RouteTag2_KBSyncRetryInvertFilter Unlimited Login
+SyncRetProbS String KBSyncPullKBRetry Unlimited Common
+Mode4Sy2 UInt 4 Unlimited Common
+FilterOpened String Slot_FilterOpened_KBSyncRetryInvertFilter Unlimited Login

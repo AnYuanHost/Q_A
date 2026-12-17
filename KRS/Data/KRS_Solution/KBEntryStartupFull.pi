@@ -1,0 +1,13 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBEntryStartupFull Unlimited Login
+OneLocF String 1 Unlimited Common
+OneMntF String 1 Unlimited Common
+ZeroRevF String 0 Unlimited Common
+Code104F UInt 104 Unlimited Common
+AllocOrdF String Slot_AllocOrdF_KBEntryStartupFull Unlimited Login
+LoadIntOrdF String Slot_LoadIntOrdF_KBEntryStartupFull Unlimited Login
+LoadDllOrdF String Slot_LoadDllOrdF_KBEntryStartupFull Unlimited Login
+RegSolOrdF String Slot_RegSolOrdF_KBEntryStartupFull Unlimited Login
+UpsertOrdF String Slot_UpsertOrdF_KBEntryStartupFull Unlimited Login
+LoadExecCode String Slot_LoadExecCode_KBEntryStartupFull Unlimited Login

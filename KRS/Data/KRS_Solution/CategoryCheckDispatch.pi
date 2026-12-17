@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetEntry UInt 65623 Unlimited Common
+QuerySymbol String ServicePack Unlimited Common
+ZeroTextChk String 0 Unlimited Common
+IdxZeroChk UInt 198 Unlimited Login
+CheckOrder String CatCheckOrderSlot Unlimited Login
+ChildVerdict UInt 196 Unlimited Login

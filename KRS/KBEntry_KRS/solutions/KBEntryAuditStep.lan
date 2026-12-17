@@ -1,0 +1,12 @@
+{
+	KBEntryAuditStep
+	( TargetKBId ExistsFlag )
+	AuditCode
+	Pending
+}
+{
+	UIntAdd
+	( ExistsFlag TenBaseE )
+	AuditCode
+	Tractable
+}

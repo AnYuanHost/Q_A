@@ -1,0 +1,16 @@
+{
+	KBSyncRosterInvertFilter
+	( RosterTag RosPriOk )
+	FilterOpened
+	Pending
+}
+{
+	KBSyncEvalInvertedRoute
+	( RosterTag RosPriOk )
+	RosRoute2
+	Tractable
+	FilterApplyAllowLoad
+	( BSDM RosRetProbS Mode4Ros2 RosRetProbS RosRoute2 )
+	FilterOpened
+	TraUntractable
+}

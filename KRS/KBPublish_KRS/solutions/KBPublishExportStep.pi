@@ -1,0 +1,4 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBPublishExportStep Unlimited Login
+AllocRevPb String Slot_AllocRevPb_KBPublishExportStep Unlimited Login
+ExportOkPb String Slot_ExportOkPb_KBPublishExportStep Unlimited Login

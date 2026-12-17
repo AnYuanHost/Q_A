@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetEntry UInt 65623 Unlimited Common
+QuerySymbol String ServicePack Unlimited Common
+ChildVerdict UInt 82 Unlimited Login
+SimKeyS String CategoryCheckDispatch Unlimited Common
+SimDefaultOut UInt 9230 Unlimited Common

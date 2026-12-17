@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+BSDM SuperIndex 1 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBLoadExecuteFilter Unlimited Login
+ProfileTagLf String Slot_ProfileTagLf_KBLoadExecuteFilter Unlimited Login
+LoadExecProbS String KBLoadExecute Unlimited Common
+Mode4Lf UInt 4 Unlimited Common
+FilterOpened String Slot_FilterOpened_KBLoadExecuteFilter Unlimited Login

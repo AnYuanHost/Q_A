@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBUnloadRequest Unlimited Login
+PolicyCode String Slot_PolicyCode_KBUnloadRequest Unlimited Login
+LockUf String Slot_LockUf_KBUnloadRequest Unlimited Login
+UnldExecRes String Slot_UnldExecRes_KBUnloadRequest Unlimited Login
+UnlockUf String Slot_UnlockUf_KBUnloadRequest Unlimited Login
+UnloadResultCode String Slot_UnloadResultCode_KBUnloadRequest Unlimited Login

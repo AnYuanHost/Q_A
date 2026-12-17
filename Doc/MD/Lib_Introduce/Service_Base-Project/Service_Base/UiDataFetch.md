@@ -9,7 +9,7 @@ Map UiDataFetch(&ElementOrderSet, &ElementOrderSet, UiDataFetchFunction);
 ```
 
 - **功能概述**：面向界面脚本的零反射取数原语：调用内核列表/对象查询并将结果摊平为制表符分隔（DSV）文本流。
-- **归属知识库**：Service_KRS（服务知识库，0x080000）/ QuestionFlowMaintain_KRS / Calc_Service_KRS / *_Debug_KRS
+- **归属知识库**：Service_KRS（服务知识库，0x080000）/ CategoryService_KRS（0x560000）/ QuestionFlowMaintain_KRS / Calc_Service_KRS / *_Debug_KRS
 - **导出与引擎转发通道**：Service_Base.exe / Service_Base.dll（全部以 extern "C" 未修饰名导出并直登 SvcPMapTable）
 
 ***

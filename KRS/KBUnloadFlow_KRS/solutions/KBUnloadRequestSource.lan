@@ -1,0 +1,16 @@
+{
+	KBUnloadRequestSource
+	( DummyIn )
+	UnldSrcOut
+	Pending
+}
+{
+	CopyElement
+	TargetKBId
+	TargetCopyUf
+	Tractable
+	KBUnloadRequest
+	( TargetCopyUf PolicyCode )
+	UnldSrcOut
+	Untractable
+}

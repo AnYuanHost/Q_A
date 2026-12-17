@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_KBEntryCatalogCheckSource Unlimited Common
+TargetKBId String Service_KRS Unlimited Common
+OneFlagE String 1 Unlimited Common
+ReloadOrdE String Slot_ReloadOrdE_KBEntryCatalogCheckSource Unlimited Login
+SrcOut String Slot_SrcOut_KBEntryCatalogCheckSource Unlimited Login

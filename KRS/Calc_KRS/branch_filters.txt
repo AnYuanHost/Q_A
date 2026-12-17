@@ -1,0 +1,7 @@
+# Calc_KRS 多分支问题与专属筛选解决方案声明表
+# 格式：problem<TAB>filter_solution<TAB>candidate_stem<TAB>param_name<TAB>expected_value<TAB>next_key
+RealCalc	CalcRealCalcFilter	RealCalcToIntAdd	OpInS	+	CalcIntAdd
+RealCalc	CalcRealCalcFilter	RealCalcToIntSub	OpInS	-	CalcIntSub
+RealCalc	CalcRealCalcFilter	RealCalcToIntMul	OpInS	*	CalcIntMul
+RealCalc	CalcRealCalcFilter	RealCalcToIntDiv	OpInS	/	CalcIntDiv
+RealCalc	CalcRealCalcFilter	RealCalcToIntMod	OpInS	%	CalcIntMod
