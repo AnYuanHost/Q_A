@@ -448,8 +448,8 @@ python tools\pi_si_type_audit.py
 非静态种子的动态知识库遵循 `Doc/项目资料/知识库包与远端同步发布标准.md`（远端仓库：`https://github.com/AnYuanHost/Q_A_KRS`）：
 
 1. 将散落 `<SI>.txt` 折叠进单文件 `merged.txt`，并补充 `kb_meta.json`、`_version.txt`、`意向性对象手册.md`、`ConnInfo` 与 `CategoryInfo`；
-2. 通过问答流 `KBPublishRegisterKB(<KBId>, <Semver>)`（或服务操作 `kb.publish.register` / CLI `python -X utf8 tools\kb_github_publisher.py publish-one --kb <KBId>`）自动分配或递增锚点版本戳 `rev`，将源码树推送至 GitHub `main` 分支 `src/<KBId>/` 并更新 `kb_catalog.remote.json`，同时构建 `<KBId>-v<semver>-r<rev>.krs.zip` 上传至 GitHub Releases；
-3. 运行 `python -X utf8 tools\kb_github_live_verify.py` 验证远端名单同步、三类知识库（`PureData` / `SolutionLib` / `PluginDll`）Release 包拉取挂载、版本检测与在线热更新全链路。
+2. 通过问答流 `KBPublishRegisterKB(<KBId>, <Semver>)`（或服务操作 `kb.publish.register` / CLI `python -X utf8 tools\kb_github_publisher.py publish-one --kb <KBId>`）自动分配或递增锚点版本戳 `rev`，将源码树推送至 GitHub `main` 分支 `src/<KBId>/`（其中定义存储元素、集合、映射的 DLL C++ 源码直接存于 `src/<KBId>/h.cpp/` 由 Git 统一管理）并更新 `kb_catalog.remote.json`，同时为该知识库创建独立的最新版本 GitHub Release `kb-<KBId>-v<semver>-r<rev>` 上传 `<KBId>-v<semver>-r<rev>.krs.zip`（并自动淘汰该库旧版 Release）；
+3. 运行 `python -X utf8 tools\kb_github_live_verify.py` 验证远端名单同步、三类知识库（`PureData` / `SolutionLib` / `PluginDll`）独立 Release 包拉取挂载、版本检测与在线热更新全链路；主仓库完整运行分发包可通过 `python -X utf8 tools\kb_github_publisher.py publish-service --zip dist\Q_A_Service_W*.zip` 发布至 `AnYuanHost/Q_A` Releases。
 
 ---
 

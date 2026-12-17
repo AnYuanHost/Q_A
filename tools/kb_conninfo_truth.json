@@ -735,11 +735,6 @@
   "has_script": false
  },
  {
-  "lib": "GitHub远端同步演示知识库",
-  "has_intent": false,
-  "has_script": true
- },
- {
   "lib": "映射概述知识库",
   "has_intent": true,
   "has_script": true
@@ -907,6 +902,11 @@
  {
   "lib": "解决方案概述调试知识库",
   "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "GitHub远端同步演示知识库",
+  "has_intent": false,
   "has_script": true
  }
 ]
