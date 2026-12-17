@@ -1,0 +1,37 @@
+# IntZero
+
+***
+
+映射 `IntZero` 接受 `NullElementSet` 为定义域，`IntSet` 为值域，C++ 原型定义如下：
+
+```C++
+Map IntZero(&NullElementSet, &IntSet, IntZeroFunction);
+```
+
+- **功能概述**：接收 `NullElementSet` 定义域元素，围绕 `IntZero` 目标数据元素 执行「清零解绑视图」核心原语任务，并将产出写回 `IntSet` 值域元素。
+- **归属知识库**：Math_KRS（数学知识库）
+- **登记映射检索器**：`ESM_Lib_Manage`
+
+***
+
+## 定义域与值域元素契约
+
+- **定义域（`NullElementSet`）作用输入元素**：
+  EmptyElement（空元素，无需外部输入参数，直接触发内部状态构造或全局设施操作）
+- **值域（`IntSet`）产出输出元素**：
+  4 字节有符号整型元素（int32_t，小端序 Size=4） —— 产出经「清零解绑视图」处理后的 `IntZero` 目标数据元素 结果元素
+
+## 映射执行机制与所有权语义
+
+C++ 实现位于 `Math/h.cpp/Math_Base.cpp`（函数 `IntZeroFunction`），经内核映射检索器 `ESM_Lib_Manage` 解析激活。
+
+***
+
+## 案例（`.lan` 问答流图节点模板）
+
+```lan
+IntZero
+EmptyElement
+OutElem
+Tractable
+```

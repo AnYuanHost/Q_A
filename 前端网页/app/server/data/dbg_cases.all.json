@@ -1511,6 +1511,50 @@
         "KBPublishExportStep"
       ],
       "note": "检验发布知识库 KBPublishRegisterKB 核验本地知识库后依次拆分为锚定/版本分配 KBPublishAllocateStep 与注册表导出 KBPublishExportStep（2+1=3）。"
+    },
+    {
+      "id": "mapov_lookup_split",
+      "owner": "MapOverview_Debug_KRS",
+      "targetKb": "MapOverview_KRS",
+      "name": "MapOverviewLookupSource",
+      "stem": "MapOverviewLookupSource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "MapOverviewResolveStep": {
+          "stem": "MapOverviewResolveStep_DbgReplace",
+          "out": 10
+        }
+      },
+      "expect": {
+        "LookupSrcOut": 11
+      },
+      "expectStubs": [
+        "MapOverviewResolveStep"
+      ],
+      "note": "检验映射概述知识库 MapOverviewLookup 枚举四类检索器后拆分为 MapOverviewResolveStep 三元溯源子任务并汇聚（1+10=11）。"
+    },
+    {
+      "id": "mapov_maintain_split",
+      "owner": "MapOverview_Debug_KRS",
+      "targetKb": "MapOverview_KRS",
+      "name": "MapOverviewMaintainSource",
+      "stem": "MapOverviewMaintainSource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "MapOverviewAuditStep": {
+          "stem": "MapOverviewAuditStep_DbgReplace",
+          "out": 20
+        }
+      },
+      "expect": {
+        "MaintainSrcOut": 20
+      },
+      "expectStubs": [
+        "MapOverviewAuditStep"
+      ],
+      "note": "检验映射概述知识库 MapOverviewMaintain 拆分为 MapOverviewAuditStep 全量映射概述与手册完备性审计子任务并收敛。"
     }
   ]
 }

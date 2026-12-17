@@ -183,6 +183,18 @@ def stage(reset=False):
             log('  KRS 增量同步: %d 个主方案脚本, %d 项调试库资产' % (nsol, ndbg))
     for sub in ('requests', 'responses'):
         os.makedirs(os.path.join(EXCHANGE, sub), exist_ok=True)
+    # 离线回归沙盒固定屏蔽外网路由（避免 KBGitPing 随外网在线态在 50/51 间浮动或无网超时）
+    sb_route = os.path.join(dst_krs, 'Data', 'KB_Registry', 'kb_sync_route.json')
+    if os.path.isdir(os.path.dirname(sb_route)):
+        with open(sb_route, 'w', encoding='utf-8') as rf:
+            json.dump({
+                'primaryChannel': 'git',
+                'fallbackChannel': 'server',
+                'gitEnabled': False,
+                'serverEnabled': False,
+                'gitRepoUrl': '',
+                'serverEndpoint': '',
+            }, rf, ensure_ascii=False, indent=2)
     # owner.txt 是运行时产物；带上会让存活判定认错宿主
     own = os.path.join(EXCHANGE, 'owner.txt')
     if os.path.exists(own):

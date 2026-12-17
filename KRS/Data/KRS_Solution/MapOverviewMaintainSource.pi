@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_MapOverviewMaintainSource Unlimited Common
+ScopeTagMo String all Unlimited Common
+CopyScopeMo String Slot_CopyScopeMo_MapOverviewMaintainSource Unlimited Login
+MaintainSrcOut String Slot_MaintainSrcOut_MapOverviewMaintainSource Unlimited Login

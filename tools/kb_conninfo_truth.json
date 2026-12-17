@@ -733,5 +733,170 @@
   "entry": 66247,
   "has_intent": false,
   "has_script": false
+ },
+ {
+  "lib": "GitHub远端同步演示知识库",
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "映射概述知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "映射概述调试知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "系统内核映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "自举构建映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "常量映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "服务映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "语境映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "工作坊映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "辅助映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "筛选映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "流图维护映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "范畴服务映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "条目维护映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "加载流程映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "知识库依赖分析映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "通信映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "本地化与同步映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "版本控制映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "发布映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "卸载流程映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "数学映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "计算器核心映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "计算器前后端服务映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "ImGui核心映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "ImGui控件指令映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "ImGui主题映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "零轮询机运行映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "子智能体映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "监控映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "界面框架映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "界面渲染映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "沙盒调试映射概述知识库",
+  "has_intent": true,
+  "has_script": false
  }
 ]

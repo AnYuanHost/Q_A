@@ -1,0 +1,20 @@
+{
+	MapOverviewMaintain
+	( ScopeTagMo )
+	MaintainOkCode
+	Pending
+}
+{
+	CopyElement
+	ScopeTagMo
+	ScopeCopyMo
+	Tractable
+	MapOverviewAuditStep
+	( ScopeCopyMo )
+	AuditCodeMo
+	Untractable
+	CopyElement
+	AuditCodeMo
+	MaintainOkCode
+	TraUntractable
+}

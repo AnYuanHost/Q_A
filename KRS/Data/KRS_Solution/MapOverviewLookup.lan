@@ -1,0 +1,28 @@
+{
+	MapOverviewLookup
+	( TargetMapName )
+	LookupOkCode
+	Pending
+}
+{
+	MapSearcherEnum
+	( AllTagMo )
+	EnumOrdMo
+	Tractable
+	UIntFromStream
+	( ZeroTxtMo )
+	Idx0Mo
+	TraUntractable
+	ServiceOrderItemKeep
+	( EnumOrdMo Idx0Mo )
+	EnumOkMo
+	TraUntractable
+	MapOverviewResolveStep
+	( TargetMapName )
+	ResolveCodeMo
+	Untractable
+	UIntAdd
+	( EnumOkMo ResolveCodeMo )
+	LookupOkCode
+	TraUntractable
+}

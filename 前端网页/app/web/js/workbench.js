@@ -38,9 +38,46 @@
     $$('[data-act]', bar).forEach((b) => b.addEventListener('click', () => show(b.dataset.act)));
 
     const act = [...shared, ...own].find((a) => a.id === activeId);
-    $('#ide-side-title').textContent = act ? act.label : '';
+    const titleBox = $('#ide-side-title');
     const body = $('#ide-side-body');
-    if (!act) { body.innerHTML = ''; return; }
+    if (!act) {
+      if (titleBox) titleBox.textContent = '';
+      body.innerHTML = '';
+      return;
+    }
+
+    const buildTitleBar = () => {
+      if (!titleBox) return;
+      const multi = (act.panels || []).length > 1;
+      titleBox.innerHTML =
+        `<span>${act.label}</span>` +
+        `<span class="ide-side-title-ops">` +
+          (multi ? `<button class="qa-fold-btn" type="button" data-ide-act="foldall" style="padding:1px 6px;font-size:10px" title="折叠或展开当前侧栏全部子面板">收合</button>` : '') +
+          `<button class="qa-fold-btn qa-fold-icon" type="button" data-ide-act="collapse" style="width:20px;height:18px;font-size:11px" title="收起工作区侧边栏">«</button>` +
+        `</span>`;
+      const colBtn = titleBox.querySelector('[data-ide-act="collapse"]');
+      if (colBtn) {
+        colBtn.addEventListener('click', () => {
+          const side = document.querySelector('.ide-columns .ide-side');
+          if (side) side.classList.add('collapsed');
+          window.dispatchEvent(new Event('resize'));
+        });
+      }
+      const faBtn = titleBox.querySelector('[data-ide-act="foldall"]');
+      if (faBtn) {
+        faBtn.addEventListener('click', () => {
+          const blocks = $$('.ide-block', body);
+          if (!blocks.length) return;
+          const allFolded = blocks.every((b) => b.classList.contains('is-collapsed'));
+          blocks.forEach((b) => {
+            b.classList.toggle('is-collapsed', !allFolded);
+            const k = b.dataset.foldKey;
+            if (k && window.QAFold) window.QAFold.set(k, !allFolded);
+          });
+        });
+      }
+    };
+    buildTitleBar();
 
     // 命中缓存：直接复用已渲染的 DOM，避免每次切换活动都重新调用插件
     const cached = rendered.get(activeId);
@@ -51,12 +88,27 @@
 
     body.innerHTML = '';
     const nodes = [];
-    for (const p of (act.panels || [])) {
+    const panelList = act.panels || [];
+    panelList.forEach((p, idx) => {
+      const foldKey = `ide.block.${act.id}.${idx}`;
+      const defFolded = panelList.length > 3 && idx >= 2;
+      const initFolded = window.QAFold ? window.QAFold.get(foldKey, defFolded) : defFolded;
       const block = document.createElement('div');
-      block.className = 'ide-block';
+      block.className = 'ide-block' + (initFolded ? ' is-collapsed' : '');
+      block.dataset.foldKey = foldKey;
       const head = document.createElement('div');
       head.className = 'ide-block-head';
-      head.textContent = p.title;
+      head.title = '点击折叠或展开此工具面板';
+      const titleSpan = document.createElement('span');
+      titleSpan.textContent = p.title;
+      const caret = document.createElement('i');
+      caret.className = 'ide-block-caret';
+      caret.textContent = '▸';
+      head.append(titleSpan, caret);
+      head.addEventListener('click', () => {
+        const next = block.classList.toggle('is-collapsed');
+        if (window.QAFold) window.QAFold.set(foldKey, next);
+      });
       const content = document.createElement('div');
       content.className = 'ide-block-body';
       block.append(head, content);
@@ -66,7 +118,7 @@
         const r = p.render(content);
         if (r && typeof r.catch === 'function') r.catch((e) => { content.textContent = '面板错误：' + e.message; });
       } catch (e) { content.textContent = '面板错误：' + e.message; }
-    }
+    });
     rendered.set(activeId, { nodes });
   }
 
@@ -82,11 +134,13 @@
       side.classList.toggle('collapsed');
       if (!side.classList.contains('collapsed')) render();
       else { $$('.ide-act').forEach((b) => b.classList.toggle('is-active', b.dataset.act === id)); }
+      window.dispatchEvent(new Event('resize'));
       return;
     }
     activeId = id;
     if (side) side.classList.remove('collapsed');
     render();
+    window.dispatchEvent(new Event('resize'));
   }
 
   /* ---------- 标签页 ---------- */
@@ -98,7 +152,10 @@
     tabs.innerHTML = eds.map((e) =>
       `<button class="ide-tab${e.classList.contains('is-active') ? ' is-active' : ''}" data-tab="${e.dataset.tab}">${e.dataset.title || e.dataset.tab}</button>`
     ).join('');
-    $$('[data-tab]', tabs).forEach((b) => b.addEventListener('click', () => selectTab(b.dataset.tab)));
+    $$('[data-tab]', tabs).forEach((b) => b.addEventListener('click', () => {
+      selectTab(b.dataset.tab);
+      b.blur();
+    }));
     eds.forEach((e) => { if (e.classList.contains('is-active')) e.hidden = false; });
 
     // 命令面板入口

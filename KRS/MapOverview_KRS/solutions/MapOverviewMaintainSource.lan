@@ -1,0 +1,16 @@
+{
+	MapOverviewMaintainSource
+	( DummyIn )
+	MaintainSrcOut
+	Pending
+}
+{
+	CopyElement
+	ScopeTagMo
+	CopyScopeMo
+	Tractable
+	MapOverviewMaintain
+	( CopyScopeMo )
+	MaintainSrcOut
+	Untractable
+}

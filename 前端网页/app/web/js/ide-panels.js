@@ -1798,6 +1798,17 @@
   }
 
   async function sendDebugOut(items) {
+    const outBox = document.getElementById('ide-debug-out');
+    const outBtn = document.getElementById('dbg-out-toggle');
+    if (outBox && outBox.classList.contains('is-collapsed')) {
+      outBox.classList.remove('is-collapsed');
+      if (outBtn) {
+        outBtn.textContent = '▾ 调试输出';
+        outBtn.classList.remove('is-folded');
+        outBtn.setAttribute('aria-expanded', 'true');
+      }
+      if (window.QAFold) window.QAFold.set('ws.dbgOut', false);
+    }
     const r = await safe(() => QAPluginHost.call('debug-console', 'output',
       { items, id: dbg.sandboxId }), null);
     if (r) { QAPluginHost.status('调试输出 seq=' + r.seq); }
@@ -1816,6 +1827,8 @@
     }
     if (!dbg.ready) {
       dbg.ready = true;
+      const initLeftFold = window.QAFold ? window.QAFold.get('dbg.left', false) : false;
+      const initRightFold = window.QAFold ? window.QAFold.get('dbg.right', false) : false;
       root.innerHTML =
         '<div class="plug-row">' +
         '  <span class="dbg-sep"></span>' +
@@ -1825,9 +1838,13 @@
         '  <button class="ws-btn ws-btn-small" id="dbg-reset">重置</button>' +
         '  <button class="ws-btn ws-btn-small" id="dbg-runcase" title="调用内核 sandbox.dbg.case 对当前脚本草稿执行一键子图替换与闭环断言">断言快跑</button>' +
         '  <button class="ws-btn ws-btn-small" id="dbg-exit">退出</button>' +
-        '  <span class="ide-hint" id="dbg-stat">未载入</span>' +
+        '  <span class="ide-hint" id="dbg-stat" style="margin-bottom:0">未载入</span>' +
+        '  <span style="margin-left:auto;display:inline-flex;gap:6px;align-items:center">' +
+        '    <button class="qa-fold-btn' + (initLeftFold ? ' is-folded' : '') + '" id="dbg-toggle-left" type="button" title="折叠或展开左侧参数与节点列表栏">' + (initLeftFold ? '» 节点栏' : '◧ 节点栏') + '</button>' +
+        '    <button class="qa-fold-btn' + (initRightFold ? ' is-folded' : '') + '" id="dbg-toggle-right" type="button" title="折叠或展开右侧变量与模拟轨迹栏">' + (initRightFold ? '« 变量栏' : '◨ 变量栏') + '</button>' +
+        '  </span>' +
         '</div>' +
-        '<div class="dbg-main">' +
+        '<div class="dbg-main' + (initLeftFold ? ' is-left-collapsed' : '') + (initRightFold ? ' is-right-collapsed' : '') + '" id="dbg-main-grid">' +
         '  <div class="dbg-side">' +
         '    <details class="sdbg-details" open>' +
         '      <summary id="dbg-cfg-summary">沙盒参数与子图替换桩</summary>' +
@@ -1845,7 +1862,10 @@
         '        </div>' +
         '      </div>' +
         '    </details>' +
-        '    <pre class="plug-out" id="dbg-cur"></pre>' +
+        '    <details class="sdbg-details" open>' +
+        '      <summary>当前节点详情</summary>' +
+        '      <pre class="plug-out" id="dbg-cur" style="border:none;border-top:1px solid var(--line);border-radius:0"></pre>' +
+        '    </details>' +
         '    <div class="ide-list" id="dbg-list"></div>' +
         '  </div>' +
         '  <div class="dbg-flow">' +
@@ -1858,6 +1878,27 @@
         '    <div class="dbg-vars-list" id="dbg-vars-list"></div>' +
         '  </div>' +
         '</div>';
+      const dbgGrid = root.querySelector('#dbg-main-grid');
+      const btnL = root.querySelector('#dbg-toggle-left');
+      const btnR = root.querySelector('#dbg-toggle-right');
+      if (dbgGrid && btnL) {
+        btnL.addEventListener('click', () => {
+          const folded = dbgGrid.classList.toggle('is-left-collapsed');
+          btnL.textContent = folded ? '» 节点栏' : '◧ 节点栏';
+          btnL.classList.toggle('is-folded', folded);
+          if (window.QAFold) window.QAFold.set('dbg.left', folded);
+          setTimeout(() => { renderDbgFlow(); window.dispatchEvent(new Event('resize')); }, 30);
+        });
+      }
+      if (dbgGrid && btnR) {
+        btnR.addEventListener('click', () => {
+          const folded = dbgGrid.classList.toggle('is-right-collapsed');
+          btnR.textContent = folded ? '« 变量栏' : '◨ 变量栏';
+          btnR.classList.toggle('is-folded', folded);
+          if (window.QAFold) window.QAFold.set('dbg.right', folded);
+          setTimeout(() => { renderDbgFlow(); window.dispatchEvent(new Event('resize')); }, 30);
+        });
+      }
       root.querySelector('#dbg-back').addEventListener('click', () => {
         const t = document.querySelector('#ide-tabs [data-tab="script"]');
         if (t) { t.click(); return; }

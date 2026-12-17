@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetMapName String Slot_TargetMapName_MapOverviewResolveStep_DbgReplace Unlimited Login
+ResolveCodeMo String Slot_ResolveCodeMo_MapOverviewResolveStep_DbgReplace Unlimited Login
+SimKeyS String MapOverviewResolveStep Unlimited Common
+SimDefaultOut UInt 10 Unlimited Common

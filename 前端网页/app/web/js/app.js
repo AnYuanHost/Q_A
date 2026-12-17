@@ -1427,10 +1427,11 @@ function kbAdaptPairs(pairs) {
   });
 }
 
-/** 详情面板：显示由该节点发起的所有意向性（质性→质料序偶），不再是文件基本信息 */
+/** 详情面板：显示由该节点发起的所有意向性（质性→质料序偶），支持一键折叠与关闭 */
 async function showKbDetail(e) {
   const box = $('#kb-detail');
   box.hidden = false;
+  box.classList.remove('is-collapsed');
   if (!e) { box.innerHTML = '<h3>无条目信息</h3>'; return; }
 
   // 超索引单元：优先用条目内嵌 pairs；service 模式走 kbase.object 实时读
@@ -1462,10 +1463,36 @@ async function showKbDetail(e) {
   await kbEnrichPairs(pairs);          // 跨库引用补 ShowStream 名
   const siTxt = e.si != null ? `SI ${e.si}` : esc(e.id);
   box.innerHTML =
-    `<h3>${siTxt}${name ? ` · ${esc(name)}` : ''}</h3>` +
-    `<p class="hexline">${meta} ｜ 意向性序偶 ${(pairs || []).length} 对</p>` +
-    (desc ? `<p class="kb-desc">${esc(desc)}</p>` : '') +
-    pairsTable(pairs);
+    `<div class="kb-detail-head">` +
+      `<h3>${siTxt}${name ? ` · ${esc(name)}` : ''}</h3>` +
+      `<span class="panel-head-actions">` +
+        `<button class="qa-fold-btn" type="button" data-kb-det-act="fold" aria-expanded="true">▾ 收起详情</button>` +
+        `<button class="qa-fold-btn qa-fold-icon" type="button" data-kb-det-act="close" title="关闭详情栏">✕</button>` +
+      `</span>` +
+    `</div>` +
+    `<div class="kb-detail-body">` +
+      `<p class="hexline">${meta} ｜ 意向性序偶 ${(pairs || []).length} 对</p>` +
+      (desc ? `<p class="kb-desc">${esc(desc)}</p>` : '') +
+      pairsTable(pairs) +
+    `</div>`;
+  const foldBtn = box.querySelector('[data-kb-det-act="fold"]');
+  const closeBtn = box.querySelector('[data-kb-det-act="close"]');
+  if (foldBtn) {
+    foldBtn.onclick = () => {
+      const folded = box.classList.toggle('is-collapsed');
+      foldBtn.textContent = folded ? '▸ 展开详情' : '▾ 收起详情';
+      foldBtn.classList.toggle('is-folded', folded);
+      foldBtn.setAttribute('aria-expanded', String(!folded));
+      window.dispatchEvent(new Event('resize'));
+    };
+  }
+  if (closeBtn) {
+    closeBtn.onclick = () => {
+      box.hidden = true;
+      box.classList.remove('is-collapsed');
+      window.dispatchEvent(new Event('resize'));
+    };
+  }
 }
 
 /** ── 03 解决方案（侧栏方案库 + 右侧 .lan 源码 / 底部浮动 .pi 参数表） ── */
@@ -1884,27 +1911,82 @@ async function drawSolFlow(stem, lan) {
     const layers = g.graphs.reduce((s, x) => s + x.layers.length, 0);
     canvas.height = Math.max(300, 60 + layers * 58);
     FlowDraw.draw(canvas, g, {
-      // 点击节点 → 若该映射名就是一个方案，直接跳到它的源码（并重画它的流图）；
-      // 否则只提示"引擎映射，无对应方案源码"，不改当前选中项。
-      onNodeClick(node) { onFlowNodePick(node, stat); },
+      // 点击节点 → 弹出该节点所使用映射的概述信息（若该节点亦为子方案名，概述卡内提供一键打开该子方案流图按钮）
+      onNodeClick(node, ev) { onFlowNodePick(node, stat, ev, stem); },
     });
     stat.textContent = `${g.graphs.length}图·${g.nodeCount}节点·${g.edgeCount}边`;
   } catch (e) { stat.textContent = '解析失败：' + e.message; }
 }
 
-/** 流图节点点击：label 命中方案则选中并展示源码 */
-async function onFlowNodePick(node, stat) {
+/** 流图节点点击：弹出节点所使用映射的概述卡片；若同时命中子方案，则在卡内提供一键跳转按钮 */
+async function onFlowNodePick(node, stat, ev, curStem) {
   const label = node && node.label;
+  if (!label) return;
   const hit = findSolution(label);
+  const jumpFn = hit ? async () => {
+    const g = SOL.libs[hit[0]].stems[hit[1]];
+    await selectSolution(hit[0], hit[1]);
+    const lan = await solSourceOf(g, '.lan');
+    if (lan != null) await drawSolFlow(g.stem, lan);
+  } : null;
+
+  if (window.MapOverviewUI && typeof window.MapOverviewUI.showForNode === 'function') {
+    if (stat) stat.textContent = `检视节点映射：${label}`;
+    window.MapOverviewUI.showForNode(node, ev, {
+      canvasId: 'sol-flow-canvas',
+      solutionStem: curStem || '',
+      hasMatchingSolution: !!hit,
+      onJumpSolution: jumpFn,
+    });
+    return;
+  }
   if (!hit) {
     if (stat) stat.textContent = `${label}：引擎映射，无对应方案源码`;
     return;
   }
+  await jumpFn();
+}
+
+// 全局跨视图定位监听器：供 MapOverviewUI 从任意问答流图跳转至目标方案或专属映射概述知识库
+window.addEventListener('qa-open-solution', async (e) => {
+  const stem = e && e.detail && e.detail.stem;
+  if (!stem) return;
+  const navBtn = document.querySelector('.nav-item[data-view="solutions"], [data-view="solutions"]');
+  if (navBtn) navBtn.click();
+  await renderSolutions();
+  const ov = $('#sol-ov');
+  if (ov && !ov.hidden) ov.hidden = true;
+  const hit = findSolution(stem);
+  if (!hit) return;
   const g = SOL.libs[hit[0]].stems[hit[1]];
   await selectSolution(hit[0], hit[1]);
+  const side = $('#sol-flow-side');
+  if (side) side.hidden = false;
   const lan = await solSourceOf(g, '.lan');
   if (lan != null) await drawSolFlow(g.stem, lan);
-}
+});
+
+window.addEventListener('qa-open-kbase', async (e) => {
+  const kbId = e && e.detail && e.detail.kbId;
+  if (!kbId) return;
+  const navBtn = document.querySelector('.nav-item[data-view="kbase"], [data-view="kbase"]');
+  if (navBtn) navBtn.click();
+  await renderKBase();
+  const mountedHit = (KB.bases || []).find((b) => String(b.id) === kbId || String(b.dir || '') === kbId || String(b.name || '') === kbId);
+  if (mountedHit && typeof selectKBase === 'function') {
+    await selectKBase(mountedHit.id);
+    return;
+  }
+  // 动态扩展映射概述库若当前未挂载，自动切到「生命周期」标签并过滤选中该库
+  const lcTab = document.querySelector('[data-kb-mode="lifecycle"]');
+  if (lcTab) lcTab.click();
+  KB.lcSelected = kbId;
+  const flt = $('#kb-lc-filter');
+  if (flt) {
+    flt.value = kbId;
+    flt.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+});
 
 /** 浮动参数表：展开时渲染为参数表（名/类型/值/语境/登录态），非原始文本 */
 function paintPiFloat() {
@@ -1925,7 +2007,7 @@ function paintPiFloat() {
 
 /** ── 04 内核快照（概览小窗口 → 点击展开详情 + 返回；手动/持续刷新） ── */
 
-const IC = { data: null, open: null, timer: null, inflight: false, auto: false };
+const IC = { data: null, open: null, timer: null, inflight: false, auto: false, foldedCtxs: new Set() };
 
 const IC_REFRESH_MS = 200;    // 持续刷新频率：每 0.2s 提交一次 inspect.snapshot 请求
 
@@ -2027,17 +2109,31 @@ function openIc(kind) {
   const meta = IC_CARDS.find((c) => c.id === kind);
   $('#ic-title').textContent = meta.title;
   $('#ic-sub').textContent = meta.sub;
+  const caBtn = $('#ic-collapse-all');
+  if (caBtn) caBtn.hidden = kind !== 'contexts';
   const body = $('#ic-body');
   body.innerHTML = '';
   paintIcDetail(kind, body);
 }
 
-/** 语境注册表：每个语境一卡——参数计数、类型分布、注册参数表
+/** 语境注册表：每个语境一卡——支持按语境折叠/展开并在持续刷新中保持折叠状态
  *  inspect.contexts 真实数据形状：{si,name,type,count,objects,totalSize,system,params[]} */
+function syncIcCollapseAllBtn(ctxs) {
+  const caBtn = $('#ic-collapse-all');
+  if (!caBtn) return;
+  const list = ctxs || (IC.data && IC.data.contexts) || [];
+  if (!list.length) { caBtn.hidden = true; return; }
+  const allFolded = list.every((c, idx) => IC.foldedCtxs.has(String(c.si != null ? c.si : idx)));
+  caBtn.textContent = allFolded ? '▸ 展开全部语境' : '▾ 折叠全部语境';
+  caBtn.classList.toggle('is-folded', allFolded);
+}
+
 function paintIcContexts(body) {
   const ctxs = (IC.data && IC.data.contexts) || [];
   if (!ctxs.length) { body.innerHTML = '<p class="flow-note">无语境数据</p>'; return; }
-  body.innerHTML = ctxs.map((c) => {
+  body.innerHTML = ctxs.map((c, idx) => {
+    const ctxKey = String(c.si != null ? c.si : idx);
+    const isFolded = IC.foldedCtxs.has(ctxKey);
     const typePills = Object.entries(c.types || (c.params || []).reduce((m, p) => {
       m[p.type] = (m[p.type] || 0) + 1; return m;
     }, {}))
@@ -2050,8 +2146,8 @@ function paintIcContexts(body) {
       c.totalSize != null ? `${c.totalSize} B` : null,
       c.si != null ? `SI ${c.si}` : null,
     ].filter(Boolean).join(' · ');
-    return `<div class="ic-ctx">` +
-      `<div class="ic-ctx-head"><b>${esc(c.name)}</b>` +
+    return `<div class="ic-ctx${isFolded ? ' is-collapsed' : ''}" data-ctx-key="${esc(ctxKey)}">` +
+      `<div class="ic-ctx-head" title="点击折叠或展开该语境参数表"><i class="ic-ctx-caret">▸</i><b>${esc(c.name)}</b>` +
       (c.system ? '<span class="pill pill-accent">系统</span>' : '') +
       `<span>${c.count != null ? c.count : (c.params || []).length} 参数</span>${typePills}</div>` +
       (meta ? `<div class="ic-ctx-desc">${esc(meta)}</div>` : '') +
@@ -2059,6 +2155,19 @@ function paintIcContexts(body) {
       `<th>参数名</th><th>类型</th><th>值</th><th>语境</th><th>登记方案</th>` +
       `</tr></thead><tbody>${rows}</tbody></table></div>`;
   }).join('');
+  syncIcCollapseAllBtn(ctxs);
+
+  body.querySelectorAll('.ic-ctx-head').forEach((hd) => {
+    hd.addEventListener('click', () => {
+      const card = hd.closest('.ic-ctx');
+      if (!card) return;
+      const key = card.dataset.ctxKey;
+      const nowFolded = card.classList.toggle('is-collapsed');
+      if (nowFolded) IC.foldedCtxs.add(key);
+      else IC.foldedCtxs.delete(key);
+      syncIcCollapseAllBtn(ctxs);
+    });
+  });
 }
 
 /** 问答流图：从左向右单向流（FlowDraw.draw dir:'lr'） */
@@ -2202,9 +2311,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 定时刷新：仪表盘 30s 反映数据变化
   setInterval(() => { if ($('#view-dashboard').classList.contains('is-active')) renderDashboard(); }, 30000);
 
-  // 导航
+  // 导航与全局板块折叠控制
   $$('.nav-item').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
   bindSolOverview();
+  initCollapsiblePanels();
 
   // 浏览器前进/后退切换视图
   window.addEventListener('hashchange', () => {
@@ -2212,8 +2322,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (VIEW_TITLES[n]) switchView(n);
   });
 
-  // 数字快捷键 1..N 切视图（输入框内不触发）
+  // 数字快捷键 1..N 切视图（输入框内不触发）；Ctrl/Cmd+B 折叠主导航侧栏
   document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'b' || e.key === 'B')) {
+      if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) {
+        e.preventDefault();
+        const sbBtn = $('#sidebar-toggle');
+        if (sbBtn) sbBtn.click();
+        return;
+      }
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
     const k = Number(e.key);
@@ -2226,3 +2344,183 @@ document.addEventListener('DOMContentLoaded', async () => {
   clock();
   setInterval(clock, 1000);
 });
+
+/* ══════════════════════ 6. 全局折叠/展开状态管理器 ══════════════════════ */
+const FOLD_STORE_KEY = 'qa_ui_folds_v1';
+function readFoldStore() {
+  try { return JSON.parse(localStorage.getItem(FOLD_STORE_KEY) || '{}') || {}; } catch { return {}; }
+}
+function writeFoldState(key, folded) {
+  try {
+    const cur = readFoldStore();
+    cur[key] = !!folded;
+    localStorage.setItem(FOLD_STORE_KEY, JSON.stringify(cur));
+  } catch { /* file:// 或隐私模式下忽略存储异常 */ }
+}
+function getFoldState(key, defFolded) {
+  const cur = readFoldStore();
+  return Object.prototype.hasOwnProperty.call(cur, key) ? !!cur[key] : !!defFolded;
+}
+function notifyLayoutResize(afterFn) {
+  setTimeout(() => {
+    window.dispatchEvent(new Event('resize'));
+    if (typeof afterFn === 'function') { try { afterFn(); } catch { } }
+  }, 30);
+}
+window.QAFold = { get: getFoldState, set: writeFoldState, notifyResize: notifyLayoutResize };
+
+function initCollapsiblePanels() {
+  // 1) 顶层主导航侧栏（264px ⇄ 64px）与侧栏底注
+  const shellEl = $('#shell');
+  const sbBtn = $('#sidebar-toggle');
+  if (shellEl && sbBtn) {
+    const applyNav = (folded) => {
+      shellEl.classList.toggle('is-nav-collapsed', folded);
+      sbBtn.textContent = folded ? '»' : '«';
+      sbBtn.classList.toggle('is-folded', folded);
+      sbBtn.setAttribute('aria-expanded', String(!folded));
+      notifyLayoutResize(() => { if ($('#view-kbase').classList.contains('is-active') && KB.mode === 'graph' && !KB.depView) paintKbGraph(); });
+    };
+    applyNav(getFoldState('shell.nav', false));
+    sbBtn.onclick = () => {
+      const next = !shellEl.classList.contains('is-nav-collapsed');
+      writeFoldState('shell.nav', next);
+      applyNav(next);
+    };
+  }
+
+  const noteWrap = $('#sidebar-note-wrap');
+  const noteBtn = $('#sidebar-note-toggle');
+  if (noteWrap && noteBtn) {
+    const applyNote = (folded) => {
+      noteWrap.classList.toggle('is-collapsed', folded);
+      noteBtn.textContent = folded ? '展开' : '收起';
+      noteBtn.classList.toggle('is-folded', folded);
+      noteBtn.setAttribute('aria-expanded', String(!folded));
+    };
+    applyNote(getFoldState('shell.note', false));
+    noteBtn.onclick = () => {
+      const next = !noteWrap.classList.contains('is-collapsed');
+      writeFoldState('shell.note', next);
+      applyNote(next);
+    };
+  }
+
+  // 2) 01 仪表盘：欢迎横幅（Hero）与内核状态详情卡
+  const bindSimpleFold = (storeKey, boxEl, btnEl, openLabel, foldedLabel, defFolded, onResize) => {
+    if (!boxEl || !btnEl) return;
+    const apply = (folded) => {
+      boxEl.classList.toggle('is-collapsed', folded);
+      btnEl.textContent = folded ? foldedLabel : openLabel;
+      btnEl.classList.toggle('is-folded', folded);
+      btnEl.setAttribute('aria-expanded', String(!folded));
+      if (onResize) notifyLayoutResize(onResize);
+    };
+    apply(getFoldState(storeKey, defFolded));
+    btnEl.onclick = () => {
+      const next = !boxEl.classList.contains('is-collapsed');
+      writeFoldState(storeKey, next);
+      apply(next);
+    };
+  };
+
+  bindSimpleFold('dash.hero', $('#dash-hero'), $('#hero-toggle'), '▾ 收起横幅', '▸ 展开横幅', false);
+  bindSimpleFold('dash.status', $('#dash-status-panel'), $('#status-panel-toggle'), '▾ 收起', '▸ 展开', false);
+
+  // 3) 02 知识库：左侧列表栏、依赖图例栏、范畴裁决栏、生命周期运维控制栏
+  const kbLayout = $('#kb-layout');
+  const kbSideBtn = $('#kb-side-toggle');
+  const kbSideExp = $('#kb-side-expand');
+  if (kbLayout && kbSideBtn && kbSideExp) {
+    const applyKbSide = (folded) => {
+      kbLayout.classList.toggle('is-side-collapsed', folded);
+      kbSideExp.hidden = !folded;
+      kbSideBtn.setAttribute('aria-expanded', String(!folded));
+      notifyLayoutResize(() => { if (!KB.depView && KB.mode === 'graph' && KB.entries.length) paintKbGraph(); });
+    };
+    applyKbSide(getFoldState('kb.side', false));
+    kbSideBtn.onclick = () => { writeFoldState('kb.side', true); applyKbSide(true); };
+    kbSideExp.onclick = () => { writeFoldState('kb.side', false); applyKbSide(false); };
+  }
+
+  bindSimpleFold('kb.depMeta', $('#kb-dep-meta'), $('#kb-dep-meta-toggle'), '▾ 收起图例', '▸ 展开图例', false);
+  bindSimpleFold('kb.catJudge', $('#kb-cat-judge-box'), $('#kb-cat-judge-toggle'), '▾ 收起裁决栏', '▸ 展开裁决栏', false);
+  bindSimpleFold('kb.lcOps', $('#kb-lc-ops-box'), $('#kb-lc-ops-toggle'), '▾ 收起运维栏', '▸ 展开运维栏', false);
+
+  // 4) 03 解决方案：左侧方案目录栏（含全局视图内联动开关）与全部方案图例栏
+  const solLayout = $('#sol-layout');
+  const solSideBtn = $('#sol-side-toggle');
+  const solSideExp = $('#sol-side-expand');
+  const solOvSideBtn = $('#sol-ov-side-toggle');
+  if (solLayout && solSideBtn && solSideExp) {
+    const applySolSide = (folded) => {
+      solLayout.classList.toggle('is-side-collapsed', folded);
+      solSideExp.hidden = !folded;
+      solSideBtn.setAttribute('aria-expanded', String(!folded));
+      if (solOvSideBtn) {
+        solOvSideBtn.textContent = folded ? '» 展开侧栏' : '◧ 收起侧栏';
+        solOvSideBtn.classList.toggle('is-folded', folded);
+      }
+      notifyLayoutResize();
+    };
+    applySolSide(getFoldState('sol.side', false));
+    solSideBtn.onclick = () => { writeFoldState('sol.side', true); applySolSide(true); };
+    solSideExp.onclick = () => { writeFoldState('sol.side', false); applySolSide(false); };
+    if (solOvSideBtn) {
+      solOvSideBtn.onclick = () => {
+        const next = !solLayout.classList.contains('is-side-collapsed');
+        writeFoldState('sol.side', next);
+        applySolSide(next);
+      };
+    }
+  }
+  bindSimpleFold('sol.ovLegend', $('#sol-ov-legend-box'), $('#sol-ov-legend-toggle'), '▾ 图例', '▸ 图例', false, () => {});
+
+  // 5) 04 内核快照：语境注册表一键全部折叠/展开
+  const icAllBtn = $('#ic-collapse-all');
+  if (icAllBtn) {
+    icAllBtn.onclick = () => {
+      const ctxs = (IC.data && IC.data.contexts) || [];
+      if (!ctxs.length) return;
+      const allFolded = ctxs.every((c, idx) => IC.foldedCtxs.has(String(c.si != null ? c.si : idx)));
+      if (allFolded) IC.foldedCtxs.clear();
+      else ctxs.forEach((c, idx) => IC.foldedCtxs.add(String(c.si != null ? c.si : idx)));
+      const body = $('#ic-body');
+      if (body && IC.open === 'contexts') paintIcContexts(body);
+    };
+  }
+
+  // 6) 05 工作区 · 脚本编辑：参数表 .pi 右栏与校验问题列表收折，以及底部调试输出台收折
+  const wsGrid = $('#ws-script-grid');
+  const wsPiFold = $('#ws-pi-fold');
+  const wsPiReopen = $('#ws-pi-reopen');
+  if (wsGrid && wsPiFold && wsPiReopen) {
+    const applyPiPane = (folded) => {
+      wsGrid.classList.toggle('is-pi-collapsed', folded);
+      wsPiReopen.hidden = !folded;
+      wsPiFold.setAttribute('aria-expanded', String(!folded));
+    };
+    applyPiPane(getFoldState('ws.piPane', false));
+    wsPiFold.onclick = () => { writeFoldState('ws.piPane', true); applyPiPane(true); };
+    wsPiReopen.onclick = () => { writeFoldState('ws.piPane', false); applyPiPane(false); };
+  }
+  bindSimpleFold('ws.issues', $('#ws-issues-box'), $('#ws-issues-fold'), '▾ 问题列表', '▸ 问题列表', false);
+
+  const dbgOutBox = $('#ide-debug-out');
+  const dbgOutBtn = $('#dbg-out-toggle');
+  if (dbgOutBox && dbgOutBtn) {
+    const applyDbgOut = (folded) => {
+      dbgOutBox.classList.toggle('is-collapsed', folded);
+      dbgOutBtn.textContent = folded ? '▸ 调试输出' : '▾ 调试输出';
+      dbgOutBtn.classList.toggle('is-folded', folded);
+      dbgOutBtn.setAttribute('aria-expanded', String(!folded));
+      notifyLayoutResize();
+    };
+    applyDbgOut(getFoldState('ws.dbgOut', true));
+    dbgOutBtn.onclick = () => {
+      const next = !dbgOutBox.classList.contains('is-collapsed');
+      writeFoldState('ws.dbgOut', next);
+      applyDbgOut(next);
+    };
+  }
+}

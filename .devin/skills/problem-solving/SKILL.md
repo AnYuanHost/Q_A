@@ -5569,3 +5569,70 @@ node "前端网页/app/tools/check-all.js"
 ```
 
 
+## 案例：GitHub 远端知识库双轨发布（源码 + Release `.krs.zip`）与全链路实网同步踩坑（2026-12-17）
+
+### 症状
+
+1. **级联卸载崩溃**：对存在上游依赖的知识库（如 `Epi_Questions_KRS`）执行级联卸载时，`KBUnloadDrainRemainingDepsFunction` -> `LcReadStream` 在遍历到 15 字符知识库 ID（如 `"Epi_Gettier_KRS"` / `"Epi_Sources_KRS"` / `"CaseFixture_KRS"`）时触发 `0xC0000005` 访问违例；且折叠移除 86 个动态库散落 `<SI>.txt` 后前端 `check-all.js` 报 `superIndexCount` 跌落（`2850` vs `13097`）。
+2. **Release 包 SHA-256 校验失配**：`KBGitTransferSingleKBFunction` 从 GitHub Releases 下载 `.krs.zip` 后报 `[KBComm] unpack fail: pkg sha mismatch`；目录清单 `manifestSha256` 在含中文文件名（`意向性对象手册.md`）时与 Python `hashlib.sha256` 结果不一致。
+3. **无头发布与归档子方案常量/轮询预算异常**：无头守护进程内通过 `cmd.exe /d /s /c` 调 `kb_github_publisher.py` 因嵌套引号与缺失标准句柄返回 `exit=1`；单库发布全树 `git clone` 耗时 ~25s，导致 `sandbox.dbg.case` 在 `InFlight > 0` 期间 8 秒耗尽 160 轮提前返回；新发布的归档测试方案 `GitHubDemoCompute` 中 `ConstAddend UInt 1000 Unlimited Common` 计算 `1 + 1000` 得到 `1`。
+
+### 根因
+
+1. **`sizeof(Element) == 16` 裸流误判 + 前端仅计散落文件**：x64 下 `sizeof(Element) == 16`，`E_S_M` 的 `ElementOrderSetTest` 仅判断 `Ele.Size % 16 == 0`；任何 15 字符含结尾 `\0` 的裸 `Stream`（`16B`）或 31 字符裸流（`32B`）都会通过 `ElementOrderSetTest`，使 `LcArgAt` 把前 8 字节 ASCII 当作子 `Element.KeySpace` 指针解引用。同时 `kernel-adapter.js::listTxtUnits()` 与 `gen-offline-data.js` 原先只扫描 `<digits>.txt` 散落文件，未统计 `merged.txt` 合并记录。
+2. **SHA-256 轮常量 `K[60]` 尾字节笔误 + ANSI 目录枚举**：`KBLifecycle_Base.cpp::Sha256Transform` 中 `K[60]` 误写为 `0x90beffafu`（FIPS 180-4 标准值为 `0x90befffau`）；且 `LcCollectRelativeFiles` 使用 `FindFirstFileA` 输出 CP936 GBK 字节参与清单拼接，与 UTF-8 规范路径不一致。
+3. **归档 `.pi` 的 `UInt Common` 编码语义与 `InFlight` 空轮忙等**：`ws.sol.archive` 将子方案 `.pi` 中的 `UInt 1000 Unlimited Common` 编码为 2 字节 Bijective-256 `SuperIndex` 存入 `SLPD_BaseInformation`，而非 4 字节 `uint32_t` 值，运行期无顶层 `InitSandboxCommonVars` 代填时 `UIntAdd` 读作 `0`；此外 `ServiceSandboxStepFunction` 在 `InFlight > 0` 且无新派单时 6 个微滴答即早退，`sandbox.dbg.case` 紧接着无休眠循环调用会瞬间烧光轮次预算。
+
+### 修复
+
+1. **真 `ElementOrder` 存活探针与 `merged.txt` 计数对齐**：在 `KBLifecycle_Base.cpp` 中引入基于 `MemProbeLiveQuery(Child.KeySpace)` 的 `LcIsTrueElementOrder()` 统一保护 `LcArgAt` 与 `LcReleaseKnownOrder`；升级 `前端网页/app/server/kernel-adapter.js`（`listTxtUnits` / `getSuperIndex`）与 `前端网页/app/tools/gen-offline-data.js` 同时解析并按 `(dir, superIndex)` 去重统计 `merged.txt` 记录。
+2. **双端 FIPS 180-4 SHA-256 与 `.krs.zip` Release 标准落地**：制定 `Doc/项目资料/知识库包与远端同步发布标准.md`，编写 `tools/kb_github_publisher.py` 将全部 86 个基线动态知识库源码推送至 `https://github.com/AnYuanHost/Q_A_KRS`（`src/<KBId>/` + `kb_catalog.remote.json`）并上传 86 个 `.krs.zip` 至 GitHub Release `kb-bundle-v1.0.0`；修正 C++ `K[60] = 0x90befffau`，改用 `FindFirstFileW` + `WideCharToMultiByte(CP_UTF8)` 计算 `manifestSha256`，支持 `curl.exe -fsSL --ssl-no-revoke` 下载校验 `.krs.zip` 及已映射插件 DLL 的 `.old_locked` 原子重命名热替换。
+3. **无头直调稀疏发布、归档常量规范与 `InFlight` 步间让步**：`KBPublishExportToRegistryFunction` 废除 `cmd.exe /c` 包装，直调 `python -X utf8 "<PubScript>" --log-file "<PubLog>" publish-one ...`，`prepare_git_worktree` 对单库发布启用 `--filter=blob:none --no-checkout` 稀疏检出；`ServiceDaemon.cpp` 在 `sandbox.dbg.case` 的 `StepInFlight > 0 && Rounds > 120` 时 `Sleep(60)`（不影响 `Rounds <= 120` 的常规回归耗时）；归档子方案内整数字面量统一采用 `String <N> Unlimited Common` + `UIntFromStream` + `Login` 槽。
+
+### 验证
+
+```powershell
+python -X utf8 tools/kb_github_live_verify.py                                          # 6/6 live GitHub + Release suites PASS (PureData/SolutionLib/PluginDll + GitHubSyncDemo_KRS v1.0.0->1001 & v1.1.0 hot-update->2002 + 65558 zero-mutation)
+python -X utf8 tools/align_check.py                                                    # 0 WARN
+python -X utf8 tools/kb_category_verify.py --disk-only                                 # 106/106 CategoryInfo persisted on disk
+python -X utf8 tools/kb_lifecycle_e2e.py                                               # 6/6 offline & priority-inversion E2E PASS
+python -X utf8 tools/kb_lifecycle_web_e2e.py                                           # Web <-> Node <-> Daemon lifecycle HTTP E2E PASS
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
+```
+
+## 案例：全内核四检索器映射概述自省、31+1 映射概述知识库构建与前端流图点击检视踩坑（2026-12-17）
+
+### 症状
+
+1. **`ESM_Lib_Manage` 枚举出 816 项而非 714 个 `Map`**：遍历 `ESM_Lib_Manage[0..1042]` 时仅按 `E.Size == sizeof(Map)` 过滤，结果把 `ActiveMapSet`、`ArraySet`、`BoolSet` 等 102 个 `Set` 全局实例一并误判为 `Map`；同时槽位 `1039..1042` 在 `ESM_Lib_NameOrder` 中只读出 9 字符截断串。
+2. **隔离沙盒下 `map.overview.audit` 报 `brokenManualCount = 1013`**：`Service_Base.exe --daemon --sandbox` 复制到 `%TEMP%\qa_map_ov_audit_*` 运行时，`MoResolveWorkspaceRoot()` 命中沙盒内的 `\KRS\KRS_Base`，但沙盒临时目录内不含 `Doc\MD\`，导致磁盘手册存在性探测全败。
+3. **前端映射概述浮层点击「阅读文档手册全文」抽屉高度塌缩为 0px & 旧手册 ```` ```C++ ```` 围栏反相**：在 `.mo-body`（`display: flex; flex-direction: column; overflow-y: auto`）内展开 `#mapov-manual-drawer`（带 `overflow: hidden`）时，仅出现一条 2px 金色细线而正文不可见；且 `CopyElement.md` 等早期手册中的 ```` ```C++ ```` 代码块围栏原文裸露，后续正文反而被包进 `<pre>`。
+4. **全量知识库增至 138 库后沙盒重启偶发 `service engine prepare failed`（`0xC0000005` at `SolutionBootstrap.cpp:4662`）**：`dbg_case_run.py` 批次回收重启时，偶发在 `BootstrapLoadInspireDictionariesFunction` 遍历 `CoreKRSDictionaries` 阶段触发页边界读越界崩溃。
+
+### 根因
+
+1. **x64 下 `sizeof(Set) == sizeof(Map) == 24`**：`struct Set { Element SetParameter(16B); SetTestFunction(8B); }` 与 `struct Map { Set* Domain(8B); Set* Range(8B); MapFunction(8B); }` 字节大小完全相同；且 `ESM_Manage_Lib.cpp:4808` 初始化 `ESM_Lib_NameOrder[1039..1042]` 时复用 `UIntElement = 10` 未重赋字符串长度。
+2. **沙盒工作目录与源码文档树分离**：临时测试沙盒仅复制二进制与最小 `KRS` 子集而未联接 `Doc\MD`。
+3. **CSS Flexbox `overflow: hidden` 自动最小高度清零 + `doc-view.js` 围栏正则 `\w*` 不匹配 `+`**：Flex 列容器中，未设 `overflow: hidden` 的兄弟块 `min-height: auto` 不可压缩，唯独设了 `overflow: hidden` 且默认 `flex-shrink: 1` 的 `.mo-manual-drawer` 承担了全部溢出压缩量直接缩成 0px；同时 `doc-view.js:52` 的 `/^\s*```(\w*)\s*$/` 不匹配 `C++` 中的 `+`，导致开围栏被当作普通段落跳过、闭围栏 ```` ``` ```` 反被识别为开围栏。
+4. **`SolutionBootstrap.cpp:4656` 将扁平 `CoreKRSD_Order` 页误作嵌套 `Entry` 二次 `GetEleOrder`**：`CoreKRSDictionaries` 每页 `Page = GetEleOrder(CoreKRSD_Order, midI / PageSize)` 是长度为 `PageSize * CoreKRSD_OrderSize`（`16 * 7 = 112`）的**扁平** `ElementOrder`。旧代码先取 `Entry = GetEleOrder(Page, (midI % PageSize) * 7)`（实为第 0 槽 3 字节 `CoreKRSD_SuperIndex` 叶子），随后调用 `GetEleOrder(Entry, CoreKRSD_Context)` 与 `GetEleOrder(Entry, CoreKRSD_BaseInformation)`，将 3 字节 `char[3]` 堆缓冲区当作 `Element*` 数组越界读取 `[16..63]` 字节；当 138 个知识库中有任意 3 字节分配紧邻未映射页边界（`0x...000`）时即触发 `0xC0000005`。
+
+### 修复
+
+1. **精确 `Set` 槽位表 + 运行时内存布局双保险区分**：在 `MapOverview_Base.cpp` 中结合 `ESM_Manage_Lib.cpp` 全部 102 个 `SetSize` 槽位有序二分表与运行时特征 `(uintptr_t)AsMap->Domain <= 0xFFFFu && AsMap->MapActive != nullptr` 精确分离 102 个 `Set`（注入 `Set* -> 集合名` 反查字典）与 714 个 `Map`（含槽位 `143` `EmptyMap` 及 `1039..1042` 完整符号名补偿），使四检索器并集精确收敛为 **1,013** 个 `Map`。
+2. **文档根多级回退与沙盒目录联接**：`MoResolveDocMdRoot()` 增加 `GetModuleFileNameA` 相对路径回退，`tools/map_overview_tool.py` 临时沙盒通过 `mklink /J` 零拷贝挂载 `Doc\MD` 并在 `finally` 中安全 `os.rmdir` 解挂；`MapOverviewQueryImpl` 实时查询 `KBLifecycleListCatalogImpl` 同步 `overviewKBMounted` 挂载态。
+3. **Flexbox `flex-shrink: 0` 与 `doc-view.js` 语言标识正则升级**：为 `.mo-body > *` 与 `.mo-manual-drawer` 显式声明 `flex-shrink: 0`，并将 `doc-view.js` 代码围栏正则升级为 `/^\s*```([^\s`]*)\s*$/`，同时同步 `tools/dbg_cases.all.json` 与 `前端网页/app/server/data/dbg_cases.all.json` 双端镜像。
+4. **`BootstrapLoadInspireDictionariesFunction` 修正为扁平页基址寻址与边界保护**：与 `CoreKRS_Manager.cpp` / `Dictionaries_CMD.cpp` 对齐，改为 `BaseSlot = (midI % PageSize) * CoreKRSD_OrderSize`，通过 `GetEleOrder(Page, BaseSlot + CoreKRSD_Context)` 与 `GetEleOrder(Page, BaseSlot + CoreKRSD_BaseInformation)` 安全读取，并增加 `midI / PageSize < PageCount` 与 `BaseSlot + CoreKRSD_OrderSize <= GetEleOrderSize(Page)` 边界校验。
+
+### 验证
+
+```powershell
+python -X utf8 tools/map_overview_tool.py build-all                                    # 1013 maps -> MapOverview_KRS + 30 *_MapOverview_KRS + MapOverview_Debug_KRS, audit ok=1
+python -X utf8 tools/map_overview_verify.py --live --http http://127.0.0.1:3789        # 3/3 suites PASS (disk triads + live 4-searcher/dynamic mount + HTTP API)
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 12   # 73/73 PASS (incl. mapov_lookup_split & mapov_maintain_split)
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
+```
+
+
+

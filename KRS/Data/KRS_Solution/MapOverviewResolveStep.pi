@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetMapName String Slot_TargetMapName_MoResolve Unlimited Login
+ZeroTxtMoR String 0 Unlimited Common
+QueryOrdMo String Slot_QueryOrdMo_MoResolve Unlimited Login
+Idx0MoR String Slot_Idx0MoR_MoResolve Unlimited Login
+ResolveCodeMo String Slot_ResolveCodeMo_MoResolve Unlimited Login

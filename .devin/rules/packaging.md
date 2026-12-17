@@ -1,8 +1,13 @@
 # 版本打包规则
 
+## 强制触发规则（每次改动后必打包）
+- **任何功能、C++ 内核、知识库（KRS）、解决方案脚本或 Web 前后端改动完成后，在交付给用户前必须立即执行一次小版本打包**，以便用户直接在 `dist/` 下的最新版本包中查看与体验最新效果。
+- 打包前先检查 `dist/` 中当前最大的 `Q_A_Service_W<x.y>` 版本号，递增次序号（如 `W6.41` -> `W6.42`）并执行：
+  `powershell -ExecutionPolicy Bypass -File tools\package-service.ps1 -Ver W<x.y>`
+
 ## 小版本（默认）
-- Devin 内每次调整后的打包均属小版本
-- 命令：`tools/package-service.ps1 -PkgName Q_A_Service_W<x.y>`
+- 日常每次调整后的打包均属小版本
+- 命令：`powershell -ExecutionPolicy Bypass -File tools\package-service.ps1 -Ver W<x.y>`
 - 输出：`dist/Q_A_Service_W<x.y>/` + `.zip`
 - 保留策略：dist/ 下 `Q_A_Service_W*` 目录与 zip **自动仅保留最新 3 个**（脚本末尾自动 prune）
 

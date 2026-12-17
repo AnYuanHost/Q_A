@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_MapOverviewLookupSource Unlimited Common
+TargetMapName String UIntAdd Unlimited Common
+CopyMapName String Slot_CopyMapName_MapOverviewLookupSource Unlimited Login
+LookupSrcOut String Slot_LookupSrcOut_MapOverviewLookupSource Unlimited Login

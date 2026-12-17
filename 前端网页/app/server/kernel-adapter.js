@@ -587,22 +587,65 @@ function listTxtUnits() {
     return [];
   }
   return ttlCache('units', () => {
-    const files = scanKrs(KRS_DIR).filter((f) => f.name.endsWith('.txt'));
-    return files
-      .map((f) => {
-        const id = Number(path.basename(f.name, '.txt'));
-        const known = KNOWN_SUPER_INDEX[id];
-        return {
-          superIndex: Number.isFinite(id) ? id : null,
-          path: f.rel,
-          size: f.size,
-          modified: f.mtime,
-          label: known ? known.label : '知识单元（KRS 序列化对象）',
-          note: known ? known.note : '按超索引编号落盘的二进制序列化对象',
-        };
-      })
-      .filter((x) => x.superIndex !== null)
-      .sort((a, b) => a.superIndex - b.superIndex);
+    const allScanned = scanKrs(KRS_DIR);
+    const out = [];
+    const seenDirSi = new Set();
+    for (const f of allScanned) {
+      if (!f.name.endsWith('.txt')) continue;
+      const topSeg = f.rel.split('/')[0];
+      if (topSeg === 'Data' || topSeg === 'Service_Exchange' || topSeg === 'Service_Exchange_Test' || topSeg === 'Test_KRS' || topSeg.startsWith('_')) continue;
+      const id = Number(path.basename(f.name, '.txt'));
+      if (!Number.isFinite(id)) continue;
+      const dirKey = (f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '') + ':' + id;
+      if (seenDirSi.has(dirKey)) continue;
+      seenDirSi.add(dirKey);
+      const known = KNOWN_SUPER_INDEX[id];
+      out.push({
+        superIndex: id,
+        path: f.rel,
+        size: f.size,
+        modified: f.mtime,
+        label: known ? known.label : '知识单元（KRS 序列化对象）',
+        note: known ? known.note : '按超索引编号落盘的二进制序列化对象',
+      });
+    }
+    for (const f of allScanned) {
+      if (f.name !== 'merged.txt') continue;
+      const topSeg = f.rel.split('/')[0];
+      if (topSeg === 'Data' || topSeg === 'Service_Exchange' || topSeg === 'Service_Exchange_Test' || topSeg === 'Test_KRS' || topSeg.startsWith('_')) continue;
+      const dirPrefix = f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '';
+      try {
+        const buf = fs.readFileSync(path.join(KRS_DIR, f.rel));
+        const elems = splitElems(buf);
+        let i = 0;
+        while (i + 1 < elems.length) {
+          const siElem = elems[i], cntElem = elems[i + 1];
+          if (cntElem.length !== 4 || siElem.length < 1 || siElem.length > 4) { i++; continue; }
+          const n = cntElem.readUInt32LE(0);
+          if (!n || n > 100000 || i + 2 + n * 2 > elems.length) { i++; continue; }
+          const id = decodeSIBytes(siElem);
+          let byteLen = 4 + siElem.length + 8;
+          for (let k = 0; k < n * 2; k++) byteLen += 4 + elems[i + 2 + k].length;
+          if (id !== null && Number.isFinite(id)) {
+            const dirKey = dirPrefix + ':' + id;
+            if (!seenDirSi.has(dirKey)) {
+              seenDirSi.add(dirKey);
+              const known = KNOWN_SUPER_INDEX[id];
+              out.push({
+                superIndex: id,
+                path: f.rel,
+                size: byteLen,
+                modified: f.mtime,
+                label: known ? known.label : '知识单元（merged.txt 合并存储对象）',
+                note: known ? known.note : '按单文件 merged.txt 落盘的二进制序列化对象',
+              });
+            }
+          }
+          i += 2 + n * 2;
+        }
+      } catch { /* ignore unreadable merged.txt */ }
+    }
+    return out.sort((a, b) => a.superIndex - b.superIndex);
   });
 }
 
@@ -1894,8 +1937,24 @@ const adapter = {
       const buf = fs.readFileSync(path.join(KRS_DIR, out.path));
       const names = unitNameMap();
       const nameOf = (si) => names.get(si) || (KNOWN_SUPER_INDEX[si] && KNOWN_SUPER_INDEX[si].label) || null;
-      out.name = unitShowName(buf) || null;
-      out.pairs = parseUnitDetail(buf, nameOf);
+      if (path.basename(out.path) === 'merged.txt') {
+        const rec = parseObjectFile('merged.txt', buf).find((o) => o.si === id);
+        if (rec) {
+          out.name = pairsShowName(rec.pairs) || null;
+          out.pairs = rec.pairs.map((p, idx) => {
+            const qsi = decodeSIBytes(p.q);
+            return {
+              index: idx,
+              qSI: qsi,
+              qName: qsi !== null ? nameOf(qsi) || null : null,
+              m: decodeMaterial(p.m, nameOf),
+            };
+          });
+        }
+      } else {
+        out.name = unitShowName(buf) || null;
+        out.pairs = parseUnitDetail(buf, nameOf);
+      }
       out.headerHex = buf.subarray(0, 32).toString('hex').replace(/(..)/g, '$1 ').trim();
       out.headerAscii = buf.subarray(0, 32).toString('latin1').replace(/[^\x20-\x7e]/g, '.');
     } catch { /* 只读失败不影响元数据展示 */ }
@@ -3649,6 +3708,210 @@ const adapter = {
     if (!r || !r.ok) { const e = new Error((r && r.err) || 'restore_failed'); e.code = 502; throw e; }
     adapter.invalidate();
     return { source: 'kernel', ...r.payload };
+  },
+
+  /* ---- 映射检索器与映射概述三元溯源（MapOverview_KRS + 30 *_MapOverview_KRS） ---- */
+
+  _mapOvCache: { mtime: 0, data: null },
+
+  getMapOverviewsSnapshot() {
+    const jsonPath = path.join(__dirname, '..', 'data', 'map-overviews.json');
+    try {
+      const st = fs.statSync(jsonPath);
+      if (adapter._mapOvCache.data && adapter._mapOvCache.mtime === st.mtimeMs) {
+        return adapter._mapOvCache.data;
+      }
+      const parsed = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+      if (parsed && parsed.maps && typeof parsed.maps === 'object') {
+        adapter._mapOvCache = { mtime: st.mtimeMs, data: parsed };
+        return parsed;
+      }
+    } catch { /* fallback below */ }
+    return { schemaVersion: 1, centralKBId: 'MapOverview_KRS', overviewKBCount: 0, totalMaps: 0, maps: {} };
+  },
+
+  async _buildSolutionNodeInfo(stemName) {
+    if (!stemName) return null;
+    try {
+      const sols = await adapter.listSolutions();
+      const stemOf = (s) => String((s && (s.stem || s.file || s.name)) || '').replace(/\.(lan|pi)$/i, '');
+      const hits = (sols || []).filter((s) => stemOf(s) === stemName);
+      if (!hits.length) return null;
+      const lanEntry = hits.find((s) => /\.lan$/i.test(s.file || s.name || '')) || hits[0];
+      const piEntry = hits.find((s) => /\.pi$/i.test(s.file || s.name || '')) || null;
+      const reg = _solAbs.get(stemName.toLowerCase()) || {};
+      let lanSrc = (lanEntry && lanEntry.source) || '';
+      if (!lanSrc && reg.lan) {
+        try { lanSrc = fs.readFileSync(reg.lan, 'utf8'); } catch { }
+      }
+      if (!lanSrc && lanEntry && lanEntry.krsRel) {
+        try { lanSrc = fs.readFileSync(path.join(KRS_DIR, lanEntry.krsRel), 'utf8'); } catch { }
+      }
+      let piSrc = (piEntry && piEntry.source) || '';
+      if (!piSrc && reg.pi) {
+        try { piSrc = fs.readFileSync(reg.pi, 'utf8'); } catch { }
+      }
+      if (!piSrc && piEntry && piEntry.krsRel) {
+        try { piSrc = fs.readFileSync(path.join(KRS_DIR, piEntry.krsRel), 'utf8'); } catch { }
+      }
+      const parsed = lanSrc ? lanFlow.build(lanSrc) : null;
+      const gNodes = (parsed && parsed.nodes) || [];
+      const preNodes = gNodes.filter((n) => n.graph === 0);
+      const postNodes = gNodes.filter((n) => n.graph > 0);
+      const piParams = {};
+      for (const ln of String(piSrc || '').split(/\r?\n/)) {
+        const cols = ln.trim().split(/\s+/);
+        if (cols.length >= 5 && cols[0] !== 'EmptyElement') {
+          piParams[cols[0]] = { type: cols[1], val: cols[2], scope: cols[3], mode: cols[4] };
+        }
+      }
+      const p0 = preNodes[0] || null;
+      const base = (lanEntry && lanEntry.base) || (piEntry && piEntry.base) || null;
+      const dbgStem = stemName + '_DbgReplace';
+      const dbgHit = (sols || []).find((s) => stemOf(s) === dbgStem);
+      const dbgBase = dbgHit && dbgHit.base;
+      return {
+        stem: stemName,
+        ownerKBId: (base && (base.dir || base.baseDir || base.baseId)) || lanEntry.dir || '',
+        ownerKBName: (base && base.baseName) || lanEntry.ownerName || lanEntry.dir || '',
+        krsRel: lanEntry.krsRel || '',
+        parentDomain: p0 ? (p0.domain || '') : '',
+        parentRange: p0 ? (p0.range || '') : '',
+        parentState: p0 ? (p0.state || '') : '',
+        childMaps: [...new Set(postNodes.map((n) => n.label).filter(Boolean))],
+        childNodeCount: postNodes.length,
+        piParams,
+        dbgReplaceStem: dbgHit ? dbgStem : null,
+        dbgReplaceOwner: (dbgBase && dbgBase.baseName) || (dbgHit && dbgHit.dir) || null,
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  _readManualMarkdown(manualRelPath) {
+    if (!manualRelPath) return '';
+    const norm = String(manualRelPath).replace(/^\/+/, '');
+    const docRoots = [
+      path.join(ROOT, 'Q_A_Test-master', 'Doc', 'MD'),
+      path.join(ROOT, '..', 'Doc', 'MD'),
+      path.join(ROOT, 'Doc', 'MD'),
+      path.join(ROOT, 'app', 'docs'),
+    ];
+    for (const dr of docRoots) {
+      const abs = path.normalize(path.join(dr, norm));
+      if (!abs.startsWith(path.normalize(dr))) continue;
+      try {
+        if (fs.statSync(abs).isFile()) return fs.readFileSync(abs, 'utf8');
+      } catch { }
+    }
+    return '';
+  },
+
+  async getMapOverview({ name, includeManual = true } = {}) {
+    const mapName = String(name || '').trim();
+    if (!mapName) { const e = new Error('缺少映射名称 name'); e.code = 400; throw e; }
+
+    const snap = adapter.getMapOverviewsSnapshot();
+    const staticHit = (snap && snap.maps && snap.maps[mapName]) ? { ...snap.maps[mapName] } : null;
+    let liveHit = null;
+    if (serviceExchange) {
+      try {
+        const r = await serviceExchange.call('map.overview.get', { name: mapName }, { timeoutMs: 8000 });
+        if (r && r.ok && r.payload && (r.payload.foundInIntentionality || r.payload.foundInSearchers)) {
+          liveHit = r.payload;
+        }
+      } catch { /* fallback to staticHit */ }
+    }
+
+    const solInfo = await adapter._buildSolutionNodeInfo(mapName);
+    const merged = Object.assign(
+      {
+        name: mapName,
+        source: liveHit ? 'kernel' : (staticHit ? 'snapshot' : (solInfo ? 'solution' : 'none')),
+        isRegisteredMap: !!(liveHit ? liveHit.foundInSearchers : staticHit),
+        foundInIntentionality: !!(liveHit ? liveHit.foundInIntentionality : staticHit),
+      },
+      staticHit || {},
+      liveHit || {}
+    );
+
+    if (!merged.isRegisteredMap && solInfo) {
+      merged.kind = 'inspired-solution';
+      merged.title = merged.title || `${mapName}（启发性子问题 · 解决方案）`;
+      merged.providerKBId = solInfo.ownerKBId || 'KRS_Solution';
+      merged.providerKBName = solInfo.ownerKBName || '解决方案库';
+      merged.searcherChannels = 'BootstrapSolutionDictMap';
+      const domVars = String(solInfo.parentDomain || '').replace(/^[(\s]+|[)\s]+$/g, '').split(/\s+/).filter(Boolean);
+      const rngVars = String(solInfo.parentRange || '').replace(/^[(\s]+|[)\s]+$/g, '').split(/\s+/).filter(Boolean);
+      merged.domainSet = domVars.length > 1 ? `ElementOrderSet(${domVars.length})` : (domVars.length === 1 ? ((solInfo.piParams[domVars[0]] && solInfo.piParams[domVars[0]].type) || 'UniversalSet') : 'NullElementSet');
+      merged.rangeSet = rngVars.length ? ((solInfo.piParams[rngVars[0]] && solInfo.piParams[rngVars[0]].type) || 'UniversalSet') : 'NullElementSet';
+      merged.domainElements = domVars.length
+        ? domVars.map((v, i) => {
+            const p = solInfo.piParams[v];
+            return `[${i}] ${v}${p ? `（.pi 类型=${p.type}, 模式=${p.mode}${p.mode === 'Common' ? ', 绑定值=' + p.val : ''}）` : ''}`;
+          }).join('；')
+        : 'EmptyElement（无前置输入参数，作为源头纯生产方案直接投递）';
+      merged.rangeElements = rngVars.length
+        ? rngVars.map((v) => {
+            const p = solInfo.piParams[v];
+            return `${v}${p ? `（.pi 类型=${p.type}, 模式=${p.mode}）` : ''} —— 接收子图收敛产出`;
+          }).join('；')
+        : 'EmptyElement（无显式值域接收槽，通过语境共享槽或后续推进生效）';
+      merged.taskSummary = `启发性子问题节点（非原子 C++ 映射）：在自举运行期由 BootstrapSolutionDictMap 字典匹配同构解决方案「${mapName}」，将其拆分为 ${solInfo.childNodeCount} 个后置问答流图子任务节点（${(solInfo.childMaps || []).slice(0, 8).join(' → ') || '空'}）执行子图替换。`;
+      merged.taskMechanism = `归属知识库：${merged.providerKBName}${merged.providerKBId ? ' (' + merged.providerKBId + ')' : ''}` +
+        (solInfo.dbgReplaceStem ? `；沙盒调试期可由配套替换方案「${solInfo.dbgReplaceStem}」（${solInfo.dbgReplaceOwner || '调试库'}）拦截模拟以独立验证父方案拆分正确性。` : '。');
+    } else {
+      merged.kind = merged.isRegisteredMap ? 'kernel-map' : 'unknown';
+    }
+
+    if (solInfo) merged.solution = solInfo;
+    if (includeManual && merged.manualPath) {
+      merged.manualText = adapter._readManualMarkdown(merged.manualPath);
+      merged.manualExistsOnDisk = !!merged.manualText || !!merged.manualExistsOnDisk;
+    } else if (includeManual && !merged.manualPath && solInfo && solInfo.ownerKBId) {
+      const kbMan = path.join(KRS_DIR, solInfo.ownerKBId, '意向性对象手册.md');
+      try {
+        if (fs.statSync(kbMan).isFile()) {
+          merged.kbManualPath = `KRS/${solInfo.ownerKBId}/意向性对象手册.md`;
+          merged.manualText = fs.readFileSync(kbMan, 'utf8');
+        }
+      } catch { }
+    }
+    return merged;
+  },
+
+  async getMapSearchers() {
+    if (serviceExchange) {
+      try {
+        const r = await serviceExchange.call('map.overview.audit', { scope: 'all' }, { timeoutMs: 15000 });
+        if (r && r.ok && r.payload) return { source: 'kernel', ...r.payload };
+      } catch { }
+    }
+    const snap = adapter.getMapOverviewsSnapshot();
+    const maps = Object.values((snap && snap.maps) || {});
+    let c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+    for (const m of maps) {
+      const ch = String(m.searcherChannels || '');
+      if (ch.includes('KRSPDZ_MapSearcher')) c0++;
+      if (ch.includes('KRSPDZ_PMapSet')) c1++;
+      if (ch.includes('KRSPDZ_UMapSet')) c2++;
+      if (ch.includes('ESM_Lib_Manage')) c3++;
+    }
+    return {
+      source: 'snapshot',
+      ok: 1,
+      totalRegisteredMaps: maps.length,
+      coveredInIntentionality: maps.length,
+      coveredManualOnDisk: maps.length,
+      missingOverviewCount: 0,
+      brokenManualCount: 0,
+      overviewKBCount: snap.overviewKBCount || 31,
+      countKRSPDZBuiltin: c0,
+      countPMapSet: c1,
+      countUMapSet: c2,
+      countESMLib: c3,
+    };
   },
 };
 

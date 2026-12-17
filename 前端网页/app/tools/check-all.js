@@ -116,7 +116,7 @@ const syncChecks = [
       'app/web/js/workbench.js', 'app/web/js/ide-panels.js', 'app/web/js/intentionality-editor.js',
       'app/web/js/flow-draw.js', 'app/web/js/solution-overview.js', 'app/web/js/workspace-store.js',
       'app/web/js/workspace-actions.js', 'app/web/js/workspace-browse.js', 'app/web/js/sys-debug.js',
-      'app/web/js/form-modal.js', 'app/web/js/doc-view.js', 'app/web/js/command-palette.js',
+      'app/web/js/form-modal.js', 'app/web/js/doc-view.js', 'app/web/js/map-overview-ui.js', 'app/web/js/command-palette.js',
       'app/web/js/app.js',
       'app/server/server.js', 'app/server/kernel-adapter.js', 'app/server/service-exchange.js',
       'app/server/semantic-snapshot.js', 'app/server/forms.js', 'app/server/lan-flow.js',
@@ -186,7 +186,9 @@ const asyncChecks = [
     assert(snap.kbDepend && Array.isArray(snap.kbDepend.items), '离线快照缺少知识库依赖图');
     assert(snap.kbLifecycle && Array.isArray(snap.kbLifecycle.entries) && snap.kbLifecycle.entries.length >= 100,
       '离线快照缺少知识库生命周期名录（期望 ≥100 条）');
-    return `超索引 ${status.superIndexCount} · 知识域 ${domains.length} · 方案 ${snap.solutions.length} · 名录 ${snap.kbLifecycle.entries.length}`;
+    assert(snap.mapOverviews && snap.mapOverviews.maps && Object.keys(snap.mapOverviews.maps).length >= 1000,
+      '离线快照缺少映射概述索引（期望 ≥1000 条）');
+    return `超索引 ${status.superIndexCount} · 知识域 ${domains.length} · 方案 ${snap.solutions.length} · 名录 ${snap.kbLifecycle.entries.length} · 映射概述 ${Object.keys(snap.mapOverviews.maps).length}`;
   }],
 ];
 

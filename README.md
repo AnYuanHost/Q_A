@@ -25,11 +25,13 @@ stop-all.cmd
 
 ```powershell
 python -X utf8 tools/kb_selftest.py                                                   # 1) 知识库三层功能完备性（需内核在线）
-python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 12  # 2) 25 个专属调试库 71 条父子拆分回归（独立沙盒）
-python -X utf8 tools/kb_lifecycle_e2e.py                                              # 3) 知识库动态加卸载/Git稀疏同步/热更新全链路 E2E
-python -X utf8 tools/kb_lifecycle_web_e2e.py                                          # 4) Web 前端 <-> Node <-> 内核生命周期 HTTP 联机 E2E
-python -X utf8 tools/sandbox_debug_audit.py                                           # 5) 沙盒协议三方对账（C++ == 知识库 == 前端 15 条）
-node "前端网页/app/tools/check-all.js"                                                # 6) 前端生态 11 项全量自检
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 12  # 2) 26 个专属调试库 73 条父子拆分回归（独立沙盒）
+python -X utf8 tools/kb_lifecycle_e2e.py                                              # 3) 知识库动态加卸载/双源优先级反转/热更新离线全链路 E2E
+python -X utf8 tools/kb_github_live_verify.py                                         # 4) GitHub (AnYuanHost/Q_A_KRS) 名单拉取/Release包同步/新库发布热更新实网 E2E
+python -X utf8 tools/kb_lifecycle_web_e2e.py                                          # 5) Web 前端 <-> Node <-> 内核生命周期 HTTP 联机 E2E
+python -X utf8 tools/map_overview_verify.py                                           # 6) 四类映射检索器 1013 映射概述与手册三元意向性网络完备性校验
+python -X utf8 tools/sandbox_debug_audit.py                                           # 7) 沙盒协议三方对账（C++ == 知识库 == 前端 15 条）
+node "前端网页/app/tools/check-all.js"                                                # 8) 前端生态 11 项全量自检
 ```
 
 ---
@@ -39,11 +41,11 @@ node "前端网页/app/tools/check-all.js"                                      
 | 目录 | 内容 |
 |---|---|
 | `*_Base/`、`Math/`、`Solution/` 等 | C++ 源码与 VS 工程（41 个 vcxproj；12 个插件 DLL 共 191 个导出 `Map` 已全量同模块薄转发） |
-| `KRS/` | **105 个知识库**（`KRS_Base` + `65558.txt` **18 个静态种子库** + `KRS/Data/KB_Registry/kb_catalog.json` **86 个动态扩展库**）：含 8 个生命周期核心库、`CategoryService_KRS`、`SandboxDebug_KRS` 及 25 个 `<Domain>_Debug_KRS`，合计超索引对象 **13,097** 条 |
-| `KRS/Data/KRS_Solution/` 与 `KRS/*_KRS/solutions/` | **388 套解决方案源码（834 个方案条目）**：含正式方案、生命周期与分支筛选方案（`0x28102`）、示例方案及调试子图替换方案 `*_DbgReplace` |
-| `前端网页/` | 零依赖 Node 服务端与工业终端风 Web 控制台（24 个内置扩展插件、知识库依赖图/范畴/生命周期管理面板、全部解决方案视图、系统调试与脚本语言调试） |
-| `tools/` | 启动/打包（`tools/launch/`、`package-service.ps1`）、沙盒回归（`dbg_case_run.py`）、依赖审计（`kb_depend_audit.py`）与自检脚本 |
-| `Doc/`、`Txt/` | 设计与 API 手册（含 233 篇插件/内核映射详单与各库《意向性对象手册.md》）、内核静态初始化文本表 |
+| `KRS/` | **138 个知识库**（`KRS_Base` + `65558.txt` **18 个静态种子库** + `KRS/Data/KB_Registry/kb_catalog.json` **119 个动态扩展库**，动态库已统一折叠为单文件 `merged.txt`）：含 8 个生命周期核心库、`CategoryService_KRS`、`MapOverview_KRS`（`0x5F0000`）+ **30 个 `<Provider>_MapOverview_KRS` 专属映射概述库**（`0x800000..0x9D0000`）、`SandboxDebug_KRS`、26 个 `<Domain>_Debug_KRS` 及 `GitHubSyncDemo_KRS` |
+| `KRS/Data/KRS_Solution/` 与 `KRS/*_KRS/solutions/` | **426 套解决方案源码（852 个方案条目）**：含正式方案、生命周期与映射概述方案、分支筛选方案（`0x28102`）、示例方案及调试子图替换方案 `*_DbgReplace` |
+| `前端网页/` | 零依赖 Node 服务端与工业终端风 Web 控制台（24 个内置扩展插件、知识库依赖图/范畴/生命周期管理面板、全部解决方案视图、**全部 7 处图样式问答流图点击节点显示映射概述浮层**、系统调试与脚本语言调试） |
+| `tools/` | 启动/打包（`tools/launch/`、`package-service.ps1`）、映射检索器自省与概述库构建校验（`map_overview_tool.py` / `map_overview_verify.py`）、沙盒回归（`dbg_case_run.py`）、依赖审计（`kb_depend_audit.py`）与自检脚本 |
+| `Doc/`、`Txt/` | 设计与 API 手册（含覆盖内核四大检索器全部 **1,013** 个映射的 `Doc/MD/Lib_Introduce/` 手册与 138 库《意向性对象手册.md》）、内核静态初始化文本表 |
 | `.devin/`、`.agents/` | 智能体开发资产（5 个核心领域 `skills/`、`rules/`、MCP 配置，以及 `qa-project-atlas` 全仓资料直读导航） |
 | `AGENTS.md` | 项目级强制规约（八类对齐标准、流图渲染口径、分支合并制度与历史排障档案） |
 
@@ -69,8 +71,9 @@ node "前端网页/app/tools/check-all.js"                                      
 
 ## 当前状态
 
-- **内核种子解耦与 8+8 知识库生命周期生态**：内核字典 `KRS/KRS_Base/65558.txt` 精简为 **18 个静态种子库**，其余 **86 个业务与调试知识库**解耦迁入 `KRS/Data/KB_Registry/kb_catalog.json`（连同 `KRS_Base` 全仓 **105** 个知识库、**13,097** 条超索引对象，全部配备《意向性对象手册.md》、`ConnInfo` 与 `CategoryInfo`）。由 `KBEntry_KRS`、`KBLoadFlow_KRS`、`KBUnloadFlow_KRS`、`KBDepend_KRS`、`KBComm_KRS`、`KBSync_KRS`、`KBVersion_KRS`、`KBPublish_KRS`（`0x570000..0x5E0000`）及其 8 个专属调试库（`0x710000..0x780000`）承载自然语言特征指明、DAG 拓扑加载、逆依赖安全/级联卸载、单仓稀疏子目录 Git 与服务器双源优先级反转拉取、线性版本戳热更新与发布登记，动态操作对 `KRS_Base` 保持零字节改写，详见 `Doc/项目资料/知识库动态加卸载与生态管理知识库群-设计方案.md`。
-- **原生子图替换调试、自定义分支筛选与 71 例父子拆分闭环**：自举构建支持 `0x28102`（`branch_filters.txt`）知识库专属分支筛选解决方案；通过 `SandboxDebug_KRS`（`0x550000`）与 **25** 个 `<Domain>_Debug_KRS` 协同，利用原生捕获-筛选-构建-`SolutionReplace` 将父方案后置图中的 `Untractable` 启发性子任务替换为 `*_DbgReplace` 确定性模拟方案，**71/71** 条父子拆分检验案例全部稳定收敛通过。
+- **内核种子解耦、8+8 生命周期生态与 GitHub 双轨同步发布**：内核字典 `KRS/KRS_Base/65558.txt` 精简为 **18 个静态种子库**，其余 **87 个动态业务、调试与演示知识库**解耦迁入 `KRS/Data/KB_Registry/kb_catalog.json`（连同 `KRS_Base` 全仓 **106** 个知识库，全部配备《意向性对象手册.md》、`ConnInfo` 与 `CategoryInfo`），并按 `Doc/项目资料/知识库包与远端同步发布标准.md` 全量发布至 `https://github.com/AnYuanHost/Q_A_KRS`（源码直发 `src/<KBId>/` + `kb_catalog.remote.json`，编译打包产物 `<KBId>-v<semver>-r<rev>.krs.zip` 发布为 GitHub Releases 资产，双重 FIPS 180-4 SHA-256 完整性校验）。由 `KBEntry_KRS`、`KBLoadFlow_KRS`、`KBUnloadFlow_KRS`、`KBDepend_KRS`、`KBComm_KRS`、`KBSync_KRS`、`KBVersion_KRS`、`KBPublish_KRS`（`0x570000..0x5E0000`）及其 8 个专属调试库（`0x710000..0x780000`）承载自然语言特征指明、DAG 拓扑加载、逆依赖安全/级联卸载、GitHub Release 与服务器双源优先级反转拉取、线性版本戳在线热更新与源码+Release 自动发布，动态操作对 `KRS_Base` 保持零字节改写，详见 `Doc/项目资料/知识库动态加卸载与生态管理知识库群-设计方案.md`。
+- **全内核四类映射检索器概述工具链、31+1 映射概述知识库群与前端流图点击节点检视**：针对登记至内核四大映射检索器（`KRSPollingDrivenZero_MapSearcher` 5 个、`KRSPDZ_PMapSet` 320 个、`KRSPDZ_UMapSet` 151 个、`ESM_Lib_Manage` 714 个，并集共 **1,013** 个在册 C++ `Map`）的所有映射，构建了 C++ 自省与概述原语（`MapSearcherEnum`、`MapOverviewQuery`、`MapOverviewSync`、`MapOverviewAudit`）及 `tools/map_overview_tool.py` / `map_overview_verify.py` 工具链；设计并落地中央本体库 `MapOverview_KRS`（`0x5F0000`）、配套调试库 `MapOverview_Debug_KRS`（`0x7A0000`）以及覆盖全部 30 个映射供给知识库的专属 `<Provider>_MapOverview_KRS`（`0x800000..0x9D0000`），在意向性网络中以三元互链对象（`mov:map:<Name> ↔ mov:ov:<Name> ↔ mov:doc:<Name>`）完整表达「在哪些定义域/值域元素上执行什么任务」及与 **1,013/1,013** 篇 `Doc/MD` 物理手册的关联；Web 前端全部 **7** 处图样式问答流图支持点击任意节点（含 C++ 映射节点与启发性子方案节点）即刻弹出映射概述浮层并内联展开阅读文档手册全文，详见 `Doc/项目资料/映射概述知识库群-设计方案.md`。
+- **原生子图替换调试、自定义分支筛选与 73 例父子拆分闭环**：自举构建支持 `0x28102`（`branch_filters.txt`）知识库专属分支筛选解决方案；通过 `SandboxDebug_KRS`（`0x550000`）与 **26** 个 `<Domain>_Debug_KRS` 协同，利用原生捕获-筛选-构建-`SolutionReplace` 将父方案后置图中的 `Untractable` 启发性子任务替换为 `*_DbgReplace` 确定性模拟方案，**73/73** 条父子拆分检验案例全部稳定收敛通过。
 - **Web 控制台与双沙盒调试对齐**：
   - 知识库视图集成「**图谱 / 单元表 / 范畴 / 生命周期**」四大页签与「**依赖视图**」：依赖图直读 105 库 `ConnInfo`（`66170/66171/66223/66224`）；范畴页签直读 105 库 `CategoryInfo` 并对接 `category.check` 三值界限裁决（详见 `Doc/项目资料/范畴服务知识库-设计方案.md`）；生命周期页签对接 `/api/v1/kbases/lifecycle` 支持名录检索、指明拓扑加载、级联卸载、双源同步、版本检测热更新与发布登记；
   - 「全部解决方案 · 视图演示」完整呈现全仓正式方案、分支筛选方案与调试替换方案（`rel='placeholder'` 占位替换 + `rel='branch'` 分支候选，满足生产-消费不变式）；

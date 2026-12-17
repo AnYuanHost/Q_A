@@ -21,12 +21,15 @@
 #include<cstring>
 #include<deque>
 #include<fstream>
+#include<iostream>
 #include<map>
 #include<mutex>
 #include<set>
 #include<sstream>
 #include<string>
 #include<vector>
+
+extern "C" int MemProbeLiveQuery(void* P);
 
 namespace Q_A {
 
@@ -69,8 +72,8 @@ namespace Q_A {
 		struct KBSyncRouteCfg {
 			std::string PrimaryChannel = "git";
 			std::string FallbackChannel = "server";
-			std::string GitRepoUrl = "..\\..\\KRS\\Data\\KB_RemoteGitRepo";
-			std::string GitBranch = "master";
+			std::string GitRepoUrl = "https://github.com/AnYuanHost/Q_A_KRS.git";
+			std::string GitBranch = "main";
 			std::string GitRosterPath = "kb_catalog.remote.json";
 			std::string GitPackagesPrefix = "packages";
 			bool GitEnabled = true;
@@ -103,7 +106,7 @@ namespace Q_A {
 				0x27b70a85u,0x2e1b2138u,0x4d2c6dfcu,0x53380d13u,0x650a7354u,0x766a0abbu,0x81c2c92eu,0x92722c85u,
 				0xa2bfe8a1u,0xa81a664bu,0xc24b8b70u,0xc76c51a3u,0xd192e819u,0xd6990624u,0xf40e3585u,0x106aa070u,
 				0x19a4c116u,0x1e376c08u,0x2748774cu,0x34b0bcb5u,0x391c0cb3u,0x4ed8aa4au,0x5b9cca4fu,0x682e6ff3u,
-				0x748f82eeu,0x78a5636fu,0x84c87814u,0x8cc70208u,0x90beffafu,0xa4506cebu,0xbef9a3f7u,0xc67178f2u
+				0x748f82eeu,0x78a5636fu,0x84c87814u,0x8cc70208u,0x90befffau,0xa4506cebu,0xbef9a3f7u,0xc67178f2u
 			};
 			unsigned int M[64];
 			for (unsigned int I = 0, J = 0; I < 16; ++I, J += 4) {
@@ -180,6 +183,41 @@ namespace Q_A {
 			return std::string(Hex);
 		}
 
+		static std::wstring LcStrToWide(const std::string& S, UINT CodePage = CP_ACP)
+		{
+			if (S.empty()) return std::wstring();
+			int N = MultiByteToWideChar(CodePage, 0, S.data(), (int)S.size(), nullptr, 0);
+			if (N <= 0) return std::wstring();
+			std::wstring Out((size_t)N, L'\0');
+			MultiByteToWideChar(CodePage, 0, S.data(), (int)S.size(), &Out[0], N);
+			return Out;
+		}
+
+		static std::string LcWideToUtf8(const std::wstring& W)
+		{
+			if (W.empty()) return std::string();
+			int N = WideCharToMultiByte(CP_UTF8, 0, W.data(), (int)W.size(), nullptr, 0, nullptr, nullptr);
+			if (N <= 0) return std::string();
+			std::string Out((size_t)N, '\0');
+			WideCharToMultiByte(CP_UTF8, 0, W.data(), (int)W.size(), &Out[0], N, nullptr, nullptr);
+			return Out;
+		}
+
+		static std::string Sha256FileHexW(const std::wstring& FilePath)
+		{
+			std::ifstream In(FilePath.c_str(), std::ios::in | std::ios::binary);
+			if (!In.is_open()) return std::string();
+			Sha256Ctx C;
+			Sha256Init(C);
+			char Buf[8192];
+			while (In.good()) {
+				In.read(Buf, sizeof(Buf));
+				std::streamsize N = In.gcount();
+				if (N > 0) Sha256Update(C, Buf, (size_t)N);
+			}
+			return Sha256FinalHex(C);
+		}
+
 		static std::string Sha256FileHex(const std::string& FilePath)
 		{
 			std::ifstream In(FilePath.c_str(), std::ios::in | std::ios::binary);
@@ -241,9 +279,27 @@ namespace Q_A {
 			GetUIntElement(Out) = V;
 		}
 
+		static bool LcIsTrueElementOrder(Element& E)
+		{
+			if (E.KeySpace == nullptr || E.Size == 0 || (E.Size % sizeof(Element)) != 0) {
+				return false;
+			}
+			unsigned int N = (unsigned int)GetEleOrderSize(E);
+			for (unsigned int I = 0; I < N; ++I) {
+				Element& Child = GetEleOrder(E, I);
+				if (Child.KeySpace == nullptr) {
+					if (Child.Size != 0) return false;
+				}
+				else {
+					if (!MemProbeLiveQuery(Child.KeySpace)) return false;
+				}
+			}
+			return true;
+		}
+
 		static Element& LcArgAt(Element& Domain, KBLcSlot Idx)
 		{
-			if (ElementOrderSetTest(Domain, ElementOrderSet) &&
+			if (LcIsTrueElementOrder(Domain) &&
 				GetEleOrderSize(Domain) > (unsigned int)Idx) {
 				return GetEleOrder(Domain, (unsigned int)Idx);
 			}
@@ -353,34 +409,60 @@ namespace Q_A {
 					if (!LcCopyDirectoryRecursive(SPath, DPath)) Ok = false;
 				}
 				else {
-					if (!CopyFileA(SPath.c_str(), DPath.c_str(), FALSE)) Ok = false;
+					if (!CopyFileA(SPath.c_str(), DPath.c_str(), FALSE)) {
+						// Windows allows renaming a currently mapped DLL/EXE in-place so the new image can be written
+						std::string OldHeld = DPath + ".old_locked";
+						DeleteFileA(OldHeld.c_str());
+						if (MoveFileExA(DPath.c_str(), OldHeld.c_str(), MOVEFILE_REPLACE_EXISTING) &&
+							CopyFileA(SPath.c_str(), DPath.c_str(), FALSE)) {
+							MoveFileExA(OldHeld.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+						}
+						else {
+							Ok = false;
+						}
+					}
 				}
 			} while (FindNextFileA(H, &FD));
 			FindClose(H);
 			return Ok;
 		}
 
-		static void LcCollectRelativeFiles(const std::string& BaseDir, const std::string& RelPrefix,
-			std::vector<std::string>& OutRels)
+		static bool LcIsAllDigitsTxtName(const std::string& Name)
 		{
-			std::string CurDir = RelPrefix.empty() ? BaseDir : (BaseDir + "\\" + RelPrefix);
-			std::string Pat = CurDir + "\\*";
-			WIN32_FIND_DATAA FD;
-			HANDLE H = FindFirstFileA(Pat.c_str(), &FD);
+			if (Name.size() <= 4 || Name.compare(Name.size() - 4, 4, ".txt") != 0) return false;
+			for (size_t I = 0; I + 4 < Name.size(); ++I) {
+				if (Name[I] < '0' || Name[I] > '9') return false;
+			}
+			return true;
+		}
+
+		static void LcCollectRelativeFilesUtf8W(const std::wstring& BaseDirW, const std::wstring& RelPrefixW,
+			std::vector<std::pair<std::string, std::wstring> >& OutEntries, bool SkipTopNumericTxt)
+		{
+			std::wstring CurDirW = RelPrefixW.empty() ? BaseDirW : (BaseDirW + L"\\" + RelPrefixW);
+			std::wstring PatW = CurDirW + L"\\*";
+			WIN32_FIND_DATAW FD;
+			HANDLE H = FindFirstFileW(PatW.c_str(), &FD);
 			if (H == INVALID_HANDLE_VALUE) return;
 			do {
-				std::string Name(FD.cFileName);
-				if (Name == "." || Name == ".." || Name == ".git") continue;
-				std::string Rel = RelPrefix.empty() ? Name : (RelPrefix + "/" + Name);
+				std::wstring NameW(FD.cFileName);
+				if (NameW == L"." || NameW == L".." || NameW == L".git") continue;
+				std::string NameUtf8 = LcWideToUtf8(NameW);
+				if (SkipTopNumericTxt && RelPrefixW.empty() &&
+					(FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
+					LcIsAllDigitsTxtName(NameUtf8)) {
+					continue;
+				}
 				if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
-					std::string SubWin = RelPrefix.empty() ? Name : (RelPrefix + "\\" + Name);
-					LcCollectRelativeFiles(BaseDir, SubWin, OutRels);
+					std::wstring SubW = RelPrefixW.empty() ? NameW : (RelPrefixW + L"\\" + NameW);
+					LcCollectRelativeFilesUtf8W(BaseDirW, SubW, OutEntries, SkipTopNumericTxt);
 				}
 				else {
-					for (size_t I = 0; I < Rel.size(); ++I) if (Rel[I] == '\\') Rel[I] = '/';
-					OutRels.push_back(Rel);
+					std::wstring RelW = RelPrefixW.empty() ? NameW : (RelPrefixW + L"/" + NameW);
+					for (size_t I = 0; I < RelW.size(); ++I) if (RelW[I] == L'\\') RelW[I] = L'/';
+					OutEntries.push_back(std::make_pair(LcWideToUtf8(RelW), CurDirW + L"\\" + NameW));
 				}
-			} while (FindNextFileA(H, &FD));
+			} while (FindNextFileW(H, &FD));
 			FindClose(H);
 		}
 
@@ -601,6 +683,11 @@ namespace Q_A {
 				E.Rev = LcJsonUInt(Content, P, ObjEnd, "rev", 1);
 				E.Semver = LcJsonStr(Content, P, ObjEnd, "semver", "1.0.0");
 				E.ManifestSha256 = LcJsonStr(Content, P, ObjEnd, "manifestSha256");
+				E.PackageSha256 = LcJsonStr(Content, P, ObjEnd, "packageSha256");
+				E.ReleaseTag = LcJsonStr(Content, P, ObjEnd, "releaseTag");
+				E.ReleaseAssetName = LcJsonStr(Content, P, ObjEnd, "releaseAssetName");
+				E.ReleaseAssetUrl = LcJsonStr(Content, P, ObjEnd, "releaseAssetUrl");
+				E.SourcePath = LcJsonStr(Content, P, ObjEnd, "sourcePath");
 				E.OriginChannel = LcJsonStr(Content, P, ObjEnd, "originChannel", "local");
 				E.EvalDomain = LcJsonStr(Content, P, ObjEnd, "domain");
 				E.EvalSummary = LcJsonStr(Content, P, ObjEnd, "summary");
@@ -656,6 +743,21 @@ namespace Q_A {
 				Os << "        \"rev\": " << E.Rev << ",\n";
 				Os << "        \"semver\": \"" << LcJsonEscape(E.Semver) << "\",\n";
 				Os << "        \"manifestSha256\": \"" << LcJsonEscape(E.ManifestSha256) << "\",\n";
+				if (!E.PackageSha256.empty()) {
+					Os << "        \"packageSha256\": \"" << LcJsonEscape(E.PackageSha256) << "\",\n";
+				}
+				if (!E.ReleaseTag.empty()) {
+					Os << "        \"releaseTag\": \"" << LcJsonEscape(E.ReleaseTag) << "\",\n";
+				}
+				if (!E.ReleaseAssetName.empty()) {
+					Os << "        \"releaseAssetName\": \"" << LcJsonEscape(E.ReleaseAssetName) << "\",\n";
+				}
+				if (!E.ReleaseAssetUrl.empty()) {
+					Os << "        \"releaseAssetUrl\": \"" << LcJsonEscape(E.ReleaseAssetUrl) << "\",\n";
+				}
+				if (!E.SourcePath.empty()) {
+					Os << "        \"sourcePath\": \"" << LcJsonEscape(E.SourcePath) << "\",\n";
+				}
 				Os << "        \"originChannel\": \"" << LcJsonEscape(E.OriginChannel) << "\"\n";
 				Os << "      },\n";
 				Os << "      \"evalProfile\": {\n";
@@ -906,13 +1008,56 @@ namespace Q_A {
 			return CfgPath;
 		}
 
+		static bool LcIsRemoteGitUrl(const std::string& Repo)
+		{
+			return Repo.find("://") != std::string::npos || Repo.rfind("git@", 0) == 0;
+		}
+
+		static std::string LcDeriveGitHubReleaseUrl(const std::string& RepoUrl,
+			const std::string& Tag, const std::string& AssetName)
+		{
+			if (Tag.empty() || AssetName.empty()) return std::string();
+			std::string Base = RepoUrl;
+			while (!Base.empty() && (Base.back() == '/' || Base.back() == '\\')) Base.pop_back();
+			if (Base.size() > 4 && Base.compare(Base.size() - 4, 4, ".git") == 0) {
+				Base.resize(Base.size() - 4);
+			}
+			if (Base.rfind("git@github.com:", 0) == 0) {
+				Base = std::string("https://github.com/") + Base.substr(15);
+			}
+			if (Base.find("github.com/") == std::string::npos) return std::string();
+			return Base + "/releases/download/" + Tag + "/" + AssetName;
+		}
+
+		static std::string LcResolveRuntimeDebugDllDir()
+		{
+			DWORD Attr = GetFileAttributesA("..\\..\\KRS");
+			if (Attr != INVALID_FILE_ATTRIBUTES && (Attr & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+				return "..\\..\\x64\\Debug";
+			}
+			return "x64\\Debug";
+		}
+
+		static std::string LcResolvePublisherScriptPath()
+		{
+			std::string Prefix;
+			for (int Depth = 0; Depth <= 8; ++Depth) {
+				std::string Cand = Prefix + "tools\\kb_github_publisher.py";
+				if (GetFileAttributesA(Cand.c_str()) != INVALID_FILE_ATTRIBUTES) {
+					return Cand;
+				}
+				Prefix += "..\\";
+			}
+			return std::string();
+		}
+
 		static bool LcGitProbe(const KBSyncRouteCfg& Cfg)
 		{
 			if (!Cfg.GitEnabled || Cfg.GitRepoUrl.empty()) return false;
 			std::string Repo = LcResolveRelPathFromCwd(Cfg.GitRepoUrl);
 			DWORD ExitCode = 1;
 			std::string Cmd = std::string("git ls-remote \"") + Repo + "\" HEAD";
-			return LcRunProcessWithTimeout(Cmd, 15000, ExitCode);
+			return LcRunProcessWithTimeout(Cmd, LcIsRemoteGitUrl(Repo) ? 25000 : 15000, ExitCode);
 		}
 
 		static bool LcServerProbe(const KBSyncRouteCfg& Cfg)
@@ -964,21 +1109,94 @@ namespace Q_A {
 		if (Attr == INVALID_FILE_ATTRIBUTES || (Attr & FILE_ATTRIBUTE_DIRECTORY) == 0) {
 			return std::string();
 		}
-		std::vector<std::string> Rels;
-		LcCollectRelativeFiles(DirPath, "", Rels);
-		std::sort(Rels.begin(), Rels.end());
+		bool HasMerged = (GetFileAttributesA((DirPath + "\\merged.txt").c_str()) != INVALID_FILE_ATTRIBUTES);
+		std::wstring BaseW = LcStrToWide(DirPath, CP_ACP);
+		std::vector<std::pair<std::string, std::wstring> > Rels;
+		LcCollectRelativeFilesUtf8W(BaseW, L"", Rels, HasMerged);
+		std::sort(Rels.begin(), Rels.end(), [](const std::pair<std::string, std::wstring>& A,
+			const std::pair<std::string, std::wstring>& B) { return A.first < B.first; });
 		if (Rels.empty()) return std::string();
 
 		Sha256Ctx RootCtx;
 		Sha256Init(RootCtx);
 		for (size_t I = 0; I < Rels.size(); ++I) {
-			std::string WinRel = Rels[I];
-			for (size_t C = 0; C < WinRel.size(); ++C) if (WinRel[C] == '/') WinRel[C] = '\\';
-			std::string FSha = Sha256FileHex(DirPath + "\\" + WinRel);
-			std::string Line = Rels[I] + ":" + FSha + "\n";
+			std::string FSha = Sha256FileHexW(Rels[I].second);
+			std::string Line = Rels[I].first + ":" + FSha + "\n";
 			Sha256Update(RootCtx, Line.data(), Line.size());
 		}
 		return Sha256FinalHex(RootCtx);
+	}
+
+	static bool LcUnpackKrsZipToStaging(const std::string& ZipPath, const std::string& ExpectedPkgSha,
+		const std::string& KBId, std::string& OutDestDir, std::string& OutManifestSha)
+	{
+		OutManifestSha.clear();
+		DWORD ZAttr = GetFileAttributesA(ZipPath.c_str());
+		if (ZAttr == INVALID_FILE_ATTRIBUTES || (ZAttr & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+			std::cout << "[KBComm] unpack fail: missing zip " << ZipPath << "\n";
+			return false;
+		}
+		if (!ExpectedPkgSha.empty() && ExpectedPkgSha != "-") {
+			std::string ActualPkgSha = Sha256FileHex(ZipPath);
+			if (ActualPkgSha.empty() || ActualPkgSha != ExpectedPkgSha) {
+				std::cout << "[KBComm] unpack fail: pkg sha mismatch got=" << ActualPkgSha
+					<< " exp=" << ExpectedPkgSha << "\n";
+				return false;
+			}
+		}
+
+		std::string ExtractDir = LcGitTempWorkRoot() + "\\_unzip_" + KBId;
+		std::string ExtraDir = LcStagingRoot() + "\\_pkg_extra_" + KBId;
+		LcRemoveDirectoryRecursive(ExtractDir);
+		LcRemoveDirectoryRecursive(ExtraDir);
+		LcRemoveDirectoryRecursive(OutDestDir);
+		LcEnsureDirectoryRecursive(ExtractDir);
+		LcEnsureDirectoryRecursive(LcStagingRoot());
+
+		DWORD ExitCode = 1;
+		std::string PyUnzipCmd = std::string(
+			"python -X utf8 -c \"import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])\" \"") +
+			ZipPath + "\" \"" + ExtractDir + "\"";
+		bool Extracted = LcRunProcessWithTimeout(PyUnzipCmd, 30000, ExitCode);
+		if (!Extracted) {
+			std::string TarCmd = std::string("tar -xf \"") + ZipPath + "\" -C \"" + ExtractDir + "\"";
+			Extracted = LcRunProcessWithTimeout(TarCmd, 30000, ExitCode);
+		}
+		if (!Extracted) {
+			std::cout << "[KBComm] unpack fail: extract exit=" << ExitCode << " for " << KBId << "\n";
+			LcRemoveDirectoryRecursive(ExtractDir);
+			return false;
+		}
+
+		std::string KrsSub = ExtractDir + "\\krs";
+		DWORD KAttr = GetFileAttributesA(KrsSub.c_str());
+		bool Copied = false;
+		if (KAttr != INVALID_FILE_ATTRIBUTES && (KAttr & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+			Copied = LcCopyDirectoryRecursive(KrsSub, OutDestDir);
+			if (Copied) {
+				std::string SolSub = ExtractDir + "\\krs_solutions";
+				if (GetFileAttributesA(SolSub.c_str()) != INVALID_FILE_ATTRIBUTES) {
+					LcCopyDirectoryRecursive(SolSub, ExtraDir + "\\krs_solutions");
+				}
+				std::string BinSub = ExtractDir + "\\bin";
+				if (GetFileAttributesA(BinSub.c_str()) != INVALID_FILE_ATTRIBUTES) {
+					LcCopyDirectoryRecursive(BinSub, ExtraDir + "\\bin");
+				}
+				std::string ManifestJson = ExtractDir + "\\kb_package.json";
+				if (GetFileAttributesA(ManifestJson.c_str()) != INVALID_FILE_ATTRIBUTES) {
+					LcEnsureDirectoryRecursive(ExtraDir);
+					CopyFileA(ManifestJson.c_str(), (ExtraDir + "\\kb_package.json").c_str(), FALSE);
+				}
+			}
+		}
+		else if (GetFileAttributesA((ExtractDir + "\\merged.txt").c_str()) != INVALID_FILE_ATTRIBUTES) {
+			Copied = LcCopyDirectoryRecursive(ExtractDir, OutDestDir);
+		}
+
+		LcRemoveDirectoryRecursive(ExtractDir);
+		if (!Copied) return false;
+		OutManifestSha = KBLifecycleComputeDirManifestSha256(OutDestDir);
+		return !OutManifestSha.empty();
 	}
 
 	bool KBLifecycleReloadCatalogImpl(bool ForceDiskReload, unsigned int& OutTotal, unsigned int& OutMounted)
@@ -1270,6 +1488,7 @@ namespace Q_A {
 
 				Element* UseEng = nullptr;
 				if (!NullElementSetTest(EngineArg, NullElementSet) &&
+					LcIsTrueElementOrder(EngineArg) &&
 					KRSPollingDrivenZeroTest(EngineArg, KRSPollingDrivenZero)) {
 					UseEng = &EngineArg;
 				}
@@ -1362,6 +1581,7 @@ namespace Q_A {
 				const KBCatalogEntryView& E = gLcCatalogEntries[(size_t)Idx];
 				Element* UseEng = nullptr;
 				if (!NullElementSetTest(EngineArg, NullElementSet) &&
+					LcIsTrueElementOrder(EngineArg) &&
 					KRSPollingDrivenZeroTest(EngineArg, KRSPollingDrivenZero)) {
 					UseEng = &EngineArg;
 				}
@@ -1505,6 +1725,10 @@ namespace Q_A {
 				const bool WantDebug = (Query.find("调试") != std::string::npos) ||
 					(Query.find("Debug") != std::string::npos) ||
 					(Query.find("debug") != std::string::npos);
+				const bool WantMapOv = (Query.find("\xE6\x98\xA0\xE5\xB0\x84") != std::string::npos) ||
+					(Query.find("\xE6\xA6\x82\xE8\xBF\xB0") != std::string::npos) ||
+					(Query.find("MapOverview") != std::string::npos) ||
+					(Query.find("mapoverview") != std::string::npos);
 				std::vector<std::string> QChars = LcSplitUtf8Chars(Query);
 				std::vector<std::string> QBigrams;
 				for (size_t B = 0; B + 1 < QChars.size(); ++B) {
@@ -1515,6 +1739,9 @@ namespace Q_A {
 					const bool IsDbgKB = (E.KBId.size() > 10 &&
 						E.KBId.compare(E.KBId.size() - 10, 10, "_Debug_KRS") == 0);
 					if (IsDbgKB && !WantDebug) continue;
+					const bool IsMapOvKB = (E.KBId.size() > 16 &&
+						E.KBId.compare(E.KBId.size() - 16, 16, "_MapOverview_KRS") == 0);
+					if (IsMapOvKB && !WantMapOv) continue;
 					unsigned int Score = 0;
 					if (!E.KBId.empty() && E.KBId.find(Query) != std::string::npos) Score += 80;
 					if (!E.Name.empty() && E.Name.find(Query) != std::string::npos) Score += 80;
@@ -1906,12 +2133,15 @@ namespace Q_A {
 		std::string Sha;
 		if (Cfg.GitEnabled && !Cfg.GitRepoUrl.empty()) {
 			std::string Repo = LcResolveRelPathFromCwd(Cfg.GitRepoUrl);
+			bool IsRemote = LcIsRemoteGitUrl(Repo);
 			DWORD ExitCode = 1;
-			std::string CloneCmd = std::string("git -c core.autocrlf=false clone --no-checkout \"") + Repo + "\" \"" + WorkTmp + "\"";
-			if (LcRunProcessWithTimeout(CloneCmd, 20000, ExitCode)) {
+			std::string CloneCmd = IsRemote
+				? (std::string("git -c core.autocrlf=false clone --depth 1 --filter=blob:none --no-checkout \"") + Repo + "\" \"" + WorkTmp + "\"")
+				: (std::string("git -c core.autocrlf=false clone --no-checkout \"") + Repo + "\" \"" + WorkTmp + "\"");
+			if (LcRunProcessWithTimeout(CloneCmd, IsRemote ? 45000 : 20000, ExitCode)) {
 				LcRunProcessWithTimeout(std::string("git -C \"") + WorkTmp + "\" sparse-checkout init --no-cone", 10000, ExitCode);
 				LcRunProcessWithTimeout(std::string("git -C \"") + WorkTmp + "\" sparse-checkout set \"/" + Cfg.GitRosterPath + "\"", 10000, ExitCode);
-				if (LcRunProcessWithTimeout(std::string("git -C \"") + WorkTmp + "\" checkout", 15000, ExitCode)) {
+				if (LcRunProcessWithTimeout(std::string("git -C \"") + WorkTmp + "\" checkout", IsRemote ? 35000 : 15000, ExitCode)) {
 					std::string Pulled = WorkTmp + "\\" + Cfg.GitRosterPath;
 					if (CopyFileA(Pulled.c_str(), DestFile.c_str(), FALSE)) {
 						Sha = Sha256FileHex(DestFile);
@@ -1939,9 +2169,11 @@ namespace Q_A {
 		std::string KBId = LcReadStream(LcArgAt(Domain, LcSlot_0));
 		KBSyncRouteCfg Cfg = LcLoadRouteCfg();
 		std::string DestDir = LcStagingRoot() + "\\" + KBId;
+		std::string ExtraDir = LcStagingRoot() + "\\_pkg_extra_" + KBId;
 		std::string WorkTmp = LcGitTempWorkRoot() + "\\_git_kb_work_" + KBId;
 		LcRemoveDirectoryRecursive(WorkTmp);
 		LcRemoveDirectoryRecursive(DestDir);
+		LcRemoveDirectoryRecursive(ExtraDir);
 		LcEnsureDirectoryRecursive(LcGitTempWorkRoot());
 		LcEnsureDirectoryRecursive(LcStagingRoot());
 
@@ -1949,17 +2181,84 @@ namespace Q_A {
 		std::string Sha;
 		if (!KBId.empty() && Cfg.GitEnabled && !Cfg.GitRepoUrl.empty()) {
 			std::string Repo = LcResolveRelPathFromCwd(Cfg.GitRepoUrl);
-			std::string SparseSub = Cfg.GitPackagesPrefix + "/" + KBId;
-			DWORD ExitCode = 1;
-			std::string CloneCmd = std::string("git -c core.autocrlf=false clone --no-checkout \"") + Repo + "\" \"" + WorkTmp + "\"";
-			if (LcRunProcessWithTimeout(CloneCmd, 20000, ExitCode)) {
-				LcRunProcessWithTimeout(std::string("git -C \"") + WorkTmp + "\" sparse-checkout init --cone", 10000, ExitCode);
-				LcRunProcessWithTimeout(std::string("git -C \"") + WorkTmp + "\" sparse-checkout set \"" + SparseSub + "\"", 10000, ExitCode);
-				if (LcRunProcessWithTimeout(std::string("git -C \"") + WorkTmp + "\" checkout", 15000, ExitCode)) {
-					std::string SrcSub = WorkTmp + "\\" + Cfg.GitPackagesPrefix + "\\" + KBId;
-					if (LcCopyDirectoryRecursive(SrcSub, DestDir)) {
-						Sha = KBLifecycleComputeDirManifestSha256(DestDir);
-						Ok = !Sha.empty();
+			bool IsRemote = LcIsRemoteGitUrl(Repo);
+			std::string StagingRoster = LcStagingRoot() + "\\kb_catalog.remote.json";
+
+			// Ensure remote roster exists in staging when pulling from a remote URL
+			if (IsRemote && GetFileAttributesA(StagingRoster.c_str()) == INVALID_FILE_ATTRIBUTES) {
+				Element DummyDom, DummyRng;
+				KBGitTransferRosterFunction(DummyDom, DummyRng);
+				if (DummyRng.KeySpace != nullptr && GetEleOrderSize(DummyRng) >= 3) {
+					for (unsigned int I = 0; I < GetEleOrderSize(DummyRng); ++I) {
+						ReleaseElementFunction(EmptyElement, GetEleOrder(DummyRng, I));
+					}
+				}
+				ReleaseElementFunction(EmptyElement, DummyRng);
+			}
+
+			// 1) Try standard GitHub Release .krs.zip package download if release URL or tag/asset is present
+			KBCatalogEntryView Meta;
+			bool HaveMeta = LcRemoteRosterHasKB(StagingRoster, KBId, &Meta);
+			if (!HaveMeta) {
+				HaveMeta = KBLifecycleQueryEntryImpl(KBId, Meta);
+			}
+			std::string AssetUrl = HaveMeta ? Meta.ReleaseAssetUrl : std::string();
+			if (AssetUrl.empty() && HaveMeta && !Meta.ReleaseTag.empty() && !Meta.ReleaseAssetName.empty()) {
+				AssetUrl = LcDeriveGitHubReleaseUrl(Repo, Meta.ReleaseTag, Meta.ReleaseAssetName);
+			}
+			if (AssetUrl.empty()) {
+				std::cout << "[KBComm] no releaseAssetUrl for " << KBId << " (haveMeta=" << (HaveMeta ? 1 : 0) << ")\n";
+			}
+			else {
+				LcEnsureDirectoryRecursive(WorkTmp);
+				std::string ZipFile = WorkTmp + "\\" + KBId + ".krs.zip";
+				bool GotZip = false;
+				if (AssetUrl.find("://") == std::string::npos) {
+					GotZip = (CopyFileA(AssetUrl.c_str(), ZipFile.c_str(), FALSE) != FALSE);
+				}
+				else {
+					DWORD CurlExit = 1;
+					std::string CurlCmd = std::string("curl.exe -fsSL --ssl-no-revoke --retry 2 --connect-timeout 20 -o \"") +
+						ZipFile + "\" \"" + AssetUrl + "\"";
+					GotZip = LcRunProcessWithTimeout(CurlCmd, 90000, CurlExit);
+					if (!GotZip) {
+						std::cout << "[KBComm] curl exit=" << CurlExit << " url=" << AssetUrl << "; trying python fallback\n";
+						std::string PyDlCmd = std::string(
+							"python -X utf8 -c \"import sys,os,subprocess,urllib.request; "
+							"p=os.environ.get('HTTPS_PROXY') or os.environ.get('HTTP_PROXY') or "
+							"subprocess.run(['git','config','--get','https.proxy'],capture_output=True,text=True).stdout.strip(); "
+							"op=urllib.request.build_opener(urllib.request.ProxyHandler({'http':p,'https':p})) if p else urllib.request.build_opener(); "
+							"r=op.open(urllib.request.Request(sys.argv[1],headers={'User-Agent':'Q_A_KBComm/1.0'}),timeout=60); "
+							"open(sys.argv[2],'wb').write(r.read())\" \"") + AssetUrl + "\" \"" + ZipFile + "\"";
+						GotZip = LcRunProcessWithTimeout(PyDlCmd, 90000, CurlExit);
+					}
+				}
+				if (GotZip) {
+					Ok = LcUnpackKrsZipToStaging(ZipFile, Meta.PackageSha256, KBId, DestDir, Sha);
+				}
+			}
+
+			// 2) Fallback: Git sparse-checkout of packages/<KBId> (supports local bare test repos & sparse packages)
+			if (!Ok) {
+				LcRemoveDirectoryRecursive(WorkTmp);
+				std::string SparseSub = Cfg.GitPackagesPrefix + "/" + KBId;
+				DWORD ExitCode = 1;
+				std::string CloneCmd = IsRemote
+					? (std::string("git -c core.autocrlf=false clone --depth 1 --filter=blob:none --no-checkout \"") + Repo + "\" \"" + WorkTmp + "\"")
+					: (std::string("git -c core.autocrlf=false clone --no-checkout \"") + Repo + "\" \"" + WorkTmp + "\"");
+				if (LcRunProcessWithTimeout(CloneCmd, IsRemote ? 45000 : 20000, ExitCode)) {
+					LcRunProcessWithTimeout(std::string("git -C \"") + WorkTmp + "\" sparse-checkout init --cone", 10000, ExitCode);
+					LcRunProcessWithTimeout(std::string("git -C \"") + WorkTmp + "\" sparse-checkout set \"" + SparseSub + "\"", 10000, ExitCode);
+					if (LcRunProcessWithTimeout(std::string("git -C \"") + WorkTmp + "\" checkout", IsRemote ? 35000 : 15000, ExitCode)) {
+						std::string SrcSub = WorkTmp + "\\" + Cfg.GitPackagesPrefix + "\\" + KBId;
+						std::string SrcZip = SrcSub + ".krs.zip";
+						if (GetFileAttributesA(SrcZip.c_str()) != INVALID_FILE_ATTRIBUTES) {
+							Ok = LcUnpackKrsZipToStaging(SrcZip, Meta.PackageSha256, KBId, DestDir, Sha);
+						}
+						else if (LcCopyDirectoryRecursive(SrcSub, DestDir)) {
+							Sha = KBLifecycleComputeDirManifestSha256(DestDir);
+							Ok = !Sha.empty();
+						}
 					}
 				}
 			}
@@ -2022,17 +2321,47 @@ namespace Q_A {
 		std::string KBId = LcReadStream(LcArgAt(Domain, LcSlot_0));
 		KBSyncRouteCfg Cfg = LcLoadRouteCfg();
 		std::string DestDir = LcStagingRoot() + "\\" + KBId;
+		std::string ExtraDir = LcStagingRoot() + "\\_pkg_extra_" + KBId;
 		LcRemoveDirectoryRecursive(DestDir);
+		LcRemoveDirectoryRecursive(ExtraDir);
 		LcEnsureDirectoryRecursive(LcStagingRoot());
 
 		bool Ok = false;
 		std::string Sha;
 		if (!KBId.empty() && LcServerProbe(Cfg)) {
 			std::string Ep = LcResolveRelPathFromCwd(Cfg.ServerEndpoint);
-			std::string SrcDir = Ep + "\\" + Cfg.ServerPackagesPrefix + "\\" + KBId;
-			if (LcCopyDirectoryRecursive(SrcDir, DestDir)) {
-				Sha = KBLifecycleComputeDirManifestSha256(DestDir);
-				Ok = !Sha.empty();
+			KBCatalogEntryView Meta;
+			bool HaveMeta = LcRemoteRosterHasKB(Ep + "\\" + Cfg.ServerRosterPath, KBId, &Meta);
+			if (!HaveMeta) {
+				HaveMeta = LcRemoteRosterHasKB(LcStagingRoot() + "\\kb_catalog.remote.json", KBId, &Meta);
+			}
+			if (!HaveMeta) {
+				HaveMeta = KBLifecycleQueryEntryImpl(KBId, Meta);
+			}
+
+			std::vector<std::string> ZipCandidates;
+			if (HaveMeta && !Meta.ReleaseAssetName.empty()) {
+				ZipCandidates.push_back(Ep + "\\releases\\" + Meta.ReleaseAssetName);
+			}
+			ZipCandidates.push_back(Ep + "\\releases\\" + KBId + ".krs.zip");
+			ZipCandidates.push_back(Ep + "\\" + Cfg.ServerPackagesPrefix + "\\" + KBId + ".krs.zip");
+
+			for (size_t Z = 0; Z < ZipCandidates.size(); ++Z) {
+				if (GetFileAttributesA(ZipCandidates[Z].c_str()) != INVALID_FILE_ATTRIBUTES) {
+					if (LcUnpackKrsZipToStaging(ZipCandidates[Z], HaveMeta ? Meta.PackageSha256 : std::string(),
+						KBId, DestDir, Sha)) {
+						Ok = true;
+						break;
+					}
+				}
+			}
+
+			if (!Ok) {
+				std::string SrcDir = Ep + "\\" + Cfg.ServerPackagesPrefix + "\\" + KBId;
+				if (LcCopyDirectoryRecursive(SrcDir, DestDir)) {
+					Sha = KBLifecycleComputeDirManifestSha256(DestDir);
+					Ok = !Sha.empty();
+				}
 			}
 		}
 
@@ -2120,6 +2449,20 @@ namespace Q_A {
 		LcRemoveDirectoryRecursive(BackupDir);
 
 		if (Committed) {
+			// Install any companion package payloads (global KRS_Solution scripts & plugin DLLs)
+			std::string ExtraDir = LcStagingRoot() + "\\_pkg_extra_" + KBId;
+			if (GetFileAttributesA(ExtraDir.c_str()) != INVALID_FILE_ATTRIBUTES) {
+				std::string ExtraSols = ExtraDir + "\\krs_solutions";
+				if (GetFileAttributesA(ExtraSols.c_str()) != INVALID_FILE_ATTRIBUTES) {
+					LcCopyDirectoryRecursive(ExtraSols, LcResolveDataRoot() + "\\Data\\KRS_Solution");
+				}
+				std::string ExtraDlls = ExtraDir + "\\bin\\x64\\Debug";
+				if (GetFileAttributesA(ExtraDlls.c_str()) != INVALID_FILE_ATTRIBUTES) {
+					LcCopyDirectoryRecursive(ExtraDlls, LcResolveRuntimeDebugDllDir());
+				}
+				LcRemoveDirectoryRecursive(ExtraDir);
+			}
+
 			std::string NewSha = KBLifecycleComputeDirManifestSha256(TargetDir);
 			std::lock_guard<std::recursive_mutex> L(gLcCatalogMtx);
 			LcEnsureCatalogLoadedLocked(false);
@@ -2134,6 +2477,16 @@ namespace Q_A {
 				if (HaveRemoteMeta) {
 					E.Rev = RemoteMeta.Rev;
 					E.Semver = RemoteMeta.Semver;
+					if (!RemoteMeta.PackageSha256.empty()) E.PackageSha256 = RemoteMeta.PackageSha256;
+					if (!RemoteMeta.ReleaseTag.empty()) E.ReleaseTag = RemoteMeta.ReleaseTag;
+					if (!RemoteMeta.ReleaseAssetName.empty()) E.ReleaseAssetName = RemoteMeta.ReleaseAssetName;
+					if (!RemoteMeta.ReleaseAssetUrl.empty()) E.ReleaseAssetUrl = RemoteMeta.ReleaseAssetUrl;
+					if (!RemoteMeta.SourcePath.empty()) E.SourcePath = RemoteMeta.SourcePath;
+					E.HasDll = RemoteMeta.HasDll;
+					if (!RemoteMeta.DllPath.empty()) E.DllPath = RemoteMeta.DllPath;
+					E.HasSolutions = RemoteMeta.HasSolutions;
+					E.HasBranchFilters = RemoteMeta.HasBranchFilters;
+					if (!RemoteMeta.LoadProfile.empty()) E.LoadProfile = RemoteMeta.LoadProfile;
 				}
 			}
 			else if (HaveRemoteMeta) {
@@ -2174,13 +2527,39 @@ namespace Q_A {
 			std::lock_guard<std::recursive_mutex> L(gLcCatalogMtx);
 			LcEnsureCatalogLoadedLocked(false);
 			for (size_t R = 0; R < RemoteEntries.size(); ++R) {
-				int Idx = LcFindEntryIndexLocked(RemoteEntries[R].KBId);
+				const KBCatalogEntryView& RE = RemoteEntries[R];
+				int Idx = LcFindEntryIndexLocked(RE.KBId);
 				if (Idx < 0) {
-					KBCatalogEntryView NewE = RemoteEntries[R];
+					KBCatalogEntryView NewE = RE;
 					NewE.IsSeed = false;
 					NewE.IsLocalized = false;
 					NewE.AutoMount = false;
 					gLcCatalogEntries.push_back(NewE);
+				}
+				else {
+					KBCatalogEntryView& Loc = gLcCatalogEntries[(size_t)Idx];
+					if (!Loc.IsSeed) {
+						if (!RE.PackageSha256.empty()) Loc.PackageSha256 = RE.PackageSha256;
+						if (!RE.ReleaseTag.empty()) Loc.ReleaseTag = RE.ReleaseTag;
+						if (!RE.ReleaseAssetName.empty()) Loc.ReleaseAssetName = RE.ReleaseAssetName;
+						if (!RE.ReleaseAssetUrl.empty()) Loc.ReleaseAssetUrl = RE.ReleaseAssetUrl;
+						if (!RE.SourcePath.empty()) Loc.SourcePath = RE.SourcePath;
+						if (!Loc.IsLocalized) {
+							Loc.Rev = RE.Rev;
+							Loc.Semver = RE.Semver;
+							Loc.ManifestSha256 = RE.ManifestSha256;
+							Loc.Depends = RE.Depends;
+							Loc.DependKBIds = RE.DependKBIds;
+							Loc.HasDll = RE.HasDll;
+							Loc.DllPath = RE.DllPath;
+							Loc.HasSolutions = RE.HasSolutions;
+							Loc.HasBranchFilters = RE.HasBranchFilters;
+							Loc.LoadProfile = RE.LoadProfile;
+							if (!RE.EvalDomain.empty()) Loc.EvalDomain = RE.EvalDomain;
+							if (!RE.EvalSummary.empty()) Loc.EvalSummary = RE.EvalSummary;
+							if (!RE.EvalKeywords.empty()) Loc.EvalKeywords = RE.EvalKeywords;
+						}
+					}
 				}
 			}
 			LcRefreshRuntimeStatesLocked();
@@ -2369,34 +2748,52 @@ namespace Q_A {
 							UsedSegs.insert(gLcCatalogEntries[I].ISIOffset & 0xFFFF0000u);
 						}
 					}
-					// Probe ISIOffset from merged.txt header ("E" + 3-byte bijective-256 SI) if present
+					// Probe ISIOffset from merged.txt header (native TLV [u32 sLen][sLen SI] or "KRSM")
 					unsigned int DetectedOff = 0;
+					bool MergedHasArchiveQuality = false;
 					{
 						std::ifstream Mf((DirPath + "\\merged.txt").c_str(), std::ios::in | std::ios::binary);
 						if (Mf.is_open()) {
-							unsigned char Hdr[16] = { 0 };
-							Mf.read((char*)Hdr, sizeof(Hdr));
-							std::streamsize Rd = Mf.gcount();
+							std::string AllBytes((std::istreambuf_iterator<char>(Mf)), std::istreambuf_iterator<char>());
 							Mf.close();
-							if (Rd >= 9 && memcmp(Hdr, "KRSM", 4) == 0) {
-								unsigned int cnt = *(unsigned int*)(Hdr + 4);
-								if (cnt > 0) {
-									std::ifstream Mf2((DirPath + "\\merged.txt").c_str(), std::ios::in | std::ios::binary);
-									Mf2.seekg(8);
-									unsigned int sLen = 0;
-									Mf2.read((char*)&sLen, 4);
-									if (sLen > 0 && sLen <= 4) {
+							if (AllBytes.size() >= 8) {
+								size_t SiLenOff = 0;
+								if (AllBytes.size() >= 12 && memcmp(AllBytes.data(), "KRSM", 4) == 0) {
+									unsigned int Cnt = 0;
+									memcpy(&Cnt, AllBytes.data() + 4, 4);
+									SiLenOff = (Cnt > 0) ? 8 : AllBytes.size();
+								}
+								if (SiLenOff + 4 <= AllBytes.size()) {
+									unsigned int SLen = 0;
+									memcpy(&SLen, AllBytes.data() + SiLenOff, 4);
+									if (SLen >= 1 && SLen <= 4 && SiLenOff + 4 + SLen <= AllBytes.size()) {
 										Element SiBuf, UOut;
 										NewUIntElementFunction(EmptyElement, UOut);
-										GetUIntElement(UOut) = sLen;
+										GetUIntElement(UOut) = SLen;
 										ResizeElementFunction(UOut, SiBuf);
-										Mf2.read(SiBuf.KeySpace, sLen);
+										memcpy(SiBuf.KeySpace, AllBytes.data() + SiLenOff + 4, SLen);
 										if (SuperIndexToUIntFunction(SiBuf, UOut)) {
 											DetectedOff = GetUIntElement(UOut) & 0xFFFF0000u;
 										}
 										ReleaseElementFunction(EmptyElement, SiBuf);
 										ReleaseElementFunction(EmptyElement, UOut);
 									}
+								}
+								if (DetectedOff != 0) {
+									Element UQ, Q27;
+									NewUIntElementFunction(EmptyElement, UQ);
+									GetUIntElement(UQ) = DetectedOff + 0x27u; // SA_SolutionInformationManager
+									UIntToSuperIndexFunction(UQ, Q27);
+									ReleaseElementFunction(EmptyElement, UQ);
+									if (Q27.KeySpace != nullptr && Q27.Size > 0 && AllBytes.size() >= Q27.Size) {
+										for (size_t P = 0; P + Q27.Size <= AllBytes.size(); ++P) {
+											if (memcmp(AllBytes.data() + P, Q27.KeySpace, Q27.Size) == 0) {
+												MergedHasArchiveQuality = true;
+												break;
+											}
+										}
+									}
+									ReleaseElementFunction(EmptyElement, Q27);
 								}
 							}
 						}
@@ -2418,7 +2815,8 @@ namespace Q_A {
 					NewE.LocalFolder = std::string("..\\..\\KRS\\") + KBId;
 					NewE.RelativeEntry = "merged.txt";
 					NewE.HasBranchFilters = (GetFileAttributesA((DirPath + "\\branch_filters.txt").c_str()) != INVALID_FILE_ATTRIBUTES);
-					NewE.HasSolutions = NewE.HasBranchFilters ||
+					NewE.HasSolutions = NewE.HasBranchFilters || MergedHasArchiveQuality ||
+						(GetFileAttributesA((DirPath + "\\solutions").c_str()) != INVALID_FILE_ATTRIBUTES) ||
 						(GetFileAttributesA((DirPath + "\\" + std::to_string(DetectedOff + 40u) + ".txt").c_str()) != INVALID_FILE_ATTRIBUTES);
 					NewE.IsLocalized = true;
 					NewE.LoadProfile = LcDetectLoadProfile(NewE);
@@ -2429,6 +2827,25 @@ namespace Q_A {
 					NewE.EvalDomain = "dom.published";
 					NewE.EvalSummary = std::string("Published knowledge base ") + KBId;
 					NewE.EvalKeywords = KBId;
+					{
+						std::ifstream MetaIn((DirPath + "\\kb_meta.json").c_str(), std::ios::in | std::ios::binary);
+						if (MetaIn.is_open()) {
+							std::string MJ((std::istreambuf_iterator<char>(MetaIn)), std::istreambuf_iterator<char>());
+							MetaIn.close();
+							if (!MJ.empty()) {
+								std::string MNm = LcJsonStr(MJ, 0, MJ.size(), "name");
+								if (!MNm.empty()) NewE.Name = MNm;
+								std::string MDom = LcJsonStr(MJ, 0, MJ.size(), "domain");
+								if (!MDom.empty()) NewE.EvalDomain = MDom;
+								std::string MSum = LcJsonStr(MJ, 0, MJ.size(), "summary");
+								if (!MSum.empty()) NewE.EvalSummary = MSum;
+								std::string MKw = LcJsonStr(MJ, 0, MJ.size(), "keywordsText");
+								if (!MKw.empty()) NewE.EvalKeywords = MKw;
+								LcJsonUIntVec(MJ, 0, MJ.size(), "depends", NewE.Depends);
+								LcJsonStrVec(MJ, 0, MJ.size(), "dependKBIds", NewE.DependKBIds);
+							}
+						}
+					}
 					gLcCatalogEntries.push_back(NewE);
 
 					AnchorUid = NewE.AnchorUid;
@@ -2457,6 +2874,7 @@ namespace Q_A {
 		std::string KBId = LcReadStream(LcArgAt(Domain, LcSlot_0));
 		KBSyncRouteCfg Cfg = LcLoadRouteCfg();
 		bool Exported = false;
+		bool NeedGitHubPublish = false;
 
 		{
 			std::lock_guard<std::recursive_mutex> L(gLcCatalogMtx);
@@ -2465,14 +2883,14 @@ namespace Q_A {
 			if (Idx >= 0) {
 				const KBCatalogEntryView& E = gLcCatalogEntries[(size_t)Idx];
 				std::string SrcDir = LcResolveKBPhysicalDir(E);
-				// Export sparse subdirectory package into Server share if local directory exists
+				// 1) Export sparse subdirectory package into Server share if local directory exists
 				std::string SrvEp = LcResolveRelPathFromCwd(Cfg.ServerEndpoint);
-				if (!SrvEp.empty() && SrvEp.find("://") == std::string::npos) {
+				if (!SrvEp.empty() && SrvEp.find("://") == std::string::npos &&
+					(Cfg.ServerEnabled || !LcIsRemoteGitUrl(Cfg.GitRepoUrl))) {
 					LcEnsureDirectoryRecursive(SrvEp + "\\" + Cfg.ServerPackagesPrefix);
 					std::string SrvPkg = SrvEp + "\\" + Cfg.ServerPackagesPrefix + "\\" + KBId;
 					LcRemoveDirectoryRecursive(SrvPkg);
 					if (LcCopyDirectoryRecursive(SrcDir, SrvPkg)) {
-						// Upsert into server remote roster
 						std::string SrvRoster = SrvEp + "\\" + Cfg.ServerRosterPath;
 						std::vector<KBCatalogEntryView> RList;
 						{
@@ -2492,9 +2910,43 @@ namespace Q_A {
 						Exported = true;
 					}
 				}
-				else {
+
+				if (Cfg.GitEnabled && Cfg.GitRepoUrl.find("github.com") != std::string::npos) {
+					NeedGitHubPublish = true;
+				}
+				else if (!Exported) {
 					Exported = true;
 				}
+			}
+		}
+
+		// 2) If Git route targets GitHub, invoke kb_github_publisher.py to push source code + upload Release .krs.zip!
+		if (NeedGitHubPublish) {
+			std::string PubScript = LcResolvePublisherScriptPath();
+			if (PubScript.empty()) {
+				std::cout << "[KBPublish] publisher script not found from cwd\n";
+			}
+			else {
+				LcEnsureDirectoryRecursive(LcGitTempWorkRoot());
+				std::string PubLog = LcGitTempWorkRoot() + "\\_publish_" + KBId + ".log";
+				DWORD ExitCode = 1;
+				std::string Cmd = std::string("python -X utf8 \"") + PubScript +
+					"\" --log-file \"" + PubLog +
+					"\" publish-one --kb \"" + KBId +
+					"\" --repo-url \"" + Cfg.GitRepoUrl +
+					"\" --data-root \"" + LcResolveDataRoot() + "\"";
+				if (LcRunProcessWithTimeout(Cmd, 180000, ExitCode)) {
+					unsigned int Tot = 0, Mnt = 0;
+					KBLifecycleReloadCatalogImpl(true, Tot, Mnt);
+					Exported = true;
+				}
+				else {
+					std::ifstream LIn(PubLog.c_str(), std::ios::in | std::ios::binary);
+					std::string LBody((std::istreambuf_iterator<char>(LIn)), std::istreambuf_iterator<char>());
+					std::cout << "[KBPublish] publish-one failed exit=" << ExitCode << " log=" << LBody << "\n";
+					Exported = false;
+				}
+				DeleteFileA(PubLog.c_str());
 			}
 		}
 
@@ -2581,6 +3033,28 @@ namespace Q_A {
 		return true;
 	}
 
+	static void LcReleaseKnownOrder(Element& Ord)
+	{
+		if (LcIsTrueElementOrder(Ord)) {
+			unsigned int N = (unsigned int)GetEleOrderSize(Ord);
+			for (unsigned int I = 0; I < N; ++I) {
+				Element& Child = GetEleOrder(Ord, I);
+				if (Child.KeySpace != nullptr && MemProbeLiveQuery(Child.KeySpace)) {
+					LcReleaseKnownOrder(Child);
+				}
+				else {
+					ZeroElementFunction(EmptyElement, Child);
+				}
+			}
+		}
+		if (Ord.KeySpace != nullptr && MemProbeLiveQuery(Ord.KeySpace)) {
+			ReleaseElementFunction(EmptyElement, Ord);
+		}
+		else {
+			ZeroElementFunction(EmptyElement, Ord);
+		}
+	}
+
 	bool KBUnloadDrainRemainingDepsFunction(Element& Domain, Element& Range)
 	{
 		Element& EngineArg = LcArgAt(Domain, LcSlot_0);
@@ -2588,6 +3062,7 @@ namespace Q_A {
 		if (TargetKBId.empty()) TargetKBId = LcReadStream(EngineArg);
 
 		unsigned int Unloaded = 0;
+		std::set<std::string> TriedLeaves;
 		for (unsigned int Guard = 0; Guard < 128; ++Guard) {
 			std::string LeafDep;
 			{
@@ -2598,25 +3073,30 @@ namespace Q_A {
 					LeafDep = LcFindLeafMountedDependentLocked(Idx);
 				}
 			}
-			if (LeafDep.empty()) break;
+			if (LeafDep.empty() || !TriedLeaves.insert(LeafDep).second) break;
 
-			Element UnregDom, ArgId, UpDom, RngTmp, U;
+			Element UnregDom, ArgId, UpDom, R1, R2, R3, R4, U;
 			NewUIntElementFunction(EmptyElement, U);
 			GetUIntElement(U) = 2;
 			UIntNewElementOrderFunction(U, UnregDom);
 			ReleaseElementFunction(EmptyElement, U);
 			if (!NullElementSetTest(EngineArg, NullElementSet) &&
+				LcIsTrueElementOrder(EngineArg) &&
 				KRSPollingDrivenZeroTest(EngineArg, KRSPollingDrivenZero)) {
 				GetEleOrder(UnregDom, LcSlot_0) |= EngineArg;
 			}
 			LcMakeStream(LeafDep, GetEleOrder(UnregDom, LcSlot_1));
-			KBEntryUnregisterSolutionsFunction(UnregDom, RngTmp);
+			KBEntryUnregisterSolutionsFunction(UnregDom, R1);
 			ZeroElementFunction(EmptyElement, GetEleOrder(UnregDom, LcSlot_0));
-			ReleaseElementFunction(EmptyElement, UnregDom);
+			LcReleaseKnownOrder(UnregDom);
+			LcReleaseKnownOrder(R1);
 
 			LcMakeStream(LeafDep, ArgId);
-			KBEntryUnloadPluginDllFunction(ArgId, RngTmp);
-			KBEntryReleaseContextFunction(ArgId, RngTmp);
+			KBEntryUnloadPluginDllFunction(ArgId, R2);
+			LcReleaseKnownOrder(R2);
+			KBEntryReleaseContextFunction(ArgId, R3);
+			LcReleaseKnownOrder(R3);
+			ReleaseElementFunction(EmptyElement, ArgId);
 
 			NewUIntElementFunction(EmptyElement, U);
 			GetUIntElement(U) = 4;
@@ -2626,11 +3106,10 @@ namespace Q_A {
 			LcMakeUInt(1u, GetEleOrder(UpDom, LcSlot_1));
 			LcMakeUInt(0u, GetEleOrder(UpDom, LcSlot_2));
 			LcMakeUInt(0u, GetEleOrder(UpDom, LcSlot_3));
-			KBEntryUpsertStateFunction(UpDom, RngTmp);
+			KBEntryUpsertStateFunction(UpDom, R4);
 
-			ReleaseElementFunction(EmptyElement, UpDom);
-			ReleaseElementFunction(EmptyElement, RngTmp);
-			ReleaseElementFunction(EmptyElement, ArgId);
+			LcReleaseKnownOrder(UpDom);
+			LcReleaseKnownOrder(R4);
 			++Unloaded;
 		}
 		LcMakeUInt(Unloaded, Range);
@@ -2640,16 +3119,6 @@ namespace Q_A {
 	// =========================================================================
 	// 9. Host Service Daemon Lifecycle Facades (for Web UI & Direct Service Ops)
 	// =========================================================================
-	static void LcReleaseKnownOrder(Element& Ord)
-	{
-		if (Ord.KeySpace != nullptr && Ord.Size > 0 && (Ord.Size % sizeof(Element)) == 0) {
-			unsigned int N = (unsigned int)GetEleOrderSize(Ord);
-			for (unsigned int I = 0; I < N; ++I) {
-				ReleaseElementFunction(EmptyElement, GetEleOrder(Ord, I));
-			}
-		}
-		ReleaseElementFunction(EmptyElement, Ord);
-	}
 
 	static void LcBuildKnownOrder(unsigned int Count, Element& OutOrd)
 	{
@@ -3211,6 +3680,9 @@ namespace Q_A {
 		if (KBLifecycleQueryEntryImpl(KBId, CurE)) {
 			Out.Semver = CurE.Semver;
 			Out.ManifestSha256 = CurE.ManifestSha256;
+			Out.PackageSha256 = CurE.PackageSha256;
+			Out.ReleaseTag = CurE.ReleaseTag;
+			Out.ReleaseAssetUrl = CurE.ReleaseAssetUrl;
 			Out.Rev = CurE.Rev;
 		}
 		Out.Ok = true;

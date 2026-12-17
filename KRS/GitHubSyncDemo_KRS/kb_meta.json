@@ -1,0 +1,15 @@
+{
+  "kbId": "GitHubSyncDemo_KRS",
+  "name": "GitHub远端同步演示知识库",
+  "depends": [
+    65595,
+    65618
+  ],
+  "dependKBIds": [
+    "Bootstrap_KRS",
+    "Constant_KRS"
+  ],
+  "domain": "dom.github.sync.demo",
+  "summary": "GitHub远端同步演示知识库（v1.1.0）：验证从快速建库、方案归档、GitHub 源码与 Release 包双轨发布到远端拉取加载及在线热更新的完整闭环。",
+  "keywordsText": "GitHubSyncDemo_KRS GitHub远端同步演示知识库 GitHubDemoCompute GitHub Release 远端同步 热更新 演示测试知识库"
+}

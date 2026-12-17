@@ -206,6 +206,49 @@ const DataSource = (() => {
       }
       return d;
     },
+    '/maps': () => snap().mapOverviews || { schemaVersion: 1, totalMaps: 0, maps: {} },
+    '/maps/searchers': () => {
+      const mo = snap().mapOverviews || { maps: {} };
+      const list = Object.values(mo.maps || {});
+      return {
+        source: 'offline',
+        ok: 1,
+        totalRegisteredMaps: list.length,
+        coveredInIntentionality: list.length,
+        overviewKBCount: mo.overviewKBCount || 31,
+      };
+    },
+    '/maps/overview': (query) => {
+      const q = new URLSearchParams(query || '');
+      const name = String(q.get('name') || '').trim();
+      const mo = (snap().mapOverviews && snap().mapOverviews.maps) || {};
+      if (mo[name]) {
+        return Object.assign({ source: 'offline', kind: 'kernel-map', isRegisteredMap: true, foundInIntentionality: true }, mo[name]);
+      }
+      const hit = (snap().solutions || []).find((s) => (s.stem || s.file || s.name || '').replace(/\.(lan|pi)$/i, '') === name);
+      if (hit) {
+        const base = hit.base || {};
+        return {
+          source: 'offline',
+          kind: 'inspired-solution',
+          isRegisteredMap: false,
+          foundInIntentionality: false,
+          name,
+          title: `${name}（启发性子问题 · 解决方案）`,
+          providerKBId: base.dir || base.baseId || hit.ownerId || hit.dir || 'KRS_Solution',
+          providerKBName: base.baseName || hit.ownerName || hit.owner || hit.dir || '解决方案库',
+          searcherChannels: 'BootstrapSolutionDictMap',
+          domainSet: 'SolutionGraph1',
+          rangeSet: 'SolutionGraph2',
+          domainElements: '由前置问答流图（图 1）声明待替换父问题输入参数槽',
+          rangeElements: '由后置问答流图（图 2）子任务链收敛产出输出参数槽',
+          taskSummary: `启发性子问题节点：由自举字典匹配解决方案「${name}」执行子图替换。`,
+          taskMechanism: `离线快照模式；归属知识库：${base.baseName || hit.ownerName || hit.dir || 'KRS_Solution'}。`,
+          solution: { stem: name, ownerKBId: base.dir || hit.dir || '', ownerKBName: base.baseName || hit.dir || '', krsRel: hit.krsRel || '' },
+        };
+      }
+      return { source: 'offline', kind: 'unknown', isRegisteredMap: false, foundInIntentionality: false, name };
+    },
   };
 
   /** 离线路由：把 pathname 匹配到 OFFLINE_GETTERS 的键（精确路由优先于动态段） */

@@ -1148,20 +1148,29 @@
       }
     } catch (_) { }
 
+    const initSdbgL = window.QAFold ? window.QAFold.get('sysdbg.left', false) : false;
+    const initSdbgR = window.QAFold ? window.QAFold.get('sysdbg.right', false) : false;
+    const initSdbgLg = window.QAFold ? window.QAFold.get('sysdbg.legend', false) : false;
+
     r.innerHTML =
       '<div class="plug-row sysdbg-toolbar">' +
       '  <input class="ide-input" id="sysdbg-id" value="dbg" title="沙盒ID" style="width:72px">' +
       '  <label class="sdbg-chk" title="默认按需路由(attach=0, ~50ms极速重臂)；勾选则挂载全量档案解法字典(attach=1)"><input type="checkbox" id="sysdbg-attach">挂载档案字典</label>' +
       '  <label class="sdbg-chk" title="投递前自动重臂清空旧链，保证单次父子拆分观测干净无残留"><input type="checkbox" id="sysdbg-clean-post" checked>投递前净空重臂</label>' +
-      '  <span class="ide-hint" id="sysdbg-stat"></span>' +
+      '  <span class="ide-hint" id="sysdbg-stat" style="margin-bottom:0"></span>' +
+      '  <span style="margin-left:auto;display:inline-flex;gap:6px;align-items:center">' +
+      '    <button class="qa-fold-btn' + (initSdbgLg ? ' is-folded' : '') + '" id="sysdbg-toggle-legend" type="button" title="折叠或展开节点状态颜色图例">' + (initSdbgLg ? '▸ 图例' : '▾ 图例') + '</button>' +
+      '    <button class="qa-fold-btn' + (initSdbgL ? ' is-folded' : '') + '" id="sysdbg-toggle-left" type="button" title="折叠或展开左侧配置与变量快照栏">' + (initSdbgL ? '» 配置栏' : '◧ 配置栏') + '</button>' +
+      '    <button class="qa-fold-btn' + (initSdbgR ? ' is-folded' : '') + '" id="sysdbg-toggle-right" type="button" title="折叠或展开右侧轨迹、断言报告与日志栏">' + (initSdbgR ? '« 观测栏' : '◨ 观测栏') + '</button>' +
+      '  </span>' +
       '</div>' +
-      '<div class="plug-row sysdbg-legend-row"><span class="sysdbg-legend" id="sysdbg-legend"></span></div>' +
-      '<div class="sysdbg-main">' +
+      '<div class="plug-row sysdbg-legend-row' + (initSdbgLg ? ' is-collapsed' : '') + '" id="sysdbg-legend-row"><span class="sysdbg-legend" id="sysdbg-legend"></span></div>' +
+      '<div class="sysdbg-main' + (initSdbgL ? ' is-left-collapsed' : '') + (initSdbgR ? ' is-right-collapsed' : '') + '" id="sysdbg-main-grid">' +
       '  <div class="dbg-vars sdbg-left-col">' +
-      '    <div class="dbg-vars-head">沙盒调试目标与子图替换桩</div>' +
-      '    <div class="sysdbg-form sdbg-scroll-form">' +
+      '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-sec-form"><span>沙盒调试目标与子图替换桩</span><i class="dbg-sec-caret">▸</i></div>' +
+      '    <div class="sysdbg-form sdbg-scroll-form" id="sysdbg-sec-form">' +
       '      <label>目标来源<select class="ide-input" id="sysdbg-mode">' +
-      '        <option value="case">专属调试库检验案例（16库 · 61例）</option>' +
+      '        <option value="case">专属调试库检验案例（25库 · 71例）</option>' +
       '        <option value="entry">工作坊顶层启发入口</option>' +
       '        <option value="solution">任意解决方案拆分检验</option>' +
       '      </select></label>' +
@@ -1209,20 +1218,64 @@
       '        <button class="ws-btn ws-btn-small" id="sysdbg-exit">退出</button>' +
       '      </div>' +
       '    </div>' +
-      '    <div class="dbg-vars-head">变量快照（含释放前最后有效值）</div>' +
+      '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-vars"><span>变量快照（含释放前最后有效值）</span><i class="dbg-sec-caret">▸</i></div>' +
       '    <div class="dbg-vars-list" id="sysdbg-vars"></div>' +
       '  </div>' +
       '  <div class="dbg-flow sysdbg-flow"><canvas id="sysdbg-canvas"></canvas>' +
       '    <div class="dbg-flow-tip">拖拽平移 · 滚轮缩放 · 双击复位（父链向右展开 SolutionReplace 子图替换链）</div></div>' +
       '  <div class="dbg-vars sdbg-right-col">' +
-      '    <div class="dbg-vars-head">模拟原语轨迹（simTrace）</div>' +
+      '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-simtrace"><span>模拟原语轨迹（simTrace）</span><i class="dbg-sec-caret">▸</i></div>' +
       '    <div class="sdbg-sim-box" id="sysdbg-simtrace"></div>' +
-      '    <div class="dbg-vars-head">闭环断言与批量检验报告</div>' +
+      '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-report"><span>闭环断言与批量检验报告</span><i class="dbg-sec-caret">▸</i></div>' +
       '    <div class="sdbg-report-box" id="sysdbg-report"></div>' +
-      '    <div class="dbg-vars-head">操作日志</div>' +
+      '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-log"><span>操作日志</span><i class="dbg-sec-caret">▸</i></div>' +
       '    <pre class="plug-out sysdbg-log" id="sysdbg-log"></pre>' +
       '  </div>' +
       '</div>';
+
+    const sdbgGrid = $('#sysdbg-main-grid');
+    const sdbgLgRow = $('#sysdbg-legend-row');
+    const refitSysdbgCanvas = () => {
+      st._refit = true;
+      setTimeout(() => { try { draw(); } catch (_) { } window.dispatchEvent(new Event('resize')); }, 30);
+    };
+    $('#sysdbg-toggle-left').addEventListener('click', (ev) => {
+      const folded = sdbgGrid.classList.toggle('is-left-collapsed');
+      ev.currentTarget.textContent = folded ? '» 配置栏' : '◧ 配置栏';
+      ev.currentTarget.classList.toggle('is-folded', folded);
+      if (window.QAFold) window.QAFold.set('sysdbg.left', folded);
+      refitSysdbgCanvas();
+    });
+    $('#sysdbg-toggle-right').addEventListener('click', (ev) => {
+      const folded = sdbgGrid.classList.toggle('is-right-collapsed');
+      ev.currentTarget.textContent = folded ? '« 观测栏' : '◨ 观测栏';
+      ev.currentTarget.classList.toggle('is-folded', folded);
+      if (window.QAFold) window.QAFold.set('sysdbg.right', folded);
+      refitSysdbgCanvas();
+    });
+    $('#sysdbg-toggle-legend').addEventListener('click', (ev) => {
+      const folded = sdbgLgRow.classList.toggle('is-collapsed');
+      ev.currentTarget.textContent = folded ? '▸ 图例' : '▾ 图例';
+      ev.currentTarget.classList.toggle('is-folded', folded);
+      if (window.QAFold) window.QAFold.set('sysdbg.legend', folded);
+      refitSysdbgCanvas();
+    });
+    r.querySelectorAll('.dbg-sec-fold[data-sdbg-sec]').forEach((hd) => {
+      const targetId = hd.dataset.sdbgSec;
+      const foldKey = 'sysdbg.sec.' + targetId;
+      const bodyEl = $('#' + targetId, r);
+      const initFold = window.QAFold ? window.QAFold.get(foldKey, targetId === 'sysdbg-log') : false;
+      if (initFold && bodyEl) {
+        hd.classList.add('is-collapsed');
+        bodyEl.classList.add('is-sec-hidden');
+      }
+      hd.addEventListener('click', () => {
+        if (!bodyEl) return;
+        const next = hd.classList.toggle('is-collapsed');
+        bodyEl.classList.toggle('is-sec-hidden', next);
+        if (window.QAFold) window.QAFold.set(foldKey, next);
+      });
+    });
 
     $('#sysdbg-id').addEventListener('change', (e) => {
       st.sandboxId = e.target.value.trim() || 'dbg';

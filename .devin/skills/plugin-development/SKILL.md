@@ -5390,3 +5390,12 @@ python -X utf8 tools/kb_lifecycle_e2e.py       # 6/6 套沙盒生命周期全链
 python -X utf8 tools/kb_lifecycle_web_e2e.py   # Web <-> Node <-> 内核守护进程联机验证
 python -X utf8 tools/branch_filter_verify.py   # 9/9 自定义分支筛选验证
 ```
+
+
+## 前端全局可折叠面板架构与三条布局防踩坑纪律（2026-12-17）
+
+- **症状 → 根因 → 修复**：
+  1. **HTML `[hidden]` 属性被显式 `display: flex / inline-flex / grid` 覆盖失效**：为容器或按钮设置 `display: flex` / `inline-flex` / `grid`（尤其行内 `style="display:flex"`）会压过浏览器 UA 的 `[hidden] { display: none }`，导致非激活页签与收折恢复按钮同时堆叠渲染。修复：`web/css/style.css` 顶层强制声明全局 `[hidden] { display: none !important; }`，动态页签使用 `#pane:not([hidden]) { display: flex; }` 而非行内 `display`。
+  2. **工作区 `height: 100vh` 未扣除吸顶 `.topbar` 高度导致底部面板溢出视口**：`#view-workspace.is-active` 须设为 `height: calc(100vh - 68px)` 且 `.ide { height: 100%; }`，确保底部诊断栏（`.ide-bottom`）、调试输出台（`#ide-debug-out`）与状态栏（`#ide-status`）始终完整落在首屏视口内。
+  3. **右侧悬浮标签坞 `.ide-tabs:focus-within` 点击后常驻展开遮挡右上角按钮**：点击 `.ide-tab` 切换标签后立即调用 `b.blur()` 让标签坞自动缩回 `12px` 边缘导轨（保留键盘 Tab 聚焦展开无障碍支持），同时为工作区顶栏（`.ws-toolbar` / `.sysdbg-toolbar` / `#debug-root > .plug-row:first-child`）预留 `padding-right: 44px` 安全边距。
+- **状态记忆与画布重适配**：所有非必需常驻板块统一通过 `window.QAFold`（`localStorage['qa_ui_folds_v1']`）持久化收折偏好，并在切换后触发 `window.dispatchEvent(new Event('resize'))` 及当前激活画布（知识库图谱 / 解决方案流图 / 脚本调试 / 系统调试）自适应重算。

@@ -1,0 +1,12 @@
+{
+	MapOverviewAuditStep
+	( ScopeCopyMo )
+	AuditOkOut
+	Pending
+}
+{
+	MapOverviewDebugSim
+	( SimKeyS SimDefaultOut )
+	AuditOkOut
+	Tractable
+}

@@ -1,0 +1,16 @@
+{
+	MapOverviewLookupSource
+	( DummyIn )
+	LookupSrcOut
+	Pending
+}
+{
+	CopyElement
+	TargetMapName
+	CopyMapName
+	Tractable
+	MapOverviewLookup
+	( CopyMapName )
+	LookupSrcOut
+	Untractable
+}

@@ -1,0 +1,16 @@
+{
+	GitHubDemoCompute
+	( InVal )
+	OutVal
+	Pending
+}
+{
+	UIntFromStream
+	( AddendTxt )
+	AddendU
+	Tractable
+	UIntAdd
+	( InVal AddendU )
+	OutVal
+	TraUntractable
+}

@@ -48,8 +48,8 @@
     while (i < lines.length) {
       const line = lines[i];
 
-      // 代码块
-      const fence = /^\s*```(\w*)\s*$/.exec(line);
+      // 代码块（支持 ```C++ / ```c# / ```js 等含符号语言标识）
+      const fence = /^\s*```([^\s`]*)\s*$/.exec(line);
       if (fence) {
         flushPara();
         const buf = [];

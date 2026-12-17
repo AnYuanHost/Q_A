@@ -53,6 +53,11 @@ if (Test-Path $allow) {
 } else {
     Write-Warning 'allow_post.txt not found -- packaged sandbox will reject every task.post'
 }
+Write-Host "== Docs (Doc\MD kernel & map manuals) =="
+if (Test-Path (Join-Path $Root 'Doc\MD')) {
+    Copy-Tree 'Doc\MD' 'Doc\MD'
+}
+
 Write-Host "== Frontend (prefer 前端网页; fallback: first dir with app\server\server.js) =="
 $AppSrc = $null
 $Preferred = Join-Path $Root '前端网页'
@@ -65,9 +70,11 @@ if (-not $AppSrc) {
 if (-not $AppSrc) { throw 'frontend app dir not found under repo root' }
 Write-Host "  source: $AppSrc"
 $AppSrc = Join-Path $AppSrc 'app'
-foreach ($d in 'server','web','plugins','data') {
+foreach ($d in 'server','web','plugins','data','docs') {
+    $srcSub = Join-Path $AppSrc $d
+    if (-not (Test-Path $srcSub)) { continue }
     $dst = Join-Path $Pkg "webapp\app\$d"; New-Item -ItemType Directory -Force -Path $dst | Out-Null
-    robocopy (Join-Path $AppSrc $d) $dst /E /NFL /NDL /NJH /NJS /XD "$AppSrc\data\sandbox" node_modules .git /XF *.log server-port.txt server-pid.txt tools_t_*.js | Out-Null; Write-Host "  + webapp\app\$d"
+    robocopy $srcSub $dst /E /NFL /NDL /NJH /NJS /XD "$AppSrc\data\sandbox" node_modules .git /XF *.log server-port.txt server-pid.txt tools_t_*.js | Out-Null; Write-Host "  + webapp\app\$d"
 }
 Copy-Item (Join-Path $AppSrc 'README.md') "$Pkg\webapp\app\" -Force
 Write-Host "== Launch scripts =="
@@ -82,6 +89,12 @@ if (-not (Test-Path $LaunchSrc)) { throw "launch script source missing: $LaunchS
 Get-ChildItem $LaunchSrc -File | ForEach-Object {
     Copy-Item $_.FullName (Join-Path $ScriptDir $_.Name) -Force
     Write-Host "  + scripts\$($_.Name)"
+}
+$PubTool = Join-Path $Root "tools\kb_github_publisher.py"
+if (Test-Path $PubTool) {
+    New-Item -ItemType Directory -Force -Path "$Pkg\tools" | Out-Null
+    Copy-Item $PubTool "$Pkg\tools\kb_github_publisher.py" -Force
+    Write-Host "  + tools\kb_github_publisher.py"
 }
 @'
 # Q_A Service Package - Install & Run
@@ -150,13 +163,17 @@ Ops: service.ping / service.echo / service.shutdown / inspect.snapshot
 Write-Host "== Verify package content vs source =="
 $VerifyFail = @()
 function Get-MD5([string]$f) { if (Test-Path $f) { (Get-FileHash -Algorithm MD5 -Path $f).Hash } else { '' } }
-# 1) 前端关键脚本必须与源一致（历史事故：dist 目录已同步但 zip 陈旧）
-foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\index.html') {
+# 1) 前端关键脚本与数据必须与源一致（历史事故：dist 目录已同步但 zip 陈旧）
+foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\js\flow-draw.js', 'web\js\solution-overview.js', 'web\js\map-overview-ui.js', 'web\js\offline-data.js', 'web\index.html', 'data\map-overviews.json') {
     $srcF = Join-Path $AppSrc $rel
     $pkgF = Join-Path $Pkg "webapp\app\$rel"
     if ((Get-MD5 $srcF) -ne (Get-MD5 $pkgF)) { $VerifyFail += "frontend mismatch: $rel" }
     else { Write-Host "  = $rel" }
 }
+$srcMan = Join-Path $Root 'Doc\MD\Lib_Introduce\Service_Base-Project\MapOverview_Base\MapOverviewQuery.md'
+$pkgMan = Join-Path $Pkg  'Doc\MD\Lib_Introduce\Service_Base-Project\MapOverview_Base\MapOverviewQuery.md'
+if ((Test-Path $srcMan) -and ((Get-MD5 $srcMan) -ne (Get-MD5 $pkgMan))) { $VerifyFail += 'Doc\MD map manual missing or mismatch' }
+else { Write-Host '  = Doc\MD\...\MapOverviewQuery.md' }
 # 2) 内核 exe 必须与仓库 x64\Release 一致
 foreach ($exe in 'Service_Base.exe', 'Bootstrap_Base.exe') {
     $srcF = Join-Path $Root "x64\Release\$exe"

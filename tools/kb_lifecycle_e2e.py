@@ -136,7 +136,7 @@ _CREATED_TEMP_DIRS = []
 _CALLER_LOGIN_SEQ = [244]
 
 
-def run_caller_solution(svc, caller_stem, lan_lines, pi_lines, max_steps=100, expect_code=None):
+def run_caller_solution(svc, caller_stem, lan_lines, pi_lines, max_steps=100, expect_code=None, timeout=120):
     global _FIRST_INSPIRE_DONE
     sol_dir = os.path.join(dcr.SANDBOX, 'KRS', 'Data', 'KRS_Solution')
     lan_p = os.path.join(sol_dir, caller_stem + '.lan')
@@ -198,7 +198,7 @@ def run_caller_solution(svc, caller_stem, lan_lines, pi_lines, max_steps=100, ex
         'args': {},
         'expect': expect_probe,
         'stubs': {},
-    }, timeout=120)
+    }, timeout=timeout)
     assert ok_c and isinstance(pay_c, dict), 'sandbox.dbg.case %s failed: %s' % (caller_stem, pay_c)
 
     last_vars = {}

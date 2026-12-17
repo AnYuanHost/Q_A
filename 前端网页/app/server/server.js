@@ -160,6 +160,19 @@ const routes = {
       return files.read(q.get('scope') || 'repo', q.get('path') || '');
     }
     if (rest[0] === 'kernel' && rest[1] === 'plugins') return adapter.listKernelPlugins();
+    if (rest[0] === 'maps' && rest[1] === 'overview') {
+      const q = new URLSearchParams(search);
+      return adapter.getMapOverview({
+        name: q.get('name') || '',
+        includeManual: q.get('includeManual') !== '0',
+      });
+    }
+    if (rest[0] === 'maps' && rest[1] === 'searchers') {
+      return adapter.getMapSearchers();
+    }
+    if (rest[0] === 'maps' && rest.length === 1) {
+      return adapter.getMapOverviewsSnapshot();
+    }
 
     const err = new Error('not found');
     err.code = 404;
