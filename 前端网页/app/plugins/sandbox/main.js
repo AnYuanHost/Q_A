@@ -523,6 +523,7 @@ const DEBUG_KB_LIST = [
   { dir: 'KBPublish_Debug_KRS', name: '知识库发布调试知识库', simMap: 'KBPublishDebugSim', targetDirs: ['KBPublish_KRS'] },
   { dir: 'KBUnloadFlow_Debug_KRS', name: '卸载流程调试知识库', simMap: 'KBUnloadFlowDebugSim', targetDirs: ['KBUnloadFlow_KRS'] },
   { dir: 'MapOverview_Debug_KRS', name: '映射概述调试知识库', simMap: 'MapOverviewDebugSim', targetDirs: ['MapOverview_KRS'] },
+  { dir: 'SolutionOverview_Debug_KRS', name: '解决方案概述调试知识库', simMap: 'SolutionOverviewDebugSim', targetDirs: ['SolutionOverview_KRS'] },
 ];
 
 const LAN_STATES = new Set(['Tractable', 'Pending', 'Untractable', 'TraUntractable', 'Wait']);

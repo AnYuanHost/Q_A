@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetSolName String Slot_TargetSolName_SoResolve Unlimited Login
+ZeroTxtSoR String 0 Unlimited Common
+QueryOrdSo String Slot_QueryOrdSo_SoResolve Unlimited Login
+Idx0SoR String Slot_Idx0SoR_SoResolve Unlimited Login
+ResolveCodeSo String Slot_ResolveCodeSo_SoResolve Unlimited Login

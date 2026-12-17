@@ -188,7 +188,9 @@ const asyncChecks = [
       '离线快照缺少知识库生命周期名录（期望 ≥100 条）');
     assert(snap.mapOverviews && snap.mapOverviews.maps && Object.keys(snap.mapOverviews.maps).length >= 1000,
       '离线快照缺少映射概述索引（期望 ≥1000 条）');
-    return `超索引 ${status.superIndexCount} · 知识域 ${domains.length} · 方案 ${snap.solutions.length} · 名录 ${snap.kbLifecycle.entries.length} · 映射概述 ${Object.keys(snap.mapOverviews.maps).length}`;
+    assert(snap.solutionOverviews && snap.solutionOverviews.solutions && Object.keys(snap.solutionOverviews.solutions).length >= 400,
+      '离线快照缺少解决方案概述索引（期望 ≥400 条）');
+    return `超索引 ${status.superIndexCount} · 知识域 ${domains.length} · 方案 ${snap.solutions.length} · 名录 ${snap.kbLifecycle.entries.length} · 映射概述 ${Object.keys(snap.mapOverviews.maps).length} · 方案概述 ${Object.keys(snap.solutionOverviews.solutions).length}`;
   }],
 ];
 

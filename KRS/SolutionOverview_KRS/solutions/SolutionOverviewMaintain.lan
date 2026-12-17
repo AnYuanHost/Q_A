@@ -1,0 +1,20 @@
+{
+	SolutionOverviewMaintain
+	( ScopeTagSo )
+	SolMaintainOkCode
+	Pending
+}
+{
+	CopyElement
+	ScopeTagSo
+	ScopeCopySo
+	Tractable
+	SolutionOverviewAuditStep
+	( ScopeCopySo )
+	AuditCodeSo
+	Untractable
+	CopyElement
+	AuditCodeSo
+	SolMaintainOkCode
+	TraUntractable
+}

@@ -158,6 +158,8 @@ let kbLifecycle = null;
 try { kbLifecycle = await adapter.kbLifecycleCatalog(); } catch { }
 let mapOverviews = null;
 try { mapOverviews = adapter.getMapOverviewsSnapshot(); } catch { }
+let solutionOverviews = null;
+try { solutionOverviews = adapter.getSolutionOverviewsSnapshot(); } catch { }
 const kbasesData = {};
 let sharedNames = {};
 const MAX_KB_ENTRIES = 120;
@@ -222,6 +224,7 @@ const snapshot = {
   kbCategories,
   kbLifecycle,
   mapOverviews,
+  solutionOverviews,
   kbases,
   kbasesData,
 };

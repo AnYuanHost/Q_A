@@ -1,6 +1,7 @@
 ﻿#include"Service.h"
 #include"KBLifecycle_Base.h"
 #include"MapOverview_Base.h"
+#include"SolutionOverview_Base.h"
 #include <set>
 #include <map>
 #include <deque>
@@ -1798,6 +1799,7 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	static bool KBPublishDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBPublish_Debug_KRS", D, R); }
 	static bool KBUnloadFlowDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBUnloadFlow_Debug_KRS", D, R); }
 	static bool MapOverviewDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("MapOverview_Debug_KRS", D, R); }
+	static bool SolutionOverviewDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("SolutionOverview_Debug_KRS", D, R); }
 
 	enum SvcCategorySlotIndex : unsigned int {
 		CatSlot_0 = 0,
@@ -2034,6 +2036,8 @@ extern "C" {
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBUnloadFlowDebugSimFunction);
 	__declspec(dllexport) Q_A::Map MapOverviewDebugSim(
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::MapOverviewDebugSimFunction);
+	__declspec(dllexport) Q_A::Map SolutionOverviewDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::SolutionOverviewDebugSimFunction);
 	__declspec(dllexport) Q_A::Map CategoryProbe(
 		&Q_A::UniversalSet, &Q_A::ElementOrderSet, Q_A::CategoryProbeFunction);
 	__declspec(dllexport) Q_A::Map CategoryBoundaryCheck(
@@ -2214,6 +2218,12 @@ namespace Q_A {
 		{ "MapOverviewQuery", &MapOverviewQuery },
 		{ "MapOverviewSync", &MapOverviewSync },
 		{ "MapOverviewAudit", &MapOverviewAudit },
+		// SolutionOverview_KRS & SolutionOverview_Debug_KRS primitives
+		{ "SolutionOverviewDebugSim", &SolutionOverviewDebugSim },
+		{ "SolutionCatalogEnum", &SolutionCatalogEnum },
+		{ "SolutionOverviewQuery", &SolutionOverviewQuery },
+		{ "SolutionOverviewSync", &SolutionOverviewSync },
+		{ "SolutionOverviewAudit", &SolutionOverviewAudit },
 	};
 
 	// ── 问答流图维护原语（QuestionFlowMaintain 知识库的落地算子）──────────

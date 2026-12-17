@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetSolName String Slot_TargetSolName_SolutionOverviewResolveStep_DbgReplace Unlimited Login
+ResolveCodeSo String Slot_ResolveCodeSo_SolutionOverviewResolveStep_DbgReplace Unlimited Login
+SimKeyS String SolutionOverviewResolveStep Unlimited Common
+SimDefaultOut UInt 10 Unlimited Common

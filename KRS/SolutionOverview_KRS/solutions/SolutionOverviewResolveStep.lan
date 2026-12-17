@@ -1,0 +1,20 @@
+{
+	SolutionOverviewResolveStep
+	( TargetSolName )
+	ResolveCodeSo
+	Pending
+}
+{
+	SolutionOverviewQuery
+	( TargetSolName )
+	QueryOrdSo
+	Tractable
+	UIntFromStream
+	( ZeroTxtSoR )
+	Idx0SoR
+	TraUntractable
+	ServiceOrderItemKeep
+	( QueryOrdSo Idx0SoR )
+	ResolveCodeSo
+	TraUntractable
+}

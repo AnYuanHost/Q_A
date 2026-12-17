@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ScopeCopySo String Slot_ScopeCopySo_SolutionOverviewAuditStep_DbgReplace Unlimited Login
+SolAuditOkOut String Slot_SolAuditOkOut_SolutionOverviewAuditStep_DbgReplace Unlimited Login
+SimKeyS String SolutionOverviewAuditStep Unlimited Common
+SimDefaultOut UInt 20 Unlimited Common

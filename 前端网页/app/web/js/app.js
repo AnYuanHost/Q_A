@@ -1680,6 +1680,26 @@ async function selectSolution(li, si) {
     f.hidden = true;
   }
 
+  // 方案概述按钮 & 流图按钮：选中方案后显示
+  const ob = $('#sol-overview-btn');
+  if (ob) {
+    ob.hidden = !g.stem;
+    ob.onclick = (ev) => {
+      if (window.MapOverviewUI && typeof window.MapOverviewUI.showForSolution === 'function') {
+        window.MapOverviewUI.showForSolution(g.stem, ev, { solutionStem: g.stem });
+      }
+    };
+  }
+  const fob = $('#sol-flow-ov-btn');
+  if (fob) {
+    fob.onclick = (ev) => {
+      const curStem = (SOL.current && SOL.current.stem) || g.stem;
+      if (curStem && window.MapOverviewUI && typeof window.MapOverviewUI.showForSolution === 'function') {
+        window.MapOverviewUI.showForSolution(curStem, ev, { solutionStem: curStem });
+      }
+    };
+  }
+
   // 流图按钮：选中带 .lan 的方案后显示，点击展开/收起右侧流图抽屉
   const fb = $('#sol-flow-btn');
   if (fb) {

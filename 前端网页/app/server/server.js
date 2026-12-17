@@ -98,6 +98,20 @@ const routes = {
     if (rest[0] === 'solutions' && rest[1] === 'graphs') return adapter.listSolutionGraphs();
     // 归属审阅：每个方案在哪些库被声明/归档、最终裁决与冲突（维护用）
     if (rest[0] === 'solutions' && rest[1] === 'owners') return adapter.auditSolutionOwners();
+    if (rest[0] === 'solutions' && rest[1] === 'overview') {
+      const q = new URLSearchParams(search);
+      return adapter.getSolutionOverview({
+        name: q.get('name') || '',
+        includeSource: q.get('includeSource') !== '0',
+        includeManual: q.get('includeManual') !== '0',
+      });
+    }
+    if (rest[0] === 'solutions' && rest[1] === 'registries') {
+      return adapter.getSolutionRegistries();
+    }
+    if (rest[0] === 'solutions' && rest[1] === 'overviews') {
+      return adapter.getSolutionOverviewsSnapshot();
+    }
     if (rest[0] === 'solutions') return adapter.listSolutions();
     if (rest[0] === 'domains') return adapter.listDomains();
     if (rest[0] === 'kbases' && rest[1] === 'object') {

@@ -1,0 +1,28 @@
+{
+	SolutionOverviewLookup
+	( TargetSolName )
+	SolLookupOkCode
+	Pending
+}
+{
+	SolutionCatalogEnum
+	( AllTagSo )
+	EnumOrdSo
+	Tractable
+	UIntFromStream
+	( ZeroTxtSo )
+	Idx0So
+	TraUntractable
+	ServiceOrderItemKeep
+	( EnumOrdSo Idx0So )
+	EnumOkSo
+	TraUntractable
+	SolutionOverviewResolveStep
+	( TargetSolName )
+	ResolveCodeSo
+	Untractable
+	UIntAdd
+	( EnumOkSo ResolveCodeSo )
+	SolLookupOkCode
+	TraUntractable
+}

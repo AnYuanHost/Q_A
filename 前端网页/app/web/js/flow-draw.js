@@ -93,15 +93,16 @@
     free: '#5c6670', wait: '#f2c94c', active: '#57c98b', processed: '#4a90d9',
   };
 
-  /** 节点卡尺寸：宽度按映射名自适应（不截断），高两行（名 + 状态）；
-   *  已分配轮询机的节点加一行机况（三行卡，为轮询机预留显示空间） */
+  /** 节点右侧「概述」按钮几何规格（世界坐标） */
+  const OV_BTN_W = 32;
+  const OV_BTN_H = 18;
+  const OV_BTN_PAD_R = 6;
+
+  /** 节点卡尺寸：宽度按映射名自适应（不截断）并预留右侧「概述」按钮槽位；
+   *  高两行（名 + 状态），已分配轮询机的节点加一行机况（三行卡） */
   function nodeSize(node) {
-    // 容错：布局层可能拿到 layers 里存在、但 nodes 表里已被剔除的 id
-    //（后端把某些状态过滤掉时会这样）。这里返回默认卡宽，而不是抛
-    // "Cannot read properties of undefined (reading 'label')" 把整个
-    // 渲染（以及自动步进循环）一起打断。
-    if (!node) return { w: 110, h: 40 };
-    const w = Math.max(110, Math.min(300, textWidth(node.label, 7) + 28));
+    if (!node) return { w: 148, h: 40 };
+    const w = Math.max(148, Math.min(346, textWidth(node.label, 7) + 66));
     return { w, h: node.machine ? 56 : 40 };
   }
 
@@ -562,11 +563,14 @@
         ctx.globalAlpha = 1;
       }
 
+      const showOvBtn = !view.disableMapOverview;
+      const textX = showOvBtn ? (p.x - (OV_BTN_W + 4) / 2) : p.x;
       const mRow = !!node.machine;
+      ctx.textAlign = 'center';
       ctx.font = '12px Consolas, monospace';
       // 铺底卡文字提亮保证对比；空底卡用状态色
       ctx.fillStyle = S.fill ? '#e6f1ff' : S.color;
-      ctx.fillText(node.label, p.x, p.y - (mRow ? 16 : 7));
+      ctx.fillText(node.label, textX, p.y - (mRow ? 16 : 7));
       ctx.font = '10px Consolas, monospace';
       ctx.fillStyle = 'rgba(180,190,200,0.8)';
       const addr = (node.addr != null && node.addr < 0xFF000000)
@@ -575,7 +579,7 @@
         ? (sk === 'done' ? ' ·已展开' : ' ·启发') : '';
       // 状态文字：表里有 badge 用 badge，否则用中文态名
       const stx = S.badge || stateTextOf(node);
-      ctx.fillText(stx + ins + addr, p.x, p.y + (mRow ? -1 : 9));
+      ctx.fillText(stx + ins + addr, textX, p.y + (mRow ? -1 : 9));
       // 轮询机行：PDManager 分配的轮询机（机顶色条 + 机号/机态）
       if (mRow) {
         const mc = PD_COLORS[node.machine.state] || '#9aa3ad';
@@ -585,7 +589,25 @@
         ctx.globalAlpha = 1;
         ctx.fillText(
           `PD#${node.machine.id} ${node.machine.stateText || node.machine.state}`,
-          p.x, p.y + 14);
+          textX, p.y + 14);
+      }
+
+      // 5) 节点右侧显式「概述」胶囊按钮：一键打开该节点对应的解决方案概述或映射概述
+      if (showOvBtn) {
+        const bx = p.x + w / 2 - OV_BTN_W - OV_BTN_PAD_R;
+        const by = p.y - OV_BTN_H / 2;
+        const btnHot = view.hoverBtnId === node.id;
+        ctx.beginPath();
+        ctx.fillStyle = btnHot ? 'rgba(242,169,59,0.34)' : 'rgba(242,169,59,0.13)';
+        ctx.strokeStyle = btnHot ? '#ffd166' : 'rgba(242,169,59,0.58)';
+        ctx.lineWidth = btnHot ? 1.4 : 1.0;
+        if (ctx.roundRect) ctx.roundRect(bx, by, OV_BTN_W, OV_BTN_H, 4);
+        else ctx.rect(bx, by, OV_BTN_W, OV_BTN_H);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = 'bold 10px "Microsoft YaHei", Consolas, sans-serif';
+        ctx.fillStyle = btnHot ? '#fff6db' : '#ffc76b';
+        ctx.fillText('\u6982\u8ff0', bx + OV_BTN_W / 2, by + OV_BTN_H / 2 + 0.5);
       }
     }
 
@@ -622,6 +644,25 @@
     return null;
   }
 
+  /** 命中节点卡右侧的「概述」按钮（适当外扩 3px 热区提升点按手感） */
+  function overviewBtnNodeAt(view, canvas, clientX, clientY) {
+    if (!view || view.disableMapOverview || !view.pos || !view.nodeById) return null;
+    const r = canvas.getBoundingClientRect();
+    const wx = (clientX - r.left - view.tx) / view.scale;
+    const wy = (clientY - r.top - view.ty) / view.scale;
+    for (const [id, p] of view.pos) {
+      const n = view.nodeById.get(id);
+      if (!n) continue;
+      const { w } = nodeSize(n);
+      const bx = p.x + w / 2 - OV_BTN_W - OV_BTN_PAD_R;
+      const by = p.y - OV_BTN_H / 2;
+      if (wx >= bx - 3 && wx <= bx + OV_BTN_W + 3 && wy >= by - 4 && wy <= by + OV_BTN_H + 4) {
+        return n;
+      }
+    }
+    return null;
+  }
+
   /** 绑定拖动 / 滚轮缩放 / 双击复位 / 节点点击（每 canvas 一次） */
   function bind(canvas, view) {
     if (!globalBound) {
@@ -641,7 +682,8 @@
         drag.canvas.style.cursor = 'grab';
         // 拖动过就不算点选（否则拖完松手会误跳到某个节点的源码）
         if (drag.moved) { drag.canvas.__dragMoved = true; return; }
-        const n = nodeAt(drag.view, drag.canvas, e.clientX, e.clientY);
+        const btnN = overviewBtnNodeAt(drag.view, drag.canvas, e.clientX, e.clientY);
+        const n = btnN || nodeAt(drag.view, drag.canvas, e.clientX, e.clientY);
         if (!n) return;
         const cb = drag.view.onNodeClick;
         if (typeof cb === 'function') {
@@ -651,7 +693,7 @@
           window.MapOverviewUI &&
           typeof window.MapOverviewUI.showForNode === 'function'
         ) {
-          window.MapOverviewUI.showForNode(n, e, { canvasId: drag.canvas.id || '' });
+          window.MapOverviewUI.showForNode(n, e, { canvasId: drag.canvas.id || '', viaOverviewBtn: !!btnN });
         }
       });
     }
@@ -676,13 +718,25 @@
       view.scale = s2;
       render(canvas, view);
     }, { passive: false });
-    // 悬停提示可点：所有图样式问答流图的节点均可点击查看映射概述，命中节点时显示手型
+    // 悬停提示可点 + 「概述」按钮高亮
     canvas.addEventListener('mousemove', (e) => {
       if (activeDrag) return;
       const canClick = typeof view.onNodeClick === 'function' ||
         (!view.disableMapOverview && !!(window.MapOverviewUI && window.MapOverviewUI.showForNode));
       if (!canClick) return;
-      canvas.style.cursor = nodeAt(view, canvas, e.clientX, e.clientY) ? 'pointer' : 'grab';
+      const btnHit = overviewBtnNodeAt(view, canvas, e.clientX, e.clientY);
+      const nextBtnId = btnHit ? btnHit.id : null;
+      if (view.hoverBtnId !== nextBtnId) {
+        view.hoverBtnId = nextBtnId;
+        render(canvas, view);
+      }
+      canvas.style.cursor = (btnHit || nodeAt(view, canvas, e.clientX, e.clientY)) ? 'pointer' : 'grab';
+    });
+    canvas.addEventListener('mouseleave', () => {
+      if (view.hoverBtnId != null) {
+        view.hoverBtnId = null;
+        render(canvas, view);
+      }
     });
     canvas.addEventListener('dblclick', () => {
       fitView(canvas, view);

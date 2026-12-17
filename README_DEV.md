@@ -203,7 +203,8 @@ python tools\svc.py service.ping '{}'
 | `sandbox.task.register` / `sandbox.task.post` | 注册任务解法 / 按名绑参（`args`）+ 子图替换布桩（`stubs`）投递任务 |
 | `sandbox.loadTask` / `sandbox.step` / `sandbox.exit` | 启发流水线单步装载（扁平返回 `qflow/vars/simTrace`）/ 步进一轮 / 退出清理 |
 | `sandbox.dbg.case` | 八段式一体闭环断言（布防→替换布桩→登记→按名绑参→投递→泵进→输出槽与桩轨迹断言→收场） |
-| `map.searcher.list` / `map.overview.get` / `map.overview.audit` | 实时枚举内核四大映射检索器在册映射 / 按映射名检索「映射—概述—手册」意向性三元组 / 全量 1013 映射概述与磁盘手册 100% 覆盖审计 |
+| `map.searcher.list` / `map.overview.get` / `map.overview.audit` | 实时枚举内核四大映射检索器在册映射 / 按映射名检索「映射—概述—手册」意向性三元组 / 全量 1018 映射概述与磁盘手册 100% 覆盖审计 |
+| `solution.overview.list` / `solution.overview.get` / `solution.overview.audit` | 实时枚举全平台解决方案名录与四大注册字典通道 / 按方案名（大小写不敏感）检索「解决方案—方案概述—脚本与手册」三元组 / 全量 438 套解决方案概述与脚本手册 100% 覆盖审计 |
 
 完整的 op 列表见 `Service_Base/h.cpp/ServiceDaemon.cpp` 里的 `Op == "..."` 分支。
 
@@ -283,7 +284,12 @@ SuperIndex 编号。
 ### 4.7 映射概述知识库群（`MapOverview_KRS` + 30 个 `<Provider>_MapOverview_KRS`）
 
 - **四级映射检索器全覆盖**：内核通过 `KRSPollingDrivenZero_MapSearcher`（零轮询内建）、`KRSPDZ_PMapSet`（引擎私有 `SvcPMapTable` / `SvcUmsFwdTable` / `BootstrapScriptPMapSet`）、`KRSPDZ_UMapSet`（12 个插件 DLL `UniversalMapSearcher`）与 `ESM_Lib_Manage`（内核静态库）解析映射。`Service_Base/h.cpp/MapOverview_Base.{h,cpp}` 提供实时自省与三元组查询原语（`MapSearcherEnum`、`MapOverviewQuery`、`MapOverviewSync`、`MapOverviewAudit`）。
-- **「映射—概述—文档手册」意向性三元组**：`MapOverview_KRS`（`0x5F0000`）定义本体词汇与关系质性超索引，30 个 `<Provider>_MapOverview_KRS`（`0x800000..0x9D0000`）按供给知识库归口存储全部 **1,013** 套 `MapEntity ↔ MapOverviewEntity ↔ MapManualEntity` 意向性对象，供前端所有图样式问答流图（`flow-draw.js` 6 处 + `solution-overview.js` 全景框内流图）点击节点直取「在哪些元素上做哪些任务」并内联展开阅读 `Doc/MD/` 手册。新增 C++ `Map` 后运行 `python -X utf8 tools/map_overview_tool.py build-all` 与 `python -X utf8 tools/map_overview_verify.py` 即可增量同步并审计 100% 覆盖率。
+- **「映射—概述—文档手册」意向性三元组**：`MapOverview_KRS`（`0x5F0000`）定义本体词汇与关系质性超索引，30 个 `<Provider>_MapOverview_KRS`（`0x800000..0x9D0000`）按供给知识库归口存储全部 **1,018** 套 `MapEntity ↔ MapOverviewEntity ↔ MapManualEntity` 意向性对象，供前端所有图样式问答流图点击节点或其右侧「概述」按钮直取「在哪些元素上做哪些任务」并内联展开阅读 `Doc/MD/` 手册。新增 C++ `Map` 后运行 `python -X utf8 tools/map_overview_tool.py build-all` 与 `python -X utf8 tools/map_overview_verify.py` 即可增量同步并审计 100% 覆盖率。
+
+### 4.8 解决方案概述知识库（`SolutionOverview_KRS` + `SolutionOverview_Debug_KRS`）
+
+- **全量解决方案与四注册通道自省**：`Service_Base/h.cpp/SolutionOverview_Base.{h,cpp}` 导出 `SolutionCatalogEnum`、`SolutionOverviewQuery`、`SolutionOverviewSync`、`SolutionOverviewAudit`，实时扫描 `KRS/Data/KRS_Solution/`、`cases/`、`examples/` 与 `KRS/*_KRS/solutions/`，区分 `Source`（源头生产）、`Replace`（子图替换）、`BranchFilter`（`0x28102` 多分支筛选）、`Poster`、`DbgReplace` 与 `Case` 角色及四大登记字典通道。
+- **「解决方案—方案概述—脚本与手册」三元网络**：`SolutionOverview_KRS`（`0x7B0000`，`anchorUid=68132`）构建全部 **438** 套 `SolutionEntity ↔ SolutionOverviewEntity ↔ SolutionScriptManualEntity` 三元组（配套 `SolutionOverview_Debug_KRS` `0x7C0000` 负责沙盒父子拆分检验）。前端「全部解决方案 · 视图演示」各方案框右上角、框内流图节点及 `flow-draw.js` 全部流图节点右侧均绘制显式 **`[概述]`** 胶囊按钮，点击后按节点身份智能展示解决方案概述或映射概述，支持递归点击芯片联查原子映射/子方案及内联查看 `.lan`/`.pi`/手册。新增或修改解决方案后运行 `python -X utf8 tools/solution_overview_tool.py build-all` 与 `python -X utf8 tools/solution_overview_verify.py` 即可保持 100% 覆盖。
 
 ### 4.4 参数绑定：`Login` vs `Common`（高频错误）
 

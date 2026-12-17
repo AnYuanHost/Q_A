@@ -1555,6 +1555,51 @@
         "MapOverviewAuditStep"
       ],
       "note": "检验映射概述知识库 MapOverviewMaintain 拆分为 MapOverviewAuditStep 全量映射概述与手册完备性审计子任务并收敛。"
+    },
+    {
+      "id": "solov_lookup_split",
+      "owner": "SolutionOverview_Debug_KRS",
+      "targetKb": "SolutionOverview_KRS",
+      "name": "SolutionOverviewLookupSource",
+      "stem": "SolutionOverviewLookupSource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "SolutionOverviewResolveStep": {
+          "stem": "SolutionOverviewResolveStep_DbgReplace",
+          "out": 10
+        }
+      },
+      "expect": {
+        "SolLookupSrcOut": 11
+      },
+      "expectStubs": [
+        "SolutionOverviewResolveStep"
+      ],
+      "note": "检验解决方案概述知识库 SolutionOverviewLookup 枚举全量方案名录后拆分为 SolutionOverviewResolveStep 三元溯源子任务并汇聚（1+10=11）。"
+    },
+    {
+      "id": "solov_maintain_split",
+      "owner": "SolutionOverview_Debug_KRS",
+      "targetKb": "SolutionOverview_KRS",
+      "name": "SolutionOverviewMaintainSource",
+      "stem": "SolutionOverviewMaintainSource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "SolutionOverviewAuditStep": {
+          "stem": "SolutionOverviewAuditStep_DbgReplace",
+          "out": 20
+        }
+      },
+      "expect": {
+        "SolMaintainSrcOut": 20
+      },
+      "expectStubs": [
+        "SolutionOverviewAuditStep"
+      ],
+      "note": "检验解决方案概述知识库 SolutionOverviewMaintain 拆分为 SolutionOverviewAuditStep 全量解决方案概述与脚本手册完备性审计子任务并收敛。"
     }
-  ]
+  ],
+  "count": 75
 }

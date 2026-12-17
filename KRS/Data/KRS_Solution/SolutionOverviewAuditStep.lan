@@ -1,0 +1,20 @@
+{
+	SolutionOverviewAuditStep
+	( ScopeCopySo )
+	SolAuditOkOut
+	Pending
+}
+{
+	SolutionOverviewAudit
+	( ScopeCopySo )
+	RawSolAuditOrd
+	Tractable
+	UIntFromStream
+	( ZeroTxtSoA )
+	Idx0SoA
+	TraUntractable
+	ServiceOrderItemKeep
+	( RawSolAuditOrd Idx0SoA )
+	SolAuditOkOut
+	TraUntractable
+}

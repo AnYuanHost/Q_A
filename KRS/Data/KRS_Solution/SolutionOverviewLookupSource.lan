@@ -1,0 +1,16 @@
+{
+	SolutionOverviewLookupSource
+	( DummyIn )
+	SolLookupSrcOut
+	Pending
+}
+{
+	CopyElement
+	TargetSolName
+	CopySolName
+	Tractable
+	SolutionOverviewLookup
+	( CopySolName )
+	SolLookupSrcOut
+	Untractable
+}

@@ -1,0 +1,12 @@
+{
+	SolutionOverviewResolveStep
+	( TargetSolName )
+	ResolveCodeSo
+	Pending
+}
+{
+	SolutionOverviewDebugSim
+	( SimKeyS SimDefaultOut )
+	ResolveCodeSo
+	Tractable
+}

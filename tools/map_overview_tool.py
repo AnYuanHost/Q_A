@@ -1639,23 +1639,38 @@ def cmd_build_all(_args):
 
     # Step 2: Discover existing catalog UIDs & provider intentionality anchor SIs
     cat_doc = json.load(open(REG_PATH, encoding="utf-8"))
+    existing_uid_by_id = {
+        e.get("kbId"): int((e.get("anchoring") or {}).get("anchorUid") or 0)
+        for e in cat_doc["entries"]
+        if e.get("kbId")
+    }
     old_entries = [
         e
         for e in cat_doc["entries"]
         if e.get("kbId") not in (CENTRAL_KB_ID, DEBUG_KB_ID)
         and not str(e.get("kbId", "")).endswith("_MapOverview_KRS")
     ]
-    max_uid = max(int((e.get("anchoring") or {}).get("anchorUid") or 0) for e in old_entries)
-    next_uid = max(max_uid + 1, 68100)
+    used_uids = {int((e.get("anchoring") or {}).get("anchorUid") or 0) for e in old_entries}
+    next_uid = 68100
 
-    central_uid = next_uid
-    next_uid += 1
-    debug_uid = next_uid
-    next_uid += 1
+    def alloc_stable_uid(kb_id):
+        nonlocal next_uid
+        prev = existing_uid_by_id.get(kb_id, 0)
+        if prev >= 68100 and prev not in used_uids:
+            used_uids.add(prev)
+            return prev
+        while next_uid in used_uids:
+            next_uid += 1
+        u = next_uid
+        used_uids.add(u)
+        next_uid += 1
+        return u
+
+    central_uid = alloc_stable_uid(CENTRAL_KB_ID)
+    debug_uid = alloc_stable_uid(DEBUG_KB_ID)
     ov_uids = {}
     for prov_id, ov_id, _, _, _ in PROVIDER_OVERVIEW_DEFS:
-        ov_uids[ov_id] = next_uid
-        next_uid += 1
+        ov_uids[ov_id] = alloc_stable_uid(ov_id)
 
     provider_anchors = discover_provider_anchors()
     new_catalog_entries = []

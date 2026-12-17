@@ -164,7 +164,7 @@ Write-Host "== Verify package content vs source =="
 $VerifyFail = @()
 function Get-MD5([string]$f) { if (Test-Path $f) { (Get-FileHash -Algorithm MD5 -Path $f).Hash } else { '' } }
 # 1) 前端关键脚本与数据必须与源一致（历史事故：dist 目录已同步但 zip 陈旧）
-foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\js\flow-draw.js', 'web\js\solution-overview.js', 'web\js\map-overview-ui.js', 'web\js\offline-data.js', 'web\index.html', 'data\map-overviews.json') {
+foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\js\flow-draw.js', 'web\js\solution-overview.js', 'web\js\map-overview-ui.js', 'web\js\offline-data.js', 'web\index.html', 'data\map-overviews.json', 'data\solution-overviews.json') {
     $srcF = Join-Path $AppSrc $rel
     $pkgF = Join-Path $Pkg "webapp\app\$rel"
     if ((Get-MD5 $srcF) -ne (Get-MD5 $pkgF)) { $VerifyFail += "frontend mismatch: $rel" }

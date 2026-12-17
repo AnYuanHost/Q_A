@@ -70,7 +70,11 @@
   };
 
   /* 布局常量（与 FlowDraw 上→下布局同口径，整体紧凑化） */
-  const TITLE_H = 30;      // 框标题栏高
+  const TITLE_H = 34;      // 框标题栏高
+  const BOX_BTN_W = 38;    // 方案框右上角「概述」按钮宽
+  const BOX_BTN_H = 20;    // 方案框右上角「概述」按钮高
+  const INNER_BTN_W = 30;  // 框内流图节点右侧「概述」按钮宽
+  const INNER_BTN_H = 17;  // 框内流图节点右侧「概述」按钮高
   const NODE_H = 40;       // 节点卡高
   const GAP_Y = 50;        // 层距
   const GAP_X = 30;        // 同层节点间距
@@ -96,7 +100,7 @@
     return w;
   }
   function nodeSize(n) {
-    return { w: Math.max(110, Math.min(300, textWidth(n.label, 7) + 28)), h: NODE_H };
+    return { w: Math.max(146, Math.min(340, textWidth(n.label, 7) + 64)), h: NODE_H };
   }
 
   /** 方案内节点：上→下分层布局（与 FlowDraw.layout tb 同构），返回 {pos, w, h} */
@@ -223,12 +227,27 @@
       if (c2.roundRect) c2.roundRect(nx, ny, sz.w, sz.h, 7);
       else c2.rect(nx, ny, sz.w, sz.h);
       c2.fill(); c2.stroke();
+      const textX = ox + p.x - (INNER_BTN_W + 4) / 2;
       c2.font = '11px Consolas, monospace';
       c2.fillStyle = c;
-      c2.fillText(n.label, ox + p.x, oy + p.y - 6);
+      c2.fillText(n.label, textX, oy + p.y - 6);
       c2.font = '9.5px Consolas, monospace';
       c2.fillStyle = 'rgba(180,190,200,0.7)';
-      c2.fillText(STATE_TEXT[sk] || n.state || '', ox + p.x, oy + p.y + 9);
+      c2.fillText(STATE_TEXT[sk] || n.state || '', textX, oy + p.y + 9);
+      // 框内流图节点右侧「概述」按钮
+      const ibx = nx + sz.w - INNER_BTN_W - 5;
+      const iby = ny + (sz.h - INNER_BTN_H) / 2;
+      c2.beginPath();
+      c2.fillStyle = 'rgba(242,169,59,0.14)';
+      c2.strokeStyle = 'rgba(242,169,59,0.58)';
+      c2.lineWidth = 1;
+      if (c2.roundRect) c2.roundRect(ibx, iby, INNER_BTN_W, INNER_BTN_H, 4);
+      else c2.rect(ibx, iby, INNER_BTN_W, INNER_BTN_H);
+      c2.fill();
+      c2.stroke();
+      c2.font = 'bold 9.5px "Microsoft YaHei", Consolas, sans-serif';
+      c2.fillStyle = '#ffc76b';
+      c2.fillText('\u6982\u8ff0', ibx + INNER_BTN_W / 2, iby + INNER_BTN_H / 2 + 0.5);
     }
     c2.restore();
   }
@@ -312,19 +331,20 @@
     const rawEdges = (data && data.edges) || [];
     const byStem = new Map(items.map((it) => [it.stem, it]));
 
-    // ── ① 框尺寸 ──
+    // ── ① 框尺寸（标题栏预留方案名 + 归属库名 + 右上角「概述」按钮空间） ──
     for (const it of items) {
       it.badCount = 0;
       it.dummy = false;
+      const minTitleW = textWidth(it.stem, 8) + textWidth((it.base && it.base.baseName) || '', 6.5) + BOX_BTN_W + 62;
       if (it.g && it.g.nodes && it.g.nodes.length) {
         it.lay = layoutInner(it.g);
-        it.boxW = Math.max(200, it.lay.w + BOX_PAD * 2);
+        it.boxW = Math.max(248, minTitleW, it.lay.w + BOX_PAD * 2);
         it.boxH = Math.min(BOX_MAX_H, TITLE_H + it.lay.h + 24);
         it.scrollY = 0;
         it.maxScrollY = Math.max(0, TITLE_H + it.lay.h + 24 - it.boxH);
       } else {
         it.lay = null;
-        it.boxW = 220; it.boxH = TITLE_H + 66;
+        it.boxW = Math.max(248, minTitleW); it.boxH = TITLE_H + 66;
       }
     }
 
@@ -767,7 +787,7 @@
     const scene = buildScene(data);
     const ctx = canvas.getContext('2d');
     const view = { s: 1, tx: 0, ty: 0 };
-    const hover = { it: null };
+    const hover = { it: null, boxBtnStem: null };
     let selStem = null; // 单击选中的方案框（高亮，不关闭视图）
     let raf = 0;
     /* 检索状态：query 为已提交的关键词（小写化），hits 为命中的方案 stem 集合，
@@ -1040,30 +1060,47 @@
       if (ctx.roundRect) ctx.roundRect(x, y, it.boxW, it.boxH, 10);
       else ctx.rect(x, y, it.boxW, it.boxH);
       ctx.fill(); ctx.stroke();
-      // 标题栏：stem + 归属库名
+      // 标题栏：stem + 归属库名 + 显式「概述」胶囊按钮
+      const rightMetaX = x + it.boxW - BOX_BTN_W - 16;
+      const hasRoleTag = !!(it.isSource || it.topEntry || it.isPoster);
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.font = 'bold 13px Consolas, monospace';
       ctx.fillStyle = '#f2a93b';
       ctx.fillText(it.stem + (it.badCount ? '  \u26a0' + it.badCount : ''), x + 14, y + TITLE_H / 2);
       if (it.base && it.base.baseName) {
         ctx.font = '10.5px Consolas, monospace';
-        ctx.fillStyle = 'rgba(154,163,173,0.75)';
+        ctx.fillStyle = 'rgba(154,163,173,0.78)';
         ctx.textAlign = 'right';
-        ctx.fillText(it.base.baseName, x + it.boxW - 12, y + TITLE_H / 2);
+        ctx.fillText(it.base.baseName, rightMetaX, y + TITLE_H / 2 - (hasRoleTag ? 5.5 : 0));
         ctx.textAlign = 'left';
       }
-      // 生产-消费角标（标题栏右缘）：源头方案 = 图1 空、只抛出后置问题；
-      // 候选入口 = 无入边但图1 非空（前置由投递/分支供给，本视图不画那两类边）。
-      if (it.isSource || it.topEntry || it.isPoster) {
+      if (hasRoleTag) {
         ctx.font = 'bold 10px Consolas, monospace';
         ctx.textAlign = 'right';
         ctx.fillStyle = it.isSource ? 'rgba(120,220,170,0.9)'
           : it.isPoster ? 'rgba(150,178,214,0.85)' : 'rgba(214,178,110,0.85)';
         ctx.fillText(it.isSource ? '\u25c9 源头'
           : it.isPoster ? '\u25c7 问题键海报' : '\u25c7 候选入口',
-          x + it.boxW - 12, y + TITLE_H / 2 + (it.base && it.base.baseName ? 11 : 0));
+          rightMetaX, y + TITLE_H / 2 + (it.base && it.base.baseName ? 6.5 : 0));
         ctx.textAlign = 'left';
       }
+      // 方案节点右上角「概述」按钮：点击打开该解决方案的概述浮层
+      const bx = x + it.boxW - BOX_BTN_W - 8;
+      const by = y + (TITLE_H - BOX_BTN_H) / 2;
+      const btnHot = hover.boxBtnStem === it.stem;
+      ctx.beginPath();
+      ctx.fillStyle = btnHot ? 'rgba(242,169,59,0.36)' : 'rgba(47,143,255,0.20)';
+      ctx.strokeStyle = btnHot ? '#ffd166' : 'rgba(130,191,255,0.72)';
+      ctx.lineWidth = btnHot ? 1.5 : 1.1;
+      if (ctx.roundRect) ctx.roundRect(bx, by, BOX_BTN_W, BOX_BTN_H, 5);
+      else ctx.rect(bx, by, BOX_BTN_W, BOX_BTN_H);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = 'bold 10.5px "Microsoft YaHei", Consolas, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = btnHot ? '#fff6db' : '#b8dcff';
+      ctx.fillText('\u6982\u8ff0', bx + BOX_BTN_W / 2, by + BOX_BTN_H / 2 + 0.5);
+      ctx.textAlign = 'left';
       ctx.strokeStyle = 'rgba(92,102,112,0.35)';
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x, y + TITLE_H); ctx.lineTo(x + it.boxW, y + TITLE_H); ctx.stroke();
@@ -1316,7 +1353,15 @@
       return wx >= x + it.boxW - SCROLL_W - 8 && wx <= x + it.boxW &&
         wy >= y + TITLE_H && wy <= y + it.boxH;
     }) || null;
-    // 命中方案框内的具体问答流图节点卡 → 点击弹出该节点所使用映射的概述信息
+    // 命中方案框标题栏右上角的「概述」按钮 → 点击直接打开该解决方案的概述信息
+    const hitBoxOverviewBtn = (it, wx, wy) => {
+      if (!it || it.dummy) return false;
+      const x = it.x - it.boxW / 2, y = it.y - it.boxH / 2;
+      const bx = x + it.boxW - BOX_BTN_W - 8;
+      const by = y + (TITLE_H - BOX_BTN_H) / 2;
+      return wx >= bx - 3 && wx <= bx + BOX_BTN_W + 3 && wy >= by - 3 && wy <= by + BOX_BTN_H + 3;
+    };
+    // 命中方案框内的具体问答流图节点卡 → 点击弹出该节点所使用方案或映射的概述信息
     const hitInnerNode = (it, wx, wy) => {
       if (!it || !it.lay || !it.g || !Array.isArray(it.g.nodes)) return null;
       const x = it.x - it.boxW / 2, y = it.y - it.boxH / 2;
@@ -1362,6 +1407,15 @@
         selStem = hit ? hit.stem : null;
         schedule();
         if (hit) {
+          if (hitBoxOverviewBtn(hit, wx, wy) &&
+            window.MapOverviewUI &&
+            typeof window.MapOverviewUI.showForSolution === 'function') {
+            window.MapOverviewUI.showForSolution(hit.stem, e, {
+              canvasId: canvas.id || 'sol-ov-canvas',
+              fromPanorama: true,
+            });
+            return;
+          }
           const innerN = hitInnerNode(hit, wx, wy);
           if (innerN && window.MapOverviewUI && typeof window.MapOverviewUI.showForNode === 'function') {
             window.MapOverviewUI.showForNode(innerN, e, {
@@ -1398,18 +1452,20 @@
     window.addEventListener('mouseup', onWinUp);
     // 悬停只记录"当前指向哪个框"；高亮集合一律在 draw() 里按当前状态
     // 动态推导（不在事件里缓存），保证任何改动都即时反映到画面。
-    const setHover = (it) => {
-      if (hover.it === it) return;
+    const setHover = (it, btnStem) => {
+      if (hover.it === it && hover.boxBtnStem === btnStem) return;
       hover.it = it;
+      hover.boxBtnStem = btnStem || null;
       canvas.style.cursor = it ? 'pointer' : 'grab';
       schedule();
     };
     const onHoverMove = (e) => {
       if (drag) return;
       const { x: wx, y: wy } = worldPos(e);
-      setHover(hitBox(wx, wy));
+      const hb = hitBox(wx, wy);
+      setHover(hb, (hb && hitBoxOverviewBtn(hb, wx, wy)) ? hb.stem : null);
     };
-    const onLeave = () => setHover(null);
+    const onLeave = () => setHover(null, null);
     canvas.addEventListener('mousemove', onHoverMove);
     canvas.addEventListener('mouseleave', onLeave);
     const onWheel = (e) => {

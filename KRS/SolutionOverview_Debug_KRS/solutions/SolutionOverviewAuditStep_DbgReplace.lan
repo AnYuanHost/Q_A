@@ -1,0 +1,12 @@
+{
+	SolutionOverviewAuditStep
+	( ScopeCopySo )
+	SolAuditOkOut
+	Pending
+}
+{
+	SolutionOverviewDebugSim
+	( SimKeyS SimDefaultOut )
+	SolAuditOkOut
+	Tractable
+}
