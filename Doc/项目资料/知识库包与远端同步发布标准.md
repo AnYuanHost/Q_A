@@ -1,4 +1,4 @@
-# Q_A 知识库包与 GitHub / 服务器端同步发布标准（v1.0）
+# Q_A 知识库包与 GitHub / 服务器端同步发布标准（v1.1）
 
 > 适用范围：Q_A 平台动态知识库加载与生命周期管理体系（`KBEntry_KRS` / `KBComm_KRS` / `KBSync_KRS` / `KBDepend_KRS` / `KBLoadFlow_KRS` / `KBUnloadFlow_KRS` / `KBVersion_KRS` / `KBPublish_KRS`），以及远端知识库注册中心仓库 `https://github.com/AnYuanHost/Q_A_KRS` 与知识库服务器端交换源。
 
@@ -9,11 +9,11 @@
 为保证知识库在 **GitHub 远端仓库**、**知识库服务器（KB Server）** 与 **本地内核运行环境** 三端之间实现确定性、零污染、可校验的同步，知识库发布载体严格实行 **「源码进仓、编译包进 Release、名录统一索引」** 的双载体分离标准：
 
 1. **源码直接发布至 Git 仓库主干（`src/<KBId>/`）**：
-   - 承载人类可读、可审计、可二次编译的知识库源代码（`.lan` / `.pi` 解决方案脚本、声明式对象规范 `.spec.json` 与生成脚本、C++ 插件工程 `.h` / `.cpp` / `.vcxproj`、`branch_filters.txt` 分支筛选规则、`意向性对象手册.md` 及 `kb_source.json` 源码清单）。
+   - 承载人类可读、可审计、可二次编译的知识库源代码：其中定义存储**元素、集合、映射**的 DLL 库 C++ 源码（`*.h` / `*.cpp`）直接存储于对应知识库文件夹下的 **`src/<KBId>/h.cpp/`** 目录中由 Git 统一管理；同时包含 `.lan` / `.pi` 解决方案脚本、`branch_filters.txt`、声明式规范 `spec/`、`意向性对象手册.md` 及 `kb_source.json` 源码清单。
    - **禁止**向 `src/<KBId>/` 混入二进制构建产物（`merged.txt`、散存 `<SI>.txt`、`*.dll`、`*.obj`、`*.pdb`）。
-2. **编译并打包好的知识库包发布为 GitHub Release 资产（`<KBId>-v<semver>-r<rev>.krs.zip`）**：
-   - 承载经内核/工具链合并编译后的单文件意向性网络（`merged.txt`）、方案归档对象、配套运行期脚本、可选插件动态链接库（`bin/x64/Debug/<Plugin>.dll`）与自描述包清单 `kb_package.json`。
-   - 每个知识库包以独立 `.krs.zip` 资产挂载于 GitHub Releases，并由包级 `packageSha256` 与解压后运行目录级 `manifestSha256` 双重校验。
+2. **每个知识库独立维护最新版本的 GitHub Release 包（`kb-<KBId>-v<semver>-r<rev>`）**：
+   - 严禁将多个知识库混装进单一聚合包；**每一个动态知识库均单独打一个最新版本的 Release**（Tag 为 `kb-<KBId>-v<semver>-r<rev>`，挂载唯一最新资产 `<KBId>-v<semver>-r<rev>.krs.zip`）。当某知识库发布新版本时，自动淘汰并清理该知识库已被取代的旧版 Release 与旧 Tag，确保 Release 列表始终与名录中的每库最新版本一一对应。
+   - `.krs.zip` 承载合并态单文件意向性网络（`merged.txt`）、方案归档对象、配套运行期脚本、可选插件动态链接库（`bin/x64/Debug/<Plugin>.dll`）与 `kb_package.json`，由包级 `packageSha256` 与运行目录级 `manifestSha256` 双重校验。
 3. **远端主名录统一索引（`kb_catalog.remote.json`）**：
    - 驻留 Git 仓库根目录（以及服务器端同步根目录），记录所有可动态加载知识库的锚定信息、依赖 DAG、线性版本戳 `{rev, semver}`、Release 下载地址 `releaseAssetUrl`、双重 SHA-256 摘要以及供人/AI 检索指明的 `evalProfile`。
 
@@ -36,12 +36,9 @@ Q_A_KRS/ (branch: main)
         │   ├── <Stem>.pi
         │   └── cases/                 # [可选] 归属本知识库的调试/测试案例脚本
         ├── spec/                      # [可选] 声明式意向性建库规范（*.spec.json）与构建器脚本
-        └── cpp/                       # [可选，hasDll=true 时必含] C++ 插件动态库工程源码
-            └── <PluginProj>_Base/
-                ├── <PluginProj>_Base.vcxproj
-                └── h.cpp/
-                    ├── *.h
-                    └── *.cpp
+        └── h.cpp/                     # [可选，含 C++ 元素/集合/映射实现时必含] 直接由 Git 统一管理的 DLL 库 C++ 头文件与源文件
+            ├── *.h
+            └── *.cpp
 ```
 
 ---
@@ -57,9 +54,9 @@ Q_A_KRS/ (branch: main)
 - `<KBId>`：知识库唯一标识符（如 `Calc_Service_KRS`、`ImGuiCore_KRS`、`GitHubSyncDemo_KRS`）。
 - `<semver>`：三位语义化版本号（如 `1.0.0`、`1.1.0`）。
 - `<rev>`：单调递增正整数线性修订戳（`1, 2, 3, ...`），由 `KBPublish_KRS` 统一核发并由 `KBVersion_KRS` 按 $O(1)$ 整数序判定新旧。
-- **GitHub Release Tag 约定**：
-  - 全量基线发布标签：`kb-bundle-v1.0.0`（承载初始全量动态知识库 `.krs.zip` 资产）；
-  - 单库独立发布 / 增量更新标签：`kb-<KBId>-v<semver>-r<rev>`（或挂入聚合标签，具体下载地址以 `kb_catalog.remote.json` 中该条目的 `releaseAssetUrl` 为唯一权威指针）。
+- **GitHub Release Tag 约定（每库独立最新版本模式 `per-kb-latest`）**：
+  - 每一个知识库对应一个独立的最新版本 Release：`kb-<KBId>-v<semver>-r<rev>`，仅挂载该知识库当前最新版本的 `<KBId>-v<semver>-r<rev>.krs.zip`；
+  - 版本迭代推进（`rev` 递增）时，发布器创建新版 `kb-<KBId>-v<new_semver>-r<new_rev>` 并自动清理该库旧版 Release 与旧 Tag，具体下载地址以 `kb_catalog.remote.json` 中该条目的 `releaseAssetUrl` 为唯一权威指针。
 
 ### 3.2 包内部目录拓扑规范
 
