@@ -1,0 +1,12 @@
+{
+	MapOverviewResolveStep
+	( TargetMapName )
+	ResolveCodeMo
+	Pending
+}
+{
+	MapOverviewDebugSim
+	( SimKeyS SimDefaultOut )
+	ResolveCodeMo
+	Tractable
+}

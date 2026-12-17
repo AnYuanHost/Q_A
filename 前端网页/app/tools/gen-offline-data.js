@@ -67,36 +67,10 @@ function scanDir(baseDir) {
   return out;
 }
 
-// ---- 超索引单元（全量计数与 live 对齐；离线嵌入前 500 条 + 关键已知超索引，防快照膨胀到数十 MB） ----
-const allSuperIndex = scanDir(KRS_DIR)
-  .filter((f) => f.name.endsWith('.txt'))
-  .map((f) => {
-    const id = Number(path.basename(f.name, '.txt'));
-    const known = KNOWN_SUPER_INDEX[id];
-    return {
-      superIndex: Number.isFinite(id) ? id : null,
-      path: f.rel,
-      size: f.size,
-      modified: f.mtime,
-      label: known ? known.label : '知识单元（KRS 序列化对象）',
-      note: known ? known.note : '按超索引编号落盘的二进制序列化对象',
-    };
-  })
-  .filter((x) => x.superIndex !== null)
-  .sort((a, b) => a.superIndex - b.superIndex);
-
+// ---- 超索引单元（全量计数与 live kernel-adapter 完全同源：同时覆盖 <SI>.txt 与 merged.txt 单文件合并对象） ----
 const MAX_OFFLINE_SI = 500;
-const superIndex = (() => {
-  const top = allSuperIndex.slice(0, MAX_OFFLINE_SI);
-  const have = new Set(top.map((x) => x.superIndex));
-  for (const x of allSuperIndex) {
-    if (KNOWN_SUPER_INDEX[x.superIndex] && !have.has(x.superIndex)) {
-      top.push(x);
-      have.add(x.superIndex);
-    }
-  }
-  return top.sort((a, b) => a.superIndex - b.superIndex);
-})();
+let totalSuperIndexCount = 0;
+let superIndex = [];
 
 // ---- 解决方案（与 live 同源：复用 kernel-adapter 的全 KRS .lan/.pi 扫描 + dir 分组字段） ----
 let solutions = [];
@@ -146,7 +120,23 @@ try {
 // ---- 知识库分组 + 引用边 + 方案归属/流图（与 live 同源：直接复用 kernel-adapter） ----
 (async () => {
 const adapter = require(path.join(APP_DIR, 'server', 'kernel-adapter.js'));
-await adapter.listSuperIndex(1);
+const topUnits = await adapter.listSuperIndex(MAX_OFFLINE_SI);
+const liveStatus = await adapter.getStatus();
+totalSuperIndexCount = liveStatus.superIndexCount || topUnits.length;
+superIndex = topUnits.slice(0, MAX_OFFLINE_SI);
+const haveKnown = new Set(superIndex.map((x) => x.superIndex));
+for (const kid of Object.keys(KNOWN_SUPER_INDEX).map(Number)) {
+  if (!haveKnown.has(kid)) {
+    try {
+      const hit = await adapter.getSuperIndex(kid);
+      if (hit) {
+        superIndex.push({ superIndex: hit.superIndex, path: hit.path, size: hit.size, modified: hit.modified, label: hit.label, note: hit.note });
+        haveKnown.add(kid);
+      }
+    } catch { }
+  }
+}
+superIndex.sort((a, b) => a.superIndex - b.superIndex);
 try { await adapter.auditSolutionOwners(); } catch { /* 归属预热失败不阻塞 */ }
 solutions = await adapter.listSolutions();
 // 补齐离线方案源码，使离线模式下点击任意方案均可高亮展示与绘制流图
@@ -166,6 +156,8 @@ let kbCategories = null;
 try { kbCategories = await adapter.kbCategories(); } catch { }
 let kbLifecycle = null;
 try { kbLifecycle = await adapter.kbLifecycleCatalog(); } catch { }
+let mapOverviews = null;
+try { mapOverviews = adapter.getMapOverviewsSnapshot(); } catch { }
 const kbasesData = {};
 let sharedNames = {};
 const MAX_KB_ENTRIES = 120;
@@ -194,7 +186,7 @@ const snapshot = {
     system: '庞杂系统 Q_A 内核',
     snapshot: krsSnapshotLabel(),
     uptimeSec: 0,
-    superIndexCount: allSuperIndex.length,
+    superIndexCount: totalSuperIndexCount,
     solutionEntrypoint: 65576,
     runtimeData: { present: runtimeFiles.length > 0, lastWrite: runtimeLastWrite, fileCount: runtimeFiles.length },
     kernelLink: null,
@@ -229,6 +221,7 @@ const snapshot = {
   kbDepend,
   kbCategories,
   kbLifecycle,
+  mapOverviews,
   kbases,
   kbasesData,
 };
@@ -246,6 +239,6 @@ const banner = `/**
 fs.writeFileSync(OUT, banner + 'window.QA_OFFLINE_DATA = ' + JSON.stringify(snapshot) + ';\n', 'utf8');
 
 console.log(`[gen-offline-data] 已生成 ${OUT} (${(fs.statSync(OUT).size / 1024).toFixed(1)} KB)`);
-console.log(`  超索引全量 ${allSuperIndex.length} 条（嵌入 ${superIndex.length} 条） | 解决方案 ${solutions.length} 个 | 知识域 ${domains.length} 个 | 知识库 ${kbases.length} 个 | 案例矩阵 ${kernelCases ? kernelCases.cases.length + ' 条' : '缺失'}`);
+console.log(`  超索引全量 ${totalSuperIndexCount} 条（嵌入 ${superIndex.length} 条） | 解决方案 ${solutions.length} 个 | 知识域 ${domains.length} 个 | 知识库 ${kbases.length} 个 | 案例矩阵 ${kernelCases ? kernelCases.cases.length + ' 条' : '缺失'}`);
 process.exit(0);
 })().catch((e) => { console.error('[gen-offline-data] 失败：', e); process.exit(1); });

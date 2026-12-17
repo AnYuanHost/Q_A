@@ -641,10 +641,18 @@
         drag.canvas.style.cursor = 'grab';
         // 拖动过就不算点选（否则拖完松手会误跳到某个节点的源码）
         if (drag.moved) { drag.canvas.__dragMoved = true; return; }
-        const cb = drag.view.onNodeClick;
-        if (typeof cb !== 'function') return;
         const n = nodeAt(drag.view, drag.canvas, e.clientX, e.clientY);
-        if (n) cb(n);
+        if (!n) return;
+        const cb = drag.view.onNodeClick;
+        if (typeof cb === 'function') {
+          cb(n, e);
+        } else if (
+          !drag.view.disableMapOverview &&
+          window.MapOverviewUI &&
+          typeof window.MapOverviewUI.showForNode === 'function'
+        ) {
+          window.MapOverviewUI.showForNode(n, e, { canvasId: drag.canvas.id || '' });
+        }
       });
     }
     if (view.bound) return;
@@ -668,9 +676,12 @@
       view.scale = s2;
       render(canvas, view);
     }, { passive: false });
-    // 悬停提示可点：命中节点时手型，否则保持抓手（不影响拖动）
+    // 悬停提示可点：所有图样式问答流图的节点均可点击查看映射概述，命中节点时显示手型
     canvas.addEventListener('mousemove', (e) => {
-      if (activeDrag || typeof view.onNodeClick !== 'function') return;
+      if (activeDrag) return;
+      const canClick = typeof view.onNodeClick === 'function' ||
+        (!view.disableMapOverview && !!(window.MapOverviewUI && window.MapOverviewUI.showForNode));
+      if (!canClick) return;
       canvas.style.cursor = nodeAt(view, canvas, e.clientX, e.clientY) ? 'pointer' : 'grab';
     });
     canvas.addEventListener('dblclick', () => {
@@ -713,6 +724,7 @@
       ? new Set(opts.highlightIds) : null;
     // 节点点击回调挂在 view 上：bind() 只在首次绑定，回调却可能每次 draw 变
     view.onNodeClick = opts && opts.onNodeClick;
+    view.disableMapOverview = !!(opts && opts.disableMapOverview);
     if (!canvas.style.width) canvas.style.width = '100%';
     if (!canvas.style.height) canvas.style.height = (opts && opts.height) || '480px';
     bind(canvas, view);

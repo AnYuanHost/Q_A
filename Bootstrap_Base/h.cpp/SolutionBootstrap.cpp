@@ -4652,13 +4652,19 @@ namespace Q_A {
 		}
 		GetEleOrder(ReadDomain,  BRID_InspireDictionaries) |= BSDMWork;
 
+		Element& OrderPages = GetEleOrder(
+			GetEleOrder(Domain,  BLID_CoreKRSDictionaries),  CoreKRSD_Order);
+		unsigned int PageCount = (OrderPages.KeySpace != nullptr) ? (unsigned int)GetEleOrderSize(OrderPages) : 0u;
 		for (unsigned int midI = 0; midI < End; midI++) {
-			Element& Entry = GetEleOrder(GetEleOrder(GetEleOrder(
-				GetEleOrder(Domain,  BLID_CoreKRSDictionaries),  CoreKRSD_Order),  midI / PageSize), 
-				(midI % PageSize) * CoreKRSD_OrderSize);
+			if (PageSize == 0 || (midI / PageSize) >= PageCount) break;
+			Element& Page = GetEleOrder(OrderPages, midI / PageSize);
+			unsigned int BaseSlot = (midI % PageSize) * CoreKRSD_OrderSize;
+			if (Page.KeySpace == nullptr || BaseSlot + CoreKRSD_OrderSize > GetEleOrderSize(Page)) {
+				continue;
+			}
 
-			Element& ContextSI = GetEleOrder(Entry,  CoreKRSD_Context);
-			Element& BaseInfoSI = GetEleOrder(Entry,  CoreKRSD_BaseInformation);
+			Element& ContextSI = GetEleOrder(Page, BaseSlot + CoreKRSD_Context);
+			Element& BaseInfoSI = GetEleOrder(Page, BaseSlot + CoreKRSD_BaseInformation);
 			if (NullElementSetTest(ContextSI, NullElementSet) ||
 				NullElementSetTest(BaseInfoSI, NullElementSet)) {
 				continue;

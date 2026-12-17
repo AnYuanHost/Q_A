@@ -1,0 +1,20 @@
+{
+	MapOverviewAuditStep
+	( ScopeCopyMo )
+	AuditOkOut
+	Pending
+}
+{
+	MapOverviewAudit
+	( ScopeCopyMo )
+	RawAuditOrd
+	Tractable
+	UIntFromStream
+	( ZeroTxtMoA )
+	Idx0MoA
+	TraUntractable
+	ServiceOrderItemKeep
+	( RawAuditOrd Idx0MoA )
+	AuditOkOut
+	TraUntractable
+}

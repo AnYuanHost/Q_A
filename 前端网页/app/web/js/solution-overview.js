@@ -1316,6 +1316,23 @@
       return wx >= x + it.boxW - SCROLL_W - 8 && wx <= x + it.boxW &&
         wy >= y + TITLE_H && wy <= y + it.boxH;
     }) || null;
+    // 命中方案框内的具体问答流图节点卡 → 点击弹出该节点所使用映射的概述信息
+    const hitInnerNode = (it, wx, wy) => {
+      if (!it || !it.lay || !it.g || !Array.isArray(it.g.nodes)) return null;
+      const x = it.x - it.boxW / 2, y = it.y - it.boxH / 2;
+      if (wx < x || wx > x + it.boxW || wy < y + TITLE_H || wy > y + it.boxH) return null;
+      if (it.maxScrollY > 0 && wx >= x + it.boxW - SCROLL_W - 8) return null;
+      const ox = it.x, oy = y + TITLE_H - (it.scrollY || 0);
+      for (const n of it.g.nodes) {
+        const p = it.lay.pos.get(n.id);
+        if (!p) continue;
+        const sz = nodeSize(n);
+        if (Math.abs(wx - (ox + p.x)) <= sz.w / 2 && Math.abs(wy - (oy + p.y)) <= sz.h / 2) {
+          return n;
+        }
+      }
+      return null;
+    };
 
     const onWinMove = (e) => {
       if (!drag) return;
@@ -1344,6 +1361,15 @@
         const hit = hitBox(wx, wy);
         selStem = hit ? hit.stem : null;
         schedule();
+        if (hit) {
+          const innerN = hitInnerNode(hit, wx, wy);
+          if (innerN && window.MapOverviewUI && typeof window.MapOverviewUI.showForNode === 'function') {
+            window.MapOverviewUI.showForNode(innerN, e, {
+              canvasId: canvas.id || 'sol-ov-canvas',
+              solutionStem: hit.stem,
+            });
+          }
+        }
       }
     };
 

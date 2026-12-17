@@ -1,5 +1,6 @@
 ﻿#include"Service.h"
 #include"KBLifecycle_Base.h"
+#include"MapOverview_Base.h"
 #include <set>
 #include <map>
 #include <deque>
@@ -1796,6 +1797,7 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	static bool KBVersionDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBVersion_Debug_KRS", D, R); }
 	static bool KBPublishDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBPublish_Debug_KRS", D, R); }
 	static bool KBUnloadFlowDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBUnloadFlow_Debug_KRS", D, R); }
+	static bool MapOverviewDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("MapOverview_Debug_KRS", D, R); }
 
 	enum SvcCategorySlotIndex : unsigned int {
 		CatSlot_0 = 0,
@@ -2030,6 +2032,8 @@ extern "C" {
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBPublishDebugSimFunction);
 	__declspec(dllexport) Q_A::Map KBUnloadFlowDebugSim(
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::KBUnloadFlowDebugSimFunction);
+	__declspec(dllexport) Q_A::Map MapOverviewDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::MapOverviewDebugSimFunction);
 	__declspec(dllexport) Q_A::Map CategoryProbe(
 		&Q_A::UniversalSet, &Q_A::ElementOrderSet, Q_A::CategoryProbeFunction);
 	__declspec(dllexport) Q_A::Map CategoryBoundaryCheck(
@@ -2204,6 +2208,12 @@ namespace Q_A {
 		{ "KBUnloadFlowEvalCandidate", &KBUnloadFlowEvalCandidate },
 		{ "KBUnloadFirstDependent", &KBUnloadFirstDependent },
 		{ "KBUnloadDrainRemainingDeps", &KBUnloadDrainRemainingDeps },
+		// MapOverview_KRS & MapOverview_Debug_KRS primitives
+		{ "MapOverviewDebugSim", &MapOverviewDebugSim },
+		{ "MapSearcherEnum", &MapSearcherEnum },
+		{ "MapOverviewQuery", &MapOverviewQuery },
+		{ "MapOverviewSync", &MapOverviewSync },
+		{ "MapOverviewAudit", &MapOverviewAudit },
 	};
 
 	// ── 问答流图维护原语（QuestionFlowMaintain 知识库的落地算子）──────────
@@ -3024,6 +3034,28 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 			}
 		}
 		return nullptr;
+	}
+
+	void SvcEnumAllPrivateAndFwdMaps(std::vector<SvcRegisteredMapEntry>& Out)
+	{
+		Out.clear();
+		unsigned int Count = sizeof(SvcPMapTable) / sizeof(SvcPMapTable[0]);
+		unsigned int Fwd = sizeof(SvcUmsFwdTable) / sizeof(SvcUmsFwdTable[0]);
+		Out.reserve(Count + Fwd);
+		for (unsigned int I = 0; I < Count; ++I) {
+			SvcRegisteredMapEntry E;
+			E.Name = SvcPMapTable[I].Name;
+			E.Ptr = SvcPMapTable[I].Ptr;
+			E.IsFwd = false;
+			Out.push_back(E);
+		}
+		for (unsigned int I = 0; I < Fwd; ++I) {
+			SvcRegisteredMapEntry E;
+			E.Name = SvcUmsFwdTable[I].Name;
+			E.Ptr = SvcUmsFwdTable[I].Ptr;
+			E.IsFwd = true;
+			Out.push_back(E);
+		}
 	}
 
 	static bool InstallSvcPMapSet(Element& Engine)

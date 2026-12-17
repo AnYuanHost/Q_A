@@ -195,10 +195,14 @@ def write_no_bom(path, text):
 def compute_dir_manifest_sha256(dir_path):
     if not os.path.isdir(dir_path):
         return ''
+    has_merged = os.path.isfile(os.path.join(dir_path, 'merged.txt'))
     rels = []
     for root, dirs, files in os.walk(dir_path):
         dirs[:] = [d for d in dirs if d != '.git']
+        is_top = os.path.abspath(root) == os.path.abspath(dir_path)
         for fn in files:
+            if has_merged and is_top and fn.endswith('.txt') and fn[:-4].isdigit():
+                continue
             full = os.path.join(root, fn)
             rel = os.path.relpath(full, dir_path).replace('\\', '/')
             rels.append((rel, full))

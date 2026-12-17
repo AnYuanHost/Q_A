@@ -27,6 +27,11 @@ namespace Q_A {
 		unsigned int Rev = 1;
 		std::string Semver = "1.0.0";
 		std::string ManifestSha256;
+		std::string PackageSha256;
+		std::string ReleaseTag;
+		std::string ReleaseAssetName;
+		std::string ReleaseAssetUrl;
+		std::string SourcePath;
 		std::string OriginChannel = "local";
 		std::string EvalDomain;
 		std::string EvalSummary;
@@ -118,6 +123,9 @@ namespace Q_A {
 		std::string Semver;
 		bool Exported = false;
 		std::string ManifestSha256;
+		std::string PackageSha256;
+		std::string ReleaseTag;
+		std::string ReleaseAssetUrl;
 		std::string Summary;
 	};
 

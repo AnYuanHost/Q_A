@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetMapName String Slot_TargetMapName_MoLookup Unlimited Login
+AllTagMo String all Unlimited Common
+ZeroTxtMo String 0 Unlimited Common
+EnumOrdMo String Slot_EnumOrdMo_MoLookup Unlimited Login
+Idx0Mo String Slot_Idx0Mo_MoLookup Unlimited Login
+EnumOkMo String Slot_EnumOkMo_MoLookup Unlimited Login
+ResolveCodeMo String Slot_ResolveCodeMo_MoLookup Unlimited Login
+LookupOkCode String Slot_LookupOkCode_MoLookup Unlimited Login

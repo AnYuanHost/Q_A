@@ -54,25 +54,49 @@
   function shell() {
     const root = $('#browse-root');
     if (!root) return null;
+    const initL = window.QAFold ? window.QAFold.get('br.left', false) : false;
+    const initR = window.QAFold ? window.QAFold.get('br.right', false) : false;
     root.innerHTML =
-      '<div class="browse-grid">' +
-      '  <div class="intent-col">' +
-      '    <div class="intent-toolbar"><span class="ide-hint" id="br-stat">知识库</span>' +
+      '<div class="browse-grid' + (initL ? ' is-left-collapsed' : '') + (initR ? ' is-right-collapsed' : '') + '" id="br-grid">' +
+      '  <div class="intent-col br-col-left">' +
+      '    <div class="intent-toolbar"><span class="ide-hint" id="br-stat" style="margin-bottom:0">知识库</span>' +
       '      <button class="ws-btn ws-btn-small" id="br-new">新建</button>' +
-      '      <button class="ws-btn ws-btn-small" id="br-refresh">刷新</button></div>' +
+      '      <button class="ws-btn ws-btn-small" id="br-refresh">刷新</button>' +
+      '      <button class="qa-fold-btn qa-fold-icon" id="br-fold-left" type="button" style="margin-left:auto" title="收起知识库列表栏">«</button></div>' +
       '    <div class="ide-list" id="br-bases" style="max-height:none"></div>' +
       '  </div>' +
-      '  <div class="intent-col">' +
-      '    <div class="intent-toolbar"><span class="ide-hint" id="br-obj-stat">对象</span>' +
+      '  <div class="intent-col br-col-mid">' +
+      '    <div class="intent-toolbar">' +
+      '      <button class="qa-fold-btn is-folded" id="br-open-left" type="button"' + (initL ? '' : ' hidden') + ' title="展开知识库列表栏">» 知识库</button>' +
+      '      <span class="ide-hint" id="br-obj-stat" style="margin-bottom:0">对象</span>' +
       '      <button class="ws-btn ws-btn-small" id="br-obj-new" title="在当前知识库中新建意向性对象">+对象</button>' +
-      '      <input class="plug-input plug-input-sm" id="br-obj-q" placeholder="过滤 si/名" /></div>' +
+      '      <input class="plug-input plug-input-sm" id="br-obj-q" placeholder="过滤 si/名" style="max-width:140px" />' +
+      '      <button class="qa-fold-btn is-folded" id="br-open-right" type="button" style="margin-left:auto"' + (initR ? '' : ' hidden') + ' title="展开右侧对象属性栏">属性栏 «</button></div>' +
       '    <div class="ide-list" id="br-objects" style="max-height:none"></div>' +
       '  </div>' +
-      '  <div class="intent-col">' +
-      '    <div class="intent-toolbar"><span class="ide-hint">属性栏</span></div>' +
+      '  <div class="intent-col br-col-right">' +
+      '    <div class="intent-toolbar"><span class="ide-hint" style="margin-bottom:0">属性栏</span>' +
+      '      <button class="qa-fold-btn qa-fold-icon" id="br-fold-right" type="button" style="margin-left:auto" title="收起右侧属性栏">»</button></div>' +
       '    <div id="br-detail" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:auto"></div>' +
       '  </div>' +
       '</div>';
+    const grid = root.querySelector('#br-grid');
+    const openL = root.querySelector('#br-open-left');
+    const openR = root.querySelector('#br-open-right');
+    const setLeft = (folded) => {
+      grid.classList.toggle('is-left-collapsed', folded);
+      if (openL) openL.hidden = !folded;
+      if (window.QAFold) window.QAFold.set('br.left', folded);
+    };
+    const setRight = (folded) => {
+      grid.classList.toggle('is-right-collapsed', folded);
+      if (openR) openR.hidden = !folded;
+      if (window.QAFold) window.QAFold.set('br.right', folded);
+    };
+    root.querySelector('#br-fold-left').addEventListener('click', () => setLeft(true));
+    root.querySelector('#br-open-left').addEventListener('click', () => setLeft(false));
+    root.querySelector('#br-fold-right').addEventListener('click', () => setRight(true));
+    root.querySelector('#br-open-right').addEventListener('click', () => setRight(false));
     root.querySelector('#br-refresh').addEventListener('click', load);
     root.querySelector('#br-new').addEventListener('click', kbCreate);
     root.querySelector('#br-obj-new').addEventListener('click', objCreate);

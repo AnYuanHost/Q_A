@@ -514,6 +514,15 @@ const DEBUG_KB_LIST = [
   { dir: 'QuestionFlowMaintain_Debug_KRS', name: '流图维护调试知识库', simMap: 'QfmDebugSim', targetDirs: ['QuestionFlowMaintain_KRS'] },
   { dir: 'Constant_Debug_KRS', name: '常量调试知识库', simMap: 'ConstantDebugSim', targetDirs: ['Constant_KRS'] },
   { dir: 'CategoryService_Debug_KRS', name: '范畴服务调试知识库', simMap: 'CategoryDebugSim', targetDirs: ['CategoryService_KRS'] },
+  { dir: 'KBEntry_Debug_KRS', name: '条目维护调试知识库', simMap: 'KBEntryDebugSim', targetDirs: ['KBEntry_KRS'] },
+  { dir: 'KBLoadFlow_Debug_KRS', name: '加载流程调试知识库', simMap: 'KBLoadFlowDebugSim', targetDirs: ['KBLoadFlow_KRS'] },
+  { dir: 'KBDepend_Debug_KRS', name: '依赖分析调试知识库', simMap: 'KBDependDebugSim', targetDirs: ['KBDepend_KRS'] },
+  { dir: 'KBComm_Debug_KRS', name: '通信协议调试知识库', simMap: 'KBCommDebugSim', targetDirs: ['KBComm_KRS'] },
+  { dir: 'KBSync_Debug_KRS', name: '本地化同步调试知识库', simMap: 'KBSyncDebugSim', targetDirs: ['KBSync_KRS'] },
+  { dir: 'KBVersion_Debug_KRS', name: '版本控制调试知识库', simMap: 'KBVersionDebugSim', targetDirs: ['KBVersion_KRS'] },
+  { dir: 'KBPublish_Debug_KRS', name: '知识库发布调试知识库', simMap: 'KBPublishDebugSim', targetDirs: ['KBPublish_KRS'] },
+  { dir: 'KBUnloadFlow_Debug_KRS', name: '卸载流程调试知识库', simMap: 'KBUnloadFlowDebugSim', targetDirs: ['KBUnloadFlow_KRS'] },
+  { dir: 'MapOverview_Debug_KRS', name: '映射概述调试知识库', simMap: 'MapOverviewDebugSim', targetDirs: ['MapOverview_KRS'] },
 ];
 
 const LAN_STATES = new Set(['Tractable', 'Pending', 'Untractable', 'TraUntractable', 'Wait']);
@@ -680,8 +689,8 @@ function buildRepoSolutionCatalog(repo, appDir) {
 
   let cases = [];
   const casePaths = [
-    path.join(appDir, 'server', 'data', 'dbg_cases.all.json'),
     path.join(repo, 'tools', 'dbg_cases.all.json'),
+    path.join(appDir, 'server', 'data', 'dbg_cases.all.json'),
   ];
   for (const cp of casePaths) {
     if (fs.existsSync(cp)) {

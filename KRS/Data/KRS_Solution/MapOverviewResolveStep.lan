@@ -1,0 +1,20 @@
+{
+	MapOverviewResolveStep
+	( TargetMapName )
+	ResolveCodeMo
+	Pending
+}
+{
+	MapOverviewQuery
+	( TargetMapName )
+	QueryOrdMo
+	Tractable
+	UIntFromStream
+	( ZeroTxtMoR )
+	Idx0MoR
+	TraUntractable
+	ServiceOrderItemKeep
+	( QueryOrdMo Idx0MoR )
+	ResolveCodeMo
+	TraUntractable
+}

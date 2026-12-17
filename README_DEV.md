@@ -203,6 +203,7 @@ python tools\svc.py service.ping '{}'
 | `sandbox.task.register` / `sandbox.task.post` | 注册任务解法 / 按名绑参（`args`）+ 子图替换布桩（`stubs`）投递任务 |
 | `sandbox.loadTask` / `sandbox.step` / `sandbox.exit` | 启发流水线单步装载（扁平返回 `qflow/vars/simTrace`）/ 步进一轮 / 退出清理 |
 | `sandbox.dbg.case` | 八段式一体闭环断言（布防→替换布桩→登记→按名绑参→投递→泵进→输出槽与桩轨迹断言→收场） |
+| `map.searcher.list` / `map.overview.get` / `map.overview.audit` | 实时枚举内核四大映射检索器在册映射 / 按映射名检索「映射—概述—手册」意向性三元组 / 全量 1013 映射概述与磁盘手册 100% 覆盖审计 |
 
 完整的 op 列表见 `Service_Base/h.cpp/ServiceDaemon.cpp` 里的 `Op == "..."` 分支。
 
@@ -278,6 +279,11 @@ SuperIndex 编号。
 
 - **内核种子解耦边界**：`KRS/KRS_Base/65558.txt` 仅保留 **18 个静态种子知识库**（10 个基础引擎/服务/筛选/范畴库 + `KBEntry`、`KBComm`、`KBSync`、`KBDepend`、`KBLoadFlow`、`KBUnloadFlow`、`KBVersion`、`KBPublish` 8 个生命周期核心库）；其余 **86+ 个业务与调试知识库**统一登记在 `KRS/Data/KB_Registry/kb_catalog.json` 中，启动期按 `autoMount && isLocalized` 在内存中挂载，运行期动态加载（`kb.lifecycle.load`）、安全/级联卸载（`kb.lifecycle.unload`）、单仓稀疏 Git / 服务器双源拉取（`kb.sync.pull`）、线性版本热更新（`kb.version.check`）与发布登记（`kb.publish.register`）均**零字节改动** `KRS_Base`。
 - **新业务知识库发布准入**：新增非种子业务知识库无需改写 `65558.txt`——建库并合并出 `merged.txt`、补齐《意向性对象手册.md》/`CategoryInfo`/`ConnInfo` 后，调用 `kb.publish.register {"kbId":"<Dir>_KRS","semver":"1.0.0"}` 即可自动分配 `anchorUid`、计算确定性 `manifestSha256` 并写入 `kb_catalog.json`（打包脚本 `tools/package-service.ps1` 自动校验并将 `KRS/Data/KB_Registry` 打入分发包）。
+
+### 4.7 映射概述知识库群（`MapOverview_KRS` + 30 个 `<Provider>_MapOverview_KRS`）
+
+- **四级映射检索器全覆盖**：内核通过 `KRSPollingDrivenZero_MapSearcher`（零轮询内建）、`KRSPDZ_PMapSet`（引擎私有 `SvcPMapTable` / `SvcUmsFwdTable` / `BootstrapScriptPMapSet`）、`KRSPDZ_UMapSet`（12 个插件 DLL `UniversalMapSearcher`）与 `ESM_Lib_Manage`（内核静态库）解析映射。`Service_Base/h.cpp/MapOverview_Base.{h,cpp}` 提供实时自省与三元组查询原语（`MapSearcherEnum`、`MapOverviewQuery`、`MapOverviewSync`、`MapOverviewAudit`）。
+- **「映射—概述—文档手册」意向性三元组**：`MapOverview_KRS`（`0x5F0000`）定义本体词汇与关系质性超索引，30 个 `<Provider>_MapOverview_KRS`（`0x800000..0x9D0000`）按供给知识库归口存储全部 **1,013** 套 `MapEntity ↔ MapOverviewEntity ↔ MapManualEntity` 意向性对象，供前端所有图样式问答流图（`flow-draw.js` 6 处 + `solution-overview.js` 全景框内流图）点击节点直取「在哪些元素上做哪些任务」并内联展开阅读 `Doc/MD/` 手册。新增 C++ `Map` 后运行 `python -X utf8 tools/map_overview_tool.py build-all` 与 `python -X utf8 tools/map_overview_verify.py` 即可增量同步并审计 100% 覆盖率。
 
 ### 4.4 参数绑定：`Login` vs `Common`（高频错误）
 
@@ -430,6 +436,14 @@ python tools\pi_si_type_audit.py
 ```
 
 输出 `no Login/Common conflicts` 才算干净。
+
+### 步骤 8：折叠单文件并发布到远端 GitHub 仓库与 Release（动态扩展库）
+
+非静态种子的动态知识库遵循 `Doc/项目资料/知识库包与远端同步发布标准.md`（远端仓库：`https://github.com/AnYuanHost/Q_A_KRS`）：
+
+1. 将散落 `<SI>.txt` 折叠进单文件 `merged.txt`，并补充 `kb_meta.json`、`_version.txt`、`意向性对象手册.md`、`ConnInfo` 与 `CategoryInfo`；
+2. 通过问答流 `KBPublishRegisterKB(<KBId>, <Semver>)`（或服务操作 `kb.publish.register` / CLI `python -X utf8 tools\kb_github_publisher.py publish-one --kb <KBId>`）自动分配或递增锚点版本戳 `rev`，将源码树推送至 GitHub `main` 分支 `src/<KBId>/` 并更新 `kb_catalog.remote.json`，同时构建 `<KBId>-v<semver>-r<rev>.krs.zip` 上传至 GitHub Releases；
+3. 运行 `python -X utf8 tools\kb_github_live_verify.py` 验证远端名单同步、三类知识库（`PureData` / `SolutionLib` / `PluginDll`）Release 包拉取挂载、版本检测与在线热更新全链路。
 
 ---
 

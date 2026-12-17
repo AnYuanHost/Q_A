@@ -20,21 +20,24 @@
 
   <div class="shell" id="shell">
     <!-- 侧栏 -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <div class="brand-text">
-          <strong>庞杂系统</strong>
-          <span>NON-AXIOMATIC KERNEL</span>
+        <div class="brand-left">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div class="brand-text">
+            <strong>庞杂系统</strong>
+            <span>NON-AXIOMATIC KERNEL</span>
+          </div>
         </div>
+        <button class="qa-fold-btn qa-fold-icon" id="sidebar-toggle" type="button" title="折叠/展开主导航侧栏 (Ctrl+B)" aria-expanded="true">«</button>
       </div>
 
       <nav class="nav" id="nav">
-        <button class="nav-item is-active" data-view="dashboard"><span class="nav-index">01</span>仪表盘</button>
-        <button class="nav-item" data-view="kbase"><span class="nav-index">02</span>知识库</button>
-        <button class="nav-item" data-view="solutions"><span class="nav-index">03</span>解决方案</button>
-        <button class="nav-item" data-view="cases"><span class="nav-index">04</span>内核快照</button>
-        <button class="nav-item" data-view="workspace"><span class="nav-index">05</span>工作区</button>
+        <button class="nav-item is-active" data-view="dashboard" title="01 仪表盘"><span class="nav-index">01</span>仪表盘</button>
+        <button class="nav-item" data-view="kbase" title="02 知识库"><span class="nav-index">02</span>知识库</button>
+        <button class="nav-item" data-view="solutions" title="03 解决方案"><span class="nav-index">03</span>解决方案</button>
+        <button class="nav-item" data-view="cases" title="04 内核快照"><span class="nav-index">04</span>内核快照</button>
+        <button class="nav-item" data-view="workspace" title="05 工作区"><span class="nav-index">05</span>工作区</button>
       </nav>
 
       <div class="sidebar-foot">
@@ -45,7 +48,13 @@
             <span id="link-endpoint">/api/v1</span>
           </div>
         </div>
-        <p class="sidebar-note">三级数据源：内核插件 → 实时后端 → 离线快照<br />file:// 直开即用</p>
+        <div class="sidebar-note-wrap" id="sidebar-note-wrap">
+          <div class="sidebar-note-head">
+            <span>数据源说明</span>
+            <button class="qa-fold-btn" id="sidebar-note-toggle" type="button" style="padding:1px 6px;font-size:10px" aria-expanded="true">收起</button>
+          </div>
+          <p class="sidebar-note">三级数据源：内核插件 → 实时后端 → 离线快照<br />file:// 直开即用</p>
+        </div>
       </div>
     </aside>
 
@@ -61,8 +70,11 @@
 
       <!-- 视图：仪表盘 -->
       <section class="view is-active" id="view-dashboard">
-        <div class="hero">
-          <p class="hero-kicker">KERNEL CONSOLE / 内核控制台</p>
+        <div class="hero" id="dash-hero">
+          <div class="hero-head-row">
+            <p class="hero-kicker">KERNEL CONSOLE / 内核控制台</p>
+            <button class="qa-fold-btn" id="hero-toggle" type="button" title="折叠或展开欢迎横幅" aria-expanded="true">▾ 收起横幅</button>
+          </div>
           <h1 class="hero-title">问答流图正在<br /><em>等待你的问题</em></h1>
           <p class="hero-sub" id="hero-sub">正在连接内核接口……</p>
         </div>
@@ -71,23 +83,38 @@
           <div class="stat"><span class="stat-label">接口模式</span><b class="stat-value stat-value-sm" id="stat-mode">--</b><span class="stat-foot">可切换</span></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head"><h2>内核状态</h2><span class="panel-tag" id="status-tag">LIVE</span></div>
+        <div class="panel" id="dash-status-panel">
+          <div class="panel-head">
+            <h2>内核状态</h2>
+            <div class="panel-head-actions">
+              <span class="panel-tag" id="status-tag">LIVE</span>
+              <button class="qa-fold-btn" id="status-panel-toggle" type="button" title="折叠或展开内核状态详情" aria-expanded="true">▾ 收起</button>
+            </div>
+          </div>
           <dl class="kv" id="status-kv"></dl>
         </div>
       </section>
 
       <!-- 视图：知识库（左侧已加载知识库侧栏 + 右侧图谱/单元表） -->
       <section class="view" id="view-kbase">
-        <div class="kb-layout">
-          <aside class="kb-side">
-            <div class="kb-side-head">已加载知识库<button class="ws-btn ws-btn-small" id="kb-depview" type="button" style="float:right" title="知识库依赖关系图">视图</button></div>
+        <div class="kb-layout" id="kb-layout">
+          <aside class="kb-side" id="kb-side">
+            <div class="kb-side-head">
+              <span>已加载知识库</span>
+              <span class="kb-side-actions">
+                <button class="ws-btn ws-btn-small" id="kb-depview" type="button" title="知识库依赖关系图">视图</button>
+                <button class="qa-fold-btn qa-fold-icon" id="kb-side-toggle" type="button" title="收起左侧知识库列表，扩大右侧画布/表格视野" aria-expanded="true">«</button>
+              </span>
+            </div>
             <div class="kb-side-list" id="kb-list"><p class="flow-note" style="padding:14px">加载中……</p></div>
           </aside>
 
           <div class="kb-main">
             <div class="kb-head">
-              <b id="kb-title">—</b>
+              <div class="kb-head-left">
+                <button class="qa-fold-btn is-folded" id="kb-side-expand" type="button" hidden title="展开左侧知识库列表">» 知识库栏</button>
+                <b id="kb-title">—</b>
+              </div>
               <div class="kb-modes" id="kb-modes">
                 <button class="kb-mode is-active" data-kmode="graph">图谱</button>
                 <button class="kb-mode" data-kmode="table">单元表</button>
@@ -97,8 +124,14 @@
             </div>
 
             <div class="kb-pane" id="kb-depview-pane" hidden>
-              <p class="flow-note">依赖视图 · 箭头指向被依赖库 · 两类判定分色，兼有则间隔双色 · 悬停高亮上下游 · 拖拽平移 / 滚轮缩放 / 双击复位</p>
-              <div class="kb-dep-legend" id="kb-dep-legend"></div>
+              <div class="kb-dep-bar">
+                <span class="flow-note">依赖视图 · 拖拽平移 / 滚轮缩放 / 双击复位</span>
+                <button class="qa-fold-btn" id="kb-dep-meta-toggle" type="button" aria-expanded="true">▾ 收起图例</button>
+              </div>
+              <div id="kb-dep-meta">
+                <p class="flow-note" style="margin-top:0;margin-bottom:4px">箭头指向被依赖库 · 两类判定分色，兼有则间隔双色 · 悬停节点高亮上下游路径</p>
+                <div class="kb-dep-legend" id="kb-dep-legend"></div>
+              </div>
               <div id="kb-depview-body" style="flex:1;min-height:0;overflow:auto;padding:8px"></div>
             </div>
 
@@ -123,50 +156,63 @@
             <div class="kb-pane" id="kb-category-pane" hidden>
               <p class="flow-note">自身范畴认识 · 直读本库 CategoryInfo（范畴信息）意向性对象 · 界限裁决由范畴服务知识库 category.check 给出</p>
               <div id="kb-category-body" style="flex:1;min-height:0;overflow:auto;padding:8px"></div>
-              <div class="si-toolbar">
-                <input id="kb-cat-q" class="filter-input" placeholder="输入映射名 / 方案名 / 概念，裁决是否属于本库范畴…" autocomplete="off" spellcheck="false" />
-                <button class="ws-btn ws-btn-small" id="kb-cat-check" type="button">界限裁决</button>
+              <div class="kb-cat-judge" id="kb-cat-judge-box">
+                <div class="kb-cat-judge-head">
+                  <span>在线范畴界限裁决（category.check）</span>
+                  <button class="qa-fold-btn" id="kb-cat-judge-toggle" type="button" aria-expanded="true">▾ 收起裁决栏</button>
+                </div>
+                <div class="kb-cat-judge-body">
+                  <div class="si-toolbar" style="margin-bottom:6px">
+                    <input id="kb-cat-q" class="filter-input" placeholder="输入映射名 / 方案名 / 概念，裁决是否属于本库范畴…" autocomplete="off" spellcheck="false" />
+                    <button class="ws-btn ws-btn-small" id="kb-cat-check" type="button">界限裁决</button>
+                  </div>
+                  <p id="kb-cat-verdict" class="flow-note" style="margin-top:4px"></p>
+                </div>
               </div>
-              <p id="kb-cat-verdict" class="flow-note"></p>
             </div>
 
-            <div class="kb-pane" id="kb-lifecycle-pane" hidden style="padding:8px 12px;display:flex;flex-direction:column;gap:8px">
+            <div class="kb-pane" id="kb-lifecycle-pane" hidden>
               <div class="si-toolbar" style="margin-bottom:2px;justify-content:space-between">
                 <span class="flow-note" id="kb-lc-summary" style="margin:0">动态生命周期名录 · 18 静态种子（65558.txt）+ 扩展名录（kb_catalog.json）</span>
-                <button class="ws-btn ws-btn-small" id="kb-lc-refresh" type="button">刷新名录</button>
+                <span style="display:inline-flex;gap:6px;align-items:center">
+                  <button class="qa-fold-btn" id="kb-lc-ops-toggle" type="button" title="折叠或展开指明加载、双源路由与发布运维控制区" aria-expanded="true">▾ 收起运维栏</button>
+                  <button class="ws-btn ws-btn-small" id="kb-lc-refresh" type="button">刷新名录</button>
+                </span>
               </div>
 
-              <div class="si-toolbar" style="margin-bottom:2px">
-                <b style="font-size:12px;white-space:nowrap">目标指明与加载：</b>
-                <input id="kb-lc-spec-q" class="filter-input" style="flex:1;min-width:220px" placeholder="输入 kbId、中文名或自然语言特征（如：计算器前后端服务知识库）…" autocomplete="off" spellcheck="false" />
-                <button class="ws-btn ws-btn-small" id="kb-lc-spec-btn" type="button" title="KBTargetSpecifyResolve 特征评分与指明解析">指明解析</button>
-                <button class="ws-btn ws-btn-small" id="kb-lc-load-btn" type="button" title="拓扑依赖规划 + 未本地化自动拉取 + 按档位装载">拓扑加载</button>
-              </div>
+              <div class="kb-lc-ops" id="kb-lc-ops-box">
+                <div class="si-toolbar" style="margin-bottom:0">
+                  <b style="font-size:12px;white-space:nowrap">目标指明与加载：</b>
+                  <input id="kb-lc-spec-q" class="filter-input" style="flex:1;min-width:220px" placeholder="输入 kbId、中文名或自然语言特征（如：计算器前后端服务知识库）…" autocomplete="off" spellcheck="false" />
+                  <button class="ws-btn ws-btn-small" id="kb-lc-spec-btn" type="button" title="KBTargetSpecifyResolve 特征评分与指明解析">指明解析</button>
+                  <button class="ws-btn ws-btn-small" id="kb-lc-load-btn" type="button" title="拓扑依赖规划 + 未本地化自动拉取 + 按档位装载">拓扑加载</button>
+                </div>
 
-              <div class="si-toolbar" style="margin-bottom:2px">
-                <b style="font-size:12px;white-space:nowrap">双源路由与同步：</b>
-                <select id="kb-lc-primary" class="filter-input" style="width:128px;flex:none">
-                  <option value="git">主源：Git 稀疏仓</option>
-                  <option value="server">主源：知识库服务器</option>
-                </select>
-                <input id="kb-lc-git-url" class="filter-input" style="flex:1;min-width:150px" placeholder="Git 仓库地址 / 本地裸仓路径" autocomplete="off" spellcheck="false" />
-                <input id="kb-lc-srv-ep" class="filter-input" style="flex:1;min-width:150px" placeholder="服务器端点 / 共享目录路径" autocomplete="off" spellcheck="false" />
-                <label style="font-size:12px;white-space:nowrap"><input type="checkbox" id="kb-lc-git-en" checked /> Git</label>
-                <label style="font-size:12px;white-space:nowrap"><input type="checkbox" id="kb-lc-srv-en" checked /> 服务器</label>
-                <button class="ws-btn ws-btn-small" id="kb-lc-route-save" type="button">保存路由</button>
-                <button class="ws-btn ws-btn-small" id="kb-lc-pull-roster" type="button" title="拉取远端 kb_catalog.remote.json（主源故障自动优先级反转）">拉取远端名录</button>
-              </div>
+                <div class="si-toolbar" style="margin-bottom:0">
+                  <b style="font-size:12px;white-space:nowrap">双源路由与同步：</b>
+                  <select id="kb-lc-primary" class="filter-input" style="width:128px;flex:none">
+                    <option value="git">主源：Git 稀疏仓</option>
+                    <option value="server">主源：知识库服务器</option>
+                  </select>
+                  <input id="kb-lc-git-url" class="filter-input" style="flex:1;min-width:150px" placeholder="Git 仓库地址 / 本地裸仓路径" autocomplete="off" spellcheck="false" />
+                  <input id="kb-lc-srv-ep" class="filter-input" style="flex:1;min-width:150px" placeholder="服务器端点 / 共享目录路径" autocomplete="off" spellcheck="false" />
+                  <label style="font-size:12px;white-space:nowrap"><input type="checkbox" id="kb-lc-git-en" checked /> Git</label>
+                  <label style="font-size:12px;white-space:nowrap"><input type="checkbox" id="kb-lc-srv-en" checked /> 服务器</label>
+                  <button class="ws-btn ws-btn-small" id="kb-lc-route-save" type="button">保存路由</button>
+                  <button class="ws-btn ws-btn-small" id="kb-lc-pull-roster" type="button" title="拉取远端 kb_catalog.remote.json（主源故障自动优先级反转）">拉取远端名录</button>
+                </div>
 
-              <div class="si-toolbar" style="margin-bottom:2px">
-                <span class="pill pill-accent" id="kb-lc-cur-badge">未选中条目</span>
-                <label style="font-size:12px;white-space:nowrap" title="勾选后逆拓扑顺序一并卸载依赖本库的上游非种子库"><input type="checkbox" id="kb-lc-cascade" /> 级联卸载</label>
-                <button class="ws-btn ws-btn-small" id="kb-lc-cur-load" type="button">加载</button>
-                <button class="ws-btn ws-btn-small" id="kb-lc-cur-unload" type="button">卸载</button>
-                <button class="ws-btn ws-btn-small" id="kb-lc-cur-pull" type="button" title="从远端单仓稀疏子目录拉取并原子落盘">单库拉取</button>
-                <button class="ws-btn ws-btn-small" id="kb-lc-cur-vercheck" type="button" title="对比本地与远端线性版本戳 rev / SHA-256">版本检测</button>
-                <button class="ws-btn ws-btn-small" id="kb-lc-cur-verupd" type="button" title="过时库执行在线热更新（卸载→拉取→同步戳→重载）或冷更新">版本更新</button>
-                <input id="kb-lc-semver" class="filter-input" style="width:88px;flex:none" placeholder="1.1.0" autocomplete="off" spellcheck="false" />
-                <button class="ws-btn ws-btn-small" id="kb-lc-pub-btn" type="button" title="校验 merged.txt 与 SHA-256，递增线性版本 rev 并登记导出">发布登记</button>
+                <div class="si-toolbar" style="margin-bottom:0">
+                  <span class="pill pill-accent" id="kb-lc-cur-badge">未选中条目</span>
+                  <label style="font-size:12px;white-space:nowrap" title="勾选后逆拓扑顺序一并卸载依赖本库的上游非种子库"><input type="checkbox" id="kb-lc-cascade" /> 级联卸载</label>
+                  <button class="ws-btn ws-btn-small" id="kb-lc-cur-load" type="button">加载</button>
+                  <button class="ws-btn ws-btn-small" id="kb-lc-cur-unload" type="button">卸载</button>
+                  <button class="ws-btn ws-btn-small" id="kb-lc-cur-pull" type="button" title="从远端单仓稀疏子目录拉取并原子落盘">单库拉取</button>
+                  <button class="ws-btn ws-btn-small" id="kb-lc-cur-vercheck" type="button" title="对比本地与远端线性版本戳 rev / SHA-256">版本检测</button>
+                  <button class="ws-btn ws-btn-small" id="kb-lc-cur-verupd" type="button" title="过时库执行在线热更新（卸载→拉取→同步戳→重载）或冷更新">版本更新</button>
+                  <input id="kb-lc-semver" class="filter-input" style="width:88px;flex:none" placeholder="1.1.0" autocomplete="off" spellcheck="false" />
+                  <button class="ws-btn ws-btn-small" id="kb-lc-pub-btn" type="button" title="校验 merged.txt 与 SHA-256，递增线性版本 rev 并登记导出">发布登记</button>
+                </div>
               </div>
 
               <p id="kb-lc-msg" class="flow-note" style="margin:0;min-height:18px"></p>
@@ -199,9 +245,15 @@
 
       <!-- 视图：解决方案（侧栏方案库 + 右侧 .lan 源码 / 底部浮动 .pi 参数表） -->
       <section class="view" id="view-solutions">
-        <div class="kb-layout">
-          <aside class="kb-side">
-            <div class="kb-side-head">解决方案知识库<button class="ws-btn ws-btn-small sol-allview-btn" id="sol-allview-btn" type="button" title="全部解决方案视图演示">视图</button></div>
+        <div class="kb-layout" id="sol-layout">
+          <aside class="kb-side" id="sol-side">
+            <div class="kb-side-head">
+              <span>解决方案知识库</span>
+              <span class="kb-side-actions">
+                <button class="ws-btn ws-btn-small sol-allview-btn" id="sol-allview-btn" type="button" title="全部解决方案视图演示">视图</button>
+                <button class="qa-fold-btn qa-fold-icon" id="sol-side-toggle" type="button" title="收起左侧方案目录栏" aria-expanded="true">«</button>
+              </span>
+            </div>
             <div class="kb-side-list" id="sol-list"><p class="flow-note" style="padding:14px">加载中……</p></div>
           </aside>
 
@@ -209,6 +261,8 @@
             <div class="sol-ov" id="sol-ov" hidden>
               <div class="sol-ov-head"><b>全部解决方案 · 视图演示</b>
                 <span class="pill" id="sol-ov-stat"></span>
+                <button class="qa-fold-btn" id="sol-ov-side-toggle" type="button" title="折叠或展开左侧方案目录栏，放大全局方案画布">◧ 侧栏</button>
+                <button class="qa-fold-btn" id="sol-ov-legend-toggle" type="button" aria-expanded="true" title="折叠或展开连线图例栏">▾ 图例</button>
                 <button class="ws-btn ws-btn-small" id="sol-ov-close" type="button">返回</button></div>
               <div class="sol-ov-search">
                 <input type="search" id="sol-ov-q" placeholder="检索方案名（支持子串，回车定位，↑↓ 切换）"
@@ -219,7 +273,7 @@
                 <button class="ws-btn ws-btn-small" id="sol-ov-qclear" type="button" title="清除检索">✕</button>
                 <span class="sol-ov-qhint">回车/↓ 下一个 · Shift+回车/↑ 上一个 · Esc 清除并复原</span>
               </div>
-              <div class="sol-ov-legend">
+              <div class="sol-ov-legend" id="sol-ov-legend-box">
                 <span><i class="sol-lg sol-lg-place"></i>占位替换</span>
                 <span><i class="sol-lg sol-lg-branch"></i>分支候选</span>
                 <span><i class="sol-lg sol-lg-inspire"></i>启发声明</span>
@@ -230,7 +284,13 @@
               </div>
               <canvas id="sol-ov-canvas"></canvas>
             </div>
-            <div class="kb-head"><b id="sol-title">← 选择左侧解决方案</b><button class="ws-btn ws-btn-small" id="sol-flow-btn" hidden>流图</button></div>
+            <div class="kb-head">
+              <div class="kb-head-left">
+                <button class="qa-fold-btn is-folded" id="sol-side-expand" type="button" hidden title="展开左侧解决方案目录栏">» 方案库栏</button>
+                <b id="sol-title">← 选择左侧解决方案</b>
+              </div>
+              <button class="ws-btn ws-btn-small" id="sol-flow-btn" hidden>流图</button>
+            </div>
             <div class="sol-pane" id="sol-pane"></div>
             <div class="sol-flow-side" id="sol-flow-side" hidden>
               <div class="sol-flow-head"><b id="sol-flow-title">问答流图</b>
@@ -259,6 +319,7 @@
             <button class="ws-btn ws-btn-small" id="ic-back" type="button">← 返回</button>
             <b id="ic-title">—</b>
             <span class="pill" id="ic-sub"></span>
+            <button class="qa-fold-btn" id="ic-collapse-all" type="button" hidden style="margin-left:auto">折叠全部语境</button>
           </div>
           <div class="ic-detail-body" id="ic-body"></div>
         </div>
@@ -271,7 +332,7 @@
           <div class="ide-body">
             <div class="ide-tabs" id="ide-tabs"></div>
             <div class="ide-columns">
-          <aside class="ide-side">
+          <aside class="ide-side" id="ide-side">
             <div class="ide-side-title" id="ide-side-title"></div>
             <div class="ide-side-body" id="ide-side-body"></div>
           </aside>
@@ -289,15 +350,27 @@
                   <button class="ws-btn ws-btn-small" id="ws-view-debug" type="button">调试</button>
                   <span class="ws-hint">工作区脚本编辑（草稿不写入内核，提交链后续接通）</span>
                 </div>
-                <div class="ws-grid">
+                <div class="ws-grid" id="ws-script-grid">
                   <div class="ws-pane">
-                    <div class="ws-pane-head"><b>脚本 .lan</b><span id="ws-issue-count"></span></div>
+                    <div class="ws-pane-head">
+                      <b>脚本 .lan</b>
+                      <span class="ws-pane-actions">
+                        <span id="ws-issue-count"></span>
+                        <button class="qa-fold-btn is-folded" id="ws-pi-reopen" type="button" hidden title="展开右侧参数表 .pi 与校验面板">« 展开参数表 .pi</button>
+                      </span>
+                    </div>
                     <textarea id="ws-lan" class="intent-textarea" spellcheck="false" style="width:100%;min-height:360px;border:none;border-radius:0"></textarea>
                   </div>
-                  <div class="ws-pane">
-                    <div class="ws-pane-head"><b>参数表 .pi</b><span>问题</span></div>
+                  <div class="ws-pane" id="ws-pi-pane">
+                    <div class="ws-pane-head">
+                      <b>参数表 .pi</b>
+                      <span class="ws-pane-actions">
+                        <button class="qa-fold-btn" id="ws-issues-fold" type="button" aria-expanded="true" title="折叠或展开下方校验问题列表">▾ 问题列表</button>
+                        <button class="qa-fold-btn qa-fold-icon" id="ws-pi-fold" type="button" aria-expanded="true" title="收起参数表侧栏，使 .lan 脚本占满整宽">»</button>
+                      </span>
+                    </div>
                     <textarea id="ws-pi" class="intent-textarea" spellcheck="false" style="width:100%;min-height:170px;border:none;border-radius:0"></textarea>
-                    <div class="ws-result"><div class="issue-list" id="ws-issues"></div></div>
+                    <div class="ws-result" id="ws-issues-box"><div class="issue-list" id="ws-issues"></div></div>
                   </div>
                 </div>
               </div>
@@ -326,8 +399,9 @@
                 </div>
               </div>
             </div>
-            <div class="ide-debug-out" id="ide-debug-out">
-              <div class="dbg-out-head">输出
+            <div class="ide-debug-out is-collapsed" id="ide-debug-out">
+              <div class="dbg-out-head">
+                <button class="qa-fold-btn is-folded" id="dbg-out-toggle" type="button" aria-expanded="false" title="折叠或展开底部调试输出控制台">▸ 调试输出</button>
                 <button class="ws-btn ws-btn-small" id="dbg-out-pull" type="button">拉取</button>
                 <button class="ws-btn ws-btn-small" id="dbg-out-auto" type="button">自动</button>
                 <button class="ws-btn ws-btn-small" id="dbg-out-clear" type="button">清空</button>
@@ -337,15 +411,15 @@
                 <input class="ide-input" id="dbg-out-v" placeholder="值（如 42 / true / 文本）" style="width:200px">
                 <button class="ws-btn ws-btn-small ws-btn-accent" id="dbg-out-send" type="button">发送</button>
                 <button class="ws-btn ws-btn-small" id="dbg-out-demo" type="button">示例</button>
-                <span class="ide-hint" id="dbg-out-stat"></span>
+                <span class="ide-hint" id="dbg-out-stat" style="margin-bottom:0"></span>
               </div>
               <pre class="plug-out" id="dbg-out"></pre>
             </div>
-            <div class="ide-bottom">
+            <div class="ide-bottom is-collapsed">
               <div class="ide-bottom-head">
                 <button class="ide-bottom-tab is-active" data-panel="problems" type="button">问题</button>
                 <button class="ide-bottom-tab" data-panel="output" type="button">输出</button>
-                <button class="ide-bottom-close" id="ide-bottom-close" type="button">—</button>
+                <button class="ide-bottom-close" id="ide-bottom-close" type="button" title="展开/折叠底部诊断面板">+</button>
               </div>
               <div class="ide-bottom-body" id="ide-bottom-body">
                 <pre class="ide-output" id="ide-problems">（暂无问题）</pre>
@@ -382,6 +456,7 @@
   <script src="js/workspace-actions.js"></script>
   <script src="js/intentionality-editor.js"></script>
   <script src="js/doc-view.js"></script>
+  <script src="js/map-overview-ui.js"></script>
   <script src="js/ide-panels.js"></script>
   <script src="js/sys-debug.js"></script>
   <script src="js/form-modal.js"></script>

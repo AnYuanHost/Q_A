@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+ScopeCopyMo String Slot_ScopeCopyMo_MoAuditStep Unlimited Login
+ZeroTxtMoA String 0 Unlimited Common
+RawAuditOrd String Slot_RawAuditOrd_MoAuditStep Unlimited Login
+Idx0MoA String Slot_Idx0MoA_MoAuditStep Unlimited Login
+AuditOkOut String Slot_AuditOkOut_MoAuditStep Unlimited Login

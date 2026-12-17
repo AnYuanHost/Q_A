@@ -1,5 +1,6 @@
 ﻿#include"All_Service_Base.h"
 #include"KBLifecycle_Base.h"
+#include"MapOverview_Base.h"
 #include"Fast_CMD/h.cpp/Dictionaries_CMD.h"
 extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int uPeriod);
 #pragma comment(lib, "winmm.lib")
@@ -10894,10 +10895,15 @@ else if (Op == "imgui.runscript") {
 							ZeroElementFunction(EmptyElement, GetEleOrder(SD, 0));
 							ReleaseElementFunction(EmptyElement, SD);
 							RoundsRun++;
+							unsigned int StepInFlight = 0;
 							if (SOk) {
 								if (GetEleOrderSize(SO) > 4) {
 									try { CaptureStepVars(GetEleOrder(SO, 4)); } catch (...) {}
 								}
+								if (GetEleOrderSize(SO) > 3 &&
+									GetEleOrder(SO, 3).KeySpace != nullptr &&
+									GetEleOrder(SO, 3).Size >= sizeof(unsigned int))
+									StepInFlight = GetUIntElement(GetEleOrder(SO, 3));
 								if (GetEleOrderSize(SO) > 2 &&
 									GetEleOrder(SO, 2).KeySpace != nullptr)
 									Finished = GetBoolElement(GetEleOrder(SO, 2));
@@ -10905,6 +10911,9 @@ else if (Op == "imgui.runscript") {
 							ReleaseElementFunction(EmptyElement, SO);
 							if (!SOk) break;
 							if (Finished) break;
+							if (StepInFlight > 0 && Rounds > 120u) {
+								Sleep(60);
+							}
 							// 期望槽均已就绪 → 提前收工。
 							// 仅对"只断言子图替换桩、无输出槽值断言"的案例（主要为 UiFrame*/UiLoop*/UiAppRun 循环推进案例）
 							// 在桩计数全部达成时提前结束，避免循环方案空跑满轮；
@@ -12303,6 +12312,7 @@ else if (Op == "imgui.runscript") {
 						DepPtrs.push_back(&DepStrs[D]);
 					}
 					Element IdP, NmP, SeedP, AutoP, UidP, OffP, LocP, MntP, ProfP, CtxP, RefP, RevP, SemP, ShaP;
+					Element PkgShaP, RelTagP, RelUrlP, SrcPathP;
 					Element DllP, SolP, OrigP, DomP, SumP, KwP, DepsArrP;
 					StrPkgN(E.KBId, IdP);
 					StrPkgN(E.Name, NmP);
@@ -12318,6 +12328,10 @@ else if (Op == "imgui.runscript") {
 					UIntPkg(E.Rev, RevP);
 					StrPkgN(E.Semver, SemP);
 					StrPkgN(E.ManifestSha256, ShaP);
+					StrPkgN(E.PackageSha256, PkgShaP);
+					StrPkgN(E.ReleaseTag, RelTagP);
+					StrPkgN(E.ReleaseAssetUrl, RelUrlP);
+					StrPkgN(E.SourcePath, SrcPathP);
 					UIntPkg(E.HasDll ? 1u : 0u, DllP);
 					UIntPkg((E.HasSolutions || E.HasBranchFilters) ? 1u : 0u, SolP);
 					StrPkgN(E.OriginChannel, OrigP);
@@ -12330,6 +12344,8 @@ else if (Op == "imgui.runscript") {
 						{"anchorUid",&UidP},{"isiOffset",&OffP},{"isLocalized",&LocP},
 						{"isMounted",&MntP},{"loadProfile",&ProfP},{"contextSI",&CtxP},
 						{"activeRefCount",&RefP},{"rev",&RevP},{"semver",&SemP},{"manifestSha256",&ShaP},
+						{"packageSha256",&PkgShaP},{"releaseTag",&RelTagP},{"releaseAssetUrl",&RelUrlP},
+						{"sourcePath",&SrcPathP},
 						{"hasDll",&DllP},{"hasSolutions",&SolP},{"originChannel",&OrigP},
 						{"evalDomain",&DomP},{"evalSummary",&SumP},{"evalKeywords",&KwP},
 						{"dependKBIds",&DepsArrP}
@@ -12548,7 +12564,7 @@ else if (Op == "imgui.runscript") {
 				ReleaseElementFunction(EmptyElement, ParamsOut);
 				KBHostPublishResult R;
 				KBLifecycleHostPublishImpl(KBId, Semver, ExportRemote, R);
-				Element OkP, CdP, IdP, UidP, OffP, RevP, SemP, ExpP, ShaP, SumP;
+				Element OkP, CdP, IdP, UidP, OffP, RevP, SemP, ExpP, ShaP, PkgShaP, RelTagP, RelUrlP, SumP;
 				UIntPkg(R.Ok ? 1u : 0u, OkP);
 				UIntPkg(R.Code, CdP);
 				StrPkgN(R.KBId, IdP);
@@ -12558,11 +12574,15 @@ else if (Op == "imgui.runscript") {
 				StrPkgN(R.Semver, SemP);
 				UIntPkg(R.Exported ? 1u : 0u, ExpP);
 				StrPkgN(R.ManifestSha256, ShaP);
+				StrPkgN(R.PackageSha256, PkgShaP);
+				StrPkgN(R.ReleaseTag, RelTagP);
+				StrPkgN(R.ReleaseAssetUrl, RelUrlP);
 				StrPkgN(R.Summary, SumP);
 				ObjPkg({
 					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"anchorUid",&UidP},
 					{"isiOffset",&OffP},{"rev",&RevP},{"semver",&SemP},
-					{"exported",&ExpP},{"manifestSha256",&ShaP},{"summary",&SumP}
+					{"exported",&ExpP},{"manifestSha256",&ShaP},{"packageSha256",&PkgShaP},
+					{"releaseTag",&RelTagP},{"releaseAssetUrl",&RelUrlP},{"summary",&SumP}
 				}, PayPkg);
 				Ok = true;
 			}
@@ -12586,6 +12606,140 @@ else if (Op == "imgui.runscript") {
 					ReleaseElementFunction(EmptyElement, SP);
 					Ok = true;
 				}
+			}
+			else if (Op == "map.searcher.list") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Filter = SvcWsStrParam(ParamsOut, "searcher");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				std::vector<KernelRegisteredMapInfo> Items;
+				MapOverviewEnumKernelSearchers(Filter, Items);
+
+				std::vector<Element> RowPkgs(Items.size());
+				std::vector<Element*> RowPtrs;
+				RowPtrs.reserve(Items.size());
+				for (size_t I = 0; I < Items.size(); ++I) {
+					const KernelRegisteredMapInfo& M = Items[I];
+					Element NmP, DomP, RngP, ChP, EsmP, UmsP;
+					StrPkgN(M.Name, NmP);
+					StrPkgN(M.DomainSet, DomP);
+					StrPkgN(M.RangeSet, RngP);
+					StrPkgN(M.SearcherChannels, ChP);
+					UIntPkg(M.ESMSlot == 0xFFFFFFFFu ? 0u : M.ESMSlot, EsmP);
+					UIntPkg(M.UMSTableSI, UmsP);
+					ObjPkg({
+						{"name",&NmP},{"domainSet",&DomP},{"rangeSet",&RngP},
+						{"searcherChannels",&ChP},{"esmSlot",&EsmP},{"umsTableSI",&UmsP}
+					}, RowPkgs[I]);
+					RowPtrs.push_back(&RowPkgs[I]);
+				}
+				Element TotP, ArrP;
+				UIntPkg((unsigned int)Items.size(), TotP);
+				ArrPkg(RowPtrs, ArrP);
+				ObjPkg({ {"total",&TotP},{"items",&ArrP} }, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "map.overview.get") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Name = SvcWsStrParam(ParamsOut, "name");
+				bool Reload = SvcWsBoolParam(ParamsOut, "reload", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				if (Reload) MapOverviewInvalidateCache();
+
+				MapOverviewRecordView R;
+				bool Hit = MapOverviewQueryImpl(Name, R);
+				Element OkP, FSearchP, FIntentP, NmP, TitP, ProvIdP, ProvNmP, OvIdP, OvNmP, OvMntP;
+				Element MapSiP, OvSiP, ManSiP, SrchSiP, AncSiP, ChP, DomSP, RngSP;
+				Element DomElP, RngElP, SumP, MechP, LanP, ManPathP, ManTitP, ManExP;
+				UIntPkg(Hit ? 1u : 0u, OkP);
+				UIntPkg(R.FoundInSearchers ? 1u : 0u, FSearchP);
+				UIntPkg(R.FoundInIntentionality ? 1u : 0u, FIntentP);
+				StrPkgN(R.Name, NmP);
+				StrPkgN(R.Title, TitP);
+				StrPkgN(R.ProviderKBId, ProvIdP);
+				StrPkgN(R.ProviderKBName, ProvNmP);
+				StrPkgN(R.OverviewKBId, OvIdP);
+				StrPkgN(R.OverviewKBName, OvNmP);
+				UIntPkg(R.OverviewKBMounted ? 1u : 0u, OvMntP);
+				UIntPkg(R.MapEntitySI, MapSiP);
+				UIntPkg(R.OverviewEntitySI, OvSiP);
+				UIntPkg(R.ManualEntitySI, ManSiP);
+				UIntPkg(R.SearcherInstanceSI, SrchSiP);
+				UIntPkg(R.ProviderAnchorSI, AncSiP);
+				StrPkgN(R.SearcherChannels, ChP);
+				StrPkgN(R.DomainSet, DomSP);
+				StrPkgN(R.RangeSet, RngSP);
+				StrPkgN(R.DomainElements, DomElP);
+				StrPkgN(R.RangeElements, RngElP);
+				StrPkgN(R.TaskSummary, SumP);
+				StrPkgN(R.TaskMechanism, MechP);
+				StrPkgN(R.LanTemplate, LanP);
+				StrPkgN(R.ManualPath, ManPathP);
+				StrPkgN(R.ManualTitle, ManTitP);
+				UIntPkg(R.ManualExistsOnDisk ? 1u : 0u, ManExP);
+				ObjPkg({
+					{"ok",&OkP},{"foundInSearchers",&FSearchP},{"foundInIntentionality",&FIntentP},
+					{"name",&NmP},{"title",&TitP},
+					{"providerKBId",&ProvIdP},{"providerKBName",&ProvNmP},
+					{"overviewKBId",&OvIdP},{"overviewKBName",&OvNmP},{"overviewKBMounted",&OvMntP},
+					{"mapEntitySI",&MapSiP},{"overviewEntitySI",&OvSiP},{"manualEntitySI",&ManSiP},
+					{"searcherInstanceSI",&SrchSiP},{"providerAnchorSI",&AncSiP},
+					{"searcherChannels",&ChP},{"domainSet",&DomSP},{"rangeSet",&RngSP},
+					{"domainElements",&DomElP},{"rangeElements",&RngElP},
+					{"taskSummary",&SumP},{"taskMechanism",&MechP},{"lanTemplate",&LanP},
+					{"manualPath",&ManPathP},{"manualTitle",&ManTitP},{"manualExistsOnDisk",&ManExP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "map.overview.audit") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Scope = SvcWsStrParam(ParamsOut, "scope");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+
+				MapOverviewAuditSummary S;
+				MapOverviewAuditImpl(Scope, S);
+				Element OkP, TotP, CovP, ManCovP, MissP, BrkP, KbCntP;
+				Element C0P, C1P, C2P, C3P;
+				UIntPkg(S.Ok ? 1u : 0u, OkP);
+				UIntPkg(S.TotalRegisteredMaps, TotP);
+				UIntPkg(S.CoveredInIntentionality, CovP);
+				UIntPkg(S.CoveredManualOnDisk, ManCovP);
+				UIntPkg(S.MissingOverviewCount, MissP);
+				UIntPkg(S.BrokenManualCount, BrkP);
+				UIntPkg(S.OverviewKBCount, KbCntP);
+				UIntPkg(S.CountKRSPDZBuiltin, C0P);
+				UIntPkg(S.CountPMapSet, C1P);
+				UIntPkg(S.CountUMapSet, C2P);
+				UIntPkg(S.CountESMLib, C3P);
+
+				std::vector<Element> MissItems(S.MissingMaps.size());
+				std::vector<Element*> MissPtrs;
+				for (size_t I = 0; I < S.MissingMaps.size(); ++I) {
+					StrPkgN(S.MissingMaps[I], MissItems[I]);
+					MissPtrs.push_back(&MissItems[I]);
+				}
+				std::vector<Element> BrkItems(S.BrokenManualMaps.size());
+				std::vector<Element*> BrkPtrs;
+				for (size_t I = 0; I < S.BrokenManualMaps.size(); ++I) {
+					StrPkgN(S.BrokenManualMaps[I], BrkItems[I]);
+					BrkPtrs.push_back(&BrkItems[I]);
+				}
+				Element MissArrP, BrkArrP;
+				ArrPkg(MissPtrs, MissArrP);
+				ArrPkg(BrkPtrs, BrkArrP);
+
+				ObjPkg({
+					{"ok",&OkP},{"totalRegisteredMaps",&TotP},{"coveredInIntentionality",&CovP},
+					{"coveredManualOnDisk",&ManCovP},{"missingOverviewCount",&MissP},
+					{"brokenManualCount",&BrkP},{"overviewKBCount",&KbCntP},
+					{"countKRSPDZBuiltin",&C0P},{"countPMapSet",&C1P},
+					{"countUMapSet",&C2P},{"countESMLib",&C3P},
+					{"missingSample",&MissArrP},{"brokenManualSample",&BrkArrP}
+				}, PayPkg);
+				Ok = true;
 			}
 			else {
 				Ok = false;

@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ScopeCopyMo String Slot_ScopeCopyMo_MapOverviewAuditStep_DbgReplace Unlimited Login
+AuditOkOut String Slot_AuditOkOut_MapOverviewAuditStep_DbgReplace Unlimited Login
+SimKeyS String MapOverviewAuditStep Unlimited Common
+SimDefaultOut UInt 20 Unlimited Common
