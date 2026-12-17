@@ -1,0 +1,12 @@
+EmptyElement EmptyElement Null Unlimited Common
+BSDM SuperIndex 1 Unlimited Common
+TargetEntry String TargetEntry Unlimited Login
+QuerySymbol String QuerySymbol Unlimited Login
+ZeroLitCat String 0 Unlimited Common
+ZeroIdxCat String ZeroIdxCat Unlimited Login
+CatCheckOrd String CatCheckOrd Unlimited Login
+BoundaryVerdict String BoundaryVerdict Unlimited Login
+BoundaryTag String BoundaryTag Unlimited Login
+CatProbKeyS String CategoryRouteDispatch Unlimited Common
+Mode4Cat UInt 4 Unlimited Common
+FilterOpened String FilterOpened Unlimited Login

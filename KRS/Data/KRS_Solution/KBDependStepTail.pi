@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+PlanId String Slot_PlanId_KBDependStepTail Unlimited Login
+Cursor String Slot_Cursor_KBDependStepTail Unlimited Login
+OneTxtT String 1 Unlimited Common
+NextOrdT String Slot_NextOrdT_KBDependStepTail Unlimited Login
+IdxOneT String Slot_IdxOneT_KBDependStepTail Unlimited Login
+CurKBIdT String Slot_CurKBIdT_KBDependStepTail Unlimited Login
+TailOnlyCode String Slot_TailOnlyCode_KBDependStepTail Unlimited Login
+TravCode String Slot_TravCode_KBDependStepTail Unlimited Login

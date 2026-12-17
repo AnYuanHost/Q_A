@@ -106,7 +106,7 @@
  {
   "lib": "认识论模式知识库",
   "entry": 65791,
-  "ctx": 10,
+  "ctx": 21,
   "dir": "Epi_Schema_KRS",
   "base": 786432,
   "intent": {},
@@ -119,7 +119,7 @@
  {
   "lib": "Form_KRS",
   "entry": 66135,
-  "ctx": 46,
+  "ctx": 56,
   "dir": "Form_KRS",
   "base": 786432,
   "intent": {},
@@ -132,7 +132,7 @@
  {
   "lib": "认识论来源知识库",
   "entry": 65796,
-  "ctx": 11,
+  "ctx": 22,
   "dir": "Epi_Sources_KRS",
   "base": 851968,
   "intent": {
@@ -149,7 +149,7 @@
  {
   "lib": "MathInit_KRS",
   "entry": 66136,
-  "ctx": 47,
+  "ctx": 57,
   "dir": "MathInit_KRS",
   "base": 851968,
   "intent": {},
@@ -162,7 +162,7 @@
  {
   "lib": "认识论概念知识库",
   "entry": 65913,
-  "ctx": 13,
+  "ctx": 24,
   "dir": "Epi_Concepts_KRS",
   "base": 917504,
   "intent": {
@@ -179,7 +179,7 @@
  {
   "lib": "Calc_KRS",
   "entry": 66139,
-  "ctx": 48,
+  "ctx": 58,
   "dir": "Calc_KRS",
   "base": 917504,
   "intent": {},
@@ -192,7 +192,7 @@
  {
   "lib": "认识论论证知识库",
   "entry": 65807,
-  "ctx": 12,
+  "ctx": 23,
   "dir": "Epi_Arguments_KRS",
   "base": 983040,
   "intent": {
@@ -211,7 +211,7 @@
  {
   "lib": "认识论问题知识库",
   "entry": 65997,
-  "ctx": 20,
+  "ctx": 31,
   "dir": "Epi_Questions_KRS",
   "base": 1048576,
   "intent": {
@@ -228,7 +228,7 @@
  {
   "lib": "认识论理性主义知识库",
   "entry": 65919,
-  "ctx": 14,
+  "ctx": 25,
   "dir": "Epi_Rationalism_KRS",
   "base": 1114112,
   "intent": {
@@ -251,7 +251,7 @@
  {
   "lib": "认识论经验主义知识库",
   "entry": 65925,
-  "ctx": 15,
+  "ctx": 26,
   "dir": "Epi_Empiricism_KRS",
   "base": 1179648,
   "intent": {
@@ -272,7 +272,7 @@
  {
   "lib": "认识论康德知识库",
   "entry": 65931,
-  "ctx": 16,
+  "ctx": 27,
   "dir": "Epi_Kant_KRS",
   "base": 1245184,
   "intent": {
@@ -291,7 +291,7 @@
  {
   "lib": "认识论先秦知识库",
   "entry": 65937,
-  "ctx": 17,
+  "ctx": 28,
   "dir": "Epi_ChineseClassical_KRS",
   "base": 1310720,
   "intent": {
@@ -310,7 +310,7 @@
  {
   "lib": "认识论正理知识库",
   "entry": 65943,
-  "ctx": 18,
+  "ctx": 29,
   "dir": "Epi_Nyaya_KRS",
   "base": 1376256,
   "intent": {
@@ -333,7 +333,7 @@
  {
   "lib": "认识论佛教知识库",
   "entry": 65949,
-  "ctx": 19,
+  "ctx": 30,
   "dir": "Epi_Buddhist_KRS",
   "base": 1441792,
   "intent": {
@@ -352,7 +352,7 @@
  {
   "lib": "认识论知识分析知识库",
   "entry": 65955,
-  "ctx": 21,
+  "ctx": 32,
   "dir": "Epi_Knowledge_KRS",
   "base": 1507328,
   "intent": {
@@ -375,7 +375,7 @@
  {
   "lib": "认识论证成知识库",
   "entry": 65961,
-  "ctx": 22,
+  "ctx": 33,
   "dir": "Epi_Justification_KRS",
   "base": 1572864,
   "intent": {
@@ -398,7 +398,7 @@
  {
   "lib": "认识论认识来源知识库",
   "entry": 65967,
-  "ctx": 23,
+  "ctx": 34,
   "dir": "Epi_SourcesOfKnowing_KRS",
   "base": 1638400,
   "intent": {
@@ -419,7 +419,7 @@
  {
   "lib": "认识论自然化知识库",
   "entry": 65973,
-  "ctx": 24,
+  "ctx": 35,
   "dir": "Epi_Naturalized_KRS",
   "base": 1703936,
   "intent": {
@@ -440,7 +440,7 @@
  {
   "lib": "认识论证成比较知识库",
   "entry": 65979,
-  "ctx": 25,
+  "ctx": 36,
   "dir": "Epi_CompareJustification_KRS",
   "base": 1769472,
   "intent": {
@@ -467,7 +467,7 @@
  {
   "lib": "认识论来源比较知识库",
   "entry": 65985,
-  "ctx": 26,
+  "ctx": 37,
   "dir": "Epi_CompareSources_KRS",
   "base": 1835008,
   "intent": {
@@ -494,7 +494,7 @@
  {
   "lib": "认识论探索知识库",
   "entry": 65991,
-  "ctx": 27,
+  "ctx": 38,
   "dir": "Epi_Explorer_KRS",
   "base": 1900544,
   "intent": {
@@ -513,7 +513,7 @@
  {
   "lib": "意向性模式知识库",
   "entry": 66003,
-  "ctx": 28,
+  "ctx": 39,
   "dir": "Epi_IntentionalSchema_KRS",
   "base": 1966080,
   "intent": {
@@ -532,7 +532,7 @@
  {
   "lib": "意向性认识活动知识库",
   "entry": 66009,
-  "ctx": 29,
+  "ctx": 40,
   "dir": "Epi_CognitiveActs_KRS",
   "base": 2031616,
   "intent": {
@@ -553,7 +553,7 @@
  {
   "lib": "意向性证据判断知识库",
   "entry": 66015,
-  "ctx": 30,
+  "ctx": 41,
   "dir": "Epi_EvidenceJudgment_KRS",
   "base": 2097152,
   "intent": {
@@ -576,7 +576,7 @@
  {
   "lib": "意向性信念修正知识库",
   "entry": 66021,
-  "ctx": 31,
+  "ctx": 42,
   "dir": "Epi_BeliefRevision_KRS",
   "base": 2162688,
   "intent": {
@@ -599,7 +599,7 @@
  {
   "lib": "意向性探究方法知识库",
   "entry": 66027,
-  "ctx": 32,
+  "ctx": 43,
   "dir": "Epi_InquiryMethods_KRS",
   "base": 2228224,
   "intent": {
@@ -622,7 +622,7 @@
  {
   "lib": "意向性探究案例知识库",
   "entry": 66033,
-  "ctx": 33,
+  "ctx": 44,
   "dir": "Epi_InquiryCases_KRS",
   "base": 2293760,
   "intent": {
@@ -647,7 +647,7 @@
  {
   "lib": "意向性模型比较知识库",
   "entry": 66039,
-  "ctx": 34,
+  "ctx": 45,
   "dir": "Epi_CompareIntentionality_KRS",
   "base": 2359296,
   "intent": {
@@ -668,7 +668,7 @@
  {
   "lib": "筛选辅助知识库",
   "entry": 66050,
-  "ctx": 35,
+  "ctx": 10,
   "dir": "Filter_KRS",
   "base": 2424832,
   "intent": {},
@@ -681,7 +681,7 @@
  {
   "lib": "基础集合论知识库",
   "entry": 66080,
-  "ctx": 38,
+  "ctx": 48,
   "dir": "SetTheory_KRS",
   "base": 2490368,
   "intent": {
@@ -698,7 +698,7 @@
  {
   "lib": "庞杂系统集合论知识库",
   "entry": 66085,
-  "ctx": 37,
+  "ctx": 47,
   "dir": "MiscSetTheory_KRS",
   "base": 2555904,
   "intent": {
@@ -715,7 +715,7 @@
  {
   "lib": "文档管理知识库",
   "entry": 66092,
-  "ctx": 39,
+  "ctx": 49,
   "dir": "DocManage_KRS",
   "base": 2621440,
   "intent": {
@@ -732,25 +732,39 @@
  {
   "lib": "内核文档管理知识库",
   "entry": 66098,
-  "ctx": 40,
+  "ctx": 50,
   "dir": "DocKernel_KRS",
   "base": 2686976,
   "intent": {
    "文档管理知识库": 2522,
    "界面框架知识库": 2,
+   "知识库依赖分析知识库": 4,
+   "卸载流程知识库": 2,
    "Calc_KRS": 2,
+   "本地化与同步知识库": 2,
    "自举构建知识库": 1,
+   "发布知识库": 1,
    "监控知识库": 1,
-   "ImGui核心知识库": 1
+   "通信知识库": 1,
+   "加载流程知识库": 1,
+   "ImGui核心知识库": 1,
+   "版本控制知识库": 1
   },
   "script": {},
   "intentEntries": {
    "66092": 2522,
    "66195": 2,
+   "66237": 4,
+   "66239": 2,
    "66139": 2,
+   "66236": 2,
    "65595": 1,
+   "66241": 1,
    "66194": 1,
-   "66176": 1
+   "66235": 1,
+   "66238": 1,
+   "66176": 1,
+   "66240": 1
   },
   "scriptEntries": {},
   "has_intent": true,
@@ -759,7 +773,7 @@
  {
   "lib": "数学知识库",
   "entry": 66055,
-  "ctx": 36,
+  "ctx": 46,
   "dir": "Math_KRS",
   "base": 2752512,
   "intent": {},
@@ -772,7 +786,7 @@
  {
   "lib": "手册文档管理知识库",
   "entry": 66104,
-  "ctx": 41,
+  "ctx": 51,
   "dir": "DocManual_KRS",
   "base": 2818048,
   "intent": {
@@ -789,7 +803,7 @@
  {
   "lib": "笔记文档管理知识库",
   "entry": 66110,
-  "ctx": 42,
+  "ctx": 52,
   "dir": "DocNotes_KRS",
   "base": 2883584,
   "intent": {
@@ -808,7 +822,7 @@
  {
   "lib": "生态文档管理知识库",
   "entry": 66116,
-  "ctx": 43,
+  "ctx": 53,
   "dir": "DocApp_KRS",
   "base": 2949120,
   "intent": {
@@ -825,7 +839,7 @@
  {
   "lib": "项目文档管理知识库",
   "entry": 66122,
-  "ctx": 44,
+  "ctx": 54,
   "dir": "DocProject_KRS",
   "base": 3014656,
   "intent": {
@@ -842,7 +856,7 @@
  {
   "lib": "知识条目管理知识库",
   "entry": 66128,
-  "ctx": 45,
+  "ctx": 55,
   "dir": "DocEntries_KRS",
   "base": 3080192,
   "intent": {
@@ -859,7 +873,7 @@
  {
   "lib": "词项逻辑知识库",
   "entry": 66166,
-  "ctx": 49,
+  "ctx": 59,
   "dir": "Logic_Term_KRS",
   "base": 3145728,
   "intent": {},
@@ -872,7 +886,7 @@
  {
   "lib": "直言命题逻辑知识库",
   "entry": 66167,
-  "ctx": 50,
+  "ctx": 60,
   "dir": "Logic_Categorical_KRS",
   "base": 3211264,
   "intent": {},
@@ -885,7 +899,7 @@
  {
   "lib": "三段论逻辑知识库",
   "entry": 66168,
-  "ctx": 51,
+  "ctx": 61,
   "dir": "Logic_Syllogism_KRS",
   "base": 3276800,
   "intent": {
@@ -902,7 +916,7 @@
  {
   "lib": "演绎推理知识库",
   "entry": 66169,
-  "ctx": 52,
+  "ctx": 62,
   "dir": "Logic_Deduction_KRS",
   "base": 3342336,
   "intent": {
@@ -921,7 +935,7 @@
  {
   "lib": "计算器前后端服务知识库",
   "entry": 66175,
-  "ctx": 53,
+  "ctx": 63,
   "dir": "Calc_Service_KRS",
   "base": 3407872,
   "intent": {
@@ -938,7 +952,7 @@
  {
   "lib": "ImGui核心知识库",
   "entry": 66176,
-  "ctx": 54,
+  "ctx": 64,
   "dir": "ImGuiCore_KRS",
   "base": 3473408,
   "intent": {},
@@ -951,7 +965,7 @@
  {
   "lib": "ImGui控件知识库",
   "entry": 66181,
-  "ctx": 55,
+  "ctx": 65,
   "dir": "ImGuiWidget_KRS",
   "base": 3538944,
   "intent": {},
@@ -964,7 +978,7 @@
  {
   "lib": "ImGui主题知识库",
   "entry": 66186,
-  "ctx": 56,
+  "ctx": 66,
   "dir": "ImGuiTheme_KRS",
   "base": 3604480,
   "intent": {},
@@ -977,7 +991,7 @@
  {
   "lib": "零轮询机概念知识库",
   "entry": 66191,
-  "ctx": 57,
+  "ctx": 67,
   "dir": "ZeroPolling_KRS",
   "base": 3670016,
   "intent": {},
@@ -990,7 +1004,7 @@
  {
   "lib": "零轮询机运行知识库",
   "entry": 66192,
-  "ctx": 58,
+  "ctx": 68,
   "dir": "ZeroPollingRun_KRS",
   "base": 3735552,
   "intent": {},
@@ -1003,7 +1017,7 @@
  {
   "lib": "子智能体知识库",
   "entry": 66193,
-  "ctx": 59,
+  "ctx": 69,
   "dir": "SubAgent_KRS",
   "base": 3801088,
   "intent": {},
@@ -1016,7 +1030,7 @@
  {
   "lib": "监控知识库",
   "entry": 66194,
-  "ctx": 60,
+  "ctx": 70,
   "dir": "Monitor_KRS",
   "base": 3866624,
   "intent": {},
@@ -1029,7 +1043,7 @@
  {
   "lib": "界面框架知识库",
   "entry": 66195,
-  "ctx": 61,
+  "ctx": 71,
   "dir": "UiFrame_KRS",
   "base": 3932160,
   "intent": {},
@@ -1042,7 +1056,7 @@
  {
   "lib": "界面渲染知识库",
   "entry": 66196,
-  "ctx": 62,
+  "ctx": 72,
   "dir": "UiRender_KRS",
   "base": 3997696,
   "intent": {},
@@ -1055,7 +1069,7 @@
  {
   "lib": "范式本体知识库",
   "entry": 66197,
-  "ctx": 63,
+  "ctx": 73,
   "dir": "Paradigm_Core_KRS",
   "base": 4063232,
   "intent": {},
@@ -1068,7 +1082,7 @@
  {
   "lib": "范式登记知识库",
   "entry": 66198,
-  "ctx": 64,
+  "ctx": 74,
   "dir": "Paradigm_Registry_KRS",
   "base": 4128768,
   "intent": {},
@@ -1081,7 +1095,7 @@
  {
   "lib": "范式调度知识库",
   "entry": 66199,
-  "ctx": 65,
+  "ctx": 75,
   "dir": "Paradigm_Dispatch_KRS",
   "base": 4194304,
   "intent": {},
@@ -1096,30 +1110,9 @@
   "has_script": true
  },
  {
-  "lib": "范式三段论知识库",
-  "entry": 66200,
-  "ctx": 67,
-  "dir": "Paradigm_Syllogism_KRS",
-  "base": 4259840,
-  "intent": {},
-  "script": {
-   "范式结论知识库": 2,
-   "三段论逻辑知识库": 3,
-   "范式调度知识库": 2
-  },
-  "intentEntries": {},
-  "scriptEntries": {
-   "66201": 2,
-   "66168": 3,
-   "66199": 2
-  },
-  "has_intent": false,
-  "has_script": true
- },
- {
   "lib": "问答流图维护知识库",
   "entry": 66204,
-  "ctx": 70,
+  "ctx": 11,
   "dir": "QuestionFlowMaintain_KRS",
   "base": 4259840,
   "intent": {},
@@ -1130,9 +1123,30 @@
   "has_script": false
  },
  {
+  "lib": "范式三段论知识库",
+  "entry": 66200,
+  "ctx": 77,
+  "dir": "Paradigm_Syllogism_KRS",
+  "base": 4259840,
+  "intent": {},
+  "script": {
+   "范式调度知识库": 2,
+   "三段论逻辑知识库": 3,
+   "范式结论知识库": 2
+  },
+  "intentEntries": {},
+  "scriptEntries": {
+   "66199": 2,
+   "66168": 3,
+   "66201": 2
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
   "lib": "范式结论知识库",
   "entry": 66201,
-  "ctx": 66,
+  "ctx": 76,
   "dir": "Paradigm_Conclusion_KRS",
   "base": 4325376,
   "intent": {},
@@ -1145,7 +1159,7 @@
  {
   "lib": "范式三段论案例知识库",
   "entry": 66202,
-  "ctx": 68,
+  "ctx": 78,
   "dir": "Paradigm_SyllogismCase_KRS",
   "base": 4390912,
   "intent": {},
@@ -1164,7 +1178,7 @@
  {
   "lib": "范式三段论案例展示知识库",
   "entry": 66203,
-  "ctx": 69,
+  "ctx": 79,
   "dir": "Paradigm_SyllogismView_KRS",
   "base": 4456448,
   "intent": {},
@@ -1181,7 +1195,7 @@
  {
   "lib": "测试样例知识库",
   "entry": 66205,
-  "ctx": 71,
+  "ctx": 80,
   "dir": "CaseFixture_KRS",
   "base": 4456448,
   "intent": {},
@@ -1194,7 +1208,7 @@
  {
   "lib": "沙盒调试知识库",
   "entry": 66206,
-  "ctx": 72,
+  "ctx": 81,
   "dir": "SandboxDebug_KRS",
   "base": 5570560,
   "intent": {},
@@ -1207,7 +1221,7 @@
  {
   "lib": "范畴服务知识库",
   "entry": 66231,
-  "ctx": 89,
+  "ctx": 12,
   "dir": "CategoryService_KRS",
   "base": 5636096,
   "intent": {
@@ -1226,9 +1240,227 @@
   "has_script": false
  },
  {
+  "lib": "条目维护知识库",
+  "entry": 66234,
+  "ctx": 13,
+  "dir": "KBEntry_KRS",
+  "base": 5701632,
+  "intent": {},
+  "script": {},
+  "intentEntries": {},
+  "scriptEntries": {},
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "加载流程知识库",
+  "entry": 66238,
+  "ctx": 17,
+  "dir": "KBLoadFlow_KRS",
+  "base": 5767168,
+  "intent": {
+   "自举构建知识库": 1,
+   "常量知识库": 1,
+   "服务知识库": 1,
+   "范畴服务知识库": 1,
+   "筛选辅助知识库": 1,
+   "条目维护知识库": 1,
+   "知识库依赖分析知识库": 1,
+   "本地化与同步知识库": 1
+  },
+  "script": {
+   "本地化与同步知识库": 1,
+   "知识库依赖分析知识库": 1
+  },
+  "intentEntries": {
+   "65595": 1,
+   "65618": 1,
+   "65623": 1,
+   "66231": 1,
+   "66050": 1,
+   "66234": 1,
+   "66237": 1,
+   "66236": 1
+  },
+  "scriptEntries": {
+   "66236": 1,
+   "66237": 1
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "知识库依赖分析知识库",
+  "entry": 66237,
+  "ctx": 16,
+  "dir": "KBDepend_KRS",
+  "base": 5832704,
+  "intent": {
+   "自举构建知识库": 1,
+   "常量知识库": 1,
+   "服务知识库": 1,
+   "范畴服务知识库": 1,
+   "筛选辅助知识库": 1,
+   "条目维护知识库": 1
+  },
+  "script": {},
+  "intentEntries": {
+   "65595": 1,
+   "65618": 1,
+   "65623": 1,
+   "66231": 1,
+   "66050": 1,
+   "66234": 1
+  },
+  "scriptEntries": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "通信知识库",
+  "entry": 66235,
+  "ctx": 14,
+  "dir": "KBComm_KRS",
+  "base": 5898240,
+  "intent": {
+   "自举构建知识库": 1,
+   "常量知识库": 1,
+   "服务知识库": 1,
+   "范畴服务知识库": 1,
+   "语境知识库": 1
+  },
+  "script": {},
+  "intentEntries": {
+   "65595": 1,
+   "65618": 1,
+   "65623": 1,
+   "66231": 1,
+   "65628": 1
+  },
+  "scriptEntries": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "本地化与同步知识库",
+  "entry": 66236,
+  "ctx": 15,
+  "dir": "KBSync_KRS",
+  "base": 5963776,
+  "intent": {},
+  "script": {
+   "通信知识库": 2
+  },
+  "intentEntries": {},
+  "scriptEntries": {
+   "66235": 2
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "版本控制知识库",
+  "entry": 66240,
+  "ctx": 19,
+  "dir": "KBVersion_KRS",
+  "base": 6029312,
+  "intent": {
+   "自举构建知识库": 1,
+   "常量知识库": 1,
+   "服务知识库": 1,
+   "范畴服务知识库": 1,
+   "筛选辅助知识库": 1,
+   "条目维护知识库": 1,
+   "本地化与同步知识库": 1,
+   "加载流程知识库": 1,
+   "卸载流程知识库": 1
+  },
+  "script": {
+   "本地化与同步知识库": 2,
+   "卸载流程知识库": 1,
+   "知识库依赖分析知识库": 1
+  },
+  "intentEntries": {
+   "65595": 1,
+   "65618": 1,
+   "65623": 1,
+   "66231": 1,
+   "66050": 1,
+   "66234": 1,
+   "66236": 1,
+   "66238": 1,
+   "66239": 1
+  },
+  "scriptEntries": {
+   "66236": 2,
+   "66239": 1,
+   "66237": 1
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "发布知识库",
+  "entry": 66241,
+  "ctx": 20,
+  "dir": "KBPublish_KRS",
+  "base": 6094848,
+  "intent": {
+   "自举构建知识库": 1,
+   "常量知识库": 1,
+   "服务知识库": 1,
+   "范畴服务知识库": 1,
+   "条目维护知识库": 1,
+   "本地化与同步知识库": 1,
+   "版本控制知识库": 1
+  },
+  "script": {},
+  "intentEntries": {
+   "65595": 1,
+   "65618": 1,
+   "65623": 1,
+   "66231": 1,
+   "66234": 1,
+   "66236": 1,
+   "66240": 1
+  },
+  "scriptEntries": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "卸载流程知识库",
+  "entry": 66239,
+  "ctx": 18,
+  "dir": "KBUnloadFlow_KRS",
+  "base": 6160384,
+  "intent": {
+   "自举构建知识库": 1,
+   "常量知识库": 1,
+   "服务知识库": 1,
+   "范畴服务知识库": 1,
+   "筛选辅助知识库": 1,
+   "条目维护知识库": 1,
+   "知识库依赖分析知识库": 1
+  },
+  "script": {},
+  "intentEntries": {
+   "65595": 1,
+   "65618": 1,
+   "65623": 1,
+   "66231": 1,
+   "66050": 1,
+   "66234": 1,
+   "66237": 1
+  },
+  "scriptEntries": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
   "lib": "计算调试知识库",
   "entry": 66207,
-  "ctx": 73,
+  "ctx": 82,
   "dir": "Calc_Debug_KRS",
   "base": 6291456,
   "intent": {
@@ -1253,7 +1485,7 @@
  {
   "lib": "数学调试知识库",
   "entry": 66208,
-  "ctx": 74,
+  "ctx": 83,
   "dir": "Math_Debug_KRS",
   "base": 6356992,
   "intent": {
@@ -1278,7 +1510,7 @@
  {
   "lib": "三段论逻辑调试知识库",
   "entry": 66209,
-  "ctx": 75,
+  "ctx": 84,
   "dir": "LogicSyllogism_Debug_KRS",
   "base": 6422528,
   "intent": {
@@ -1307,7 +1539,7 @@
  {
   "lib": "管理范式调试知识库",
   "entry": 66210,
-  "ctx": 76,
+  "ctx": 85,
   "dir": "Paradigm_Debug_KRS",
   "base": 6488064,
   "intent": {
@@ -1354,7 +1586,7 @@
  {
   "lib": "子智能体调试知识库",
   "entry": 66211,
-  "ctx": 77,
+  "ctx": 86,
   "dir": "SubAgent_Debug_KRS",
   "base": 6553600,
   "intent": {
@@ -1379,7 +1611,7 @@
  {
   "lib": "ImGui调试知识库",
   "entry": 66212,
-  "ctx": 78,
+  "ctx": 87,
   "dir": "ImGui_Debug_KRS",
   "base": 6619136,
   "intent": {
@@ -1406,7 +1638,7 @@
  {
   "lib": "界面框架调试知识库",
   "entry": 66213,
-  "ctx": 79,
+  "ctx": 88,
   "dir": "UiFrame_Debug_KRS",
   "base": 6684672,
   "intent": {
@@ -1435,7 +1667,7 @@
  {
   "lib": "监控调试知识库",
   "entry": 66214,
-  "ctx": 80,
+  "ctx": 89,
   "dir": "Monitor_Debug_KRS",
   "base": 6750208,
   "intent": {
@@ -1454,7 +1686,7 @@
  {
   "lib": "语境调试知识库",
   "entry": 66215,
-  "ctx": 81,
+  "ctx": 90,
   "dir": "Context_Debug_KRS",
   "base": 6815744,
   "intent": {
@@ -1477,7 +1709,7 @@
  {
   "lib": "筛选调试知识库",
   "entry": 66216,
-  "ctx": 82,
+  "ctx": 91,
   "dir": "Filter_Debug_KRS",
   "base": 6881280,
   "intent": {
@@ -1496,7 +1728,7 @@
  {
   "lib": "辅助调试知识库",
   "entry": 66217,
-  "ctx": 83,
+  "ctx": 92,
   "dir": "Assist_Debug_KRS",
   "base": 6946816,
   "intent": {
@@ -1515,7 +1747,7 @@
  {
   "lib": "工作坊调试知识库",
   "entry": 66218,
-  "ctx": 84,
+  "ctx": 93,
   "dir": "Workshop_Debug_KRS",
   "base": 7012352,
   "intent": {
@@ -1534,7 +1766,7 @@
  {
   "lib": "服务调试知识库",
   "entry": 66219,
-  "ctx": 85,
+  "ctx": 94,
   "dir": "Service_Debug_KRS",
   "base": 7077888,
   "intent": {
@@ -1553,7 +1785,7 @@
  {
   "lib": "零轮询调试知识库",
   "entry": 66220,
-  "ctx": 86,
+  "ctx": 95,
   "dir": "ZeroPolling_Debug_KRS",
   "base": 7143424,
   "intent": {
@@ -1574,7 +1806,7 @@
  {
   "lib": "流图维护调试知识库",
   "entry": 66221,
-  "ctx": 87,
+  "ctx": 96,
   "dir": "QuestionFlowMaintain_Debug_KRS",
   "base": 7208960,
   "intent": {
@@ -1593,7 +1825,7 @@
  {
   "lib": "常量调试知识库",
   "entry": 66222,
-  "ctx": 88,
+  "ctx": 97,
   "dir": "Constant_Debug_KRS",
   "base": 7274496,
   "intent": {
@@ -1612,7 +1844,7 @@
  {
   "lib": "范畴服务调试知识库",
   "entry": 66232,
-  "ctx": 90,
+  "ctx": 98,
   "dir": "CategoryService_Debug_KRS",
   "base": 7340032,
   "intent": {
@@ -1631,5 +1863,163 @@
   },
   "has_intent": true,
   "has_script": true
+ },
+ {
+  "lib": "条目维护调试知识库",
+  "entry": 66242,
+  "ctx": 99,
+  "dir": "KBEntry_Debug_KRS",
+  "base": 7405568,
+  "intent": {},
+  "script": {
+   "条目维护知识库": 1
+  },
+  "intentEntries": {},
+  "scriptEntries": {
+   "66234": 1
+  },
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "加载流程调试知识库",
+  "entry": 66246,
+  "ctx": 103,
+  "dir": "KBLoadFlow_Debug_KRS",
+  "base": 7471104,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "加载流程知识库": 1
+  },
+  "script": {
+   "知识库依赖分析知识库": 1,
+   "加载流程知识库": 1
+  },
+  "intentEntries": {
+   "66206": 1,
+   "66238": 1
+  },
+  "scriptEntries": {
+   "66237": 1,
+   "66238": 1
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "知识库依赖分析调试知识库",
+  "entry": 66245,
+  "ctx": 102,
+  "dir": "KBDepend_Debug_KRS",
+  "base": 7536640,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "知识库依赖分析知识库": 1
+  },
+  "script": {},
+  "intentEntries": {
+   "66206": 1,
+   "66237": 1
+  },
+  "scriptEntries": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "通信调试知识库",
+  "entry": 66243,
+  "ctx": 100,
+  "dir": "KBComm_Debug_KRS",
+  "base": 7602176,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "通信知识库": 1
+  },
+  "script": {
+   "通信知识库": 1
+  },
+  "intentEntries": {
+   "66206": 1,
+   "66235": 1
+  },
+  "scriptEntries": {
+   "66235": 1
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "本地化与同步调试知识库",
+  "entry": 66244,
+  "ctx": 101,
+  "dir": "KBSync_Debug_KRS",
+  "base": 7667712,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "本地化与同步知识库": 1
+  },
+  "script": {},
+  "intentEntries": {
+   "66206": 1,
+   "66236": 1
+  },
+  "scriptEntries": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "版本控制调试知识库",
+  "entry": 66248,
+  "ctx": 105,
+  "dir": "KBVersion_Debug_KRS",
+  "base": 7733248,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "版本控制知识库": 1
+  },
+  "script": {},
+  "intentEntries": {
+   "66206": 1,
+   "66240": 1
+  },
+  "scriptEntries": {},
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "发布调试知识库",
+  "entry": 66249,
+  "ctx": 106,
+  "dir": "KBPublish_Debug_KRS",
+  "base": 7798784,
+  "intent": {
+   "沙盒调试知识库": 1,
+   "发布知识库": 1
+  },
+  "script": {
+   "发布知识库": 2
+  },
+  "intentEntries": {
+   "66206": 1,
+   "66241": 1
+  },
+  "scriptEntries": {
+   "66241": 2
+  },
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "卸载流程调试知识库",
+  "entry": 66247,
+  "ctx": 104,
+  "dir": "KBUnloadFlow_Debug_KRS",
+  "base": 7864320,
+  "intent": {},
+  "script": {},
+  "intentEntries": {},
+  "scriptEntries": {},
+  "has_intent": false,
+  "has_script": false
  }
 ]

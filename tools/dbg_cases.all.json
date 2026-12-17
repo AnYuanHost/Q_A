@@ -1320,6 +1320,197 @@
         "CategoryCheckDispatch"
       ],
       "note": "检验 CategoryBoundaryAdjudicate 父方案探测目标知识库后拆分为 CategoryCheckDispatch 启发性子任务并回写界限裁决码（VerdictCode=2 委派态）。"
+    },
+    {
+      "id": "kbentry_catalog_check_decomp",
+      "owner": "KBEntry_Debug_KRS",
+      "targetKb": "KBEntry_KRS",
+      "name": "KBEntryCatalogCheckSource",
+      "stem": "KBEntryCatalogCheckSource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "KBEntryAuditStep": {
+          "stem": "KBEntryAuditStep_DbgReplace",
+          "out": 20
+        }
+      },
+      "expect": {
+        "SrcOut": 21
+      },
+      "expectStubs": [
+        "KBEntryAuditStep"
+      ],
+      "note": "检验条目维护知识库 KBEntryCatalogCheck 查询本地条目字典后拆分为 KBEntryAuditStep 启发性子任务并完成收敛（1+20=21）。"
+    },
+    {
+      "id": "kbloadflow_specify_and_load_decomp",
+      "owner": "KBLoadFlow_Debug_KRS",
+      "targetKb": "KBLoadFlow_KRS",
+      "name": "KBTargetSpecifyAndLoadSource",
+      "stem": "KBTargetSpecifyAndLoadSource",
+      "rounds": 180,
+      "args": {},
+      "stubs": {
+        "KBTargetSpecifyConfirm": {
+          "stem": "KBTargetSpecifyConfirm_DbgReplace",
+          "out": 10
+        },
+        "KBLoadRequest": {
+          "stem": "KBLoadRequest_DbgReplace",
+          "out": 103
+        }
+      },
+      "expect": {
+        "SpecSrcOut": 113
+      },
+      "expectStubs": [
+        "KBTargetSpecifyConfirm",
+        "KBLoadRequest"
+      ],
+      "note": "检验加载流程知识库 KBTargetSpecifyAndLoad 完成目标指明后拆分为 KBTargetSpecifyConfirm 与 KBLoadRequest 两个子任务并汇聚（10+103=113）。"
+    },
+    {
+      "id": "kbdepend_load_request_decomp",
+      "owner": "KBDepend_Debug_KRS",
+      "targetKb": "KBDepend_KRS",
+      "name": "KBLoadRequestSource",
+      "stem": "KBLoadRequestSource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "KBDependTraverseStep": {
+          "stem": "KBDependTraverseStep_DbgReplace",
+          "out": 104
+        }
+      },
+      "expect": {
+        "LoadSrcOut": 104
+      },
+      "expectStubs": [
+        "KBDependTraverseStep"
+      ],
+      "note": "检验依赖分析知识库 KBLoadRequest 初始化拓扑计划表单后拆分为 KBDependTraverseStep 遍历子任务并在收尾释放计划表单。"
+    },
+    {
+      "id": "kbcomm_channel_check_decomp",
+      "owner": "KBComm_Debug_KRS",
+      "targetKb": "KBComm_KRS",
+      "name": "KBCommChannelCheckSource",
+      "stem": "KBCommChannelCheckSource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "KBCommHandshakeStep": {
+          "stem": "KBCommHandshakeStep_DbgReplace",
+          "out": 50
+        }
+      },
+      "expect": {
+        "CommSrcOut": 50
+      },
+      "expectStubs": [
+        "KBCommHandshakeStep"
+      ],
+      "note": "检验通信知识库 KBCommChannelCheck 执行连通性探活后拆分为 KBCommHandshakeStep 协议握手子任务并收敛。"
+    },
+    {
+      "id": "kbsync_pull_kb_decomp",
+      "owner": "KBSync_Debug_KRS",
+      "targetKb": "KBSync_KRS",
+      "name": "KBSyncPullKBSource",
+      "stem": "KBSyncPullKBSource",
+      "rounds": 180,
+      "args": {},
+      "stubs": {
+        "KBSyncPullKBPrimary": {
+          "stem": "KBSyncPullKBPrimary_DbgReplace",
+          "out": 0
+        },
+        "KBSyncPullKBRetry": {
+          "stem": "KBSyncPullKBRetry_DbgReplace",
+          "out": 0
+        }
+      },
+      "expect": {
+        "SyncSrcOut": 500
+      },
+      "expectStubs": [
+        "KBSyncPullKBPrimary",
+        "KBSyncPullKBRetry"
+      ],
+      "note": "检验本地化/同步知识库 KBSyncPullKB 依次拆分为首选通道拉取 KBSyncPullKBPrimary 与优先级反转重试 KBSyncPullKBRetry，双双失败时显式产出错误信号 500。"
+    },
+    {
+      "id": "kbunloadflow_request_decomp",
+      "owner": "KBUnloadFlow_Debug_KRS",
+      "targetKb": "KBUnloadFlow_KRS",
+      "name": "KBUnloadRequestSource",
+      "stem": "KBUnloadRequestSource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "KBUnloadExecute": {
+          "stem": "KBUnloadExecute_DbgReplace",
+          "out": 201
+        }
+      },
+      "expect": {
+        "UnldSrcOut": 201
+      },
+      "expectStubs": [
+        "KBUnloadExecute"
+      ],
+      "note": "检验卸载流程知识库 KBUnloadRequest 加防重锁后拆分为 KBUnloadExecute 启发性子任务并在完成后解锁返回 201。"
+    },
+    {
+      "id": "kbversion_check_update_decomp",
+      "owner": "KBVersion_Debug_KRS",
+      "targetKb": "KBVersion_KRS",
+      "name": "KBVersionCheckAndUpdateSource",
+      "stem": "KBVersionCheckAndUpdateSource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "KBVersionDispatchUpdate": {
+          "stem": "KBVersionDispatchUpdate_DbgReplace",
+          "out": 300
+        }
+      },
+      "expect": {
+        "VerSrcOut": 300
+      },
+      "expectStubs": [
+        "KBVersionDispatchUpdate"
+      ],
+      "note": "检验版本控制知识库 KBVersionCheckAndUpdate 执行线性版本戳比对后拆分为 KBVersionDispatchUpdate 更新分派子任务并收敛。"
+    },
+    {
+      "id": "kbpublish_register_kb_decomp",
+      "owner": "KBPublish_Debug_KRS",
+      "targetKb": "KBPublish_KRS",
+      "name": "KBPublishRegisterKBSource",
+      "stem": "KBPublishRegisterKBSource",
+      "rounds": 180,
+      "args": {},
+      "stubs": {
+        "KBPublishAllocateStep": {
+          "stem": "KBPublishAllocateStep_DbgReplace",
+          "out": 2
+        },
+        "KBPublishExportStep": {
+          "stem": "KBPublishExportStep_DbgReplace",
+          "out": 1
+        }
+      },
+      "expect": {
+        "PubSrcOut": 3
+      },
+      "expectStubs": [
+        "KBPublishAllocateStep",
+        "KBPublishExportStep"
+      ],
+      "note": "检验发布知识库 KBPublishRegisterKB 核验本地知识库后依次拆分为锚定/版本分配 KBPublishAllocateStep 与注册表导出 KBPublishExportStep（2+1=3）。"
     }
   ]
 }

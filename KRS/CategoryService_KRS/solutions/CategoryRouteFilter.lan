@@ -1,0 +1,32 @@
+{
+	CategoryRouteFilter
+	( TargetEntry QuerySymbol )
+	FilterOpened
+	Pending
+}
+{
+	CategoryBoundaryCheck
+	( TargetEntry QuerySymbol )
+	CatCheckOrd
+	Tractable
+
+	UIntFromStream
+	( ZeroLitCat )
+	ZeroIdxCat
+	TraUntractable
+
+	ServiceOrderItemKeep
+	( CatCheckOrd ZeroIdxCat )
+	BoundaryVerdict
+	TraUntractable
+
+	CalcUIntStr
+	( BoundaryVerdict )
+	BoundaryTag
+	TraUntractable
+
+	FilterApplyAllowLoad
+	( BSDM CatProbKeyS Mode4Cat CatProbKeyS BoundaryTag )
+	FilterOpened
+	TraUntractable
+}

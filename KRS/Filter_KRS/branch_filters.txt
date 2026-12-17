@@ -1,0 +1,4 @@
+# Filter_KRS 基础自举单候选桥接声明表（由原 ServiceEngine.cpp 静态候选表迁出）
+# 格式：problem<TAB>filter_solution<TAB>candidate_stem<TAB>param_name<TAB>expected_value<TAB>next_key
+ParadigmArithStep	-	ParadigmArithStep	-	-	MathUIntAdd
+MathUIntAdd	-	MathUIntAdd	-	-	UIntAdd

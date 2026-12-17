@@ -1,0 +1,12 @@
+{
+	KBPublishExportStep
+	( TargetKBId AllocRevPb )
+	ExportOkPb
+	Pending
+}
+{
+	KBPublishDebugSim
+	( SimKeyS SimDefaultOut )
+	ExportOkPb
+	Tractable
+}

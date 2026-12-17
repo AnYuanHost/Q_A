@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBServerPullSingleKB Unlimited Login
+ZeroTxtCm String 0 Unlimited Common
+OneTxtCm String 1 Unlimited Common
+TwoTxtCm String 2 Unlimited Common
+PingOkC String Slot_PingOkC_KBServerPullSingleKB Unlimited Login
+XferOrdC String Slot_XferOrdC_KBServerPullSingleKB Unlimited Login
+Idx0Cm String Slot_Idx0Cm_KBServerPullSingleKB Unlimited Login
+XferOkC String Slot_XferOkC_KBServerPullSingleKB Unlimited Login
+Idx1Cm String Slot_Idx1Cm_KBServerPullSingleKB Unlimited Login
+StagePathC String Slot_StagePathC_KBServerPullSingleKB Unlimited Login
+Idx2Cm String Slot_Idx2Cm_KBServerPullSingleKB Unlimited Login
+ExpectShaC String Slot_ExpectShaC_KBServerPullSingleKB Unlimited Login
+VerOrdC String Slot_VerOrdC_KBServerPullSingleKB Unlimited Login
+VerOkC String Slot_VerOkC_KBServerPullSingleKB Unlimited Login
+PullVerifyOk String Slot_PullVerifyOk_KBServerPullSingleKB Unlimited Login

@@ -184,7 +184,9 @@ const asyncChecks = [
     assert(Array.isArray(snap.solutions) && snap.solutions.length > 0, '离线快照缺少解决方案清单');
     assert(snap.solutionGraphs && Array.isArray(snap.solutionGraphs.items), '离线快照缺少全部方案流图');
     assert(snap.kbDepend && Array.isArray(snap.kbDepend.items), '离线快照缺少知识库依赖图');
-    return `超索引 ${status.superIndexCount} · 知识域 ${domains.length} · 方案 ${snap.solutions.length}`;
+    assert(snap.kbLifecycle && Array.isArray(snap.kbLifecycle.entries) && snap.kbLifecycle.entries.length >= 100,
+      '离线快照缺少知识库生命周期名录（期望 ≥100 条）');
+    return `超索引 ${status.superIndexCount} · 知识域 ${domains.length} · 方案 ${snap.solutions.length} · 名录 ${snap.kbLifecycle.entries.length}`;
   }],
 ];
 

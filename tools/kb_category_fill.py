@@ -122,6 +122,41 @@ EXPORTED_MAPS_BY_DIR = {
     'CategoryService_KRS': [
         'CategoryProbe', 'CategoryBoundaryCheck', 'CategorySync', 'CategoryAudit',
     ],
+    'KBEntry_KRS': [
+        'KBEntryReloadCatalog', 'KBEntryQueryRecord', 'KBEntryUpsertState',
+        'KBEntryTryLock', 'KBEntryUnlock', 'KBEntryAllocContext',
+        'KBEntryLoadIntentionality', 'KBEntryLoadPluginDll',
+        'KBEntryRegisterSolutions', 'KBEntryUnregisterSolutions',
+        'KBEntryUnloadPluginDll', 'KBEntryReleaseContext',
+    ],
+    'KBLoadFlow_KRS': [
+        'KBLoadFlowEvalCandidate', 'KBTargetSpecifyResolve',
+        'KBLifecycleQueuePush', 'KBLifecycleQueuePoll',
+    ],
+    'KBDepend_KRS': [
+        'KBDependBuildTopoPlan', 'KBDependPlanNext',
+        'KBDependCheckReverseRefs', 'KBDependReleasePlan',
+        'KBDependDrainMidPrereqs',
+    ],
+    'KBComm_KRS': [
+        'KBCommPackVerify', 'KBGitPing', 'KBGitTransferRoster',
+        'KBGitTransferSingleKB', 'KBServerPing',
+        'KBServerTransferRoster', 'KBServerTransferSingleKB',
+    ],
+    'KBSync_KRS': [
+        'KBSyncEvalPrimaryRoute', 'KBSyncEvalInvertedRoute',
+        'KBSyncAtomicCommitKB', 'KBSyncCommitRoster',
+    ],
+    'KBVersion_KRS': [
+        'KBVersionCompareTarget', 'KBVersionNextInstalled', 'KBVersionSyncLocalStamp',
+    ],
+    'KBPublish_KRS': [
+        'KBPublishValidateLocal', 'KBPublishAllocOrBumpAnchor', 'KBPublishExportToRegistry',
+    ],
+    'KBUnloadFlow_KRS': [
+        'KBUnloadFlowEvalCandidate', 'KBUnloadFirstDependent',
+        'KBUnloadDrainRemainingDeps',
+    ],
     'Calc_Debug_KRS': ['CalcDebugSim'],
     'Math_Debug_KRS': ['MathDebugSim'],
     'LogicSyllogism_Debug_KRS': ['LogicDebugSim'],
@@ -139,6 +174,14 @@ EXPORTED_MAPS_BY_DIR = {
     'QuestionFlowMaintain_Debug_KRS': ['QfmDebugSim'],
     'Constant_Debug_KRS': ['ConstantDebugSim'],
     'CategoryService_Debug_KRS': ['CategoryDebugSim'],
+    'KBEntry_Debug_KRS': ['KBEntryDebugSim'],
+    'KBLoadFlow_Debug_KRS': ['KBLoadFlowDebugSim'],
+    'KBDepend_Debug_KRS': ['KBDependDebugSim'],
+    'KBComm_Debug_KRS': ['KBCommDebugSim'],
+    'KBSync_Debug_KRS': ['KBSyncDebugSim'],
+    'KBVersion_Debug_KRS': ['KBVersionDebugSim'],
+    'KBPublish_Debug_KRS': ['KBPublishDebugSim'],
+    'KBUnloadFlow_Debug_KRS': ['KBUnloadFlowDebugSim'],
 }
 
 # 认识论 25 库逐库精准专题定义
@@ -380,6 +423,46 @@ SPECIFIC_PROFILES = {
         'dom.debug', 'sandbox_harness',
         '沙盒调试知识库：把 13 个 sandbox.* 调试操作、8 个调试阶段、L1/L2/L3 三层故障归因及 SolutionReplace 子图替换检验链封装为可审计的一等意向性对象体系。',
         ['在非 --sandbox 正式生产守护进程中注入测试桩或篡改正式业务路由'],
+    ),
+    'KBEntry_KRS': (
+        'dom.service', 'kb_entry_foundation',
+        '条目维护知识库：维护外部持久化条目字典配置（kb_catalog.json）、运行期挂载态与防重互斥锁，提供单库四步原子挂载（分配语境、注入意向性网络、装载 DLL 桥接 UMS、注册自举解法）与三步逆序卸载执行方案，解耦动态库与内核 65558 登记表。',
+        ['多库依赖拓扑递归排序（委派 KBDepend_KRS）', '远端网络拉取传输（委派 KBSync_KRS / KBComm_KRS）'],
+    ),
+    'KBLoadFlow_KRS': (
+        'dom.service', 'kb_load_orchestration',
+        '加载流程知识库：承载加卸载请求服务循环、人/AI 指明前置入口（KBTargetSpecify）以及针对单库实际加载问题（KBLoadExecute）的专属分支筛选解决方案，按字典状态精确分派本地装载或远端拉取。',
+        ['底层 SubEES/DLL 物理装载实现（委派 KBEntry_KRS）', '依赖 DAG 拓扑展开（委派 KBDepend_KRS）'],
+    ),
+    'KBDepend_KRS': (
+        'dom.service', 'kb_dependency_planner',
+        '知识库依赖分析知识库：依据条目字典前置冗余依赖表执行有向图拓扑排序与环检测，将高层请求“加载 A”拆解为拓扑序“只加载 X”遍历链并提供已挂载幂等守卫。',
+        ['亲自执行文件同步或 DLL 挂载（抛出单库实际加载任务交由 KBLoadFlow_KRS 捕获）'],
+    ),
+    'KBComm_KRS': (
+        'dom.service', 'kb_comm_transport',
+        '通信知识库：统一协议封包纠错与 SHA-256 完整性校验，分层封装 Git 通信族（单仓稀疏检出名单与单库）及知识库服务器通信族（探活 ping、传输与核验五步标准方案）。',
+        ['主备通道优先级裁决与反转重试策略（委派 KBSync_KRS）', '直接向内核 EES 挂载语境'],
+    ),
+    'KBSync_KRS': (
+        'dom.service', 'kb_localization_sync',
+        '本地化/同步知识库：提供远端总名单获取与单库拉取主问题，通过首选路由筛选 1 与失败重试优先级反转筛选 2 协调 Git 与服务器双通道容错拉取，并执行暂存区原子落盘替换。',
+        ['底层传输协议指令实现（委派 KBComm_KRS）', '落盘后直接绕过加载流程修改运行期语境（委派 KBLoadFlow_KRS）'],
+    ),
+    'KBVersion_KRS': (
+        'dom.service', 'kb_version_control',
+        '版本控制知识库：基于轻量级线性版本戳（rev + semver + manifestSha256）巡检比对本地与远端名单版本差异，编排冷更新拉取或已挂载库“安全卸载 -> 拉取 -> 重挂载”热更新闭环。',
+        ['在内核问答流图内引入复杂多分支合并冲突树（复杂源码历史归属底层 Git 仓库）'],
+    ),
+    'KBPublish_KRS': (
+        'dom.service', 'kb_publish_registry',
+        '发布知识库：核验待发布知识库的范畴声明与合并存储完整性，为新库分配全局唯一锚定信息（anchorUid 与私域偏移段），为改动库推进线性修订号并导出至注册表仓库。',
+        ['介入常规领域推理问答求解'],
+    ),
+    'KBUnloadFlow_KRS': (
+        'dom.service', 'kb_unload_orchestration',
+        '卸载流程知识库：独立管辖知识库卸载请求门控、逆依赖活跃引用安全检查（默认阻塞保护与可选逆拓扑级联卸载）以及 KBUnloadExecute 专属分支筛选方案，分派至条目维护库完成逆序安全卸载。',
+        ['强制卸载内核静态种子库', '直接绕过逆依赖检查销毁正被上游库引用的语境'],
     ),
 }
 

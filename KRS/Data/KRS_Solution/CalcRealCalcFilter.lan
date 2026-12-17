@@ -1,0 +1,12 @@
+{
+	CalcRealCalcFilter
+	( AInS BInS OpInS )
+	FilterOpened
+	Pending
+}
+{
+	FilterApplyAllowLoad
+	( BSDM RealCalcProbS Mode4 RealCalcProbS OpInS )
+	FilterOpened
+	Tractable
+}

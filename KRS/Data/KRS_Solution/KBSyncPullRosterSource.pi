@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_KBSyncPullRosterSource Unlimited Common
+RosterTag String default_roster Unlimited Common
+RosTagCopy String Slot_RosTagCopy_KBSyncPullRosterSource Unlimited Login
+RosSrcOut String Slot_RosSrcOut_KBSyncPullRosterSource Unlimited Login

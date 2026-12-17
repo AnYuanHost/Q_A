@@ -1,0 +1,24 @@
+{
+	KBSyncPullKB
+	( TargetKBId )
+	SyncResultCode
+	Pending
+}
+{
+	CopyElement
+	TargetKBId
+	SyncIdCopy
+	Tractable
+	KBSyncPullKBPrimary
+	( SyncIdCopy )
+	PrimaryOk
+	Untractable
+	KBSyncPullKBRetry
+	( SyncIdCopy PrimaryOk )
+	FinalPullOk
+	Untractable
+	KBSyncAtomicCommitKB
+	( SyncIdCopy FinalPullOk )
+	SyncResultCode
+	TraUntractable
+}

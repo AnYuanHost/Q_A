@@ -1,4 +1,6 @@
 ﻿#include"All_Service_Base.h"
+#include"KBLifecycle_Base.h"
+#include"Fast_CMD/h.cpp/Dictionaries_CMD.h"
 extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int uPeriod);
 #pragma comment(lib, "winmm.lib")
 
@@ -33,6 +35,7 @@ namespace Q_A {
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"ESM_Manage/h.cpp/All_ESM_Manage.h"
+#include"Bootstrap_Base/h.cpp/SolutionBootstrap.h"
 #include<mutex>
 #include<exception>
 #include<set>
@@ -5005,6 +5008,7 @@ int ServiceDaemonMain(bool Sandbox)
 			G_KbEnvP = &Environment;
 			extern Element* SvcUiDataEnvP;
 			SvcUiDataEnvP = &Environment;
+			KBLifecycleBindEnvironment(&Environment, nullptr);
 			std::cout << "kernel dictionaries loaded\n";
 
 // ===== 统一挂接两个插件库的宿主表 =====
@@ -5057,6 +5061,7 @@ int ServiceDaemonMain(bool Sandbox)
 					GetEleOrder(PrepDomain, 1).KeySpace != nullptr) {
 					gSvcEngine |= GetEleOrder(PrepDomain, 1);
 					gSvcEngineP = &gSvcEngine;
+					KBLifecycleBindEnvironment(&Environment, &gSvcEngine);
 					// 默�?��?�主派发：ServiceLoop 脚本�?�?尚未稳定领取请求�?
 					// 显式设置 Q_A_SVC_ENGINE=1 才启用引擎驱动�??
 					gEngineDriven = GetEnvironmentVariableA("Q_A_SVC_ENGINE", nullptr, 0) != 0;
@@ -11437,6 +11442,55 @@ else if (Op == "imgui.runscript") {
 					ReleaseElementFunction(EmptyElement, ROut);
 				}
 			}
+			else if (Op == "sandbox.branch.register" || Op == "sandbox.branch.clear") {
+				extern bool SvcSandboxPopulateBranchFilters(Element& Env);
+				extern void SvcRetireDbgRouteKey(Element& Env, const std::string& K);
+				if (!Sandbox || KbDomainP == nullptr) {
+					Ok = false; Err = Sandbox ? "kernel_not_ready" : "unknown_op";
+					Pack(3, OpOut, PayPkg);
+				}
+				else if (Op == "sandbox.branch.clear") {
+					BootstrapBranchFilterClearRuntimeOnly();
+					BootstrapBranchFilterResetGates();
+					try { SvcSandboxPopulateBranchFilters(Environment); } catch (...) {}
+					Element CP;
+					UIntPkg(1u, CP);
+					ObjPkg({ {"code",&CP} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, CP);
+				}
+				else {
+					Element ParamsOut;
+					SvcField(Req, "params", ParamsOut);
+					BootstrapBranchCandidateSpec Spec;
+					Spec.ProblemKey = SvcWsStrParam(ParamsOut, "problem");
+					Spec.FilterKey = SvcWsStrParam(ParamsOut, "filter");
+					Spec.CandidateStem = SvcWsStrParam(ParamsOut, "candidate");
+					Spec.ArchiveSI = SvcWsUIntParam(ParamsOut, "archive", 0);
+					Spec.ParamName = SvcWsStrParam(ParamsOut, "param");
+					Spec.SymbolValue = SvcWsStrParam(ParamsOut, "symbol");
+					if (Spec.SymbolValue.empty()) Spec.SymbolValue = SvcWsStrParam(ParamsOut, "value");
+					Spec.NextKey = SvcWsStrParam(ParamsOut, "nextKey");
+					Spec.RuntimeOnly = true;
+					ReleaseElementFunction(EmptyElement, ParamsOut);
+
+					unsigned int PageSI = BootstrapBranchFilterRegisterSpec(Spec);
+					if (PageSI == 0) {
+						Ok = false; Err = "invalid_branch_spec";
+						Pack(3, OpOut, PayPkg);
+					}
+					else {
+						try { SvcRetireDbgRouteKey(Environment, Spec.ProblemKey); } catch (...) {}
+						bool PopOk = false;
+						try { PopOk = SvcSandboxPopulateBranchFilters(Environment); } catch (...) { PopOk = false; }
+						Element CP, PP;
+						UIntPkg(PopOk ? 1u : 3u, CP);
+						UIntPkg(PageSI, PP);
+						ObjPkg({ {"code",&CP},{"pageSI",&PP} }, PayPkg);
+						ReleaseElementFunction(EmptyElement, CP);
+						ReleaseElementFunction(EmptyElement, PP);
+					}
+				}
+			}
 			else if (Op == "sandbox.load") {
 				if (!Sandbox) {
 					Ok = false; Err = "unknown_op";
@@ -12223,6 +12277,313 @@ else if (Op == "imgui.runscript") {
 					ReleaseElementFunction(EmptyElement, PassP);
 					ReleaseElementFunction(EmptyElement, DriftP);
 					for (size_t I = 0; I < Items.size(); I++) ReleaseElementFunction(EmptyElement, Items[I]);
+					Ok = true;
+				}
+			}
+			else if (Op == "kb.catalog.list") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				bool ForceReload = SvcWsBoolParam(ParamsOut, "reload", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				unsigned int Tot = 0, Mnt = 0;
+				KBLifecycleReloadCatalogImpl(ForceReload, Tot, Mnt);
+				std::vector<KBCatalogEntryView> Entries;
+				KBLifecycleListCatalogImpl(Entries);
+				std::vector<Element> Items(Entries.size());
+				std::vector<Element*> ItemPtrs;
+				unsigned int SeedCnt = 0, LocCnt = 0;
+				for (size_t I = 0; I < Entries.size(); I++) {
+					const KBCatalogEntryView& E = Entries[I];
+					if (E.IsSeed) SeedCnt++;
+					if (E.IsLocalized) LocCnt++;
+					std::vector<Element> DepStrs(E.DependKBIds.size());
+					std::vector<Element*> DepPtrs;
+					for (size_t D = 0; D < E.DependKBIds.size(); D++) {
+						StrPkgN(E.DependKBIds[D], DepStrs[D]);
+						DepPtrs.push_back(&DepStrs[D]);
+					}
+					Element IdP, NmP, SeedP, AutoP, UidP, OffP, LocP, MntP, ProfP, CtxP, RefP, RevP, SemP, ShaP;
+					Element DllP, SolP, OrigP, DomP, SumP, KwP, DepsArrP;
+					StrPkgN(E.KBId, IdP);
+					StrPkgN(E.Name, NmP);
+					UIntPkg(E.IsSeed ? 1u : 0u, SeedP);
+					UIntPkg(E.AutoMount ? 1u : 0u, AutoP);
+					UIntPkg(E.AnchorUid, UidP);
+					UIntPkg(E.ISIOffset, OffP);
+					UIntPkg(E.IsLocalized ? 1u : 0u, LocP);
+					UIntPkg(E.IsMounted ? 1u : 0u, MntP);
+					StrPkgN(E.LoadProfile, ProfP);
+					UIntPkg(E.RuntimeContextSI, CtxP);
+					UIntPkg(E.ActiveRefCount, RefP);
+					UIntPkg(E.Rev, RevP);
+					StrPkgN(E.Semver, SemP);
+					StrPkgN(E.ManifestSha256, ShaP);
+					UIntPkg(E.HasDll ? 1u : 0u, DllP);
+					UIntPkg((E.HasSolutions || E.HasBranchFilters) ? 1u : 0u, SolP);
+					StrPkgN(E.OriginChannel, OrigP);
+					StrPkgN(E.EvalDomain, DomP);
+					StrPkgN(E.EvalSummary, SumP);
+					StrPkgN(E.EvalKeywords, KwP);
+					ArrPkg(DepPtrs, DepsArrP);
+					ObjPkg({
+						{"kbId",&IdP},{"name",&NmP},{"isSeed",&SeedP},{"autoMount",&AutoP},
+						{"anchorUid",&UidP},{"isiOffset",&OffP},{"isLocalized",&LocP},
+						{"isMounted",&MntP},{"loadProfile",&ProfP},{"contextSI",&CtxP},
+						{"activeRefCount",&RefP},{"rev",&RevP},{"semver",&SemP},{"manifestSha256",&ShaP},
+						{"hasDll",&DllP},{"hasSolutions",&SolP},{"originChannel",&OrigP},
+						{"evalDomain",&DomP},{"evalSummary",&SumP},{"evalKeywords",&KwP},
+						{"dependKBIds",&DepsArrP}
+					}, Items[I]);
+					ItemPtrs.push_back(&Items[I]);
+				}
+				KBSyncRouteConfigView RCfg;
+				KBLifecycleGetRouteConfigImpl(RCfg);
+				Element RPrimP, RFbP, RGitP, RSrvP, RGitEnP, RSrvEnP, RouteObjP;
+				StrPkgN(RCfg.PrimaryChannel, RPrimP);
+				StrPkgN(RCfg.FallbackChannel, RFbP);
+				StrPkgN(RCfg.GitRepoUrl, RGitP);
+				StrPkgN(RCfg.ServerEndpoint, RSrvP);
+				UIntPkg(RCfg.GitEnabled ? 1u : 0u, RGitEnP);
+				UIntPkg(RCfg.ServerEnabled ? 1u : 0u, RSrvEnP);
+				ObjPkg({
+					{"primaryChannel",&RPrimP},{"fallbackChannel",&RFbP},
+					{"gitRepoUrl",&RGitP},{"serverEndpoint",&RSrvP},
+					{"gitEnabled",&RGitEnP},{"serverEnabled",&RSrvEnP}
+				}, RouteObjP);
+
+				Element ArrE, TotP, MntTotP, SeedTotP, LocTotP;
+				ArrPkg(ItemPtrs, ArrE);
+				UIntPkg(Tot, TotP);
+				UIntPkg(Mnt, MntTotP);
+				UIntPkg(SeedCnt, SeedTotP);
+				UIntPkg(LocCnt, LocTotP);
+				ObjPkg({
+					{"total",&TotP},{"mounted",&MntTotP},{"seeds",&SeedTotP},
+					{"localized",&LocTotP},{"routeConfig",&RouteObjP},{"entries",&ArrE}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.catalog.reload") {
+				unsigned int Tot = 0, Mnt = 0;
+				KBLifecycleReloadCatalogImpl(true, Tot, Mnt);
+				Element TotP, MntP;
+				UIntPkg(Tot, TotP);
+				UIntPkg(Mnt, MntP);
+				ObjPkg({ {"total",&TotP},{"mounted",&MntP} }, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.sync.route") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				bool GetOnly = SvcWsBoolParam(ParamsOut, "getOnly", false);
+				std::string Primary = SvcWsStrParam(ParamsOut, "primaryChannel");
+				std::string GitRepo = SvcWsStrParam(ParamsOut, "gitRepoUrl");
+				std::string ServerEp = SvcWsStrParam(ParamsOut, "serverEndpoint");
+				bool GitEn = SvcWsBoolParam(ParamsOut, "gitEnabled", true);
+				bool SrvEn = SvcWsBoolParam(ParamsOut, "serverEnabled", true);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				bool Saved = GetOnly ? true : KBLifecycleSetRouteConfigImpl(Primary, GitRepo, ServerEp, GitEn, SrvEn);
+				KBSyncRouteConfigView RCfg;
+				KBLifecycleGetRouteConfigImpl(RCfg);
+				Element OkP, RPrimP, RFbP, RGitP, RSrvP, RGitEnP, RSrvEnP;
+				UIntPkg(Saved ? 1u : 0u, OkP);
+				StrPkgN(RCfg.PrimaryChannel, RPrimP);
+				StrPkgN(RCfg.FallbackChannel, RFbP);
+				StrPkgN(RCfg.GitRepoUrl, RGitP);
+				StrPkgN(RCfg.ServerEndpoint, RSrvP);
+				UIntPkg(RCfg.GitEnabled ? 1u : 0u, RGitEnP);
+				UIntPkg(RCfg.ServerEnabled ? 1u : 0u, RSrvEnP);
+				ObjPkg({
+					{"saved",&OkP},{"primaryChannel",&RPrimP},{"fallbackChannel",&RFbP},
+					{"gitRepoUrl",&RGitP},{"serverEndpoint",&RSrvP},
+					{"gitEnabled",&RGitEnP},{"serverEnabled",&RSrvEnP}
+				}, PayPkg);
+				Ok = Saved;
+				if (!Saved) Err = "route_save_failed";
+			}
+			else if (Op == "kb.lifecycle.specify") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Query = SvcWsStrParam(ParamsOut, "query");
+				if (Query.empty()) Query = SvcWsStrParam(ParamsOut, "kbId");
+				std::string Mode = SvcWsStrParam(ParamsOut, "mode");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostSpecifyResult R;
+				KBLifecycleHostSpecifyImpl(Query, Mode, R);
+				Element OkP, IdP, NmP, ScP, SdP, LocP, MntP, PfP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				StrPkgN(R.KBId, IdP);
+				StrPkgN(R.Name, NmP);
+				UIntPkg(R.Score, ScP);
+				UIntPkg(R.IsSeed ? 1u : 0u, SdP);
+				UIntPkg(R.IsLocalized ? 1u : 0u, LocP);
+				UIntPkg(R.IsMounted ? 1u : 0u, MntP);
+				StrPkgN(R.LoadProfile, PfP);
+				ObjPkg({
+					{"ok",&OkP},{"kbId",&IdP},{"name",&NmP},{"score",&ScP},
+					{"isSeed",&SdP},{"isLocalized",&LocP},{"isMounted",&MntP},{"loadProfile",&PfP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.lifecycle.load") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string Target = SvcWsStrParam(ParamsOut, "kbId");
+				if (Target.empty()) Target = SvcWsStrParam(ParamsOut, "query");
+				std::string Mode = SvcWsStrParam(ParamsOut, "mode");
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostLoadResult R;
+				KBLifecycleHostLoadImpl(Target, Mode, R);
+				std::vector<Element> PlanStrs(R.PlanOrder.size()), LoadStrs(R.LoadedKBs.size());
+				std::vector<Element*> PlanPtrs, LoadPtrs;
+				for (size_t I = 0; I < R.PlanOrder.size(); I++) {
+					StrPkgN(R.PlanOrder[I], PlanStrs[I]);
+					PlanPtrs.push_back(&PlanStrs[I]);
+				}
+				for (size_t I = 0; I < R.LoadedKBs.size(); I++) {
+					StrPkgN(R.LoadedKBs[I], LoadStrs[I]);
+					LoadPtrs.push_back(&LoadStrs[I]);
+				}
+				Element OkP, CdP, IdP, NmP, PfP, ScP, CtxP, PlanArrP, LoadArrP, SumP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				UIntPkg(R.Code, CdP);
+				StrPkgN(R.KBId, IdP);
+				StrPkgN(R.Name, NmP);
+				StrPkgN(R.LoadProfile, PfP);
+				UIntPkg(R.Score, ScP);
+				UIntPkg(R.ContextSI, CtxP);
+				ArrPkg(PlanPtrs, PlanArrP);
+				ArrPkg(LoadPtrs, LoadArrP);
+				StrPkgN(R.Summary, SumP);
+				ObjPkg({
+					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"name",&NmP},
+					{"loadProfile",&PfP},{"score",&ScP},{"contextSI",&CtxP},
+					{"planOrder",&PlanArrP},{"loadedKBs",&LoadArrP},{"summary",&SumP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.lifecycle.unload") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string KBId = SvcWsStrParam(ParamsOut, "kbId");
+				bool Cascade = SvcWsBoolParam(ParamsOut, "cascade", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostUnloadResult R;
+				KBLifecycleHostUnloadImpl(KBId, Cascade, R);
+				Element OkP, CdP, IdP, CntP, RefP, DepP, SumP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				UIntPkg(R.Code, CdP);
+				StrPkgN(R.KBId, IdP);
+				UIntPkg(R.UnloadedCount, CntP);
+				UIntPkg(R.ActiveRefCount, RefP);
+				StrPkgN(R.FirstDependent, DepP);
+				StrPkgN(R.Summary, SumP);
+				ObjPkg({
+					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"unloadedCount",&CntP},
+					{"activeRefCount",&RefP},{"firstDependent",&DepP},{"summary",&SumP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.sync.pull") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string KBId = SvcWsStrParam(ParamsOut, "kbId");
+				bool RosterOnly = SvcWsBoolParam(ParamsOut, "rosterOnly", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostSyncResult R;
+				KBLifecycleHostSyncPullImpl(KBId, RosterOnly, R);
+				Element OkP, CdP, IdP, RosP, ChP, InvP, RevP, SemP, ShaP, SumP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				UIntPkg(R.Code, CdP);
+				StrPkgN(R.KBId, IdP);
+				UIntPkg(R.RosterOnly ? 1u : 0u, RosP);
+				StrPkgN(R.ChannelUsed, ChP);
+				UIntPkg(R.PriorityInverted ? 1u : 0u, InvP);
+				UIntPkg(R.Rev, RevP);
+				StrPkgN(R.Semver, SemP);
+				StrPkgN(R.ManifestSha256, ShaP);
+				StrPkgN(R.Summary, SumP);
+				ObjPkg({
+					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"rosterOnly",&RosP},
+					{"channelUsed",&ChP},{"priorityInverted",&InvP},{"rev",&RevP},
+					{"semver",&SemP},{"manifestSha256",&ShaP},{"summary",&SumP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.version.check") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string KBId = SvcWsStrParam(ParamsOut, "kbId");
+				bool ApplyUpd = SvcWsBoolParam(ParamsOut, "applyUpdate", false);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostVersionResult R;
+				KBLifecycleHostVersionCheckImpl(KBId, ApplyUpd, R);
+				Element OkP, CdP, IdP, VdP, ActP, UpdP, MntP, LRevP, RRevP, SemP, ShaP, SumP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				UIntPkg(R.Code, CdP);
+				StrPkgN(R.KBId, IdP);
+				UIntPkg(R.Verdict, VdP);
+				StrPkgN(R.Action, ActP);
+				UIntPkg(R.Updated ? 1u : 0u, UpdP);
+				UIntPkg(R.IsMounted ? 1u : 0u, MntP);
+				UIntPkg(R.LocalRev, LRevP);
+				UIntPkg(R.RemoteRev, RRevP);
+				StrPkgN(R.Semver, SemP);
+				StrPkgN(R.ManifestSha256, ShaP);
+				StrPkgN(R.Summary, SumP);
+				ObjPkg({
+					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"verdict",&VdP},
+					{"action",&ActP},{"updated",&UpdP},{"isMounted",&MntP},
+					{"localRev",&LRevP},{"remoteRev",&RRevP},{"semver",&SemP},
+					{"manifestSha256",&ShaP},{"summary",&SumP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.publish.register") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				std::string KBId = SvcWsStrParam(ParamsOut, "kbId");
+				std::string Semver = SvcWsStrParam(ParamsOut, "semver");
+				bool ExportRemote = SvcWsBoolParam(ParamsOut, "exportRemote", true);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				KBHostPublishResult R;
+				KBLifecycleHostPublishImpl(KBId, Semver, ExportRemote, R);
+				Element OkP, CdP, IdP, UidP, OffP, RevP, SemP, ExpP, ShaP, SumP;
+				UIntPkg(R.Ok ? 1u : 0u, OkP);
+				UIntPkg(R.Code, CdP);
+				StrPkgN(R.KBId, IdP);
+				UIntPkg(R.AnchorUid, UidP);
+				UIntPkg(R.ISIOffset, OffP);
+				UIntPkg(R.Rev, RevP);
+				StrPkgN(R.Semver, SemP);
+				UIntPkg(R.Exported ? 1u : 0u, ExpP);
+				StrPkgN(R.ManifestSha256, ShaP);
+				StrPkgN(R.Summary, SumP);
+				ObjPkg({
+					{"ok",&OkP},{"code",&CdP},{"kbId",&IdP},{"anchorUid",&UidP},
+					{"isiOffset",&OffP},{"rev",&RevP},{"semver",&SemP},
+					{"exported",&ExpP},{"manifestSha256",&ShaP},{"summary",&SumP}
+				}, PayPkg);
+				Ok = true;
+			}
+			else if (Op == "kb.seed.mark") {
+				Element ParamsOut;
+				SvcField(Req, "params", ParamsOut);
+				unsigned int EntryU = SvcWsUIntParam(ParamsOut, "entry", 0);
+				bool IsSeed = SvcWsBoolParam(ParamsOut, "isSeed", true);
+				ReleaseElementFunction(EmptyElement, ParamsOut);
+				if (EntryU == 0) {
+					Ok = false; Err = "bad_params";
+					EmptyOrderPkg(PayPkg);
+				}
+				else {
+					CoreKRSMarkEntryAsSeed(EntryU, IsSeed);
+					Element EP, SP;
+					UIntPkg(EntryU, EP);
+					UIntPkg(IsSeed ? 1u : 0u, SP);
+					ObjPkg({ {"entry",&EP},{"isSeed",&SP} }, PayPkg);
+					ReleaseElementFunction(EmptyElement, EP);
+					ReleaseElementFunction(EmptyElement, SP);
 					Ok = true;
 				}
 			}

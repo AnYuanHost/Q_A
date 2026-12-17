@@ -185,6 +185,9 @@ const DataSource = (() => {
     },
     '/kbases/categories': () => snap().kbCategories || { source: 'offline', total: 0, categorized: 0, items: [] },
     '/kbases/category-check': () => { throw new Error('离线模式不支持在线界限裁决（需启动内核 category.check）'); },
+    '/kbases/lifecycle': () => snap().kbLifecycle || {
+      source: 'offline', total: 0, mounted: 0, seeds: 0, localized: 0, routeConfig: {}, entries: [],
+    },
     '/kbases/object': (query) => {
       const q = new URLSearchParams(query || '');
       const si = Number(q.get('si'));
@@ -257,6 +260,25 @@ const DataSource = (() => {
       }
       maybeReprobe();
       return offlineGet(pathname);
+    },
+
+    /** POST 写操作接口（需在线 live 模式，业务错误原样抛出不触发离线降级） */
+    async post(pathname, body) {
+      if (mode !== 'live') {
+        maybeReprobe();
+        throw new Error('当前处于离线快照模式，请启动后端与内核服务（start-all.cmd）后执行该操作');
+      }
+      try {
+        return await apiGet(pathname, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body || {}),
+        });
+      } catch (e) {
+        if (e.apiError) throw e;
+        setMode('offline');
+        throw new Error('后端连接中断，已降级为离线快照');
+      }
     },
 
     /** 订阅模式变更（live⇄offline）：fn(mode)；返回退订函数 */

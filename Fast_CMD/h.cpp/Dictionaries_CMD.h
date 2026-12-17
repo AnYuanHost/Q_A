@@ -1,5 +1,7 @@
 ﻿#pragma once
 #include"E_S_M/h.cpp/E_S_M.h"
+#include<string>
+#include<vector>
 
 namespace Q_A {
 	bool OpenIntentionalitySuperIndexDictionariesFunction(Element& Domain, Element& Range);
@@ -145,6 +147,23 @@ namespace Q_A {
 	// 非交互式知识库依赖声明写入并持久化：Domain = Environment；
 	// Range = {EntrySI UInt, DepUIntOrder ElementOrder[UInt]}。
 	bool CoreKRSSetDependServiceFunction(Element& Domain, Element& Range);
+
+	// ===== 外部条目字典配置（kb_catalog.json）与内核 65558 种子解耦接口 =====
+	void CoreKRSMarkEntryAsSeed(unsigned int EntryU, bool IsSeed);
+	bool CoreKRSIsEntrySeed(unsigned int EntryU);
+	unsigned int CoreKRSMountAutoCatalogEntries(Element& Domain);
+	bool CoreKRSCatalogEnsureInMemoryEntry(Element& Domain, unsigned int EntryU,
+		const std::string& NameUtf8, const std::string& Folder,
+		const std::string& Relative, unsigned int DictSIU,
+		const std::string& DllAddr, const std::vector<unsigned int>& Depends);
+	bool CoreKRSCatalogMountContextOnly(Element& Domain, unsigned int EntryU,
+		unsigned int& OutContextU, unsigned int& OutOffsetU);
+	bool CoreKRSCatalogBridgeDllOnly(Element& Domain, unsigned int EntryU,
+		unsigned int KRSOffset, bool& OutDllLoaded);
+	bool CoreKRSCatalogUnbridgeDllOnly(Element& Domain, unsigned int EntryU);
+	bool CoreKRSCatalogUnmountContextOnly(Element& Domain, unsigned int EntryU,
+		bool RemoveFromInMemoryDict = false);
+
 	bool CoreKRSManagerCMDMainPrintfFunction(Element& Domain, Element& Range);
 
 	extern Map CoreKRSManagerCMDMainPrintf;

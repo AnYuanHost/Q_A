@@ -1,0 +1,15 @@
+# KBSync_KRS 双通道拉取首选筛选 1 与失败重试优先级反转筛选 2 声明表
+KBSyncPullKBPrimary	KBSyncPrimaryFilter	KBSyncPrimaryGitKB	-	git	KBGitPullSingleKB
+KBSyncPullKBPrimary	KBSyncPrimaryFilter	KBSyncPrimaryServerKB	-	server	KBServerPullSingleKB
+KBSyncPullKBPrimary	KBSyncPrimaryFilter	KBSyncPrimaryFailKB	-	primary_fail	-
+KBSyncPullKBRetry	KBSyncRetryInvertFilter	KBSyncRetryPassKB	-	skip_ok	-
+KBSyncPullKBRetry	KBSyncRetryInvertFilter	KBSyncRetryGitKB	-	git	KBGitPullSingleKB
+KBSyncPullKBRetry	KBSyncRetryInvertFilter	KBSyncRetryServerKB	-	server	KBServerPullSingleKB
+KBSyncPullKBRetry	KBSyncRetryInvertFilter	KBSyncTerminalErrKB	-	terminal_error	-
+KBSyncPullRosterPrimary	KBSyncRosterPrimaryFilter	KBSyncPrimaryGitRoster	-	git	KBGitPullRoster
+KBSyncPullRosterPrimary	KBSyncRosterPrimaryFilter	KBSyncPrimaryServerRoster	-	server	KBServerPullRoster
+KBSyncPullRosterPrimary	KBSyncRosterPrimaryFilter	KBSyncPrimaryFailRoster	-	primary_fail	-
+KBSyncPullRosterRetry	KBSyncRosterInvertFilter	KBSyncRetryPassRoster	-	skip_ok	-
+KBSyncPullRosterRetry	KBSyncRosterInvertFilter	KBSyncRetryGitRoster	-	git	KBGitPullRoster
+KBSyncPullRosterRetry	KBSyncRosterInvertFilter	KBSyncRetryServerRoster	-	server	KBServerPullRoster
+KBSyncPullRosterRetry	KBSyncRosterInvertFilter	KBSyncTerminalErrRoster	-	terminal_error	-

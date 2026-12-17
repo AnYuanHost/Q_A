@@ -5480,3 +5480,92 @@ node "前端网页/app/tools/gen-offline-data.js"
 node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
 # 浏览器实测 UIntAdd_Case 4 步 + 重置 + CalcIntAdd 自动布桩单步（0 console error），stop-all.cmd 零残留退出
 ```
+
+
+## 案例：自举构建解决方案匹配与多分支专属筛选解决方案闭环修复（2026-12-16）
+
+### 症状
+
+1. 多分支父问题（如 `Calc_KRS` 的 `RealCalc` 含 `+ - * / %` 5 条候选分支 `RealCalcToIntAdd..Mod`）在未挂载 `RealCalc_DbgReplace` 桩时无法按运行期实参选路：要么被同名空壳海报方案 `RealCalc.lan` 截流，要么 `attach=1` 下恒命中 `SMIMD` 第 0 条归档分支（`RealCalcToIntAdd`），要么在 `DbgCatchScanCore` 因 `9B` 问题键 `"RealCalc\0"` 与 `BEPD` `32B` 复合键序 `{"RealCalc", {"OpInS", "-"}}` 直接调 `ElementEqual` 恒假而全部漏捕。
+2. 标准自举匹配器 `BootstrapMatchInspireFunction` 的 `SMIMD` 分支在 `SolutionMatchFactoryMain` 成功后丢弃了携带参数与语境绑定的 `SMF_Result`（`SMRP`）；`BsJudgeParameterValue` 仅按字面量叶 `{Value, ParamName}` 比对，无法读取已部署流图节点 `{CtxSI(0xFF00), ItemKey}` 在 `EES` 中的实时参数值。
+3. 新建或扩展知识库无法在不改 C++ 硬编码表（原 `ServiceEnginePrepareFunction` 240 行 `BranchCandidateRow[]` 及 `BootstrapAttachInspireSolutionsFunction` 硬编码 `FilterSegFolder` 段白名单）的前提下注册多分支候选及专属筛选解决方案。
+
+### 定位与根因链
+
+1. **五重匹配/筛选断路**：
+   - **路由抢占**：`SandboxPrefetchRoutes` 扫描到父图中的 `RealCalc` 后编译同名 1 节点空壳 `RealCalc.lan` 写入 `1:1` `DbgRoutes`，由于 `SvcRouteOwnsKey` 优先于 `BSDM`，候选字典被完全旁路；
+   - **复合键未解包**：`DbgDictEachCore` 的 `BEPD` 分支把整棵 `{ProblemKey, Predicate}` 序作为键交给捕获比对，与节点 `MapInformation` 字节不等；
+   - **`SMIMD` 遮蔽 `BEPD`**：`SvcBSDMFindSLMInner` 先扫 `SMIMD` 再扫 `BEPD`，`attach=1` 时已挂接知识库在 `SMIMD` 中的同键首条方案恒抢先命中；
+   - **门控与 `PollingDriven` 签出窗口冲突**：在 `DbgCatchKeyedPending`（`PollingDriven` 已签出 `0xFF00:DbgRoutes`）回调内调 `SvcAutoRegisterRouteKey` 写 `EES` 的 `DbgRoutes`，PD 返回回写旧 `Routes` 副本会抹掉新登记的 `FilterKey`，造成 `*gDbgRoutesEl` 与 `EES` 失步；
+   - **生命周期细节**：① `BootstrapPostInspireQuestionFunction` 纯新投递占位复用 `ACM` 已回收地址时未调 `BootstrapBuiltBlacklistForget`，导致筛选占位落到旧地址 `a=4` 被 `BootstrapIsConstructing` 跳过；② 等待筛选期间已被 `PushBack` 晋升至 `0x102`（`Tractable|Inspire`）的父问题节点若留在 `TractableF`，下一轮会被 `AllotPD` 当原语摘成脱链 `0x105`（`Wait|Inspire`）；③ `BootstrapBuildKeyedSolution` 的 `BSDM` 字典构建分支（`Added2`/`Added3`）缺少 `BootstrapSemWatchChain`，首次执行后父问题信号量不释放；④ `CalcPostKeyedIf` 传入未置 `UINT_MAX` 的 `Addr(0)` 误触发 `RemoveNode=0` 自删首槽占位；⑤ `SandboxResetQuestionMap` 清零 `QFM_End` 时未同步清零 `QFM_LazyNumber`，导致 `QuestionFlowMaintain` 整理流图时 `QFM_End - QFM_LazyNumber` 无符号下溢。
+
+### 修复
+
+1. **声明式 + 动态多知识库分支筛选协议（`BootstrapIntentionalitySuperIndex.h`、`SolutionBootstrap.h/.cpp`、`ServiceDaemon.cpp`）**：
+   - 新增质性 `BootstrapInspireBranchFilter = 0x8102`（`SI = 164098`）、自动磁盘扫描 `KRS/*/branch_filters.txt` 及运行时 `sandbox.branch.register` / `sandbox.branch.clear` 接口；移除 `ServiceEngine.cpp` 全部硬编码 `BranchCandidateRow[]`，并将 `FilterSegFolder` 升级为动态扫描 `KRS/*/` 的 `FilterSegFolderDynamic`。
+   - 为每个分支问题分配独立 `BEPD` 页 `0x28400 + slot`（初始 `AllowLoad = false`，`CandSLM` 以 `&=` 直转所有权，旧页入退休队列），`SvcBSDMFindSLMInner` 与 `BootstrapMatchInspire` 对已登记分支问题优先走专属 `BEPD` 页，保留 `SMIMD` 的 `SMRP` 匹配结果包并补齐 `BsJudgeParameterValueWithContext` 实时 `EES` 参数求值与 `BsIsSafeElementOrder` 指针校验。
+   - 增强既有 `FilterApplyAllowLoad`（`Mode 4`）：`DictRef` 支持直接传入 `ProblemKey` 字符串流自动解析专属 `BEPD` 页超索引，兼容去尾 `\0` 字符串比对与 `{ParamName, ExpectedValue}` 嵌套判据对（零新增 DLL 导出符号）。
+2. **两阶段条件启发筛选门控与引擎生命周期加固（`SolutionBootstrap.cpp`、`ServiceEngine.cpp`）**：
+   - 实现 `BootstrapBranchFilterGateNode`：首次命中就绪多分支节点时复位其 `BEPD` 页 `AllowLoad=false`，以 `AllowDup=1` 投递 `FilterKey` 并深拷贝继承父节点 `DomainTree`，同时通过 `BsParkGatedNodeOnPendingChain` 将 `0x102`/`0x105` 父节点安全停靠回 `Pending` 链（`0x103`）；路由预热统一交由 PD 派单外的 `SandboxPrefetchRoutes` 执行；筛选落定后放行构建（无命中时按 `§3.18` 回退静态判据/首条防死锁），补齐 `BootstrapBuiltBlacklistForget`、`BootstrapSemWatchChain`（`Added2`/`Added3`）、`Addr = UINT_MAX` 初始化及 `SandboxResetQuestionMap` 中 `QFM_LazyNumber = 0` 同步复位。
+3. **跨知识库专属筛选方案落地**：
+   - `KRS/Calc_KRS/branch_filters.txt` + `KRS/Data/KRS_Solution/CalcRealCalcFilter{.lan,.pi}`（5 算符 `RealCalc` 动态选路）；
+   - `KRS/Filter_KRS/branch_filters.txt`；
+   - `KRS/CategoryService_KRS/branch_filters.txt` + `KRS/CategoryService_KRS/solutions/CategoryRouteFilter` / `CategoryRouteInScope` / `CategoryRouteOutOfScope` / `CategoryRouteCaller`（调用 `CategoryBoundaryCheck` 探测符号范畴归属后驱动 `FilterApplyAllowLoad` 选路）；所有筛选方案 `.pi` 的 `Login` 槽统一采用自命名 `String <VarName> Unlimited Login` 防键碰撞。
+
+### 验证
+
+```powershell
+python -X utf8 tools/align_check.py                                                    # 0 WARN, exit 0
+Push-Location x64\Release; .\Bootstrap_Base.exe filter; Pop-Location                   # FilterAllowLoad / BranchCandidateSelect / CandidateJudge 20/20 PASS
+python -X utf8 tools/branch_filter_verify.py                                           # RealCalc(+ - * / % 无桩 19/11/60/3/3) + CategoryRouteFilter(111/222) + 新知识库动态阈值筛选(6/115) 9/9 PASS
+python -X utf8 tools/sandbox_step_verify.py                                            # 4/4 suites PASS
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.default.json               # RESULT: PASS (2/2)
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8    # RESULT: PASS (63/63)
+```
+
+
+## 案例：知识库加载卸载生命周期解耦（8 核心库 + 8 调试库）与自举流图/语境机件加固（2026-12-17）
+
+### 背景与架构落地
+
+将动态知识库的加载、卸载、依赖图拓扑分析、Git 稀疏子目录 / 服务器双源本地化拉取、线性版本戳校验及新库发布锚点分配从系统内核知识库（`KRS/KRS_Base/65558.txt`）抽离为 **8 个核心生命周期种子知识库 + 8 个配套 `*_Debug_KRS` 调试知识库**：
+- **内核种子边界**：`KRS/KRS_Base/65558.txt` 仅保留 **18 个静态种子库**（10 个基础引擎/筛选/范畴库 + 8 个生命周期核心库 `KBEntry_KRS` `0x570000`、`KBLoadFlow_KRS` `0x580000`、`KBDepend_KRS` `0x590000`、`KBComm_KRS` `0x5A0000`、`KBSync_KRS` `0x5B0000`、`KBVersion_KRS` `0x5C0000`、`KBPublish_KRS` `0x5D0000`、`KBUnloadFlow_KRS` `0x5E0000`）；其余 **86 个动态业务与调试知识库** 全部移入扩展名录 `KRS/Data/KB_Registry/kb_catalog.json`（总计 104 条名录 + `KRS_Base` = 105 库），运行期增删改同步绝不写盘污染 `KRS_Base/65558.txt`、`65537.txt`、`65539.txt`。
+- **8 个配套调试库**：`KBEntry_Debug_KRS`..`KBPublish_Debug_KRS`（`0x710000..0x780000`）均位于扩展名录并登记至 `tools/dbg_cases.all.json`（全量扩展至 71 个声明式拆解案例）。
+
+### 定位与根因链（系统集成中暴露的五项深层引擎隐患）
+
+1. **`*_Debug_KRS` 全局 `BSDM` 同键遮蔽正式方案**：
+   - `BootstrapReadInspireDictionariesFunction` / `BootstrapAttachInspireSolutionsFunction` 全库挂载时若把 `*_Debug_KRS` 归档的 `*_DbgReplace` 一并灌入全局 `BSDM`，模拟桩会在生产/E2E 模式下抢占正式子方案。
+   - 修复：全局启发字典扫描显式跳过 `*_Debug_KRS`（调试桩仅由沙盒 `stubs` 路由按需注入），并新增 `BootstrapDetachInspireSolutions` 支持卸载时按归档 SI 区间干净摘除方案条目。
+2. **问答流图 `OrderAdd` 尾指针断链与 `SolutionReplace` 前抢跑晋升**：
+   - 嵌套子方案与分支筛选连续替换时，`BsTombstonePendingGuarded` 消费父占位后若其后继 `PANode` 在 `SolutionReplace` 重接四边界前即被 `BackPushQuestionFlowMap` 晋升入 `Pending`，会造成子图尚未落地后继已提前就绪；且 `FE[TailSlot]` 指向已摘除/断裂槽位时，`OrderAddQuestionFlowMapFunction` 直接往孤立尾槽追加会使新 `Untractable` 节点脱离 `FE[HeadSlot]` 主链（表现为 Step 12 停摆）。
+   - 修复：墓碑态引入 `0x200u`（等待 `SolutionReplace` 完成位）门控 `BackPushQuestionFlowMap` 与 `SandboxBusinessLive`；重写 `OrderAddQuestionFlowMapFunction` 从 `FE[HeadSlot]` 实走可达链、幂等防重并自动修复断裂 `FE[TailSlot]`，`SandboxChainHeal` 同步回写 `FE[Tails[H]] = LastValidA`。
+3. **`PDExecProbe` 误杀 `>= 16B` 字符串拷贝 + 嵌套工作区 `.git/config` 写限制**：
+   - `Thread_Base.cpp::PDExecProbe` 原先将一切 `Dom.Size >= sizeof(Element)`（如 `"Epi_Questions_KRS\0"` `18B` 传给 `CopyElement(&UniversalSet, &UniversalSet)`）当作 `ElementOrder` 解引用槽位指针并报 `[PDP] stage=3` 拒绝执行；同时在主仓库子目录内执行 `git sparse-checkout` 会写嵌套 `.git/config` 并受 `core.autocrlf` 影响改变清单 SHA-256。
+   - 修复：`PDExecProbe` 仅在 `Dom.Size % sizeof(Element) == 0 && DomSet != &UniversalSet` 时才按 `ElementOrder` 校验子元素；Git 稀疏检出工作目录移至 `%TEMP%\qa_kb_git_work_<PID>` 并强制 `-c core.autocrlf=false`。
+4. **`.pi` 归档 `UInt 0/1` 编码成 1B `SuperIndex` `\x02/\x03` 覆写 `0xFF00` `Engine`/`ACM`**：
+   - `ws.sol.archive` 归档 `.pi` 时，`UInt 0` 与 `UInt 1` 的 `SLPD_BaseInformation` 会编码为 1 字节 `\x02`（`SI=2=Engine`）与 `\x03`（`SI=3=ACM`），且 `SLPD_BIType == UInt_Type`（`Out.IsSI == false`）。`ServiceEngine.cpp::ReadCommonRowProbeCall` 原先仅在 `if (Out.IsSI)` 下检查 `KU == 1/2/3`，导致预热归档分支候选（如 `KBVersionUpdateHot`）时 `InitSandboxCommonVarsInner` 将 `"\x03"` 直接覆写进 `0xFF00[SI=3]` 摧毁 `ACM`（触发 `[EXP] wild-dom` -> `0xC0000005`）；同时 `InitSandboxCommonVarsInner` / `SeedSandboxLoginVarsInner` 在 `LoginElementEnvironmentSearcherFunction` 后未调 `SortElementEnvironmentSearcherFunction` 维护 `SuperIndexSubEES` 二分查找有序不变式。
+   - 修复：`ReadCommonRowProbeCall` 与 `CollectSandboxLoginKeys` 对所有 `Size <= 4` 的键无条件检查 `SuperIndexToUInt == 1/2/3` 保留位；`0xFF00` 新键 `Login` 后立即 `Sort`；`BootstrapLoadInspireDictionaries` / `BootstrapBuildInspireSolution` / `BootstrapPostInspireQuestion` 增加 `ACM` 形状与 `QuestionFlowMap` 绑定一致性校验与原地自愈；归档方案 `.pi` 中的 `0/1` 常量统一采用 `String 0/1 Unlimited Common`（由 `LcReadUInt` 无损解析）。
+5. **`Factory` 参数/语境字典浅共享源 `SLM` 叶子缓冲区导致释放悬空与 `Login->Common` 串改**：
+   - `CopySolutionLanguageParameterDictionariesFunction` 与 `ContextDictionaries` 默认浅共享源 `SLM` 行内叶子 `KeySpace`；`BsBindTreeLeavesToParamDict` 与 `ReleaseSolutionFactoryFunction` 原地释放/改写这些叶子后，路由表与 `BSDM` 缓存的 `SLM` 参数键悬空且 `Login` 状态被篡改为 `Common`（变量面板出现 `0B` 空槽，且 `InfoSlot == BaseSlot` 存在双重释放隐患）。
+   - 修复：在 `BootstrapBuildInspireSolution` 中新增 `BsOwnParameterDictionariesLeaves` 与 `BsOwnContextDictionariesLeaves`，使 `Factory` 独立深拷贝持有全部参数行与语境页叶子缓冲区，并在 `BsBindTreeLeavesToParamDict` 中先解绑同址 `InfoSlot` 再重分配 `BaseSlot`。
+
+### 验证
+
+```powershell
+# 切记通过 Q_A.sln 构建（勿直编 Service_Base.vcxproj，否则 $(SolutionDir) 落入子目录）：
+& $MSBuild Q_A.sln /t:Bootstrap_Base /t:Service_Base /p:Configuration=Release /p:Platform=x64 /m
+& $MSBuild Q_A.sln /t:Bootstrap_Base /t:Service_Base /p:Configuration=Debug /p:Platform=x64 /m
+python -X utf8 tools/align_check.py                                                    # 0 WARN
+python -X utf8 tools/kb_lifecycle_e2e.py                                               # 6/6 E2E suites PASS (100%, 65558.txt=18 seeds, SHA unchanged)
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 12   # RESULT: PASS (71/71)
+python -X utf8 tools/branch_filter_verify.py                                           # 9/9 PASS
+python -X utf8 tools/sandbox_step_verify.py                                            # 4/4 PASS
+# 守护进程在线核验：
+python -X utf8 tools/kb_category_verify.py                                             # 105/105 CategoryInfo + 10/10 3-value verdicts PASS
+python -X utf8 tools/kb_depend_verify.py                                               # 105/105 ConnInfo 0 missing, 0 mismatch
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"
+```
+
+

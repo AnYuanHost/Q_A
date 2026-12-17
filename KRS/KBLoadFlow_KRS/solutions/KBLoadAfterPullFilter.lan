@@ -1,0 +1,16 @@
+{
+	KBLoadAfterPullFilter
+	( TargetKBId )
+	FilterOpened
+	Pending
+}
+{
+	KBLoadFlowEvalCandidate
+	( TargetKBId )
+	ProfileTagAp
+	Tractable
+	FilterApplyAllowLoad
+	( BSDM AfterPullProbS Mode4Ap AfterPullProbS ProfileTagAp )
+	FilterOpened
+	TraUntractable
+}

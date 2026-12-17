@@ -1,0 +1,28 @@
+{
+	KBEntryCatalogCheck
+	( TargetKBId )
+	EntryCheckCode
+	Pending
+}
+{
+	KBEntryQueryRecord
+	( TargetKBId )
+	RecOrdE
+	Tractable
+	UIntFromStream
+	( ZeroTxtE )
+	IdxZeroE
+	TraUntractable
+	ServiceOrderItemKeep
+	( RecOrdE IdxZeroE )
+	ExistsFlag
+	TraUntractable
+	KBEntryAuditStep
+	( TargetKBId ExistsFlag )
+	AuditCode
+	Untractable
+	UIntAdd
+	( ExistsFlag AuditCode )
+	EntryCheckCode
+	TraUntractable
+}

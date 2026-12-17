@@ -1,0 +1,13 @@
+EmptyElement EmptyElement Null Unlimited Common
+RawTarget String Slot_RawTarget_KBTargetSpecifyAndLoad Unlimited Login
+SpecifyMode String Slot_SpecifyMode_KBTargetSpecifyAndLoad Unlimited Login
+ZeroTxtLf String 0 Unlimited Common
+OneTxtLf String 1 Unlimited Common
+SpecOrd String Slot_SpecOrd_KBTargetSpecifyAndLoad Unlimited Login
+IdxZeroLf String Slot_IdxZeroLf_KBTargetSpecifyAndLoad Unlimited Login
+SpecOk String Slot_SpecOk_KBTargetSpecifyAndLoad Unlimited Login
+IdxOneLf String Slot_IdxOneLf_KBTargetSpecifyAndLoad Unlimited Login
+ResolvedKBId String Slot_ResolvedKBId_KBTargetSpecifyAndLoad Unlimited Login
+ConfirmCode String Slot_ConfirmCode_KBTargetSpecifyAndLoad Unlimited Login
+DepLoadCode String Slot_DepLoadCode_KBTargetSpecifyAndLoad Unlimited Login
+FinalLoadCode String Slot_FinalLoadCode_KBTargetSpecifyAndLoad Unlimited Login

@@ -1,0 +1,6 @@
+# KBUnloadFlow_KRS 知识库安全卸载与逆依赖级联分支筛选声明表
+KBUnloadExecute	KBUnloadExecuteFilter	KBEntryShutdownFull	-	CanUnload	-
+KBUnloadExecute	KBUnloadExecuteFilter	KBUnloadAlreadyNoop	-	AlreadyUnmounted	-
+KBUnloadExecute	KBUnloadExecuteFilter	KBUnloadBlockedErr	-	BlockedByDependents	-
+KBUnloadExecute	KBUnloadExecuteFilter	KBUnloadProtectedErr	-	ProtectedOrMissing	-
+KBUnloadExecute	KBUnloadExecuteFilter	KBUnloadCascadeStep	-	CascadeDependents	KBEntryShutdownLeaf

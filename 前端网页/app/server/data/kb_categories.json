@@ -1,6 +1,6 @@
 {
- "total": 89,
- "categorized": 89,
+ "total": 105,
+ "categorized": 105,
  "items": [
   {
    "entry": 2,
@@ -46,7 +46,7 @@
    "dir": "Constant_KRS",
    "domain": "dom.kernel:constant_seed:primitive",
    "doc": "【自身范畴认识】常量知识库（Constant_KRS，范畴域 dom.kernel:constant_seed:primitive）：常量知识库：提供 String/UInt/SuperIndex/Bool/Empty/8Bit 六种基础字面量向目标语境（SubEES）幂等播种的最小完备原语集。 供给模式=primitive，导出原语 6 项，归档方案 0 套，协同委派目标 0 个。",
-   "conceptScope": "{\"kbDir\":\"Constant_KRS\",\"kbName\":\"常量知识库\",\"entry\":65618,\"offsetHex\":\"0x070000\",\"objectCount\":6,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"常量知识库管辖私域段 0x070000，承载 6 个意向性对象。\"}",
+   "conceptScope": "{\"kbDir\":\"Constant_KRS\",\"kbName\":\"常量知识库\",\"entry\":65618,\"offsetHex\":\"0x070000\",\"objectCount\":7,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"常量知识库管辖私域段 0x070000，承载 7 个意向性对象。\"}",
    "providedServices": "{\"serviceMode\":\"primitive\",\"exportedMaps\":[\"ConstantLoginString\",\"ConstantLoginUInt\",\"ConstantLoginSuperIndex\",\"ConstantLoginBool\",\"ConstantLoginEmpty\",\"ConstantLogin8Bit\"],\"ownedSolutions\":[],\"acceptedTasks\":[],\"conceptTopics\":[\"常量知识库\",\"Constant_KRS\",\"constant_seed\",\"常量知识库意向性管理者字典\",\"常量知识库基础信息\",\"常量知识库通用映射符号表\"]}",
    "boundaryPolicy": "{\"inScope\":\"常量知识库：提供 String/UInt/SuperIndex/Bool/Empty/8Bit 六种基础字面量向目标语境（SubEES）幂等播种的最小完备原语集。\",\"outOfScope\":[\"算术逻辑求值\",\"复杂流程控制（交由调用方 .lan 脚本组合）\"],\"delegatedTo\":{},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
   },
@@ -86,7 +86,7 @@
    "entry": 65633,
    "context": 7,
    "offset": 655360,
-   "objects": 196,
+   "objects": 198,
    "solutions": 5,
    "categorySI": 655708,
    "verified": true,
@@ -94,7 +94,7 @@
    "dir": "Workshop_KRS",
    "domain": "dom.service:workshop_toolchain:primitive+solution",
    "doc": "【自身范畴认识】工作坊知识库（Workshop_KRS，范畴域 dom.service:workshop_toolchain:primitive+solution）：工作坊知识库：管辖受控写门控（WorkshopGuard）、意向性对象增删改与持久化、新知识库脚手架创建、.lan/.pi 方案编译归档及调试输出尾流。 供给模式=primitive+solution，导出原语 13 项，归档方案 4 套，协同委派目标 0 个。",
-   "conceptScope": "{\"kbDir\":\"Workshop_KRS\",\"kbName\":\"工作坊知识库\",\"entry\":65633,\"offsetHex\":\"0x0A0000\",\"objectCount\":212,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"工作坊知识库管辖私域段 0x0A0000，承载 212 个意向性对象。\"}",
+   "conceptScope": "{\"kbDir\":\"Workshop_KRS\",\"kbName\":\"工作坊知识库\",\"entry\":65633,\"offsetHex\":\"0x0A0000\",\"objectCount\":214,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"工作坊知识库管辖私域段 0x0A0000，承载 214 个意向性对象。\"}",
    "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"WorkshopGuard\",\"WorkshopObjectLogin\",\"WorkshopObjectPut\",\"WorkshopObjectLogout\",\"WorkshopPersist\",\"WorkshopISMDrop\",\"WorkshopKRSCreate\",\"WorkshopSolutionCompile\",\"WorkshopSolutionArchive\",\"WorkshopRouteRegister\",\"WorkshopDebugOutput\",\"WorkshopDebugTail\",\"WorkshopVersion\"],\"ownedSolutions\":[\"WorkshopDebugDemo\",\"WorkshopDebugSolo\",\"WorkshopEcho\",\"WorkshopPost\"],\"acceptedTasks\":[\"WorkshopDebugDemo\",\"WorkshopDebugSolo\",\"WorkshopEcho\",\"WorkshopPost\"],\"conceptTopics\":[\"工作坊知识库\",\"Workshop_KRS\",\"workshop_toolchain\",\"工作坊知识库意向性管理者字典\",\"工作坊知识库基础信息\",\"工作坊知识库通用映射符号表\",\"数据记录 655408\",\"数据记录 655409\",\"数据记录 655410\",\"数据记录 655411\",\"数据记录 655412\"]}",
    "boundaryPolicy": "{\"inScope\":\"工作坊知识库：管辖受控写门控（WorkshopGuard）、意向性对象增删改与持久化、新知识库脚手架创建、.lan/.pi 方案编译归档及调试输出尾流。\",\"outOfScope\":[\"特定领域概念本体定义\",\"越过写门控直接变异内核只读根结构\"],\"delegatedTo\":{},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
   },
@@ -132,7 +132,7 @@
   },
   {
    "entry": 65791,
-   "context": 10,
+   "context": 21,
    "offset": 786432,
    "objects": 118,
    "solutions": 0,
@@ -148,7 +148,7 @@
   },
   {
    "entry": 65796,
-   "context": 11,
+   "context": 22,
    "offset": 851968,
    "objects": 25,
    "solutions": 3,
@@ -164,7 +164,7 @@
   },
   {
    "entry": 65807,
-   "context": 12,
+   "context": 23,
    "offset": 983040,
    "objects": 19,
    "solutions": 5,
@@ -180,7 +180,7 @@
   },
   {
    "entry": 65913,
-   "context": 13,
+   "context": 24,
    "offset": 917504,
    "objects": 42,
    "solutions": 0,
@@ -196,7 +196,7 @@
   },
   {
    "entry": 65919,
-   "context": 14,
+   "context": 25,
    "offset": 1114112,
    "objects": 28,
    "solutions": 4,
@@ -212,7 +212,7 @@
   },
   {
    "entry": 65925,
-   "context": 15,
+   "context": 26,
    "offset": 1179648,
    "objects": 28,
    "solutions": 5,
@@ -228,7 +228,7 @@
   },
   {
    "entry": 65931,
-   "context": 16,
+   "context": 27,
    "offset": 1245184,
    "objects": 21,
    "solutions": 3,
@@ -244,7 +244,7 @@
   },
   {
    "entry": 65937,
-   "context": 17,
+   "context": 28,
    "offset": 1310720,
    "objects": 27,
    "solutions": 4,
@@ -260,7 +260,7 @@
   },
   {
    "entry": 65943,
-   "context": 18,
+   "context": 29,
    "offset": 1376256,
    "objects": 27,
    "solutions": 3,
@@ -276,7 +276,7 @@
   },
   {
    "entry": 65949,
-   "context": 19,
+   "context": 30,
    "offset": 1441792,
    "objects": 30,
    "solutions": 3,
@@ -292,7 +292,7 @@
   },
   {
    "entry": 65955,
-   "context": 21,
+   "context": 32,
    "offset": 1507328,
    "objects": 28,
    "solutions": 2,
@@ -308,7 +308,7 @@
   },
   {
    "entry": 65961,
-   "context": 22,
+   "context": 33,
    "offset": 1572864,
    "objects": 31,
    "solutions": 4,
@@ -324,7 +324,7 @@
   },
   {
    "entry": 65967,
-   "context": 23,
+   "context": 34,
    "offset": 1638400,
    "objects": 22,
    "solutions": 2,
@@ -340,7 +340,7 @@
   },
   {
    "entry": 65973,
-   "context": 24,
+   "context": 35,
    "offset": 1703936,
    "objects": 19,
    "solutions": 1,
@@ -356,7 +356,7 @@
   },
   {
    "entry": 65979,
-   "context": 25,
+   "context": 36,
    "offset": 1769472,
    "objects": 22,
    "solutions": 0,
@@ -372,7 +372,7 @@
   },
   {
    "entry": 65985,
-   "context": 26,
+   "context": 37,
    "offset": 1835008,
    "objects": 15,
    "solutions": 0,
@@ -388,7 +388,7 @@
   },
   {
    "entry": 65991,
-   "context": 27,
+   "context": 38,
    "offset": 1900544,
    "objects": 16,
    "solutions": 0,
@@ -404,7 +404,7 @@
   },
   {
    "entry": 65997,
-   "context": 20,
+   "context": 31,
    "offset": 1048576,
    "objects": 23,
    "solutions": 0,
@@ -420,7 +420,7 @@
   },
   {
    "entry": 66003,
-   "context": 28,
+   "context": 39,
    "offset": 1966080,
    "objects": 115,
    "solutions": 0,
@@ -436,7 +436,7 @@
   },
   {
    "entry": 66009,
-   "context": 29,
+   "context": 40,
    "offset": 2031616,
    "objects": 28,
    "solutions": 0,
@@ -452,7 +452,7 @@
   },
   {
    "entry": 66015,
-   "context": 30,
+   "context": 41,
    "offset": 2097152,
    "objects": 27,
    "solutions": 5,
@@ -468,7 +468,7 @@
   },
   {
    "entry": 66021,
-   "context": 31,
+   "context": 42,
    "offset": 2162688,
    "objects": 15,
    "solutions": 1,
@@ -484,9 +484,9 @@
   },
   {
    "entry": 66027,
-   "context": 32,
+   "context": 43,
    "offset": 2228224,
-   "objects": 70,
+   "objects": 72,
    "solutions": 2,
    "categorySI": 2228303,
    "verified": true,
@@ -494,13 +494,13 @@
    "dir": "Epi_InquiryMethods_KRS",
    "domain": "dom.epistemology:inquiry_methods:concept",
    "doc": "【自身范畴认识】意向性探究方法知识库（Epi_InquiryMethods_KRS，范畴域 dom.epistemology:inquiry_methods:concept）：认识论与意向性理论专库（意向性探究方法知识库）：负责意向性探究方法论（苏格拉底追问、假设演绎、溯因推理与概念澄清方案）的结构化概念、命题关系与跨库引证检索服务。 供给模式=concept，导出原语 0 项，归档方案 0 套，协同委派目标 4 个。",
-   "conceptScope": "{\"kbDir\":\"Epi_InquiryMethods_KRS\",\"kbName\":\"意向性探究方法知识库\",\"entry\":66027,\"offsetHex\":\"0x220000\",\"objectCount\":70,\"coreTypes\":[],\"coreQualities\":[\"契约·质性使用核查\",\"契约·质性使用核查·输入\",\"契约·质性使用核查·输入·成员0\",\"契约·质性使用核查·输入·成员1\",\"契约·质性使用核查·输入·成员2\",\"契约·质性使用核查·输出\"],\"summary\":\"意向性探究方法知识库管辖私域段 0x220000，承载 70 个意向性对象。\"}",
+   "conceptScope": "{\"kbDir\":\"Epi_InquiryMethods_KRS\",\"kbName\":\"意向性探究方法知识库\",\"entry\":66027,\"offsetHex\":\"0x220000\",\"objectCount\":72,\"coreTypes\":[],\"coreQualities\":[\"契约·质性使用核查\",\"契约·质性使用核查·输入\",\"契约·质性使用核查·输入·成员0\",\"契约·质性使用核查·输入·成员1\",\"契约·质性使用核查·输入·成员2\",\"契约·质性使用核查·输出\"],\"summary\":\"意向性探究方法知识库管辖私域段 0x220000，承载 72 个意向性对象。\"}",
    "providedServices": "{\"serviceMode\":\"concept\",\"exportedMaps\":[],\"ownedSolutions\":[],\"acceptedTasks\":[],\"conceptTopics\":[\"意向性探究方法知识库\",\"Epi_InquiryMethods_KRS\",\"inquiry_methods\",\"意向性探究方法知识库意向性管理者字典\",\"意向性探究方法知识库基础信息\",\"意向性探究方法知识库依赖信息实例\",\"契约·意向活动追溯\",\"契约·意向活动追溯·输入\",\"契约·意向活动追溯·输入·成员0\",\"契约·意向活动追溯·输入·成员1\",\"契约·意向活动追溯·输出\"]}",
    "boundaryPolicy": "{\"inScope\":\"认识论与意向性理论专库（意向性探究方法知识库）：负责意向性探究方法论（苏格拉底追问、假设演绎、溯因推理与概念澄清方案）的结构化概念、命题关系与跨库引证检索服务。\",\"outOfScope\":[\"低层 TLV 二进制封包\"],\"delegatedTo\":{\"Epi_IntentionalSchema_KRS\":\"意向性模式知识库：意向性概念/类型引用(21处)\",\"Epi_Questions_KRS\":\"认识论问题知识库：意向性概念/类型引用(6处)\",\"Epi_Schema_KRS\":\"认识论模式知识库：意向性概念/类型引用(35处)\",\"Epi_BeliefRevision_KRS\":\"意向性信念修正知识库：意向性概念/类型引用(2处)\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
   },
   {
    "entry": 66033,
-   "context": 33,
+   "context": 44,
    "offset": 2293760,
    "objects": 27,
    "solutions": 6,
@@ -516,7 +516,7 @@
   },
   {
    "entry": 66039,
-   "context": 34,
+   "context": 45,
    "offset": 2359296,
    "objects": 13,
    "solutions": 0,
@@ -532,9 +532,9 @@
   },
   {
    "entry": 66050,
-   "context": 35,
+   "context": 10,
    "offset": 2424832,
-   "objects": 152,
+   "objects": 154,
    "solutions": 7,
    "categorySI": 2425331,
    "verified": true,
@@ -542,15 +542,15 @@
    "dir": "Filter_KRS",
    "domain": "dom.engine:branch_filter:primitive+solution",
    "doc": "【自身范畴认识】筛选辅助知识库（Filter_KRS，范畴域 dom.engine:branch_filter:primitive+solution）：筛选辅助知识库：管辖同一父任务命中多候选方案时的分支可判定筛选与 AllowLoad 门控放行规则。 供给模式=primitive+solution，导出原语 1 项，归档方案 7 套，协同委派目标 0 个。",
-   "conceptScope": "{\"kbDir\":\"Filter_KRS\",\"kbName\":\"筛选辅助知识库\",\"entry\":66050,\"offsetHex\":\"0x250000\",\"objectCount\":152,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"筛选辅助知识库管辖私域段 0x250000，承载 152 个意向性对象。\"}",
+   "conceptScope": "{\"kbDir\":\"Filter_KRS\",\"kbName\":\"筛选辅助知识库\",\"entry\":66050,\"offsetHex\":\"0x250000\",\"objectCount\":154,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"筛选辅助知识库管辖私域段 0x250000，承载 154 个意向性对象。\"}",
    "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"FilterApplyAllowLoad\"],\"ownedSolutions\":[\"FilterAllPass\",\"FilterAttachInspire\",\"FilterFallback\",\"FilterFirstHit\",\"FilterIterate\",\"FilterSelectPost\",\"FilterTaskPost\"],\"acceptedTasks\":[\"FilterAllPass\",\"FilterAttachInspire\",\"FilterFallback\",\"FilterFirstHit\",\"FilterIterate\",\"FilterSelectPost\",\"FilterTaskPost\"],\"conceptTopics\":[\"筛选辅助知识库\",\"Filter_KRS\",\"branch_filter\",\"筛选辅助知识库意向性管理者字典\",\"筛选辅助知识库基础信息\",\"筛选辅助知识库依赖信息实例\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
    "boundaryPolicy": "{\"inScope\":\"筛选辅助知识库：管辖同一父任务命中多候选方案时的分支可判定筛选与 AllowLoad 门控放行规则。\",\"outOfScope\":[\"子图替换构建本身（委派 Bootstrap_KRS）\",\"具体领域数值或文本加工\"],\"delegatedTo\":{},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
   },
   {
    "entry": 66055,
-   "context": 36,
+   "context": 46,
    "offset": 2752512,
-   "objects": 864,
+   "objects": 866,
    "solutions": 23,
    "categorySI": 2753435,
    "verified": true,
@@ -558,13 +558,13 @@
    "dir": "Math_KRS",
    "domain": "dom.formal:math_arithmetic:primitive+solution",
    "doc": "【自身范畴认识】数学知识库（Math_KRS，范畴域 dom.formal:math_arithmetic:primitive+solution）：数学知识库：提供 UInt/Int/Double 四则、取模、幂运算及 BoolAnd/BoolOr/BoolNot 布尔代数原语与基础数学运算解决方案。 供给模式=primitive+solution，导出原语 21 项，归档方案 23 套，协同委派目标 0 个。",
-   "conceptScope": "{\"kbDir\":\"Math_KRS\",\"kbName\":\"数学知识库\",\"entry\":66055,\"offsetHex\":\"0x2A0000\",\"objectCount\":864,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"数学知识库管辖私域段 0x2A0000，承载 864 个意向性对象。\"}",
+   "conceptScope": "{\"kbDir\":\"Math_KRS\",\"kbName\":\"数学知识库\",\"entry\":66055,\"offsetHex\":\"0x2A0000\",\"objectCount\":866,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"数学知识库管辖私域段 0x2A0000，承载 866 个意向性对象。\"}",
    "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"UIntAdd\",\"UIntSub\",\"UIntMul\",\"UIntDiv\",\"UIntMod\",\"UIntPow\",\"TwoIntAdd\",\"TwoIntSub\",\"TwoIntMul\",\"TwoIntDiv\",\"IntMod\",\"IntPow\",\"DoubleAdd\",\"DoubleSub\",\"DoubleMul\",\"DoubleDiv\",\"DoublePow\",\"DoubleMod\",\"BoolAnd\",\"BoolOr\",\"BoolNot\"],\"ownedSolutions\":[\"MathAttachInspire\",\"MathCase_ChainAddMul\",\"MathCase_ParallelDivMod\",\"MathCase_ServiceCalc\",\"MathCase_UIntAdd\",\"MathDoubleAdd\",\"MathDoubleDiv\",\"MathDoubleMod\",\"MathDoubleMul\",\"MathDoublePow\",\"MathDoubleSub\",\"MathIntAdd\",\"MathIntDiv\",\"MathIntMod\",\"MathIntMul\",\"MathIntPow\",\"MathIntSub\",\"MathUIntAdd\",\"MathUIntDiv\",\"MathUIntMod\",\"MathUIntMul\",\"MathUIntPow\",\"MathUIntSub\"],\"acceptedTasks\":[\"MathAttachInspire\",\"MathCase_ChainAddMul\",\"MathCase_ParallelDivMod\",\"MathCase_ServiceCalc\",\"MathCase_UIntAdd\",\"MathDoubleAdd\",\"MathDoubleDiv\",\"MathDoubleMod\",\"MathDoubleMul\",\"MathDoublePow\",\"MathDoubleSub\",\"MathIntAdd\",\"MathIntDiv\",\"MathIntMod\",\"MathIntMul\",\"MathIntPow\",\"MathIntSub\",\"MathUIntAdd\",\"MathUIntDiv\",\"MathUIntMod\",\"MathUIntMul\",\"MathUIntPow\",\"MathUIntSub\"],\"conceptTopics\":[\"数学知识库\",\"Math_KRS\",\"math_arithmetic\",\"数学知识库意向性管理者字典\",\"数学知识库基础信息\",\"数学知识库通用映射符号表\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\",\"MathAttachInspire[14d]·前图·图节点状态信息流\",\"MathAttachInspire[14d]·前图·图内连接信息流\"]}",
    "boundaryPolicy": "{\"inScope\":\"数学知识库：提供 UInt/Int/Double 四则、取模、幂运算及 BoolAnd/BoolOr/BoolNot 布尔代数原语与基础数学运算解决方案。\",\"outOfScope\":[\"前后端交互表单回执拼装（归属 Calc_Service_KRS）\",\"自然语言哲学文本考据\"],\"delegatedTo\":{},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
   },
   {
    "entry": 66080,
-   "context": 38,
+   "context": 48,
    "offset": 2490368,
    "objects": 97,
    "solutions": 0,
@@ -580,7 +580,7 @@
   },
   {
    "entry": 66085,
-   "context": 37,
+   "context": 47,
    "offset": 2555904,
    "objects": 97,
    "solutions": 0,
@@ -596,7 +596,7 @@
   },
   {
    "entry": 66092,
-   "context": 39,
+   "context": 49,
    "offset": 2621440,
    "objects": 68,
    "solutions": 0,
@@ -612,7 +612,7 @@
   },
   {
    "entry": 66098,
-   "context": 40,
+   "context": 50,
    "offset": 2686976,
    "objects": 849,
    "solutions": 0,
@@ -628,7 +628,7 @@
   },
   {
    "entry": 66104,
-   "context": 41,
+   "context": 51,
    "offset": 2818048,
    "objects": 46,
    "solutions": 0,
@@ -644,7 +644,7 @@
   },
   {
    "entry": 66110,
-   "context": 42,
+   "context": 52,
    "offset": 2883584,
    "objects": 102,
    "solutions": 0,
@@ -660,7 +660,7 @@
   },
   {
    "entry": 66116,
-   "context": 43,
+   "context": 53,
    "offset": 2949120,
    "objects": 51,
    "solutions": 0,
@@ -676,7 +676,7 @@
   },
   {
    "entry": 66122,
-   "context": 44,
+   "context": 54,
    "offset": 3014656,
    "objects": 30,
    "solutions": 0,
@@ -692,7 +692,7 @@
   },
   {
    "entry": 66128,
-   "context": 45,
+   "context": 55,
    "offset": 3080192,
    "objects": 10,
    "solutions": 0,
@@ -708,7 +708,7 @@
   },
   {
    "entry": 66135,
-   "context": 46,
+   "context": 56,
    "offset": 786432,
    "objects": 25,
    "solutions": 0,
@@ -724,7 +724,7 @@
   },
   {
    "entry": 66136,
-   "context": 47,
+   "context": 57,
    "offset": 851968,
    "objects": 375,
    "solutions": 4,
@@ -740,7 +740,7 @@
   },
   {
    "entry": 66139,
-   "context": 48,
+   "context": 58,
    "offset": 917504,
    "objects": 1194,
    "solutions": 0,
@@ -756,7 +756,7 @@
   },
   {
    "entry": 66166,
-   "context": 49,
+   "context": 59,
    "offset": 3145728,
    "objects": 65,
    "solutions": 0,
@@ -772,7 +772,7 @@
   },
   {
    "entry": 66167,
-   "context": 50,
+   "context": 60,
    "offset": 3211264,
    "objects": 66,
    "solutions": 0,
@@ -788,7 +788,7 @@
   },
   {
    "entry": 66168,
-   "context": 51,
+   "context": 61,
    "offset": 3276800,
    "objects": 95,
    "solutions": 0,
@@ -804,7 +804,7 @@
   },
   {
    "entry": 66169,
-   "context": 52,
+   "context": 62,
    "offset": 3342336,
    "objects": 50,
    "solutions": 0,
@@ -820,7 +820,7 @@
   },
   {
    "entry": 66175,
-   "context": 53,
+   "context": 63,
    "offset": 3407872,
    "objects": 11,
    "solutions": 0,
@@ -836,7 +836,7 @@
   },
   {
    "entry": 66176,
-   "context": 54,
+   "context": 64,
    "offset": 3473408,
    "objects": 1200,
    "solutions": 29,
@@ -852,7 +852,7 @@
   },
   {
    "entry": 66181,
-   "context": 55,
+   "context": 65,
    "offset": 3538944,
    "objects": 8,
    "solutions": 0,
@@ -868,7 +868,7 @@
   },
   {
    "entry": 66186,
-   "context": 56,
+   "context": 66,
    "offset": 3604480,
    "objects": 8,
    "solutions": 0,
@@ -884,7 +884,7 @@
   },
   {
    "entry": 66191,
-   "context": 57,
+   "context": 67,
    "offset": 3670016,
    "objects": 42,
    "solutions": 0,
@@ -900,7 +900,7 @@
   },
   {
    "entry": 66192,
-   "context": 58,
+   "context": 68,
    "offset": 3735552,
    "objects": 11,
    "solutions": 0,
@@ -916,7 +916,7 @@
   },
   {
    "entry": 66193,
-   "context": 59,
+   "context": 69,
    "offset": 3801088,
    "objects": 192,
    "solutions": 11,
@@ -932,7 +932,7 @@
   },
   {
    "entry": 66194,
-   "context": 60,
+   "context": 70,
    "offset": 3866624,
    "objects": 984,
    "solutions": 44,
@@ -948,7 +948,7 @@
   },
   {
    "entry": 66195,
-   "context": 61,
+   "context": 71,
    "offset": 3932160,
    "objects": 2683,
    "solutions": 6,
@@ -964,7 +964,7 @@
   },
   {
    "entry": 66196,
-   "context": 62,
+   "context": 72,
    "offset": 3997696,
    "objects": 15,
    "solutions": 0,
@@ -980,7 +980,7 @@
   },
   {
    "entry": 66197,
-   "context": 63,
+   "context": 73,
    "offset": 4063232,
    "objects": 75,
    "solutions": 0,
@@ -996,7 +996,7 @@
   },
   {
    "entry": 66198,
-   "context": 64,
+   "context": 74,
    "offset": 4128768,
    "objects": 97,
    "solutions": 0,
@@ -1012,7 +1012,7 @@
   },
   {
    "entry": 66199,
-   "context": 65,
+   "context": 75,
    "offset": 4194304,
    "objects": 131,
    "solutions": 0,
@@ -1028,7 +1028,7 @@
   },
   {
    "entry": 66200,
-   "context": 67,
+   "context": 77,
    "offset": 4259840,
    "objects": 66,
    "solutions": 0,
@@ -1040,11 +1040,11 @@
    "doc": "【自身范畴认识】范式三段论知识库（Paradigm_Syllogism_KRS，范畴域 dom.paradigm_doc:paradigm_syllogism:solution）：范式三段论知识库：将通用范式框架特化到三段论推理场景，衔接范式前提绑定与 Logic_Syllogism_KRS 形式有效性检验方案。 供给模式=solution，导出原语 0 项，归档方案 1 套，协同委派目标 5 个。",
    "conceptScope": "{\"kbDir\":\"Paradigm_Syllogism_KRS\",\"kbName\":\"范式三段论知识库\",\"entry\":66200,\"offsetHex\":\"0x410000\",\"objectCount\":93,\"coreTypes\":[\"范式类型\",\"范式步骤类型\",\"范式案例类型\",\"方法解法契约类型\",\"三段论规则引用类型\",\"质性类型\"],\"coreQualities\":[\"范式目标\",\"属于范式族\",\"具有步骤\",\"步骤序号\",\"步骤实现\",\"使用知识库\"],\"summary\":\"范式三段论知识库管辖私域段 0x410000，承载 93 个意向性对象。\"}",
    "providedServices": "{\"serviceMode\":\"solution\",\"exportedMaps\":[],\"ownedSolutions\":[\"ParadigmSyllogismRun\"],\"acceptedTasks\":[\"ParadigmSyllogismRun\"],\"conceptTopics\":[\"范式三段论知识库\",\"Paradigm_Syllogism_KRS\",\"paradigm_syllogism\",\"范式类型\",\"范式步骤类型\",\"范式案例类型\",\"方法解法契约类型\",\"直言三段论有效性判定范式\",\"直言三段论范式族\",\"良构记录（W1–W6）\",\"步骤一·编码解码\",\"步骤二·周延与量质\",\"步骤三·规则判定\",\"步骤四·给出结论\",\"步骤五·记录轨迹\"]}",
-   "boundaryPolicy": "{\"inScope\":\"范式三段论知识库：将通用范式框架特化到三段论推理场景，衔接范式前提绑定与 Logic_Syllogism_KRS 形式有效性检验方案。\",\"outOfScope\":[\"原始算术运算\",\"底层服务文件交换\"],\"delegatedTo\":{\"Paradigm_Conclusion_KRS\":\"范式结论知识库：脚本子任务/映射协同(2处)\",\"Logic_Syllogism_KRS\":\"三段论逻辑知识库：脚本子任务/映射协同(3处)\",\"Paradigm_Dispatch_KRS\":\"范式调度知识库：脚本子任务/映射协同(2处)\",\"Paradigm_Core_KRS\":\"范式本体知识库：挂载期声明协同依赖\",\"Paradigm_Registry_KRS\":\"范式登记知识库：挂载期声明协同依赖\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
+   "boundaryPolicy": "{\"inScope\":\"范式三段论知识库：将通用范式框架特化到三段论推理场景，衔接范式前提绑定与 Logic_Syllogism_KRS 形式有效性检验方案。\",\"outOfScope\":[\"原始算术运算\",\"底层服务文件交换\"],\"delegatedTo\":{\"Logic_Syllogism_KRS\":\"三段论逻辑知识库：脚本子任务/映射协同(3处)\",\"Paradigm_Conclusion_KRS\":\"范式结论知识库：脚本子任务/映射协同(2处)\",\"Paradigm_Dispatch_KRS\":\"范式调度知识库：脚本子任务/映射协同(2处)\",\"Paradigm_Core_KRS\":\"范式本体知识库：挂载期声明协同依赖\",\"Paradigm_Registry_KRS\":\"范式登记知识库：挂载期声明协同依赖\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
   },
   {
    "entry": 66201,
-   "context": 66,
+   "context": 76,
    "offset": 4325376,
    "objects": 97,
    "solutions": 0,
@@ -1060,7 +1060,7 @@
   },
   {
    "entry": 66202,
-   "context": 68,
+   "context": 78,
    "offset": 4390912,
    "objects": 264,
    "solutions": 10,
@@ -1072,11 +1072,11 @@
    "doc": "【自身范畴认识】范式三段论案例知识库（Paradigm_SyllogismCase_KRS，范畴域 dom.paradigm_doc:paradigm_case:solution）：范式三段论案例知识库：承载标准有效式（如 Barbara/Celarent/Darii/Ferio）与典型谬误反例的结构化案例拆解与批量核验方案。 供给模式=solution，导出原语 0 项，归档方案 10 套，协同委派目标 6 个。",
    "conceptScope": "{\"kbDir\":\"Paradigm_SyllogismCase_KRS\",\"kbName\":\"范式三段论案例知识库\",\"entry\":66202,\"offsetHex\":\"0x430000\",\"objectCount\":263,\"coreTypes\":[\"案例类型\",\"编码类型\",\"生成类型\",\"检验类型\",\"判据类型\",\"契约类型\"],\"coreQualities\":[\"案例序号\",\"式编码\",\"格编码\",\"期望判定\",\"实际判定\",\"比对结果\"],\"summary\":\"范式三段论案例知识库管辖私域段 0x430000，承载 263 个意向性对象。\"}",
    "providedServices": "{\"serviceMode\":\"solution\",\"exportedMaps\":[],\"ownedSolutions\":[\"ParadigmCaseAnnounce\",\"ParadigmCaseField\",\"ParadigmCaseFlow\",\"ParadigmCaseRun\",\"ParadigmCaseVerdict\",\"ParadigmStageForm\",\"ParadigmSyllogismCaseCheck\",\"ParadigmSyllogismCaseGenerate\",\"ParadigmSyllogismCaseQuery\",\"ParadigmSyllogismCaseRun\"],\"acceptedTasks\":[\"ParadigmCaseAnnounce\",\"ParadigmCaseField\",\"ParadigmCaseFlow\",\"ParadigmCaseRun\",\"ParadigmCaseVerdict\",\"ParadigmStageForm\",\"ParadigmSyllogismCaseCheck\",\"ParadigmSyllogismCaseGenerate\",\"ParadigmSyllogismCaseQuery\",\"ParadigmSyllogismCaseRun\"],\"conceptTopics\":[\"范式三段论案例知识库\",\"Paradigm_SyllogismCase_KRS\",\"paradigm_case\",\"案例类型\",\"编码类型\",\"生成类型\",\"检验类型\",\"G1 编码合法\",\"G2 期望有据\",\"G3 生成可复现\",\"G4 比对闭环\",\"案例规格\",\"编码方案\",\"案例生成器\",\"案例检验器\"]}",
-   "boundaryPolicy": "{\"inScope\":\"范式三段论案例知识库：承载标准有效式（如 Barbara/Celarent/Darii/Ferio）与典型谬误反例的结构化案例拆解与批量核验方案。\",\"outOfScope\":[\"通用算子导出或系统级语境销毁\"],\"delegatedTo\":{\"Paradigm_Syllogism_KRS\":\"范式三段论知识库：脚本子任务/映射协同(3处)\",\"CaseFixture_KRS\":\"测试样例知识库：脚本子任务/映射协同(2处)\",\"Epi_Schema_KRS\":\"认识论模式知识库：挂载期声明协同依赖\",\"Paradigm_Core_KRS\":\"范式本体知识库：挂载期声明协同依赖\",\"Paradigm_Registry_KRS\":\"范式登记知识库：挂载期声明协同依赖\",\"Paradigm_Conclusion_KRS\":\"范式结论知识库：挂载期声明协同依赖\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
+   "boundaryPolicy": "{\"inScope\":\"范式三段论案例知识库：承载标准有效式（如 Barbara/Celarent/Darii/Ferio）与典型谬误反例的结构化案例拆解与批量核验方案。\",\"outOfScope\":[\"通用算子导出或系统级语境销毁\"],\"delegatedTo\":{\"CaseFixture_KRS\":\"测试样例知识库：脚本子任务/映射协同(2处)\",\"Paradigm_Syllogism_KRS\":\"范式三段论知识库：脚本子任务/映射协同(3处)\",\"Epi_Schema_KRS\":\"认识论模式知识库：挂载期声明协同依赖\",\"Paradigm_Core_KRS\":\"范式本体知识库：挂载期声明协同依赖\",\"Paradigm_Registry_KRS\":\"范式登记知识库：挂载期声明协同依赖\",\"Paradigm_Conclusion_KRS\":\"范式结论知识库：挂载期声明协同依赖\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
   },
   {
    "entry": 66203,
-   "context": 69,
+   "context": 79,
    "offset": 4456448,
    "objects": 286,
    "solutions": 6,
@@ -1092,7 +1092,7 @@
   },
   {
    "entry": 66204,
-   "context": 70,
+   "context": 11,
    "offset": 4259840,
    "objects": 471,
    "solutions": 0,
@@ -1108,7 +1108,7 @@
   },
   {
    "entry": 66205,
-   "context": 71,
+   "context": 80,
    "offset": 4456448,
    "objects": 322,
    "solutions": 4,
@@ -1124,9 +1124,9 @@
   },
   {
    "entry": 66206,
-   "context": 72,
+   "context": 81,
    "offset": 5570560,
-   "objects": 86,
+   "objects": 94,
    "solutions": 0,
    "categorySI": 5570645,
    "verified": true,
@@ -1134,13 +1134,13 @@
    "dir": "SandboxDebug_KRS",
    "domain": "dom.debug:sandbox_harness:debug_sim",
    "doc": "【自身范畴认识】沙盒调试知识库（SandboxDebug_KRS，范畴域 dom.debug:sandbox_harness:debug_sim）：沙盒调试知识库：把 13 个 sandbox.* 调试操作、8 个调试阶段、L1/L2/L3 三层故障归因及 SolutionReplace 子图替换检验链封装为可审计的一等意向性对象体系。 供给模式=debug_sim，导出原语 0 项，归档方案 0 套，协同委派目标 0 个。",
-   "conceptScope": "{\"kbDir\":\"SandboxDebug_KRS\",\"kbName\":\"沙盒调试知识库\",\"entry\":66206,\"offsetHex\":\"0x550000\",\"objectCount\":85,\"coreTypes\":[\"调试类型\",\"调试操作类型\",\"调试阶段类型\",\"故障层级类型\",\"调试链类型\",\"启发性问题类型\"],\"coreQualities\":[\"操作名\",\"参数表\",\"载荷字段\",\"前置条件\",\"实现位置\",\"门控条件\"],\"summary\":\"沙盒调试知识库管辖私域段 0x550000，承载 85 个意向性对象。\"}",
+   "conceptScope": "{\"kbDir\":\"SandboxDebug_KRS\",\"kbName\":\"沙盒调试知识库\",\"entry\":66206,\"offsetHex\":\"0x550000\",\"objectCount\":93,\"coreTypes\":[\"调试类型\",\"调试操作类型\",\"调试阶段类型\",\"故障层级类型\",\"调试链类型\",\"启发性问题类型\"],\"coreQualities\":[\"操作名\",\"参数表\",\"载荷字段\",\"前置条件\",\"实现位置\",\"门控条件\"],\"summary\":\"沙盒调试知识库管辖私域段 0x550000，承载 93 个意向性对象。\"}",
    "providedServices": "{\"serviceMode\":\"debug_sim\",\"exportedMaps\":[],\"ownedSolutions\":[],\"acceptedTasks\":[],\"conceptTopics\":[\"沙盒调试知识库\",\"SandboxDebug_KRS\",\"sandbox_harness\",\"调试类型\",\"调试操作类型\",\"调试阶段类型\",\"故障层级类型\",\"沙盒状态\",\"整链跑\",\"变量转储\",\"启发布防\",\"入口清单\",\"任务清单\",\"任务登记\",\"任务投递\"]}",
    "boundaryPolicy": "{\"inScope\":\"沙盒调试知识库：把 13 个 sandbox.* 调试操作、8 个调试阶段、L1/L2/L3 三层故障归因及 SolutionReplace 子图替换检验链封装为可审计的一等意向性对象体系。\",\"outOfScope\":[\"在非 --sandbox 正式生产守护进程中注入测试桩或篡改正式业务路由\"],\"delegatedTo\":{},\"rejectRule\":\"仅在 --sandbox 隔离调试引擎中响应子图替换请求；正式生产流图一律拒绝激活。\"}"
   },
   {
    "entry": 66207,
-   "context": 73,
+   "context": 82,
    "offset": 6291456,
    "objects": 224,
    "solutions": 11,
@@ -1156,7 +1156,7 @@
   },
   {
    "entry": 66208,
-   "context": 74,
+   "context": 83,
    "offset": 6356992,
    "objects": 48,
    "solutions": 1,
@@ -1172,7 +1172,7 @@
   },
   {
    "entry": 66209,
-   "context": 75,
+   "context": 84,
    "offset": 6422528,
    "objects": 81,
    "solutions": 3,
@@ -1188,7 +1188,7 @@
   },
   {
    "entry": 66210,
-   "context": 76,
+   "context": 85,
    "offset": 6488064,
    "objects": 312,
    "solutions": 16,
@@ -1204,7 +1204,7 @@
   },
   {
    "entry": 66211,
-   "context": 77,
+   "context": 86,
    "offset": 6553600,
    "objects": 183,
    "solutions": 9,
@@ -1220,7 +1220,7 @@
   },
   {
    "entry": 66212,
-   "context": 78,
+   "context": 87,
    "offset": 6619136,
    "objects": 165,
    "solutions": 8,
@@ -1236,7 +1236,7 @@
   },
   {
    "entry": 66213,
-   "context": 79,
+   "context": 88,
    "offset": 6684672,
    "objects": 411,
    "solutions": 22,
@@ -1252,7 +1252,7 @@
   },
   {
    "entry": 66214,
-   "context": 80,
+   "context": 89,
    "offset": 6750208,
    "objects": 90,
    "solutions": 4,
@@ -1268,7 +1268,7 @@
   },
   {
    "entry": 66215,
-   "context": 81,
+   "context": 90,
    "offset": 6815744,
    "objects": 77,
    "solutions": 3,
@@ -1284,7 +1284,7 @@
   },
   {
    "entry": 66216,
-   "context": 82,
+   "context": 91,
    "offset": 6881280,
    "objects": 89,
    "solutions": 4,
@@ -1300,7 +1300,7 @@
   },
   {
    "entry": 66217,
-   "context": 83,
+   "context": 92,
    "offset": 6946816,
    "objects": 89,
    "solutions": 4,
@@ -1316,7 +1316,7 @@
   },
   {
    "entry": 66218,
-   "context": 84,
+   "context": 93,
    "offset": 7012352,
    "objects": 89,
    "solutions": 4,
@@ -1332,7 +1332,7 @@
   },
   {
    "entry": 66219,
-   "context": 85,
+   "context": 94,
    "offset": 7077888,
    "objects": 89,
    "solutions": 4,
@@ -1348,7 +1348,7 @@
   },
   {
    "entry": 66220,
-   "context": 86,
+   "context": 95,
    "offset": 7143424,
    "objects": 90,
    "solutions": 4,
@@ -1364,7 +1364,7 @@
   },
   {
    "entry": 66221,
-   "context": 87,
+   "context": 96,
    "offset": 7208960,
    "objects": 90,
    "solutions": 4,
@@ -1380,7 +1380,7 @@
   },
   {
    "entry": 66222,
-   "context": 88,
+   "context": 97,
    "offset": 7274496,
    "objects": 89,
    "solutions": 4,
@@ -1396,7 +1396,7 @@
   },
   {
    "entry": 66231,
-   "context": 89,
+   "context": 12,
    "offset": 5636096,
    "objects": 289,
    "solutions": 7,
@@ -1412,7 +1412,7 @@
   },
   {
    "entry": 66232,
-   "context": 90,
+   "context": 98,
    "offset": 7340032,
    "objects": 77,
    "solutions": 3,
@@ -1425,6 +1425,262 @@
    "conceptScope": "{\"kbDir\":\"CategoryService_Debug_KRS\",\"kbName\":\"范畴服务调试知识库\",\"entry\":66232,\"offsetHex\":\"0x700000\",\"objectCount\":76,\"coreTypes\":[\"专属调试类型\",\"领域模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"父子拆分检验案例类型\"],\"coreQualities\":[\"模拟映射符号\",\"沙盒调试原语登记引用\",\"被测库对象锚点引用\",\"被测库目录\",\"被替换子任务名\",\"替换方案脚本名\"],\"summary\":\"范畴服务调试知识库管辖私域段 0x700000，承载 76 个意向性对象。\"}",
    "providedServices": "{\"serviceMode\":\"debug_sim\",\"exportedMaps\":[\"CategoryDebugSim\"],\"ownedSolutions\":[\"CategoryCheckDispatch_DbgReplace\",\"CategoryDeriveBoundary_DbgReplace\",\"CategoryVerifyMaintain_DbgReplace\"],\"acceptedTasks\":[\"CategoryCheckDispatch_DbgReplace\",\"CategoryDeriveBoundary_DbgReplace\",\"CategoryVerifyMaintain_DbgReplace\"],\"conceptTopics\":[\"范畴服务调试知识库\",\"CategoryService_Debug_KRS\",\"domain_debug_categoryservice\",\"专属调试类型\",\"领域模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"范畴服务调试模拟原语（CategoryDebugSim）\",\"被测本体锚点·CategoryService_KRS\",\"替换方案·CategoryDeriveBoundary_DbgReplace\",\"替换方案·CategoryVerifyMaintain_DbgReplace\",\"替换方案·CategoryCheckDispatch_DbgReplace\",\"拆分检验·cat_define_pipeline_decomp\",\"拆分检验·cat_boundary_adjudicate_decomp\",\"解决方案前问题流图\"]}",
    "boundaryPolicy": "{\"inScope\":\"范畴服务调试知识库（专属调试知识库）：提供模拟原语 CategoryDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。\",\"outOfScope\":[\"严禁介入非 --sandbox 正式生产业务问答流图\",\"不替代被测本体知识库对外提供正式业务推理或领域概念权威定义\"],\"delegatedTo\":{\"SandboxDebug_KRS\":\"沙盒调试知识库：意向性概念/类型引用(1处)\",\"CategoryService_KRS\":\"范畴服务知识库：意向性概念/类型引用(1处)、脚本子任务/映射协同(3处)\"},\"rejectRule\":\"仅在 --sandbox 隔离调试引擎中响应子图替换请求；正式生产流图一律拒绝激活。\"}"
+  },
+  {
+   "entry": 66234,
+   "context": 13,
+   "offset": 5701632,
+   "objects": 520,
+   "solutions": 8,
+   "categorySI": 5701638,
+   "verified": true,
+   "name": "条目维护知识库",
+   "dir": "KBEntry_KRS",
+   "domain": "dom.service:kb_entry_foundation:primitive+solution",
+   "doc": "【自身范畴认识】条目维护知识库（KBEntry_KRS，范畴域 dom.service:kb_entry_foundation:primitive+solution）：条目维护知识库：维护外部持久化条目字典配置（kb_catalog.json）、运行期挂载态与防重互斥锁，提供单库四步原子挂载（分配语境、注入意向性网络、装载 DLL 桥接 UMS、注册自举解法）与三步逆序卸载执行方案，解耦动态库与内核 65558 登记表。 供给模式=primitive+solution，导出原语 12 项，归档方案 8 套，协同委派目标 5 个。",
+   "conceptScope": "{\"kbDir\":\"KBEntry_KRS\",\"kbName\":\"条目维护知识库\",\"entry\":66234,\"offsetHex\":\"0x570000\",\"objectCount\":519,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"条目维护知识库管辖私域段 0x570000，承载 519 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"KBEntryReloadCatalog\",\"KBEntryQueryRecord\",\"KBEntryUpsertState\",\"KBEntryTryLock\",\"KBEntryUnlock\",\"KBEntryAllocContext\",\"KBEntryLoadIntentionality\",\"KBEntryLoadPluginDll\",\"KBEntryRegisterSolutions\",\"KBEntryUnregisterSolutions\",\"KBEntryUnloadPluginDll\",\"KBEntryReleaseContext\"],\"ownedSolutions\":[\"KBEntryAuditStep\",\"KBEntryCatalogCheck\",\"KBEntryCatalogCheckSource\",\"KBEntryShutdownFull\",\"KBEntryStartupFull\",\"KBEntryStartupPluginDll\",\"KBEntryStartupPureData\",\"KBEntryStartupSolutionLib\"],\"acceptedTasks\":[\"KBEntryAuditStep\",\"KBEntryCatalogCheck\",\"KBEntryShutdownFull\",\"KBEntryStartupFull\",\"KBEntryStartupPluginDll\",\"KBEntryStartupPureData\",\"KBEntryStartupSolutionLib\"],\"conceptTopics\":[\"条目维护知识库\",\"KBEntry_KRS\",\"kb_entry_foundation\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
+   "boundaryPolicy": "{\"inScope\":\"条目维护知识库：维护外部持久化条目字典配置（kb_catalog.json）、运行期挂载态与防重互斥锁，提供单库四步原子挂载（分配语境、注入意向性网络、装载 DLL 桥接 UMS、注册自举解法）与三步逆序卸载执行方案，解耦动态库与内核 65558 登记表。\",\"outOfScope\":[\"多库依赖拓扑递归排序（委派 KBDepend_KRS）\",\"远端网络拉取传输（委派 KBSync_KRS / KBComm_KRS）\"],\"delegatedTo\":{\"Bootstrap_KRS\":\"自举构建知识库：挂载期声明协同依赖\",\"Constant_KRS\":\"常量知识库：挂载期声明协同依赖\",\"Service_KRS\":\"服务知识库：挂载期声明协同依赖\",\"Context_KRS\":\"语境知识库：挂载期声明协同依赖\",\"CategoryService_KRS\":\"范畴服务知识库：挂载期声明协同依赖\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
+  },
+  {
+   "entry": 66235,
+   "context": 14,
+   "offset": 5898240,
+   "objects": 489,
+   "solutions": 7,
+   "categorySI": 5898729,
+   "verified": true,
+   "name": "通信知识库",
+   "dir": "KBComm_KRS",
+   "domain": "dom.service:kb_comm_transport:primitive+solution",
+   "doc": "【自身范畴认识】通信知识库（KBComm_KRS，范畴域 dom.service:kb_comm_transport:primitive+solution）：通信知识库：统一协议封包纠错与 SHA-256 完整性校验，分层封装 Git 通信族（单仓稀疏检出名单与单库）及知识库服务器通信族（探活 ping、传输与核验五步标准方案）。 供给模式=primitive+solution，导出原语 7 项，归档方案 7 套，协同委派目标 5 个。",
+   "conceptScope": "{\"kbDir\":\"KBComm_KRS\",\"kbName\":\"通信知识库\",\"entry\":66235,\"offsetHex\":\"0x5A0000\",\"objectCount\":487,\"coreTypes\":[\"通信知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"上游依赖协同锚点类型\"],\"coreQualities\":[\"原语映射符号\",\"解决方案脚本名\",\"概念标识码\",\"上游知识库目录\",\"上游跨库对象锚点\"],\"summary\":\"通信知识库管辖私域段 0x5A0000，承载 487 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"KBCommPackVerify\",\"KBGitPing\",\"KBGitTransferRoster\",\"KBGitTransferSingleKB\",\"KBServerPing\",\"KBServerTransferRoster\",\"KBServerTransferSingleKB\"],\"ownedSolutions\":[\"KBCommChannelCheck\",\"KBCommChannelCheckSource\",\"KBCommHandshakeStep\",\"KBGitPullRoster\",\"KBGitPullSingleKB\",\"KBServerPullRoster\",\"KBServerPullSingleKB\"],\"acceptedTasks\":[\"KBCommChannelCheck\",\"KBCommHandshakeStep\",\"KBGitPullRoster\",\"KBGitPullSingleKB\",\"KBServerPullRoster\",\"KBServerPullSingleKB\"],\"conceptTopics\":[\"通信知识库\",\"KBComm_KRS\",\"kb_comm_transport\",\"通信知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"顶层统一通信协议概念\",\"Git 稀疏检出通信族\",\"知识库服务器通信族\",\"五步标准拉取契约\",\"原语规格·KBCommPackVerify\",\"原语规格·KBGitPing\",\"原语规格·KBGitTransferRoster\",\"原语规格·KBGitTransferSingleKB\"]}",
+   "boundaryPolicy": "{\"inScope\":\"通信知识库：统一协议封包纠错与 SHA-256 完整性校验，分层封装 Git 通信族（单仓稀疏检出名单与单库）及知识库服务器通信族（探活 ping、传输与核验五步标准方案）。\",\"outOfScope\":[\"主备通道优先级裁决与反转重试策略（委派 KBSync_KRS）\",\"直接向内核 EES 挂载语境\"],\"delegatedTo\":{\"Bootstrap_KRS\":\"自举构建知识库：意向性概念/类型引用(1处)\",\"Constant_KRS\":\"常量知识库：意向性概念/类型引用(1处)\",\"Service_KRS\":\"服务知识库：意向性概念/类型引用(1处)\",\"CategoryService_KRS\":\"范畴服务知识库：意向性概念/类型引用(1处)\",\"Context_KRS\":\"语境知识库：意向性概念/类型引用(1处)\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
+  },
+  {
+   "entry": 66236,
+   "context": 15,
+   "offset": 5963776,
+   "objects": 520,
+   "solutions": 8,
+   "categorySI": 5963944,
+   "verified": true,
+   "name": "本地化与同步知识库",
+   "dir": "KBSync_KRS",
+   "domain": "dom.service:kb_localization_sync:primitive+solution",
+   "doc": "【自身范畴认识】本地化与同步知识库（KBSync_KRS，范畴域 dom.service:kb_localization_sync:primitive+solution）：本地化/同步知识库：提供远端总名单获取与单库拉取主问题，通过首选路由筛选 1 与失败重试优先级反转筛选 2 协调 Git 与服务器双通道容错拉取，并执行暂存区原子落盘替换。 供给模式=primitive+solution，导出原语 4 项，归档方案 8 套，协同委派目标 7 个。",
+   "conceptScope": "{\"kbDir\":\"KBSync_KRS\",\"kbName\":\"本地化与同步知识库\",\"entry\":66236,\"offsetHex\":\"0x5B0000\",\"objectCount\":519,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"本地化与同步知识库管辖私域段 0x5B0000，承载 519 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"KBSyncEvalPrimaryRoute\",\"KBSyncEvalInvertedRoute\",\"KBSyncAtomicCommitKB\",\"KBSyncCommitRoster\"],\"ownedSolutions\":[\"KBSyncPrimaryFailKB\",\"KBSyncPrimaryFilter\",\"KBSyncPrimaryGitKB\",\"KBSyncPrimaryServerKB\",\"KBSyncPullKB\",\"KBSyncPullKBSource\",\"KBSyncRetryInvertFilter\",\"KBSyncRetryPassKB\"],\"acceptedTasks\":[\"KBSyncPrimaryFailKB\",\"KBSyncPrimaryFilter\",\"KBSyncPrimaryGitKB\",\"KBSyncPrimaryServerKB\",\"KBSyncPullKB\",\"KBSyncRetryInvertFilter\",\"KBSyncRetryPassKB\"],\"conceptTopics\":[\"本地化与同步知识库\",\"KBSync_KRS\",\"kb_localization_sync\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
+   "boundaryPolicy": "{\"inScope\":\"本地化/同步知识库：提供远端总名单获取与单库拉取主问题，通过首选路由筛选 1 与失败重试优先级反转筛选 2 协调 Git 与服务器双通道容错拉取，并执行暂存区原子落盘替换。\",\"outOfScope\":[\"底层传输协议指令实现（委派 KBComm_KRS）\",\"落盘后直接绕过加载流程修改运行期语境（委派 KBLoadFlow_KRS）\"],\"delegatedTo\":{\"KBComm_KRS\":\"通信知识库：脚本子任务/映射协同(2处)\",\"Bootstrap_KRS\":\"自举构建知识库：挂载期声明协同依赖\",\"Constant_KRS\":\"常量知识库：挂载期声明协同依赖\",\"Service_KRS\":\"服务知识库：挂载期声明协同依赖\",\"Filter_KRS\":\"筛选辅助知识库：挂载期声明协同依赖\",\"CategoryService_KRS\":\"范畴服务知识库：挂载期声明协同依赖\",\"KBEntry_KRS\":\"条目维护知识库：挂载期声明协同依赖\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
+  },
+  {
+   "entry": 66237,
+   "context": 16,
+   "offset": 5832704,
+   "objects": 551,
+   "solutions": 9,
+   "categorySI": 5832873,
+   "verified": true,
+   "name": "知识库依赖分析知识库",
+   "dir": "KBDepend_KRS",
+   "domain": "dom.service:kb_dependency_planner:primitive+solution",
+   "doc": "【自身范畴认识】知识库依赖分析知识库（KBDepend_KRS，范畴域 dom.service:kb_dependency_planner:primitive+solution）：知识库依赖分析知识库：依据条目字典前置冗余依赖表执行有向图拓扑排序与环检测，将高层请求“加载 A”拆解为拓扑序“只加载 X”遍历链并提供已挂载幂等守卫。 供给模式=primitive+solution，导出原语 5 项，归档方案 9 套，协同委派目标 6 个。",
+   "conceptScope": "{\"kbDir\":\"KBDepend_KRS\",\"kbName\":\"知识库依赖分析知识库\",\"entry\":66237,\"offsetHex\":\"0x590000\",\"objectCount\":550,\"coreTypes\":[\"知识库依赖分析知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"上游依赖协同锚点类型\"],\"coreQualities\":[\"原语映射符号\",\"解决方案脚本名\",\"概念标识码\",\"上游知识库目录\",\"上游跨库对象锚点\"],\"summary\":\"知识库依赖分析知识库管辖私域段 0x590000，承载 550 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"KBDependBuildTopoPlan\",\"KBDependPlanNext\",\"KBDependCheckReverseRefs\",\"KBDependReleasePlan\",\"KBDependDrainMidPrereqs\"],\"ownedSolutions\":[\"KBDependOnlyFilter\",\"KBDependStepMore\",\"KBDependStepTail\",\"KBDependTailFilter\",\"KBDependTailMount\",\"KBLoadOnlyDispatch\",\"KBLoadOnlySkipMounted\",\"KBLoadRequest\",\"KBLoadRequestSource\"],\"acceptedTasks\":[\"KBDependOnlyFilter\",\"KBDependStepMore\",\"KBDependStepTail\",\"KBDependTailFilter\",\"KBDependTailMount\",\"KBLoadOnlyDispatch\",\"KBLoadOnlySkipMounted\",\"KBLoadRequest\"],\"conceptTopics\":[\"知识库依赖分析知识库\",\"KBDepend_KRS\",\"kb_dependency_planner\",\"知识库依赖分析知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"条目字典前置冗余依赖表\",\"依赖拓扑计划表单\",\"单库“只加载”幂等守卫（KBLoadOnly）\",\"原语规格·KBDependBuildTopoPlan\",\"原语规格·KBDependPlanNext\",\"原语规格·KBDependCheckReverseRefs\",\"原语规格·KBDependReleasePlan\",\"方案规格·KBLoadRequestSource\"]}",
+   "boundaryPolicy": "{\"inScope\":\"知识库依赖分析知识库：依据条目字典前置冗余依赖表执行有向图拓扑排序与环检测，将高层请求“加载 A”拆解为拓扑序“只加载 X”遍历链并提供已挂载幂等守卫。\",\"outOfScope\":[\"亲自执行文件同步或 DLL 挂载（抛出单库实际加载任务交由 KBLoadFlow_KRS 捕获）\"],\"delegatedTo\":{\"Bootstrap_KRS\":\"自举构建知识库：意向性概念/类型引用(1处)\",\"Constant_KRS\":\"常量知识库：意向性概念/类型引用(1处)\",\"Service_KRS\":\"服务知识库：意向性概念/类型引用(1处)\",\"CategoryService_KRS\":\"范畴服务知识库：意向性概念/类型引用(1处)\",\"Filter_KRS\":\"筛选辅助知识库：意向性概念/类型引用(1处)\",\"KBEntry_KRS\":\"条目维护知识库：意向性概念/类型引用(1处)\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
+  },
+  {
+   "entry": 66238,
+   "context": 17,
+   "offset": 5767168,
+   "objects": 554,
+   "solutions": 9,
+   "categorySI": 5767337,
+   "verified": true,
+   "name": "加载流程知识库",
+   "dir": "KBLoadFlow_KRS",
+   "domain": "dom.service:kb_load_orchestration:primitive+solution",
+   "doc": "【自身范畴认识】加载流程知识库（KBLoadFlow_KRS，范畴域 dom.service:kb_load_orchestration:primitive+solution）：加载流程知识库：承载加卸载请求服务循环、人/AI 指明前置入口（KBTargetSpecify）以及针对单库实际加载问题（KBLoadExecute）的专属分支筛选解决方案，按字典状态精确分派本地装载或远端拉取。 供给模式=primitive+solution，导出原语 4 项，归档方案 9 套，协同委派目标 8 个。",
+   "conceptScope": "{\"kbDir\":\"KBLoadFlow_KRS\",\"kbName\":\"加载流程知识库\",\"entry\":66238,\"offsetHex\":\"0x580000\",\"objectCount\":553,\"coreTypes\":[\"加载流程知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"上游依赖协同锚点类型\"],\"coreQualities\":[\"原语映射符号\",\"解决方案脚本名\",\"概念标识码\",\"上游知识库目录\",\"上游跨库对象锚点\"],\"summary\":\"加载流程知识库管辖私域段 0x580000，承载 553 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"KBLoadFlowEvalCandidate\",\"KBTargetSpecifyResolve\",\"KBLifecycleQueuePush\",\"KBLifecycleQueuePoll\"],\"ownedSolutions\":[\"KBLifecycleServiceLoop\",\"KBLifecycleServiceLoopSource\",\"KBLoadAfterPullFilter\",\"KBLoadExecuteFilter\",\"KBLoadFlowNotInCatalog\",\"KBLoadFlowPullThenLoad\",\"KBTargetSpecifyAndLoad\",\"KBTargetSpecifyAndLoadSource\",\"KBTargetSpecifyConfirm\"],\"acceptedTasks\":[\"KBLifecycleServiceLoop\",\"KBLoadAfterPullFilter\",\"KBLoadExecuteFilter\",\"KBLoadFlowNotInCatalog\",\"KBLoadFlowPullThenLoad\",\"KBTargetSpecifyAndLoad\",\"KBTargetSpecifyConfirm\"],\"conceptTopics\":[\"加载流程知识库\",\"KBLoadFlow_KRS\",\"kb_load_orchestration\",\"加载流程知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"知识库加卸载请求捕获循环\",\"精确标识直通指明模式（DirectId）\",\"人/大模型特征筛选指明模式（AILlmSelect）\",\"单库实际加载专属筛选器（KBLoadExecuteFilter）\",\"原语规格·KBLoadFlowEvalCandidate\",\"原语规格·KBTargetSpecifyResolve\",\"原语规格·KBLifecycleQueuePush\",\"原语规格·KBLifecycleQueuePoll\"]}",
+   "boundaryPolicy": "{\"inScope\":\"加载流程知识库：承载加卸载请求服务循环、人/AI 指明前置入口（KBTargetSpecify）以及针对单库实际加载问题（KBLoadExecute）的专属分支筛选解决方案，按字典状态精确分派本地装载或远端拉取。\",\"outOfScope\":[\"底层 SubEES/DLL 物理装载实现（委派 KBEntry_KRS）\",\"依赖 DAG 拓扑展开（委派 KBDepend_KRS）\"],\"delegatedTo\":{\"Bootstrap_KRS\":\"自举构建知识库：意向性概念/类型引用(1处)\",\"Constant_KRS\":\"常量知识库：意向性概念/类型引用(1处)\",\"Service_KRS\":\"服务知识库：意向性概念/类型引用(1处)\",\"CategoryService_KRS\":\"范畴服务知识库：意向性概念/类型引用(1处)\",\"Filter_KRS\":\"筛选辅助知识库：意向性概念/类型引用(1处)\",\"KBEntry_KRS\":\"条目维护知识库：意向性概念/类型引用(1处)\",\"KBDepend_KRS\":\"知识库依赖分析知识库：意向性概念/类型引用(1处)、脚本子任务/映射协同(1处)\",\"KBSync_KRS\":\"本地化与同步知识库：意向性概念/类型引用(1处)、脚本子任务/映射协同(1处)\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
+  },
+  {
+   "entry": 66239,
+   "context": 18,
+   "offset": 6160384,
+   "objects": 485,
+   "solutions": 7,
+   "categorySI": 6160873,
+   "verified": true,
+   "name": "卸载流程知识库",
+   "dir": "KBUnloadFlow_KRS",
+   "domain": "dom.service:kb_unload_orchestration:primitive+solution",
+   "doc": "【自身范畴认识】卸载流程知识库（KBUnloadFlow_KRS，范畴域 dom.service:kb_unload_orchestration:primitive+solution）：卸载流程知识库：独立管辖知识库卸载请求门控、逆依赖活跃引用安全检查（默认阻塞保护与可选逆拓扑级联卸载）以及 KBUnloadExecute 专属分支筛选方案，分派至条目维护库完成逆序安全卸载。 供给模式=primitive+solution，导出原语 3 项，归档方案 7 套，协同委派目标 7 个。",
+   "conceptScope": "{\"kbDir\":\"KBUnloadFlow_KRS\",\"kbName\":\"卸载流程知识库\",\"entry\":66239,\"offsetHex\":\"0x5E0000\",\"objectCount\":483,\"coreTypes\":[\"卸载流程知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"上游依赖协同锚点类型\"],\"coreQualities\":[\"原语映射符号\",\"解决方案脚本名\",\"概念标识码\",\"上游知识库目录\",\"上游跨库对象锚点\"],\"summary\":\"卸载流程知识库管辖私域段 0x5E0000，承载 483 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"KBUnloadFlowEvalCandidate\",\"KBUnloadFirstDependent\",\"KBUnloadDrainRemainingDeps\"],\"ownedSolutions\":[\"KBUnloadAlreadyNoop\",\"KBUnloadBlockedErr\",\"KBUnloadCascadeStep\",\"KBUnloadExecuteFilter\",\"KBUnloadProtectedErr\",\"KBUnloadRequest\",\"KBUnloadRequestSource\"],\"acceptedTasks\":[\"KBUnloadAlreadyNoop\",\"KBUnloadBlockedErr\",\"KBUnloadCascadeStep\",\"KBUnloadExecuteFilter\",\"KBUnloadProtectedErr\",\"KBUnloadRequest\"],\"conceptTopics\":[\"卸载流程知识库\",\"KBUnloadFlow_KRS\",\"kb_unload_orchestration\",\"卸载流程知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"内核种子库防卸载保护\",\"逆依赖活跃引用默认阻塞策略\",\"逆依赖级联逆拓扑卸载策略\",\"原语规格·KBUnloadFlowEvalCandidate\",\"原语规格·KBUnloadFirstDependent\",\"方案规格·KBUnloadRequestSource\",\"方案规格·KBUnloadRequest\",\"方案规格·KBUnloadExecuteFilter\"]}",
+   "boundaryPolicy": "{\"inScope\":\"卸载流程知识库：独立管辖知识库卸载请求门控、逆依赖活跃引用安全检查（默认阻塞保护与可选逆拓扑级联卸载）以及 KBUnloadExecute 专属分支筛选方案，分派至条目维护库完成逆序安全卸载。\",\"outOfScope\":[\"强制卸载内核静态种子库\",\"直接绕过逆依赖检查销毁正被上游库引用的语境\"],\"delegatedTo\":{\"Bootstrap_KRS\":\"自举构建知识库：意向性概念/类型引用(1处)\",\"Constant_KRS\":\"常量知识库：意向性概念/类型引用(1处)\",\"Service_KRS\":\"服务知识库：意向性概念/类型引用(1处)\",\"CategoryService_KRS\":\"范畴服务知识库：意向性概念/类型引用(1处)\",\"Filter_KRS\":\"筛选辅助知识库：意向性概念/类型引用(1处)\",\"KBEntry_KRS\":\"条目维护知识库：意向性概念/类型引用(1处)\",\"KBDepend_KRS\":\"知识库依赖分析知识库：意向性概念/类型引用(1处)\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
+  },
+  {
+   "entry": 66240,
+   "context": 19,
+   "offset": 6029312,
+   "objects": 423,
+   "solutions": 6,
+   "categorySI": 6029737,
+   "verified": true,
+   "name": "版本控制知识库",
+   "dir": "KBVersion_KRS",
+   "domain": "dom.service:kb_version_control:primitive+solution",
+   "doc": "【自身范畴认识】版本控制知识库（KBVersion_KRS，范畴域 dom.service:kb_version_control:primitive+solution）：版本控制知识库：基于轻量级线性版本戳（rev + semver + manifestSha256）巡检比对本地与远端名单版本差异，编排冷更新拉取或已挂载库“安全卸载 -> 拉取 -> 重挂载”热更新闭环。 供给模式=primitive+solution，导出原语 3 项，归档方案 6 套，协同委派目标 10 个。",
+   "conceptScope": "{\"kbDir\":\"KBVersion_KRS\",\"kbName\":\"版本控制知识库\",\"entry\":66240,\"offsetHex\":\"0x5C0000\",\"objectCount\":421,\"coreTypes\":[\"版本控制知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"上游依赖协同锚点类型\"],\"coreQualities\":[\"原语映射符号\",\"解决方案脚本名\",\"概念标识码\",\"上游知识库目录\",\"上游跨库对象锚点\"],\"summary\":\"版本控制知识库管辖私域段 0x5C0000，承载 421 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"KBVersionCompareTarget\",\"KBVersionNextInstalled\",\"KBVersionSyncLocalStamp\"],\"ownedSolutions\":[\"KBVersionActionFilter\",\"KBVersionCheckAndUpdate\",\"KBVersionCheckAndUpdateSource\",\"KBVersionNoopUpToDate\",\"KBVersionUpdateCold\",\"KBVersionUpdateHot\"],\"acceptedTasks\":[\"KBVersionActionFilter\",\"KBVersionCheckAndUpdate\",\"KBVersionNoopUpToDate\",\"KBVersionUpdateCold\",\"KBVersionUpdateHot\"],\"conceptTopics\":[\"版本控制知识库\",\"KBVersion_KRS\",\"kb_version_control\",\"版本控制知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"轻量级线性版本戳三元组\",\"未挂载库冷更新流水线\",\"已挂载库热更新流水线\",\"原语规格·KBVersionCompareTarget\",\"原语规格·KBVersionNextInstalled\",\"原语规格·KBVersionSyncLocalStamp\",\"方案规格·KBVersionCheckAndUpdateSource\",\"方案规格·KBVersionCheckAndUpdate\"]}",
+   "boundaryPolicy": "{\"inScope\":\"版本控制知识库：基于轻量级线性版本戳（rev + semver + manifestSha256）巡检比对本地与远端名单版本差异，编排冷更新拉取或已挂载库“安全卸载 -> 拉取 -> 重挂载”热更新闭环。\",\"outOfScope\":[\"在内核问答流图内引入复杂多分支合并冲突树（复杂源码历史归属底层 Git 仓库）\"],\"delegatedTo\":{\"Bootstrap_KRS\":\"自举构建知识库：意向性概念/类型引用(1处)\",\"Constant_KRS\":\"常量知识库：意向性概念/类型引用(1处)\",\"Service_KRS\":\"服务知识库：意向性概念/类型引用(1处)\",\"CategoryService_KRS\":\"范畴服务知识库：意向性概念/类型引用(1处)\",\"Filter_KRS\":\"筛选辅助知识库：意向性概念/类型引用(1处)\",\"KBEntry_KRS\":\"条目维护知识库：意向性概念/类型引用(1处)\",\"KBSync_KRS\":\"本地化与同步知识库：意向性概念/类型引用(1处)、脚本子任务/映射协同(2处)\",\"KBLoadFlow_KRS\":\"加载流程知识库：意向性概念/类型引用(1处)\",\"KBUnloadFlow_KRS\":\"卸载流程知识库：意向性概念/类型引用(1处)、脚本子任务/映射协同(1处)\",\"KBDepend_KRS\":\"知识库依赖分析知识库：脚本子任务/映射协同(1处)\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
+  },
+  {
+   "entry": 66241,
+   "context": 20,
+   "offset": 6094848,
+   "objects": 291,
+   "solutions": 4,
+   "categorySI": 6095145,
+   "verified": true,
+   "name": "发布知识库",
+   "dir": "KBPublish_KRS",
+   "domain": "dom.service:kb_publish_registry:primitive+solution",
+   "doc": "【自身范畴认识】发布知识库（KBPublish_KRS，范畴域 dom.service:kb_publish_registry:primitive+solution）：发布知识库：核验待发布知识库的范畴声明与合并存储完整性，为新库分配全局唯一锚定信息（anchorUid 与私域偏移段），为改动库推进线性修订号并导出至注册表仓库。 供给模式=primitive+solution，导出原语 3 项，归档方案 4 套，协同委派目标 7 个。",
+   "conceptScope": "{\"kbDir\":\"KBPublish_KRS\",\"kbName\":\"发布知识库\",\"entry\":66241,\"offsetHex\":\"0x5D0000\",\"objectCount\":289,\"coreTypes\":[\"发布知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"上游依赖协同锚点类型\"],\"coreQualities\":[\"原语映射符号\",\"解决方案脚本名\",\"概念标识码\",\"上游知识库目录\",\"上游跨库对象锚点\"],\"summary\":\"发布知识库管辖私域段 0x5D0000，承载 289 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"primitive+solution\",\"exportedMaps\":[\"KBPublishValidateLocal\",\"KBPublishAllocOrBumpAnchor\",\"KBPublishExportToRegistry\"],\"ownedSolutions\":[\"KBPublishAllocateStep\",\"KBPublishExportStep\",\"KBPublishRegisterKB\",\"KBPublishRegisterKBSource\"],\"acceptedTasks\":[\"KBPublishAllocateStep\",\"KBPublishExportStep\",\"KBPublishRegisterKB\"],\"conceptTopics\":[\"发布知识库\",\"KBPublish_KRS\",\"kb_publish_registry\",\"发布知识库元类型\",\"核心概念与不变量类型\",\"导出C++原语规格类型\",\"归档解决方案规格类型\",\"全局唯一锚定信息分配规则\",\"内容指纹驱动修订号推进\",\"单仓稀疏包与远端名单导出\",\"原语规格·KBPublishValidateLocal\",\"原语规格·KBPublishAllocOrBumpAnchor\",\"原语规格·KBPublishExportToRegistry\",\"方案规格·KBPublishRegisterKBSource\",\"方案规格·KBPublishRegisterKB\"]}",
+   "boundaryPolicy": "{\"inScope\":\"发布知识库：核验待发布知识库的范畴声明与合并存储完整性，为新库分配全局唯一锚定信息（anchorUid 与私域偏移段），为改动库推进线性修订号并导出至注册表仓库。\",\"outOfScope\":[\"介入常规领域推理问答求解\"],\"delegatedTo\":{\"Bootstrap_KRS\":\"自举构建知识库：意向性概念/类型引用(1处)\",\"Constant_KRS\":\"常量知识库：意向性概念/类型引用(1处)\",\"Service_KRS\":\"服务知识库：意向性概念/类型引用(1处)\",\"CategoryService_KRS\":\"范畴服务知识库：意向性概念/类型引用(1处)\",\"KBEntry_KRS\":\"条目维护知识库：意向性概念/类型引用(1处)\",\"KBSync_KRS\":\"本地化与同步知识库：意向性概念/类型引用(1处)\",\"KBVersion_KRS\":\"版本控制知识库：意向性概念/类型引用(1处)\"},\"rejectRule\":\"凡不命中本库导出原语、归档方案、受理任务键及概念主题，且不属于 delegatedTo 协同委派目标的请求，一律判定 OutOfScope(0) 拒绝越界代劳。\"}"
+  },
+  {
+   "entry": 66242,
+   "context": 99,
+   "offset": 7405568,
+   "objects": 42,
+   "solutions": 1,
+   "categorySI": 7405646,
+   "verified": true,
+   "name": "条目维护调试知识库",
+   "dir": "KBEntry_Debug_KRS",
+   "domain": "dom.debug:domain_debug_kbentry:debug_sim",
+   "doc": "【自身范畴认识】条目维护调试知识库（KBEntry_Debug_KRS，范畴域 dom.debug:domain_debug_kbentry:debug_sim）：条目维护调试知识库（专属调试知识库）：提供模拟原语 KBEntryDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。 供给模式=debug_sim，导出原语 1 项，归档方案 1 套，协同委派目标 2 个。",
+   "conceptScope": "{\"kbDir\":\"KBEntry_Debug_KRS\",\"kbName\":\"条目维护调试知识库\",\"entry\":66242,\"offsetHex\":\"0x710000\",\"objectCount\":40,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"条目维护调试知识库管辖私域段 0x710000，承载 40 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"debug_sim\",\"exportedMaps\":[\"KBEntryDebugSim\"],\"ownedSolutions\":[\"KBEntryAuditStep_DbgReplace\"],\"acceptedTasks\":[\"KBEntryAuditStep_DbgReplace\"],\"conceptTopics\":[\"条目维护调试知识库\",\"KBEntry_Debug_KRS\",\"domain_debug_kbentry\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
+   "boundaryPolicy": "{\"inScope\":\"条目维护调试知识库（专属调试知识库）：提供模拟原语 KBEntryDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。\",\"outOfScope\":[\"严禁介入非 --sandbox 正式生产业务问答流图\",\"不替代被测本体知识库对外提供正式业务推理或领域概念权威定义\"],\"delegatedTo\":{\"KBEntry_KRS\":\"条目维护知识库：脚本子任务/映射协同(1处)\",\"SandboxDebug_KRS\":\"沙盒调试知识库：挂载期声明协同依赖\"},\"rejectRule\":\"仅在 --sandbox 隔离调试引擎中响应子图替换请求；正式生产流图一律拒绝激活。\"}"
+  },
+  {
+   "entry": 66243,
+   "context": 100,
+   "offset": 7602176,
+   "objects": 56,
+   "solutions": 1,
+   "categorySI": 7602255,
+   "verified": true,
+   "name": "通信调试知识库",
+   "dir": "KBComm_Debug_KRS",
+   "domain": "dom.debug:domain_debug_kbcomm:debug_sim",
+   "doc": "【自身范畴认识】通信调试知识库（KBComm_Debug_KRS，范畴域 dom.debug:domain_debug_kbcomm:debug_sim）：通信调试知识库（专属调试知识库）：提供模拟原语 KBCommDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。 供给模式=debug_sim，导出原语 1 项，归档方案 1 套，协同委派目标 2 个。",
+   "conceptScope": "{\"kbDir\":\"KBComm_Debug_KRS\",\"kbName\":\"通信调试知识库\",\"entry\":66243,\"offsetHex\":\"0x740000\",\"objectCount\":54,\"coreTypes\":[\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"拆分检验案例类型\"],\"coreQualities\":[\"模拟映射符号\",\"沙盒调试原语引用\",\"被测库对象锚点引用\",\"替换方案脚本名\",\"被测父方案\"],\"summary\":\"通信调试知识库管辖私域段 0x740000，承载 54 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"debug_sim\",\"exportedMaps\":[\"KBCommDebugSim\"],\"ownedSolutions\":[\"KBCommHandshakeStep_DbgReplace\"],\"acceptedTasks\":[\"KBCommHandshakeStep_DbgReplace\"],\"conceptTopics\":[\"通信调试知识库\",\"KBComm_Debug_KRS\",\"domain_debug_kbcomm\",\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"调试模拟原语·KBCommDebugSim\",\"被测本体锚点·KBComm_KRS\",\"替换方案·KBCommHandshakeStep_DbgReplace\",\"拆分检验·kbcomm_channel_check_decomp\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
+   "boundaryPolicy": "{\"inScope\":\"通信调试知识库（专属调试知识库）：提供模拟原语 KBCommDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。\",\"outOfScope\":[\"严禁介入非 --sandbox 正式生产业务问答流图\",\"不替代被测本体知识库对外提供正式业务推理或领域概念权威定义\"],\"delegatedTo\":{\"SandboxDebug_KRS\":\"沙盒调试知识库：意向性概念/类型引用(1处)\",\"KBComm_KRS\":\"通信知识库：意向性概念/类型引用(1处)、脚本子任务/映射协同(1处)\"},\"rejectRule\":\"仅在 --sandbox 隔离调试引擎中响应子图替换请求；正式生产流图一律拒绝激活。\"}"
+  },
+  {
+   "entry": 66244,
+   "context": 101,
+   "offset": 7667712,
+   "objects": 91,
+   "solutions": 2,
+   "categorySI": 7667821,
+   "verified": true,
+   "name": "本地化与同步调试知识库",
+   "dir": "KBSync_Debug_KRS",
+   "domain": "dom.debug:domain_debug_kbsync:debug_sim",
+   "doc": "【自身范畴认识】本地化与同步调试知识库（KBSync_Debug_KRS，范畴域 dom.debug:domain_debug_kbsync:debug_sim）：本地化与同步调试知识库（专属调试知识库）：提供模拟原语 KBSyncDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。 供给模式=debug_sim，导出原语 1 项，归档方案 2 套，协同委派目标 2 个。",
+   "conceptScope": "{\"kbDir\":\"KBSync_Debug_KRS\",\"kbName\":\"本地化与同步调试知识库\",\"entry\":66244,\"offsetHex\":\"0x750000\",\"objectCount\":89,\"coreTypes\":[\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"拆分检验案例类型\"],\"coreQualities\":[\"模拟映射符号\",\"沙盒调试原语引用\",\"被测库对象锚点引用\",\"替换方案脚本名\",\"被测父方案\"],\"summary\":\"本地化与同步调试知识库管辖私域段 0x750000，承载 89 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"debug_sim\",\"exportedMaps\":[\"KBSyncDebugSim\"],\"ownedSolutions\":[\"KBSyncPullKBPrimary_DbgReplace\",\"KBSyncPullKBRetry_DbgReplace\"],\"acceptedTasks\":[\"KBSyncPullKBPrimary_DbgReplace\",\"KBSyncPullKBRetry_DbgReplace\"],\"conceptTopics\":[\"本地化与同步调试知识库\",\"KBSync_Debug_KRS\",\"domain_debug_kbsync\",\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"调试模拟原语·KBSyncDebugSim\",\"被测本体锚点·KBSync_KRS\",\"替换方案·KBSyncPullKBPrimary_DbgReplace\",\"替换方案·KBSyncPullKBRetry_DbgReplace\",\"拆分检验·kbsync_pull_kb_decomp\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
+   "boundaryPolicy": "{\"inScope\":\"本地化与同步调试知识库（专属调试知识库）：提供模拟原语 KBSyncDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。\",\"outOfScope\":[\"严禁介入非 --sandbox 正式生产业务问答流图\",\"不替代被测本体知识库对外提供正式业务推理或领域概念权威定义\"],\"delegatedTo\":{\"SandboxDebug_KRS\":\"沙盒调试知识库：意向性概念/类型引用(1处)\",\"KBSync_KRS\":\"本地化与同步知识库：意向性概念/类型引用(1处)\"},\"rejectRule\":\"仅在 --sandbox 隔离调试引擎中响应子图替换请求；正式生产流图一律拒绝激活。\"}"
+  },
+  {
+   "entry": 66245,
+   "context": 102,
+   "offset": 7536640,
+   "objects": 56,
+   "solutions": 1,
+   "categorySI": 7536719,
+   "verified": true,
+   "name": "知识库依赖分析调试知识库",
+   "dir": "KBDepend_Debug_KRS",
+   "domain": "dom.debug:domain_debug_kbdepend:debug_sim",
+   "doc": "【自身范畴认识】知识库依赖分析调试知识库（KBDepend_Debug_KRS，范畴域 dom.debug:domain_debug_kbdepend:debug_sim）：知识库依赖分析调试知识库（专属调试知识库）：提供模拟原语 KBDependDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。 供给模式=debug_sim，导出原语 1 项，归档方案 1 套，协同委派目标 2 个。",
+   "conceptScope": "{\"kbDir\":\"KBDepend_Debug_KRS\",\"kbName\":\"知识库依赖分析调试知识库\",\"entry\":66245,\"offsetHex\":\"0x730000\",\"objectCount\":54,\"coreTypes\":[\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"拆分检验案例类型\"],\"coreQualities\":[\"模拟映射符号\",\"沙盒调试原语引用\",\"被测库对象锚点引用\",\"替换方案脚本名\",\"被测父方案\"],\"summary\":\"知识库依赖分析调试知识库管辖私域段 0x730000，承载 54 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"debug_sim\",\"exportedMaps\":[\"KBDependDebugSim\"],\"ownedSolutions\":[\"KBDependTraverseStep_DbgReplace\"],\"acceptedTasks\":[\"KBDependTraverseStep_DbgReplace\"],\"conceptTopics\":[\"知识库依赖分析调试知识库\",\"KBDepend_Debug_KRS\",\"domain_debug_kbdepend\",\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"调试模拟原语·KBDependDebugSim\",\"被测本体锚点·KBDepend_KRS\",\"替换方案·KBDependTraverseStep_DbgReplace\",\"拆分检验·kbdepend_load_request_decomp\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
+   "boundaryPolicy": "{\"inScope\":\"知识库依赖分析调试知识库（专属调试知识库）：提供模拟原语 KBDependDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。\",\"outOfScope\":[\"严禁介入非 --sandbox 正式生产业务问答流图\",\"不替代被测本体知识库对外提供正式业务推理或领域概念权威定义\"],\"delegatedTo\":{\"SandboxDebug_KRS\":\"沙盒调试知识库：意向性概念/类型引用(1处)\",\"KBDepend_KRS\":\"知识库依赖分析知识库：意向性概念/类型引用(1处)\"},\"rejectRule\":\"仅在 --sandbox 隔离调试引擎中响应子图替换请求；正式生产流图一律拒绝激活。\"}"
+  },
+  {
+   "entry": 66246,
+   "context": 103,
+   "offset": 7471104,
+   "objects": 91,
+   "solutions": 2,
+   "categorySI": 7471213,
+   "verified": true,
+   "name": "加载流程调试知识库",
+   "dir": "KBLoadFlow_Debug_KRS",
+   "domain": "dom.debug:domain_debug_kbloadflow:debug_sim",
+   "doc": "【自身范畴认识】加载流程调试知识库（KBLoadFlow_Debug_KRS，范畴域 dom.debug:domain_debug_kbloadflow:debug_sim）：加载流程调试知识库（专属调试知识库）：提供模拟原语 KBLoadFlowDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。 供给模式=debug_sim，导出原语 1 项，归档方案 2 套，协同委派目标 3 个。",
+   "conceptScope": "{\"kbDir\":\"KBLoadFlow_Debug_KRS\",\"kbName\":\"加载流程调试知识库\",\"entry\":66246,\"offsetHex\":\"0x720000\",\"objectCount\":89,\"coreTypes\":[\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"拆分检验案例类型\"],\"coreQualities\":[\"模拟映射符号\",\"沙盒调试原语引用\",\"被测库对象锚点引用\",\"替换方案脚本名\",\"被测父方案\"],\"summary\":\"加载流程调试知识库管辖私域段 0x720000，承载 89 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"debug_sim\",\"exportedMaps\":[\"KBLoadFlowDebugSim\"],\"ownedSolutions\":[\"KBLoadRequest_DbgReplace\",\"KBTargetSpecifyConfirm_DbgReplace\"],\"acceptedTasks\":[\"KBLoadRequest_DbgReplace\",\"KBTargetSpecifyConfirm_DbgReplace\"],\"conceptTopics\":[\"加载流程调试知识库\",\"KBLoadFlow_Debug_KRS\",\"domain_debug_kbloadflow\",\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"调试模拟原语·KBLoadFlowDebugSim\",\"被测本体锚点·KBLoadFlow_KRS\",\"替换方案·KBTargetSpecifyConfirm_DbgReplace\",\"替换方案·KBLoadRequest_DbgReplace\",\"拆分检验·kbloadflow_specify_and_load_decomp\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
+   "boundaryPolicy": "{\"inScope\":\"加载流程调试知识库（专属调试知识库）：提供模拟原语 KBLoadFlowDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。\",\"outOfScope\":[\"严禁介入非 --sandbox 正式生产业务问答流图\",\"不替代被测本体知识库对外提供正式业务推理或领域概念权威定义\"],\"delegatedTo\":{\"SandboxDebug_KRS\":\"沙盒调试知识库：意向性概念/类型引用(1处)\",\"KBLoadFlow_KRS\":\"加载流程知识库：意向性概念/类型引用(1处)、脚本子任务/映射协同(1处)\",\"KBDepend_KRS\":\"知识库依赖分析知识库：脚本子任务/映射协同(1处)\"},\"rejectRule\":\"仅在 --sandbox 隔离调试引擎中响应子图替换请求；正式生产流图一律拒绝激活。\"}"
+  },
+  {
+   "entry": 66247,
+   "context": 104,
+   "offset": 7864320,
+   "objects": 42,
+   "solutions": 1,
+   "categorySI": 7864398,
+   "verified": true,
+   "name": "卸载流程调试知识库",
+   "dir": "KBUnloadFlow_Debug_KRS",
+   "domain": "dom.debug:domain_debug_kbunloadflow:debug_sim",
+   "doc": "【自身范畴认识】卸载流程调试知识库（KBUnloadFlow_Debug_KRS，范畴域 dom.debug:domain_debug_kbunloadflow:debug_sim）：卸载流程调试知识库（专属调试知识库）：提供模拟原语 KBUnloadFlowDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。 供给模式=debug_sim，导出原语 1 项，归档方案 1 套，协同委派目标 2 个。",
+   "conceptScope": "{\"kbDir\":\"KBUnloadFlow_Debug_KRS\",\"kbName\":\"卸载流程调试知识库\",\"entry\":66247,\"offsetHex\":\"0x780000\",\"objectCount\":40,\"coreTypes\":[],\"coreQualities\":[],\"summary\":\"卸载流程调试知识库管辖私域段 0x780000，承载 40 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"debug_sim\",\"exportedMaps\":[\"KBUnloadFlowDebugSim\"],\"ownedSolutions\":[\"KBUnloadExecute_DbgReplace\"],\"acceptedTasks\":[\"KBUnloadExecute_DbgReplace\"],\"conceptTopics\":[\"卸载流程调试知识库\",\"KBUnloadFlow_Debug_KRS\",\"domain_debug_kbunloadflow\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
+   "boundaryPolicy": "{\"inScope\":\"卸载流程调试知识库（专属调试知识库）：提供模拟原语 KBUnloadFlowDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。\",\"outOfScope\":[\"严禁介入非 --sandbox 正式生产业务问答流图\",\"不替代被测本体知识库对外提供正式业务推理或领域概念权威定义\"],\"delegatedTo\":{\"KBUnloadFlow_KRS\":\"卸载流程知识库：挂载期声明协同依赖\",\"SandboxDebug_KRS\":\"沙盒调试知识库：挂载期声明协同依赖\"},\"rejectRule\":\"仅在 --sandbox 隔离调试引擎中响应子图替换请求；正式生产流图一律拒绝激活。\"}"
+  },
+  {
+   "entry": 66248,
+   "context": 105,
+   "offset": 7733248,
+   "objects": 56,
+   "solutions": 1,
+   "categorySI": 7733327,
+   "verified": true,
+   "name": "版本控制调试知识库",
+   "dir": "KBVersion_Debug_KRS",
+   "domain": "dom.debug:domain_debug_kbversion:debug_sim",
+   "doc": "【自身范畴认识】版本控制调试知识库（KBVersion_Debug_KRS，范畴域 dom.debug:domain_debug_kbversion:debug_sim）：版本控制调试知识库（专属调试知识库）：提供模拟原语 KBVersionDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。 供给模式=debug_sim，导出原语 1 项，归档方案 1 套，协同委派目标 2 个。",
+   "conceptScope": "{\"kbDir\":\"KBVersion_Debug_KRS\",\"kbName\":\"版本控制调试知识库\",\"entry\":66248,\"offsetHex\":\"0x760000\",\"objectCount\":54,\"coreTypes\":[\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"拆分检验案例类型\"],\"coreQualities\":[\"模拟映射符号\",\"沙盒调试原语引用\",\"被测库对象锚点引用\",\"替换方案脚本名\",\"被测父方案\"],\"summary\":\"版本控制调试知识库管辖私域段 0x760000，承载 54 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"debug_sim\",\"exportedMaps\":[\"KBVersionDebugSim\"],\"ownedSolutions\":[\"KBVersionDispatchUpdate_DbgReplace\"],\"acceptedTasks\":[\"KBVersionDispatchUpdate_DbgReplace\"],\"conceptTopics\":[\"版本控制调试知识库\",\"KBVersion_Debug_KRS\",\"domain_debug_kbversion\",\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"调试模拟原语·KBVersionDebugSim\",\"被测本体锚点·KBVersion_KRS\",\"替换方案·KBVersionDispatchUpdate_DbgReplace\",\"拆分检验·kbversion_check_update_decomp\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
+   "boundaryPolicy": "{\"inScope\":\"版本控制调试知识库（专属调试知识库）：提供模拟原语 KBVersionDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。\",\"outOfScope\":[\"严禁介入非 --sandbox 正式生产业务问答流图\",\"不替代被测本体知识库对外提供正式业务推理或领域概念权威定义\"],\"delegatedTo\":{\"SandboxDebug_KRS\":\"沙盒调试知识库：意向性概念/类型引用(1处)\",\"KBVersion_KRS\":\"版本控制知识库：意向性概念/类型引用(1处)\"},\"rejectRule\":\"仅在 --sandbox 隔离调试引擎中响应子图替换请求；正式生产流图一律拒绝激活。\"}"
+  },
+  {
+   "entry": 66249,
+   "context": 106,
+   "offset": 7798784,
+   "objects": 91,
+   "solutions": 2,
+   "categorySI": 7798893,
+   "verified": true,
+   "name": "发布调试知识库",
+   "dir": "KBPublish_Debug_KRS",
+   "domain": "dom.debug:domain_debug_kbpublish:debug_sim",
+   "doc": "【自身范畴认识】发布调试知识库（KBPublish_Debug_KRS，范畴域 dom.debug:domain_debug_kbpublish:debug_sim）：发布调试知识库（专属调试知识库）：提供模拟原语 KBPublishDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。 供给模式=debug_sim，导出原语 1 项，归档方案 2 套，协同委派目标 2 个。",
+   "conceptScope": "{\"kbDir\":\"KBPublish_Debug_KRS\",\"kbName\":\"发布调试知识库\",\"entry\":66249,\"offsetHex\":\"0x770000\",\"objectCount\":89,\"coreTypes\":[\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"拆分检验案例类型\"],\"coreQualities\":[\"模拟映射符号\",\"沙盒调试原语引用\",\"被测库对象锚点引用\",\"替换方案脚本名\",\"被测父方案\"],\"summary\":\"发布调试知识库管辖私域段 0x770000，承载 89 个意向性对象。\"}",
+   "providedServices": "{\"serviceMode\":\"debug_sim\",\"exportedMaps\":[\"KBPublishDebugSim\"],\"ownedSolutions\":[\"KBPublishAllocateStep_DbgReplace\",\"KBPublishExportStep_DbgReplace\"],\"acceptedTasks\":[\"KBPublishAllocateStep_DbgReplace\",\"KBPublishExportStep_DbgReplace\"],\"conceptTopics\":[\"发布调试知识库\",\"KBPublish_Debug_KRS\",\"domain_debug_kbpublish\",\"专属调试元类型\",\"模拟原语类型\",\"被测本体绑定类型\",\"子图替换方案类型\",\"调试模拟原语·KBPublishDebugSim\",\"被测本体锚点·KBPublish_KRS\",\"替换方案·KBPublishAllocateStep_DbgReplace\",\"替换方案·KBPublishExportStep_DbgReplace\",\"拆分检验·kbpublish_register_kb_decomp\",\"解决方案前问题流图\",\"解决方案后问题流图\",\"解决方案信息字典信息集合\"]}",
+   "boundaryPolicy": "{\"inScope\":\"发布调试知识库（专属调试知识库）：提供模拟原语 KBPublishDebugSim 与 *_DbgReplace 子图替换解决方案，配合沙盒调试知识库经 SolutionReplace 检验对应本体知识库父→子任务拆分与汇聚逻辑正确性。\",\"outOfScope\":[\"严禁介入非 --sandbox 正式生产业务问答流图\",\"不替代被测本体知识库对外提供正式业务推理或领域概念权威定义\"],\"delegatedTo\":{\"SandboxDebug_KRS\":\"沙盒调试知识库：意向性概念/类型引用(1处)\",\"KBPublish_KRS\":\"发布知识库：意向性概念/类型引用(1处)、脚本子任务/映射协同(2处)\"},\"rejectRule\":\"仅在 --sandbox 隔离调试引擎中响应子图替换请求；正式生产流图一律拒绝激活。\"}"
   }
  ]
 }

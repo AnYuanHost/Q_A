@@ -164,6 +164,8 @@ let kbDepend = null;
 try { kbDepend = await adapter.kbDependGraph(); } catch { }
 let kbCategories = null;
 try { kbCategories = await adapter.kbCategories(); } catch { }
+let kbLifecycle = null;
+try { kbLifecycle = await adapter.kbLifecycleCatalog(); } catch { }
 const kbasesData = {};
 let sharedNames = {};
 const MAX_KB_ENTRIES = 120;
@@ -226,6 +228,7 @@ const snapshot = {
   names: { names: sharedNames, count: Object.keys(sharedNames).length },
   kbDepend,
   kbCategories,
+  kbLifecycle,
   kbases,
   kbasesData,
 };

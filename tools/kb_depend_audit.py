@@ -63,6 +63,10 @@ OWNER_LIB_RANK = {
     'Service_Debug_KRS': 55, 'ZeroPolling_Debug_KRS': 55,
     'QuestionFlowMaintain_Debug_KRS': 55, 'Constant_Debug_KRS': 55,
     'CategoryService_Debug_KRS': 55,
+    'KBEntry_Debug_KRS': 55, 'KBComm_Debug_KRS': 55,
+    'KBSync_Debug_KRS': 55, 'KBDepend_Debug_KRS': 55,
+    'KBLoadFlow_Debug_KRS': 55, 'KBUnloadFlow_Debug_KRS': 55,
+    'KBVersion_Debug_KRS': 55, 'KBPublish_Debug_KRS': 55,
 }
 
 
@@ -219,6 +223,22 @@ def parse_65558_dirs():
                     if dname:
                         out[int(ent)] = dname
                 ko += flen
+    cat_p = os.path.join(KRS_DIR, 'Data', 'KB_Registry', 'kb_catalog.json')
+    if os.path.isfile(cat_p):
+        try:
+            cat_raw = json.load(open(cat_p, encoding='utf-8'))
+            for item in (cat_raw.get('entries') or []):
+                if not isinstance(item, dict):
+                    continue
+                anch = item.get('anchoring') or {}
+                uid = int(anch.get('anchorUid') or item.get('anchorUid') or 0)
+                art = item.get('artifact') or {}
+                fstr = str(art.get('localFolder') or item.get('localFolder') or '').replace('\\', '/').rstrip('/')
+                dname = fstr.split('/')[-1] if fstr else str(item.get('kbId') or '')
+                if uid and dname:
+                    out.setdefault(uid, dname)
+        except Exception:
+            pass
     return out
 
 
@@ -388,11 +408,17 @@ def apply_conn(r, cached_objs, q_intent_targets, q_script_targets):
                     rr = epi.call('kb.obj.put', req_b, verbose=False)
                 if rr[0]:
                     dirty = True
-        elif q in existing_qs and not is_core:
-            with contextlib.redirect_stdout(io.StringIO()):
-                rr = epi.call('kb.obj.slot.remove', {'entry': entry, 'si': si, 'quality': q}, verbose=False)
-            if rr[0]:
-                dirty = True
+        elif q in existing_qs:
+            if is_core:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rr = epi.call('kb.obj.put', {'context': 2, 'si': si, 'quality': q, 'dataBool': False}, verbose=False)
+                if rr[0]:
+                    dirty = True
+            else:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rr = epi.call('kb.obj.slot.remove', {'entry': entry, 'si': si, 'quality': q}, verbose=False)
+                if rr[0]:
+                    dirty = True
 
     for q_tgt, tgt_map in ((q_intent_targets, r.get('intentEntries') or {}),
                            (q_script_targets, r.get('scriptEntries') or {})):
@@ -408,11 +434,17 @@ def apply_conn(r, cached_objs, q_intent_targets, q_script_targets):
                     rr = epi.call('kb.obj.put', req_t, verbose=False)
                 if rr[0]:
                     dirty = True
-        elif q_tgt in existing_qs and not is_core:
-            with contextlib.redirect_stdout(io.StringIO()):
-                rr = epi.call('kb.obj.slot.remove', {'entry': entry, 'si': si, 'quality': q_tgt}, verbose=False)
-            if rr[0]:
-                dirty = True
+        elif q_tgt in existing_qs:
+            if is_core:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rr = epi.call('kb.obj.put', {'context': 2, 'si': si, 'quality': q_tgt, 'data': ''}, verbose=False)
+                if rr[0]:
+                    dirty = True
+            else:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rr = epi.call('kb.obj.slot.remove', {'entry': entry, 'si': si, 'quality': q_tgt}, verbose=False)
+                if rr[0]:
+                    dirty = True
 
     # 若 Math_KRS 等库此前磁盘缺 ConnInfo，强制标记 dirty 以触发 resync + merge 落盘
     if not is_core and kb_dir:

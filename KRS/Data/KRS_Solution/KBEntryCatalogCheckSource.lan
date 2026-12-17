@@ -1,0 +1,16 @@
+{
+	KBEntryCatalogCheckSource
+	( DummyIn )
+	SrcOut
+	Pending
+}
+{
+	KBEntryReloadCatalog
+	( OneFlagE )
+	ReloadOrdE
+	Tractable
+	KBEntryCatalogCheck
+	( TargetKBId )
+	SrcOut
+	Untractable
+}

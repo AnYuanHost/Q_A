@@ -1,0 +1,16 @@
+{
+	KBVersionCheckAndUpdateSource
+	( DummyIn )
+	VerSrcOut
+	Pending
+}
+{
+	CopyElement
+	TargetKBId
+	VerTargetCopy
+	Tractable
+	KBVersionCheckAndUpdate
+	( VerTargetCopy )
+	VerSrcOut
+	Untractable
+}

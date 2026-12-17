@@ -1,0 +1,10 @@
+EmptyElement EmptyElement Null Unlimited Common
+BSDM SuperIndex 1 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBVersionActionFilter Unlimited Login
+FourTxtVf String 4 Unlimited Common
+Idx4Vf String Slot_Idx4Vf_KBVersionActionFilter Unlimited Login
+CmpOrdVf String Slot_CmpOrdVf_KBVersionActionFilter Unlimited Login
+ActTagVf String Slot_ActTagVf_KBVersionActionFilter Unlimited Login
+VerProbS String KBVersionDispatchUpdate Unlimited Common
+Mode4Vf UInt 4 Unlimited Common
+FilterOpened String Slot_FilterOpened_KBVersionActionFilter Unlimited Login

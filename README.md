@@ -21,13 +21,15 @@ stop-all.cmd
 它先证明上一轮实例已全部杀干净，再起内核与 web，最后跑 `verify-conn`——
 **PASS 才开浏览器**。端口在听、进程活着都不算连接成功。
 
-发布与合并前运行四项核心验证闸门：
+发布与合并前运行核心验证闸门：
 
 ```powershell
-python -X utf8 tools/kb_selftest.py                                                  # 1) 知识库三层功能完备性（需内核在线）
-python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 8  # 2) 16 个专属调试库 61 条父子拆分回归（独立沙盒）
-python -X utf8 tools/sandbox_debug_audit.py                                          # 3) 沙盒协议三方对账（C++ == 知识库 == 前端 13 条）
-node "前端网页/app/tools/check-all.js"                                                # 4) 前端生态 11 项全量自检
+python -X utf8 tools/kb_selftest.py                                                   # 1) 知识库三层功能完备性（需内核在线）
+python -X utf8 tools/dbg_case_run.py --case tools/dbg_cases.all.json --batch-size 12  # 2) 25 个专属调试库 71 条父子拆分回归（独立沙盒）
+python -X utf8 tools/kb_lifecycle_e2e.py                                              # 3) 知识库动态加卸载/Git稀疏同步/热更新全链路 E2E
+python -X utf8 tools/kb_lifecycle_web_e2e.py                                          # 4) Web 前端 <-> Node <-> 内核生命周期 HTTP 联机 E2E
+python -X utf8 tools/sandbox_debug_audit.py                                           # 5) 沙盒协议三方对账（C++ == 知识库 == 前端 15 条）
+node "前端网页/app/tools/check-all.js"                                                # 6) 前端生态 11 项全量自检
 ```
 
 ---
@@ -37,9 +39,9 @@ node "前端网页/app/tools/check-all.js"                                      
 | 目录 | 内容 |
 |---|---|
 | `*_Base/`、`Math/`、`Solution/` 等 | C++ 源码与 VS 工程（41 个 vcxproj；12 个插件 DLL 共 191 个导出 `Map` 已全量同模块薄转发） |
-| `KRS/` | **87 个已挂载知识库**：本体业务/基础库 + `SandboxDebug_KRS`（沙盒调试库）+ 16 个 `<Domain>_Debug_KRS`（专属领域调试库），合计超索引对象 **12,813** 条 |
-| `KRS/Data/KRS_Solution/` 与 `KRS/*_Debug_KRS/solutions/` | **316 套解决方案**（632 份 `.lan`/`.pi` 源码：含正式方案、示例方案及 105 套调试/子图替换方案 `*_DbgReplace`） |
-| `前端网页/` | 零依赖 Node 服务端与工业终端风 Web 控制台（24 个内置扩展插件、知识库依赖图、全部解决方案视图、系统调试与脚本语言调试） |
+| `KRS/` | **105 个知识库**（`KRS_Base` + `65558.txt` **18 个静态种子库** + `KRS/Data/KB_Registry/kb_catalog.json` **86 个动态扩展库**）：含 8 个生命周期核心库、`CategoryService_KRS`、`SandboxDebug_KRS` 及 25 个 `<Domain>_Debug_KRS`，合计超索引对象 **13,097** 条 |
+| `KRS/Data/KRS_Solution/` 与 `KRS/*_KRS/solutions/` | **388 套解决方案源码（834 个方案条目）**：含正式方案、生命周期与分支筛选方案（`0x28102`）、示例方案及调试子图替换方案 `*_DbgReplace` |
+| `前端网页/` | 零依赖 Node 服务端与工业终端风 Web 控制台（24 个内置扩展插件、知识库依赖图/范畴/生命周期管理面板、全部解决方案视图、系统调试与脚本语言调试） |
 | `tools/` | 启动/打包（`tools/launch/`、`package-service.ps1`）、沙盒回归（`dbg_case_run.py`）、依赖审计（`kb_depend_audit.py`）与自检脚本 |
 | `Doc/`、`Txt/` | 设计与 API 手册（含 233 篇插件/内核映射详单与各库《意向性对象手册.md》）、内核静态初始化文本表 |
 | `.devin/`、`.agents/` | 智能体开发资产（5 个核心领域 `skills/`、`rules/`、MCP 配置，以及 `qa-project-atlas` 全仓资料直读导航） |
@@ -67,13 +69,12 @@ node "前端网页/app/tools/check-all.js"                                      
 
 ## 当前状态
 
-- **知识库与映射完备性**：全仓 **87** 个知识库已挂载并生成《意向性对象手册.md》，**316** 套 `.lan`/`.pi` 解决方案全量归档并由 `solutionOwnerTable` 唯一归属裁决；12 个插件 DLL 导出的 **191** 个 `Map` 全部完成 `SvcUmsFwdTable` 同模块转发并补齐 233 篇映射规格文档。
-- **原生子图替换调试与 61 例父子拆分闭环**：通过 `SandboxDebug_KRS`（`0x550000`）与 16 个 `<Domain>_Debug_KRS`（`0x600000..0x6F0000`）协同，利用内核原生捕获-筛选-构建-`SolutionReplace` 将父方案后置图中的 `Untractable` 启发性子任务替换为 `*_DbgReplace` 确定性模拟方案，`DbgInspireLoop` 流水线与 **61/61** 条父子拆分检验案例全部稳定收敛通过。
+- **内核种子解耦与 8+8 知识库生命周期生态**：内核字典 `KRS/KRS_Base/65558.txt` 精简为 **18 个静态种子库**，其余 **86 个业务与调试知识库**解耦迁入 `KRS/Data/KB_Registry/kb_catalog.json`（连同 `KRS_Base` 全仓 **105** 个知识库、**13,097** 条超索引对象，全部配备《意向性对象手册.md》、`ConnInfo` 与 `CategoryInfo`）。由 `KBEntry_KRS`、`KBLoadFlow_KRS`、`KBUnloadFlow_KRS`、`KBDepend_KRS`、`KBComm_KRS`、`KBSync_KRS`、`KBVersion_KRS`、`KBPublish_KRS`（`0x570000..0x5E0000`）及其 8 个专属调试库（`0x710000..0x780000`）承载自然语言特征指明、DAG 拓扑加载、逆依赖安全/级联卸载、单仓稀疏子目录 Git 与服务器双源优先级反转拉取、线性版本戳热更新与发布登记，动态操作对 `KRS_Base` 保持零字节改写，详见 `Doc/项目资料/知识库动态加卸载与生态管理知识库群-设计方案.md`。
+- **原生子图替换调试、自定义分支筛选与 71 例父子拆分闭环**：自举构建支持 `0x28102`（`branch_filters.txt`）知识库专属分支筛选解决方案；通过 `SandboxDebug_KRS`（`0x550000`）与 **25** 个 `<Domain>_Debug_KRS` 协同，利用原生捕获-筛选-构建-`SolutionReplace` 将父方案后置图中的 `Untractable` 启发性子任务替换为 `*_DbgReplace` 确定性模拟方案，**71/71** 条父子拆分检验案例全部稳定收敛通过。
 - **Web 控制台与双沙盒调试对齐**：
-  - 知识库依赖视图直接从各库 `ConnInfo`（`连接信息`，`66170/66171/66223/66224`）意向性对象解码渲染意向性依赖与脚本语言依赖（89 库）；
-   - **范畴服务知识库（`CategoryService_KRS`，0x560000）**：全仓 89 库均持有 `CategoryInfo`（`范畴信息`）自身范畴认识对象（范畴域 / 概念疆界 / 服务能力 / 界限契约 / 核定标记），`category.inspect/check/register/audit` 提供三值界限裁决（受理 / 委派 / 越界）与漂移审计，详见 `Doc/项目资料/范畴服务知识库-设计方案.md`；
-  - 「全部解决方案 · 视图演示」完整呈现 316 套正式方案与调试替换方案（`rel='placeholder'` 占位替换 + `rel='branch'` 分支候选，满足生产-消费不变式）；
-  - **系统调试（`dbg` 沙盒）** 与 **脚本语言调试（`script` 沙盒）** 统一对齐沙盒调试八段式模型，支持具名参数（`args`）绑定、`*_DbgReplace` 子图替换开关与返回值注入、QFM 链式替换可视化、实时 `simTrace` 轨迹、一键 `sandbox.dbg.case` 闭环断言与分库批量回归。
+  - 知识库视图集成「**图谱 / 单元表 / 范畴 / 生命周期**」四大页签与「**依赖视图**」：依赖图直读 105 库 `ConnInfo`（`66170/66171/66223/66224`）；范畴页签直读 105 库 `CategoryInfo` 并对接 `category.check` 三值界限裁决（详见 `Doc/项目资料/范畴服务知识库-设计方案.md`）；生命周期页签对接 `/api/v1/kbases/lifecycle` 支持名录检索、指明拓扑加载、级联卸载、双源同步、版本检测热更新与发布登记；
+  - 「全部解决方案 · 视图演示」完整呈现全仓正式方案、分支筛选方案与调试替换方案（`rel='placeholder'` 占位替换 + `rel='branch'` 分支候选，满足生产-消费不变式）；
+  - **系统调试（`dbg` 沙盒）** 与 **脚本语言调试（`script` 沙盒）** 统一对齐沙盒调试八段式模型，支持单波次精确单步推进、`Common`/`Login` 变量生命周期分离、具名参数绑定、`*_DbgReplace` 子图替换开关与返回值注入、QFM 链式替换可视化、实时 `simTrace` 轨迹与一键 `sandbox.dbg.case` 闭环断言。
 
 已知的内核使用注意（已在工具与适配层内规避，详见 `README_DEV.md` 6.3 与 `AGENTS.md`）：
 `ws.sol.list` 高频累计调用或超大对象库扫描需分批/走磁盘 `merged.txt` 索引；所有直接读写 `KRS/Service_Exchange` 的离线维护工具须在 `stop-all.cmd` 后独占守护进程执行，避免与 Web 服务并发抢占交换目录。

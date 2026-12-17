@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBLoadFlowPullThenLoad Unlimited Login
+TargetCopyPl String Slot_TargetCopyPl_KBLoadFlowPullThenLoad Unlimited Login
+PulledSyncCode String Slot_PulledSyncCode_KBLoadFlowPullThenLoad Unlimited Login
+ReloadExecCode String Slot_ReloadExecCode_KBLoadFlowPullThenLoad Unlimited Login
+LoadExecCode String Slot_LoadExecCode_KBLoadFlowPullThenLoad Unlimited Login

@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_KBTargetSpecifyAndLoadSource Unlimited Common
+RawTarget String Service_KRS Unlimited Common
+SpecifyMode String DirectId Unlimited Common
+RawCopyLf String Slot_RawCopyLf_KBTargetSpecifyAndLoadSource Unlimited Login
+SpecSrcOut String Slot_SpecSrcOut_KBTargetSpecifyAndLoadSource Unlimited Login

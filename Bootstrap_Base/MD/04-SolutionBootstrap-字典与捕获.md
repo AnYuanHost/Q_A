@@ -313,6 +313,21 @@ BootstrapConstructSolutionFunction(CatchResult, Factory);
 - `SolutionFactoryConstructRealityInformation` 递归对**空参数树**
   （空 DomainTree/RangeTree——合法脚本构造）把 Size=0 当假叶子读槽 1，
   空 KeySpace 越界——补 `NullElementSetTest` 守卫产空叶子。
-- 测试侧教训：向 `UIntNewElementOrderFunction(0, …)` 建零长序再当单 UInt
-  用（`LoginSolutionLanguageNodeOrder` 的 Range、`Set…Dictionaries` 的页索引
-  均要求预建单 UInt）——空序 KeySpace 为 null，写入即崩。
+### 8.5 知识库多分支候选与专属筛选解决方案协议（`0x28102` / `branch_filters.txt`）
+
+为支持任意已有或新建知识库对同一父问题键（`ProblemKey`）提供多分支候选解决方案，并挂载该问题专属的筛选解决方案（`FilterKey`），自举层与服务沙盒共享统一的两阶段分支筛选闭环：
+
+1. **声明与动态登记入口（零硬编码白名单）**：
+   - **意向性对象协议**：`BootstrapIntentionalitySuperIndex::BootstrapInspireBranchFilter = 0x8102`（`SI = 0x20000 + 0x8102 = 164098`），知识库基础信息对象挂该质性指向的条目对象 `CannedData` 存放 UTF-8 TSV 分支清单；
+   - **文件清单自动扫描**：`KRS/<Lib>_KRS/branch_filters.txt`（每行 `ProblemKey \t FilterKey \t CandidateStem \t ArchiveSI \t ParamName \t SymbolValue \t NextKey`，无专属筛选方案时 `FilterKey` 填 `-`）；
+   - **运行时/工坊动态 API**：`sandbox.branch.register` 与 `sandbox.branch.clear`。
+   - **动态段归档发现**：`BootstrapAttachInspireSolutionsFunction` 通过 `FilterSegFolderDynamic` 动态探测 `KRS/*/` 目录下的 `<Base>.txt` / `merged.txt`，支持任意新知识库段基址归档挂接。
+2. **每问题独立 `BEPD` 候选页与初始休眠约定**：
+   - `BootstrapBranchFilterPopulateBSDM` 为每个 `ProblemKey` 分配专属 `BSDM` 页超索引 `0x28400 + slot`；多候选或绑定了 `FilterKey` 的条目统一初始化 `BEPD_AllowLoad = false`（仅单候选无筛选时直通 `true`），`CandSLM` 通过 `&=` 直接移交所有权给 `BEPD` 行，旧替换页收入退休队列防视图悬空。
+3. **两阶段条件启发筛选门控（`BootstrapBranchFilterGateNode`）**：
+   - **阶段 1（投递筛选方案）**：捕获扫描首次遇到就绪的多分支父问题节点时，先将该问题专属 `BEPD` 页全部 `AllowLoad` 复位为 `false`，以 `AllowDup=1` 向 `Pending` 链投递 `FilterKey` 启发占位并深拷贝父问题 `DomainTree`（使筛选方案经 `BsBindParentNodeParameters` 直接继承调用方实时位置参数绑定），同时将已被 `PushBack` 晋升至 `0x102`（`Tractable|Inspire`）的父问题节点安全停靠回 `Pending` 链（`0x103`），防止筛选轮次中 `AllotPD` 提前摘出父节点；
+   - **阶段 2（筛选落定与构建收敛）**：专属筛选方案执行计算（如算符比对、范畴归属探测 `CategoryBoundaryCheck`、区间整除阈值 `UIntDiv` 等）后调用既有公开映射 `FilterApplyAllowLoad`（`Mode 4`，支持 `DictRef` 直接传 `ProblemKey` 字符串流并匹配嵌套 `{ParamName, Value}` 对）打开唯一命中分支 `AllowLoad = true`；筛选链全部落定后门控放行父问题节点（若筛选未放行任何分支则自动回退 `EES` 实时静态判据 / 首条候选防死锁），由专属 `BEPD` 页优先于 `SMIMD` 交付选中分支 `SLM` 完成子图替换，并在链尾经 `BootstrapSemWatchChain` 自动释放父问题信号量。
+4. **筛选方案 `.pi` 编写铁律**：
+   - 图 1 形参槽一律声明为 `Login`（构建期由 `BsBindParentNodeParameters` 重绑为调用方 `Common` 槽，避免懒编译播种覆盖调用方实参）；
+   - 所有内部 `Login` 中间/输出变量一律使用自命名 `String <VarName> Unlimited Login`（列名与槽键同名），严禁多个 `Login` 变量共用 `UInt 0` 或与 `Common` 常量 `"0"` 撞键。
+

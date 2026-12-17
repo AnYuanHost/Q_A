@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+BSDM SuperIndex 1 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBDependOnlyFilter Unlimited Login
+FourTxtO String 4 Unlimited Common
+IdxFourO String Slot_IdxFourO_KBDependOnlyFilter Unlimited Login
+QRecOrdO String Slot_QRecOrdO_KBDependOnlyFilter Unlimited Login
+IsMountedU String Slot_IsMountedU_KBDependOnlyFilter Unlimited Login
+MountedTag String Slot_MountedTag_KBDependOnlyFilter Unlimited Login
+OnlyProbKeyS String KBLoadOnly Unlimited Common
+Mode4O UInt 4 Unlimited Common
+FilterOpened String Slot_FilterOpened_KBDependOnlyFilter Unlimited Login

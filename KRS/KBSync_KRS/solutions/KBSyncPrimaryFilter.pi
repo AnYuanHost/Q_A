@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+BSDM SuperIndex 1 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBSyncPrimaryFilter Unlimited Login
+RouteTag1 String Slot_RouteTag1_KBSyncPrimaryFilter Unlimited Login
+SyncPriProbS String KBSyncPullKBPrimary Unlimited Common
+Mode4Sy1 UInt 4 Unlimited Common
+FilterOpened String Slot_FilterOpened_KBSyncPrimaryFilter Unlimited Login

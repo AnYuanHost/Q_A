@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ChannelEndpoint String Slot_ChannelEndpoint_KBCommHandshakeStep_DbgReplace Unlimited Login
+GitAlive String Slot_GitAlive_KBCommHandshakeStep_DbgReplace Unlimited Login
+HandshakeScore String Slot_HandshakeScore_KBCommHandshakeStep_DbgReplace Unlimited Login
+SimKeyS String KBCommHandshakeStep Unlimited Common
+SimDefaultOut UInt 150 Unlimited Common

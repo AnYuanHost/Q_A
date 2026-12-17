@@ -1,0 +1,4 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBLoadAfterPullFail Unlimited Login
+Err500ApTxt String 500 Unlimited Common
+LoadExecCode String Slot_LoadExecCode_KBLoadAfterPullFail Unlimited Login

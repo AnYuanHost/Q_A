@@ -1,0 +1,32 @@
+{
+	KBPublishRegisterKB
+	( TargetKBId SemverHint )
+	PublishedCode
+	Pending
+}
+{
+	KBPublishValidateLocal
+	( TargetKBId )
+	ValOrdPb
+	Tractable
+	UIntFromStream
+	( ZeroTxtPb )
+	Idx0Pb
+	TraUntractable
+	ServiceOrderItemKeep
+	( ValOrdPb Idx0Pb )
+	ValidOkPb
+	TraUntractable
+	KBPublishAllocateStep
+	( TargetKBId SemverHint )
+	AllocRevPb
+	Untractable
+	KBPublishExportStep
+	( TargetKBId AllocRevPb )
+	ExportOkPb
+	Untractable
+	UIntAdd
+	( AllocRevPb ExportOkPb )
+	PublishedCode
+	TraUntractable
+}

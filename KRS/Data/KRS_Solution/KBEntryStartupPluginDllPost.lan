@@ -1,0 +1,28 @@
+{
+	KBLoadAfterPull
+	( TargetKBId )
+	LoadExecCode
+	Pending
+}
+{
+	KBEntryAllocContext
+	( TargetKBId )
+	AllocOrdDP
+	Tractable
+	KBEntryLoadIntentionality
+	( TargetKBId )
+	LoadIntOrdDP
+	TraUntractable
+	KBEntryLoadPluginDll
+	( TargetKBId )
+	LoadDllOrdDP
+	TraUntractable
+	KBEntryUpsertState
+	( TargetKBId OneLocDP OneMntDP ZeroRevDP )
+	UpsertOrdDP
+	TraUntractable
+	CopyElement
+	Code102DP
+	LoadExecCode
+	TraUntractable
+}

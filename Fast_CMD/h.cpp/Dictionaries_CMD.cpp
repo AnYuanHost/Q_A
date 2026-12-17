@@ -17,10 +17,110 @@
 #include<iostream>
 #include<fstream>
 #include<cstdarg>
+#include<set>
+#include<vector>
+#include<mutex>
+#include<Windows.h>
 
 namespace Q_A {
 
 	namespace {
+		static std::set<unsigned int> gCoreSeedEntries;
+		static bool gCoreSeedInitialized = false;
+		static std::recursive_mutex gCoreSeedMtx;
+
+		static bool CoreKRSSeedContains(unsigned int EntryU)
+		{
+			std::lock_guard<std::recursive_mutex> L(gCoreSeedMtx);
+			if (!gCoreSeedInitialized) return true;
+			return gCoreSeedEntries.find(EntryU) != gCoreSeedEntries.end();
+		}
+
+		static bool CoreKRSSeedContainsSI(Element& EntrySI)
+		{
+			if (NullElementSetTest(EntrySI, NullElementSet)) return false;
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			bool Ok = false;
+			try {
+				if (SuperIndexToUIntFunction(EntrySI, U)) {
+					Ok = CoreKRSSeedContains(GetUIntElement(U));
+				}
+			}
+			catch (...) { Ok = false; }
+			ReleaseElementFunction(EmptyElement, U);
+			return Ok;
+		}
+
+		// 仅序列化种子集合（gCoreSeedEntries）内的知识库登记项到 65558 流，
+		// 外部 kb_catalog.json 动态加载的条目只驻留内存，绝不污染内核 65558.txt。
+		static bool CoreKRSSeedDictionariesToData(Element& Domain, Element& Range)
+		{
+			using namespace CoreKRSDictionaries_Struct;
+			Element UIntElement;
+			NewUIntElementFunction(EmptyElement, UIntElement);
+			Element ParaPair;
+			NewOrderedPairFunction(EmptyElement, ParaPair);
+
+			unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Parameter), CoreKRSD_End));
+			unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Parameter), CoreKRSD_PageSize));
+			unsigned int StreamLength = sizeof(unsigned int) * 4;
+			unsigned int EntryNumber = 0;
+
+			for (unsigned int midI = 0; midI < End; midI++) {
+				Element& SISlot = GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
+					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex);
+				if (NullElementSetTest(SISlot, NullElementSet) || !CoreKRSSeedContainsSI(SISlot)) {
+					continue;
+				}
+				Element& InfoSlot = GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
+					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo);
+				StreamLength += sizeof(unsigned int) + SISlot.Size + sizeof(unsigned int) + InfoSlot.Size;
+				EntryNumber++;
+			}
+
+			GetUIntElement(UIntElement) = StreamLength;
+			ResizeElementFunction(UIntElement, Range);
+
+			*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 0) = EntryNumber | 0x80000000u;
+			*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 1) = PageSize;
+			*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 2) =
+				GetUIntElement(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Parameter), CoreKRSD_ExpandSize));
+			*(unsigned int*)(Range.KeySpace + sizeof(unsigned int) * 3) =
+				GetUIntElement(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Parameter), CoreKRSD_RetainSize));
+
+			GetUIntElement(UIntElement) = sizeof(unsigned int) * 4;
+			for (unsigned int midI = 0; midI < End; midI++) {
+				Element& SISlot = GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
+					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex);
+				if (NullElementSetTest(SISlot, NullElementSet) || !CoreKRSSeedContainsSI(SISlot)) {
+					continue;
+				}
+				Element& InfoSlot = GetEleOrder(GetEleOrder(GetEleOrder(Domain, CoreKRSD_Order),
+					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_StartupInfo);
+				GetEleOrder(ParaPair, 0) |= SISlot;
+				GetEleOrder(ParaPair, 1) |= UIntElement;
+				StreamPutElementFunction(ParaPair, Range);
+				GetUIntElement(UIntElement) += sizeof(unsigned int) + SISlot.Size;
+
+				if (InfoSlot.KeySpace != nullptr && InfoSlot.Size != 0) {
+					GetEleOrder(ParaPair, 0) |= InfoSlot;
+					GetEleOrder(ParaPair, 1) |= UIntElement;
+					StreamPutElementFunction(ParaPair, Range);
+					GetUIntElement(UIntElement) += sizeof(unsigned int) + InfoSlot.Size;
+				}
+				else {
+					*(unsigned int*)(Range.KeySpace + GetUIntElement(UIntElement)) = 0;
+					GetUIntElement(UIntElement) += sizeof(unsigned int);
+				}
+			}
+
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			ReleaseElementFunction(EmptyElement, ParaPair);
+			ReleaseElementFunction(EmptyElement, UIntElement);
+			return true;
+		}
 		// 类型对象偏移：内核 KRS 中的结构性对象（仅提供网络结构，不承载数据），
 		// 其超索引 = ISIOffset + 偏移，在知识库启动信息实例上作为槽位质性使用；
 		// 槽位质料为插件自建的"信息实例"对象超索引，实例的 CannedData 存实际地址。
@@ -1520,7 +1620,8 @@ namespace {
 	namespace {
 		// 前置声明：实现位于下方匿名命名空间（与 CoreKRSMountKRS 等共用设施同区）。
 		static bool CoreKRSEnsureKRSContext(Element& Domain, Element& EntrySuperIndex,
-			Element& Dictionaries, Element& ISID, unsigned int& KRSOffset, Element& ContextSI);
+			Element& Dictionaries, Element& ISID, unsigned int& KRSOffset, Element& ContextSI,
+			bool SkipDllBridge = false);
 		static void CoreKRSEnsureKRSContextDependFirst(Element& Domain, Element& EntrySuperIndex,
 			Element& Dictionaries, Element& VisitedOrder);
 		static void CoreKRSUnmountAllDictionaries(Element& Domain, Element& Dictionaries);
@@ -1584,6 +1685,27 @@ namespace {
 
 		DataToCoreKRSDictionariesFunction(Information, GetEleOrder(Range, 1));
 
+		// 记录 65558.txt 初始装载的内核种子登记项集合：动态从 kb_catalog.json 挂载的知识库
+		// 仅驻留内存字典，后续任何字典写盘只持久化种子集合，不再修改内核 65558.txt。
+		{
+			std::lock_guard<std::recursive_mutex> L(gCoreSeedMtx);
+			gCoreSeedEntries.clear();
+			Element& SeedDict = GetEleOrder(Range, 1);
+			unsigned int SeedEnd = GetUIntElement(GetEleOrder(GetEleOrder(
+				SeedDict, CoreKRSD_Parameter), CoreKRSD_End));
+			unsigned int SeedPg = GetUIntElement(GetEleOrder(GetEleOrder(
+				SeedDict, CoreKRSD_Parameter), CoreKRSD_PageSize));
+			for (unsigned int sI = 0; sI < SeedEnd && SeedPg != 0; sI++) {
+				Element& EntrySI = GetEleOrder(GetEleOrder(GetEleOrder(SeedDict, CoreKRSD_Order),
+					sI / SeedPg), (sI % SeedPg) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex);
+				if (NullElementSetTest(EntrySI, NullElementSet)) continue;
+				if (SuperIndexToUIntFunction(EntrySI, UIntElement)) {
+					gCoreSeedEntries.insert(GetUIntElement(UIntElement));
+				}
+			}
+			gCoreSeedInitialized = true;
+		}
+
 		// 同步清空管理器索引再重建，防重复登记。
 		if (GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, 2), CoreKRSManager_Struct::CoreKRSM_Parameter), CoreKRSManager_Struct::CoreKRSM_End)) != 0) {
 			ReleaseCoreKRSManagerFunction(EmptyElement, GetEleOrder(Range, 2));
@@ -1627,6 +1749,9 @@ namespace {
 		ZeroElementFunction(EmptyElement, Information);
 
 		ZeroElementFunction(EmptyElement, IntentionalityElement);
+
+		// 按外部持久化配置 kb_catalog.json 自动挂载声明了 autoMount=true 的非种子知识库（纯内存挂载，不改写 65558.txt）。
+		CoreKRSMountAutoCatalogEntries(Domain);
 
 		return true;
 	}
@@ -2180,7 +2305,7 @@ namespace {
 
 		ReleaseElementFunction(EmptyElement, Information);
 
-		CoreKRSDictionariesToDataFunction(GetEleOrder(Range, 1), Information);
+		CoreKRSSeedDictionariesToData(GetEleOrder(Range, 1), Information);
 
 		GetEleOrder(ParaOrder, 0) |= UIntElement;
 		GetEleOrder(ParaOrder, 1) &= Information;
@@ -2257,7 +2382,7 @@ namespace {
 
 			ReleaseElementFunction(EmptyElement, Information);
 
-			CoreKRSDictionariesToDataFunction(GetEleOrder(Range, 1), Information);
+			CoreKRSSeedDictionariesToData(GetEleOrder(Range, 1), Information);
 
 			GetEleOrder(ParaOrder, 0) |= UIntElement;
 			GetEleOrder(ParaOrder, 1) &= Information;
@@ -3134,7 +3259,8 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		//   ContextSI（独立语境超索引元素，调用方持有并释放）。
 		// 返回 false = 链不可解析（如内核自身占位登记），ISID/ContextSI 可能部分初始化。
 		static bool CoreKRSEnsureKRSContext(Element& Domain, Element& EntrySuperIndex,
-			Element& Dictionaries, Element& ISID, unsigned int& KRSOffset, Element& ContextSI)
+			Element& Dictionaries, Element& ISID, unsigned int& KRSOffset, Element& ContextSI,
+			bool SkipDllBridge)
 		{
 			using namespace IntentionalitySuperIndexDictionaries_Struct;
 
@@ -3240,7 +3366,9 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			}
 
 			// 通用映射桥接：管理器 Dll 槽装载、UMap 槽构建映射检索器并登录全局 UMSO。
-			CoreKRSBridgeKRSMaps(Domain, EntrySuperIndex, Dictionaries, KRSOffset);
+			if (!SkipDllBridge) {
+				CoreKRSBridgeKRSMaps(Domain, EntrySuperIndex, Dictionaries, KRSOffset);
+			}
 
 			return true;
 		}
@@ -3509,10 +3637,8 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				Element& Entry = GetEleOrder(GetEleOrder(GetEleOrder(Dictionaries, CoreKRSD_Order),
 					midI / PageSize), (midI % PageSize) * CoreKRSD_OrderSize + CoreKRSD_SuperIndex);
 
-				// 依赖声明持久化：运行时 DependOrder 写回启动信息依赖实例
-				// CannedData（只经内核语境，与该项自身语境存活无关；
-				// 对全部登记项执行，含语境空/内核语境项）。
-				{
+				// 依赖声明持久化：仅对内核种子登记项执行，外部 kb_catalog.json 条目不写回内核库。
+				if (CoreKRSSeedContainsSI(Entry)) {
 					Element DependOrderView;
 					GetEleOrder(ParaPair, 0) |= Entry;
 					GetEleOrder(ParaPair, 1) |= Dictionaries;
@@ -4177,7 +4303,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			ReleaseElementFunction(EmptyElement, OldMat);
 
 			Element Information;
-			CoreKRSDictionariesToDataFunction(
+			CoreKRSSeedDictionariesToData(
 				GetEleOrder(Domain, Environment::CoreKRSDictionaries), Information);
 			GetEleOrder(ParaPair, 0) |= Index;
 			GetEleOrder(ParaPair, 1) &= Information;
@@ -7934,4 +8060,513 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 	}
 
 	Map DictionariesCMDMain(&ElementOrderSet, &NullElementSet, DictionariesCMDMainFunction);
+
+	// ===== 外部条目字典配置（kb_catalog.json）与内核 65558 种子解耦实现 =====
+	void CoreKRSMarkEntryAsSeed(unsigned int EntryU, bool IsSeed)
+	{
+		std::lock_guard<std::recursive_mutex> L(gCoreSeedMtx);
+		gCoreSeedInitialized = true;
+		if (IsSeed) {
+			gCoreSeedEntries.insert(EntryU);
+		}
+		else {
+			gCoreSeedEntries.erase(EntryU);
+		}
+	}
+
+	bool CoreKRSIsEntrySeed(unsigned int EntryU)
+	{
+		return CoreKRSSeedContains(EntryU);
+	}
+
+	namespace {
+		static std::string CoreKRSUtf8ToGbk(const std::string& Utf8)
+		{
+			if (Utf8.empty()) return std::string();
+			int WLen = MultiByteToWideChar(CP_UTF8, 0, Utf8.c_str(), -1, nullptr, 0);
+			if (WLen <= 0) return Utf8;
+			std::wstring WStr((size_t)WLen, L'\0');
+			MultiByteToWideChar(CP_UTF8, 0, Utf8.c_str(), -1, &WStr[0], WLen);
+			constexpr unsigned int GBKCodePage = 936;
+			int GLen = WideCharToMultiByte(GBKCodePage, 0, WStr.c_str(), -1, nullptr, 0, nullptr, nullptr);
+			if (GLen <= 1) return Utf8;
+			std::string Out((size_t)(GLen - 1), '\0');
+			WideCharToMultiByte(GBKCodePage, 0, WStr.c_str(), -1, &Out[0], GLen, nullptr, nullptr);
+			return Out;
+		}
+
+		static void CoreKRSMakeCStringElement(const std::string& S, Element& Out)
+		{
+			Element U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = (unsigned int)S.size() + 1;
+			ResizeElementFunction(U, Out);
+			if (!S.empty()) {
+				memcpy_s(Out.KeySpace, Out.Size, S.data(), S.size());
+			}
+			Out.KeySpace[S.size()] = '\0';
+			ReleaseElementFunction(EmptyElement, U);
+		}
+
+		static size_t JsonSkipWs(const std::string& J, size_t P)
+		{
+			while (P < J.size() && (J[P] == ' ' || J[P] == '\t' || J[P] == '\r' || J[P] == '\n')) P++;
+			return P;
+		}
+
+		static bool JsonParseStringAt(const std::string& J, size_t& P, std::string& Out)
+		{
+			Out.clear();
+			P = JsonSkipWs(J, P);
+			if (P >= J.size() || J[P] != '"') return false;
+			P++;
+			while (P < J.size()) {
+				char C = J[P++];
+				if (C == '"') return true;
+				if (C == '\\' && P < J.size()) {
+					char E = J[P++];
+					switch (E) {
+					case '"': Out.push_back('"'); break;
+					case '\\': Out.push_back('\\'); break;
+					case '/': Out.push_back('/'); break;
+					case 'n': Out.push_back('\n'); break;
+					case 'r': Out.push_back('\r'); break;
+					case 't': Out.push_back('\t'); break;
+					default: Out.push_back(E); break;
+					}
+				}
+				else {
+					Out.push_back(C);
+				}
+			}
+			return false;
+		}
+
+		static bool JsonFindKeyInRange(const std::string& J, size_t Begin, size_t End,
+			const char* Key, size_t& ValPos)
+		{
+			std::string Pat = std::string("\"") + Key + "\"";
+			size_t Cur = Begin;
+			while (Cur < End) {
+				size_t Hit = J.find(Pat, Cur);
+				if (Hit == std::string::npos || Hit >= End) return false;
+				size_t After = JsonSkipWs(J, Hit + Pat.size());
+				if (After < End && J[After] == ':') {
+					ValPos = JsonSkipWs(J, After + 1);
+					return true;
+				}
+				Cur = Hit + Pat.size();
+			}
+			return false;
+		}
+
+		static std::string JsonReadStrField(const std::string& J, size_t Begin, size_t End, const char* Key)
+		{
+			size_t VP = 0;
+			std::string Out;
+			if (JsonFindKeyInRange(J, Begin, End, Key, VP)) {
+				JsonParseStringAt(J, VP, Out);
+			}
+			return Out;
+		}
+
+		static unsigned int JsonReadUIntField(const std::string& J, size_t Begin, size_t End,
+			const char* Key, unsigned int DefVal = 0)
+		{
+			size_t VP = 0;
+			if (!JsonFindKeyInRange(J, Begin, End, Key, VP) || VP >= End) return DefVal;
+			if (J[VP] == '"') {
+				std::string S;
+				if (!JsonParseStringAt(J, VP, S) || S.empty()) return DefVal;
+				return (unsigned int)strtoul(S.c_str(), nullptr, 0);
+			}
+			return (unsigned int)strtoul(J.c_str() + VP, nullptr, 0);
+		}
+
+		static bool JsonReadBoolField(const std::string& J, size_t Begin, size_t End,
+			const char* Key, bool DefVal)
+		{
+			size_t VP = 0;
+			if (!JsonFindKeyInRange(J, Begin, End, Key, VP) || VP >= End) return DefVal;
+			if (End - VP >= 4 && J.compare(VP, 4, "true") == 0) return true;
+			if (End - VP >= 5 && J.compare(VP, 5, "false") == 0) return false;
+			return DefVal;
+		}
+
+		static void JsonReadUIntArrayField(const std::string& J, size_t Begin, size_t End,
+			const char* Key, std::vector<unsigned int>& Out)
+		{
+			Out.clear();
+			size_t VP = 0;
+			if (!JsonFindKeyInRange(J, Begin, End, Key, VP) || VP >= End || J[VP] != '[') return;
+			size_t P = VP + 1;
+			while (P < End && J[P] != ']') {
+				P = JsonSkipWs(J, P);
+				if (P >= End || J[P] == ']') break;
+				if ((J[P] >= '0' && J[P] <= '9') || J[P] == '+') {
+					char* EndPtr = nullptr;
+					unsigned int V = (unsigned int)strtoul(J.c_str() + P, &EndPtr, 10);
+					if (EndPtr != J.c_str() + P && V != 0) Out.push_back(V);
+					P = (size_t)(EndPtr - J.c_str());
+				}
+				else {
+					P++;
+				}
+			}
+		}
+
+		static size_t JsonMatchingBrace(const std::string& J, size_t OpenPos)
+		{
+			int Depth = 0;
+			bool InStr = false;
+			for (size_t P = OpenPos; P < J.size(); P++) {
+				char C = J[P];
+				if (InStr) {
+					if (C == '\\') P++;
+					else if (C == '"') InStr = false;
+					continue;
+				}
+				if (C == '"') InStr = true;
+				else if (C == '{') Depth++;
+				else if (C == '}') {
+					Depth--;
+					if (Depth == 0) return P;
+				}
+			}
+			return std::string::npos;
+		}
+	}
+
+	bool CoreKRSCatalogEnsureInMemoryEntry(Element& Domain, unsigned int EntryU,
+		const std::string& NameUtf8, const std::string& Folder,
+		const std::string& Relative, unsigned int DictSIU,
+		const std::string& DllAddr, const std::vector<unsigned int>& Depends)
+	{
+		if (EntryU == 0 || Folder.empty()) return false;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		Element& Manager = GetEleOrder(Domain, Environment::CoreKRSManager);
+		if (NullElementSetTest(Dictionaries, NullElementSet) ||
+			NullElementSetTest(Manager, NullElementSet)) {
+			return false;
+		}
+
+		Element UIntE, EntrySIEle, ParaPair, Index;
+		NewUIntElementFunction(EmptyElement, UIntE);
+		GetUIntElement(UIntE) = EntryU;
+		UIntToSuperIndexFunction(UIntE, EntrySIEle);
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		NewUIntElementFunction(EmptyElement, Index);
+
+		GetEleOrder(ParaPair, 0) |= EntrySIEle;
+		GetEleOrder(ParaPair, 1) |= Manager;
+		SelectCoreKRSManagerFunction(ParaPair, Index);
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+		bool Exists = (GetUIntElement(Index) != UINT_MAX);
+		ReleaseElementFunction(EmptyElement, Index);
+
+		if (!Exists) {
+			Element CopyD, CopyM;
+			CopyElementFunction(EntrySIEle, CopyD);
+			CopyElementFunction(EntrySIEle, CopyM);
+			try { LoginCoreKRSDictionariesFunction(CopyD, Dictionaries); }
+			catch (...) {}
+			try { LoginCoreKRSManagerFunction(CopyM, Manager); }
+			catch (...) {}
+			ReleaseElementFunction(EmptyElement, CopyD);
+			ReleaseElementFunction(EmptyElement, CopyM);
+		}
+
+		CoreKRSEntryInfo EInfo;
+		CoreKRSEntryInfoInit(EInfo);
+		EInfo.Compact = true;
+		CoreKRSMakeCStringElement(Folder, EInfo.Folder);
+		CoreKRSMakeCStringElement(Relative.empty() ? "merged.txt" : Relative, EInfo.Relative);
+		if (DictSIU != 0) {
+			GetUIntElement(UIntE) = DictSIU;
+			UIntToSuperIndexFunction(UIntE, EInfo.DictSI);
+		}
+		if (!DllAddr.empty()) {
+			CoreKRSMakeCStringElement(DllAddr, EInfo.Dll);
+		}
+		if (!Depends.empty()) {
+			Element DepOrder;
+			GetUIntElement(UIntE) = 0;
+			UIntNewElementOrderFunction(UIntE, DepOrder);
+			for (size_t I = 0; I < Depends.size(); I++) {
+				if (Depends[I] == 0) continue;
+				Element DepSI;
+				GetUIntElement(UIntE) = Depends[I];
+				UIntToSuperIndexFunction(UIntE, DepSI);
+				PushElementOrderFunction(DepSI, DepOrder);
+				ReleaseElementFunction(EmptyElement, DepSI);
+
+				Element DepDom;
+				NewOrderedPairFunction(EmptyElement, DepDom);
+				GetEleOrder(DepDom, 0) |= EntrySIEle;
+				Element DepSI2;
+				GetUIntElement(UIntE) = Depends[I];
+				UIntToSuperIndexFunction(UIntE, DepSI2);
+				GetEleOrder(DepDom, 1) |= DepSI2;
+				try { LoginCoreKRSDependFunction(DepDom, Dictionaries); }
+				catch (...) {}
+				ZeroElementFunction(EmptyElement, GetEleOrder(DepDom, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(DepDom, 1));
+				ReleaseElementFunction(EmptyElement, DepSI2);
+				ReleaseElementFunction(EmptyElement, DepDom);
+			}
+			CoreKRSDependOrderToInformation(DepOrder, EInfo.Depend);
+			ReleaseElementFunction(EmptyElement, DepOrder);
+		}
+
+		std::string NameGbk = CoreKRSUtf8ToGbk(NameUtf8);
+		Element PutPair;
+		NewOrderedPairFunction(EmptyElement, PutPair);
+		GetEleOrder(PutPair, 0) |= EntrySIEle;
+		CoreKRSBuildEntryRecord(EInfo, NameGbk, GetEleOrder(PutPair, 1));
+		PutCoreKRSDictionariesStartupInfoFunction(PutPair, Dictionaries);
+		ZeroElementFunction(EmptyElement, GetEleOrder(PutPair, 0));
+		ReleaseElementFunction(EmptyElement, PutPair);
+
+		CoreKRSEntryInfoRelease(EInfo);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, EntrySIEle);
+		ReleaseElementFunction(EmptyElement, UIntE);
+		return true;
+	}
+
+	bool CoreKRSCatalogMountContextOnly(Element& Domain, unsigned int EntryU,
+		unsigned int& OutContextU, unsigned int& OutOffsetU)
+	{
+		OutContextU = 0;
+		OutOffsetU = 0;
+		if (EntryU == 0) return false;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		Element UIntE, EntrySI, ISID, ContextSI;
+		NewUIntElementFunction(EmptyElement, UIntE);
+		GetUIntElement(UIntE) = EntryU;
+		UIntToSuperIndexFunction(UIntE, EntrySI);
+		NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+		ZeroElementFunction(EmptyElement, ContextSI);
+
+		bool Ok = false;
+		try {
+			Ok = CoreKRSEnsureKRSContext(Domain, EntrySI, Dictionaries, ISID, OutOffsetU, ContextSI, true);
+		}
+		catch (...) { Ok = false; }
+
+		if (Ok && !NullElementSetTest(ContextSI, NullElementSet)) {
+			if (SuperIndexToUIntFunction(ContextSI, UIntE)) {
+				OutContextU = GetUIntElement(UIntE);
+			}
+		}
+		if (!NullElementSetTest(ContextSI, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, ContextSI);
+		}
+		ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
+		ReleaseElementFunction(EmptyElement, EntrySI);
+		ReleaseElementFunction(EmptyElement, UIntE);
+		return Ok && OutContextU != 0;
+	}
+
+	bool CoreKRSCatalogBridgeDllOnly(Element& Domain, unsigned int EntryU,
+		unsigned int KRSOffset, bool& OutDllLoaded)
+	{
+		OutDllLoaded = false;
+		if (EntryU == 0) return false;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		Element& Manager = GetEleOrder(Domain, Environment::CoreKRSManager);
+		Element UIntE, EntrySI, ParaPair, Index;
+		NewUIntElementFunction(EmptyElement, UIntE);
+		GetUIntElement(UIntE) = EntryU;
+		UIntToSuperIndexFunction(UIntE, EntrySI);
+
+		try {
+			CoreKRSBridgeKRSMaps(Domain, EntrySI, Dictionaries, KRSOffset);
+		}
+		catch (...) {}
+
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		NewUIntElementFunction(EmptyElement, Index);
+		GetEleOrder(ParaPair, 0) |= EntrySI;
+		GetEleOrder(ParaPair, 1) |= Manager;
+		SelectCoreKRSManagerFunction(ParaPair, Index);
+		if (GetUIntElement(Index) != UINT_MAX) {
+			Element DllView;
+			ZeroElementFunction(EmptyElement, DllView);
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) |= Manager;
+			ReadCoreKRSManagerDllFunction(ParaPair, DllView);
+			OutDllLoaded = !NullElementSetTest(DllView, NullElementSet);
+			ZeroElementFunction(EmptyElement, DllView);
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+		ReleaseElementFunction(EmptyElement, Index);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, EntrySI);
+		ReleaseElementFunction(EmptyElement, UIntE);
+		return true;
+	}
+
+	bool CoreKRSCatalogUnbridgeDllOnly(Element& Domain, unsigned int EntryU)
+	{
+		if (EntryU == 0 || CoreKRSIsEntrySeed(EntryU)) return true;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		Element& Manager = GetEleOrder(Domain, Environment::CoreKRSManager);
+		Element UIntE, EntrySI, ParaPair, Index;
+		NewUIntElementFunction(EmptyElement, UIntE);
+		GetUIntElement(UIntE) = EntryU;
+		UIntToSuperIndexFunction(UIntE, EntrySI);
+		NewOrderedPairFunction(EmptyElement, ParaPair);
+		NewUIntElementFunction(EmptyElement, Index);
+
+		GetEleOrder(ParaPair, 0) |= EntrySI;
+		GetEleOrder(ParaPair, 1) |= Manager;
+		SelectCoreKRSManagerFunction(ParaPair, Index);
+		if (GetUIntElement(Index) != UINT_MAX) {
+			Element EmptyUMap, EmptyDll;
+			ZeroElementFunction(EmptyElement, EmptyUMap);
+			ZeroElementFunction(EmptyElement, EmptyDll);
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) &= EmptyUMap;
+			try { PutCoreKRSManagerUMapFunction(ParaPair, Manager); }
+			catch (...) {}
+			GetEleOrder(ParaPair, 0) |= Index;
+			GetEleOrder(ParaPair, 1) &= EmptyDll;
+			try { PutCoreKRSManagerDllFunction(ParaPair, Manager); }
+			catch (...) {}
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+		ReleaseElementFunction(EmptyElement, Index);
+		ReleaseElementFunction(EmptyElement, ParaPair);
+		ReleaseElementFunction(EmptyElement, EntrySI);
+		ReleaseElementFunction(EmptyElement, UIntE);
+		return true;
+	}
+
+	bool CoreKRSCatalogUnmountContextOnly(Element& Domain, unsigned int EntryU,
+		bool RemoveFromInMemoryDict)
+	{
+		if (EntryU == 0 || CoreKRSIsEntrySeed(EntryU)) return false;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+
+		Element Prms, U2;
+		NewUIntElementFunction(EmptyElement, U2);
+		GetUIntElement(U2) = 2;
+		UIntNewElementOrderFunction(U2, Prms);
+		ReleaseElementFunction(EmptyElement, U2);
+		NewUIntElementFunction(EmptyElement, GetEleOrder(Prms, 0));
+		GetUIntElement(GetEleOrder(Prms, 0)) = EntryU;
+		NewBoolElementFunction(EmptyElement, GetEleOrder(Prms, 1));
+		GetBoolElement(GetEleOrder(Prms, 1)) = false;
+
+		bool Ok = false;
+		try {
+			Ok = CoreKRSUnmountSingleServiceFunction(Domain, Prms);
+		}
+		catch (...) { Ok = false; }
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Prms, 0));
+		ReleaseElementFunction(EmptyElement, GetEleOrder(Prms, 1));
+		ReleaseElementFunction(EmptyElement, Prms);
+
+		if (Ok && RemoveFromInMemoryDict) {
+			Element UIntE, EntrySI;
+			NewUIntElementFunction(EmptyElement, UIntE);
+			GetUIntElement(UIntE) = EntryU;
+			UIntToSuperIndexFunction(UIntE, EntrySI);
+			try { LogoutCoreKRSDictionariesFunction(EntrySI, GetEleOrder(Domain, Environment::CoreKRSDictionaries)); }
+			catch (...) {}
+			try { LogoutCoreKRSManagerFunction(EntrySI, GetEleOrder(Domain, Environment::CoreKRSManager)); }
+			catch (...) {}
+			ReleaseElementFunction(EmptyElement, EntrySI);
+			ReleaseElementFunction(EmptyElement, UIntE);
+		}
+		return Ok;
+	}
+
+	unsigned int CoreKRSMountAutoCatalogEntries(Element& Domain)
+	{
+		const char* Paths[2] = {
+			"..\\..\\KRS\\Data\\KB_Registry\\kb_catalog.json",
+			"KRS\\Data\\KB_Registry\\kb_catalog.json"
+		};
+		std::string Content;
+		for (unsigned int R = 0; R < 2; R++) {
+			std::ifstream In(Paths[R], std::ios::in | std::ios::binary);
+			if (!In.is_open()) continue;
+			Content.assign((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
+			In.close();
+			if (!Content.empty()) break;
+		}
+		if (Content.empty()) return 0;
+
+		size_t EntriesPos = 0;
+		if (!JsonFindKeyInRange(Content, 0, Content.size(), "entries", EntriesPos) ||
+			EntriesPos >= Content.size() || Content[EntriesPos] != '[') {
+			return 0;
+		}
+
+		std::vector<unsigned int> AutoEntries;
+		size_t P = EntriesPos + 1;
+		while (P < Content.size()) {
+			P = JsonSkipWs(Content, P);
+			if (P >= Content.size() || Content[P] == ']') break;
+			if (Content[P] != '{') { P++; continue; }
+			size_t ObjEnd = JsonMatchingBrace(Content, P);
+			if (ObjEnd == std::string::npos) break;
+
+			bool IsSeed = JsonReadBoolField(Content, P, ObjEnd, "isSeed", false);
+			bool AutoMount = JsonReadBoolField(Content, P, ObjEnd, "autoMount", true);
+			bool IsLocalized = JsonReadBoolField(Content, P, ObjEnd, "isLocalized", true);
+			unsigned int AnchorUid = JsonReadUIntField(Content, P, ObjEnd, "anchorUid", 0);
+			if (!IsSeed && AnchorUid != 0 && IsLocalized) {
+				std::string Name = JsonReadStrField(Content, P, ObjEnd, "name");
+				if (Name.empty()) Name = JsonReadStrField(Content, P, ObjEnd, "kbId");
+				std::string Folder = JsonReadStrField(Content, P, ObjEnd, "localFolder");
+				std::string Relative = JsonReadStrField(Content, P, ObjEnd, "relativeEntry");
+				unsigned int DictSI = JsonReadUIntField(Content, P, ObjEnd, "dictSI", 0);
+				std::string DllPath = JsonReadStrField(Content, P, ObjEnd, "dllPath");
+				std::vector<unsigned int> Depends;
+				JsonReadUIntArrayField(Content, P, ObjEnd, "depends", Depends);
+
+				if (CoreKRSCatalogEnsureInMemoryEntry(Domain, AnchorUid, Name, Folder,
+					Relative, DictSI, DllPath, Depends) && AutoMount) {
+					AutoEntries.push_back(AnchorUid);
+				}
+			}
+			P = ObjEnd + 1;
+		}
+
+		if (AutoEntries.empty()) return 0;
+
+		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		Element UIntE, VisitedOrder;
+		NewUIntElementFunction(EmptyElement, UIntE);
+		GetUIntElement(UIntE) = 0;
+		UIntNewElementOrderFunction(UIntE, VisitedOrder);
+
+		unsigned int MountedCount = 0;
+		for (size_t I = 0; I < AutoEntries.size(); I++) {
+			Element EntrySI;
+			GetUIntElement(UIntE) = AutoEntries[I];
+			UIntToSuperIndexFunction(UIntE, EntrySI);
+			CoreKRSEnsureKRSContextDependFirst(Domain, EntrySI, Dictionaries, VisitedOrder);
+			ReleaseElementFunction(EmptyElement, EntrySI);
+			MountedCount++;
+		}
+		for (unsigned int midI = 0; midI < GetEleOrderSize(VisitedOrder); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(VisitedOrder, midI));
+		}
+		ReleaseElementFunction(EmptyElement, VisitedOrder);
+		ReleaseElementFunction(EmptyElement, UIntE);
+		return MountedCount;
+	}
 }

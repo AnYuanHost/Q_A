@@ -67,6 +67,13 @@ namespace Q_A {
 		// 解决方案工厂二次加工等启发性任务的替换。自举流程读字典对象后经
 		// InformationToSMIMD 得到具体字典，登录进自举专用 BSDM。
 		constexpr unsigned int BootstrapInspireSolution = 0x8100;
+
+		// 自举构建分支候选与专属筛选方案登记质性（SI = ISIOffset+0x8102 = 164098）。
+		// 任意知识库可在其"知识库基础信息"实例上以此质性挂接"分支筛选声明意向性对象"超索引（质料），
+		// 该对象 CannedData 槽存 UTF-8 TSV 行：
+		//   problem<TAB>filter_solution<TAB>candidate_stem<TAB>param_or_symbol[<TAB>expected_value[<TAB>next_key]]
+		// 装载期自动为每个 problem 建立独立 BEPD 候选页（初始 AllowLoad=false）并绑定专属筛选方案键。
+		constexpr unsigned int BootstrapInspireBranchFilter = 0x8102;
 	}
 
 	// 自举构建字典管理语境常量——总元素环境检索器（EES）内一个固定语境的

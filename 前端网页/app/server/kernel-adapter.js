@@ -94,6 +94,8 @@ const KBASE_MUTATING_OPS = new Set([
   'kbase.merge', 'kbase.unreg',
   'kb.obj.create', 'kb.obj.put', 'kb.obj.remove', 'kb.obj.slot.remove', 'kb.obj.adopt', 'kb.obj.resync',
   'category.register',
+  'kb.lifecycle.load', 'kb.lifecycle.unload', 'kb.sync.pull',
+  'kb.version.check', 'kb.publish.register', 'kb.catalog.reload',
   'ws.commit', 'ws.snapshot.restore', 'ws.route.register',
   'ws.sol.archive', 'ws.sol.pack',
   'ws.kb.create',
@@ -1011,6 +1013,10 @@ const OWNER_LIB_RANK = {
   Service_Debug_KRS: 55, ZeroPolling_Debug_KRS: 55,
   QuestionFlowMaintain_Debug_KRS: 55, Constant_Debug_KRS: 55,
   CategoryService_Debug_KRS: 55,
+  KBEntry_Debug_KRS: 55, KBComm_Debug_KRS: 55,
+  KBSync_Debug_KRS: 55, KBDepend_Debug_KRS: 55,
+  KBLoadFlow_Debug_KRS: 55, KBUnloadFlow_Debug_KRS: 55,
+  KBVersion_Debug_KRS: 55, KBPublish_Debug_KRS: 55,
 };
 function ownerLibRank(dirRel) {
   const name = String(dirRel || '').split('/').pop();
@@ -1267,6 +1273,25 @@ function registeredKbEntryTable() {
         }
       }
     }
+    try {
+      const catPath = path.join(KRS_DIR, 'Data', 'KB_Registry', 'kb_catalog.json');
+      if (fs.existsSync(catPath)) {
+        const catDoc = JSON.parse(fs.readFileSync(catPath, 'utf8'));
+        for (const e of (catDoc && Array.isArray(catDoc.entries) ? catDoc.entries : [])) {
+          const ent = Number(e && e.anchoring && e.anchoring.anchorUid);
+          const dir = String((e && e.kbId) || '').trim();
+          if (!Number.isFinite(ent) || ent < 2 || !dir) continue;
+          if (byEntry.has(String(ent))) continue;
+          const rawDeps = (e && e.dependencies && Array.isArray(e.dependencies.depends)) ? e.dependencies.depends : [];
+          const depends = [];
+          for (const d of rawDeps) {
+            const dsi = Number(d);
+            if (Number.isFinite(dsi) && dsi >= 2 && dsi !== ent && !depends.includes(dsi)) depends.push(dsi);
+          }
+          addRec({ id: ent, name: String(e.name || dir).trim() || dir, dir, depends });
+        }
+      }
+    } catch { /* ignore catalog fallback read errors */ }
     return { byEntry, byDir, byName };
   }, SCAN_TTL_MS);
 }
@@ -3104,6 +3129,249 @@ const adapter = {
       }
     }
     return { source: 'disk-intentionality', verdict: 0, verdictLabel: 'out_of_scope', ownerEntry: hit.entry, delegateEntry: 0, reason: `out_of_scope:${hit.dir}` };
+  },
+
+  /** 知识库动态生命周期与扩展名录总览（18 静态种子 + kb_catalog.json 动态名录 + 双源路由配置） */
+  async kbLifecycleCatalog({ reload = false } = {}) {
+    const parseHexOrInt = (v) => {
+      if (typeof v === 'number') return v >>> 0;
+      if (typeof v === 'string' && v.trim()) {
+        const s = v.trim();
+        return (s.startsWith('0x') || s.startsWith('0X')) ? (parseInt(s, 16) >>> 0) : (Number(s) >>> 0);
+      }
+      return 0;
+    };
+    const normalizeEntry = (raw) => {
+      const anc = raw.anchoring || {};
+      const art = raw.artifact || {};
+      const dep = raw.dependencies || {};
+      const ver = raw.versionInfo || {};
+      const ev = raw.evalProfile || {};
+      const isiOff = parseHexOrInt(raw.isiOffset != null ? raw.isiOffset : anc.isiOffset);
+      return {
+        kbId: String(raw.kbId || ''),
+        name: String(raw.name || raw.kbId || ''),
+        isSeed: !!(raw.isSeed),
+        autoMount: raw.autoMount !== undefined ? !!(raw.autoMount) : true,
+        anchorUid: Number(raw.anchorUid != null ? raw.anchorUid : (anc.anchorUid || 0)),
+        isiOffset: isiOff,
+        isiOffsetHex: '0x' + isiOff.toString(16).toUpperCase().padStart(6, '0'),
+        isLocalized: raw.isLocalized !== undefined ? !!(raw.isLocalized) : !!(art.isLocalized),
+        isMounted: raw.isMounted !== undefined ? !!(raw.isMounted) : false,
+        loadProfile: String(raw.loadProfile || art.loadProfile || 'PureData'),
+        hasDll: raw.hasDll !== undefined ? !!(raw.hasDll) : !!(art.hasDll),
+        hasSolutions: raw.hasSolutions !== undefined ? !!(raw.hasSolutions) : !!(art.hasSolutions || art.hasBranchFilters),
+        contextSI: Number(raw.contextSI || 0),
+        activeRefCount: Number(raw.activeRefCount || 0),
+        rev: Number(raw.rev != null ? raw.rev : (ver.rev || 1)),
+        semver: String(raw.semver || ver.semver || '1.0.0'),
+        manifestSha256: String(raw.manifestSha256 || ver.manifestSha256 || ''),
+        originChannel: String(raw.originChannel || ver.originChannel || 'local'),
+        evalDomain: String(raw.evalDomain || ev.domain || ''),
+        evalSummary: String(raw.evalSummary || ev.summary || ''),
+        evalKeywords: String(raw.evalKeywords || ev.keywordsText || ''),
+        dependKBIds: Array.isArray(raw.dependKBIds) ? raw.dependKBIds.map(String)
+          : (Array.isArray(dep.dependKBIds) ? dep.dependKBIds.map(String) : []),
+      };
+    };
+    const normalizeRoute = (rc) => ({
+      primaryChannel: String((rc && rc.primaryChannel) || 'git'),
+      fallbackChannel: String((rc && rc.fallbackChannel) || (((rc && rc.primaryChannel) === 'server') ? 'git' : 'server')),
+      gitRepoUrl: String((rc && rc.gitRepoUrl) || '..\\..\\KRS\\Data\\KB_RemoteGitRepo'),
+      serverEndpoint: String((rc && rc.serverEndpoint) || '..\\..\\KRS\\Data\\KB_RemoteServerShare'),
+      gitEnabled: rc && rc.gitEnabled !== undefined ? !!(rc.gitEnabled) : true,
+      serverEnabled: rc && rc.serverEnabled !== undefined ? !!(rc.serverEnabled) : true,
+    });
+
+    if (serviceExchange) {
+      try {
+        const r = await serviceExchange.call('kb.catalog.list', { reload: !!reload }, { timeoutMs: 12000 });
+        if (r && r.ok && r.payload && Array.isArray(r.payload.entries)) {
+          const entries = r.payload.entries.map(normalizeEntry);
+          return {
+            source: 'kernel',
+            total: Number(r.payload.total || entries.length),
+            mounted: Number(r.payload.mounted != null ? r.payload.mounted : entries.filter((x) => x.isMounted).length),
+            seeds: Number(r.payload.seeds != null ? r.payload.seeds : entries.filter((x) => x.isSeed).length),
+            localized: Number(r.payload.localized != null ? r.payload.localized : entries.filter((x) => x.isLocalized).length),
+            routeConfig: normalizeRoute(r.payload.routeConfig),
+            entries,
+          };
+        }
+      } catch { /* 回退磁盘 kb_catalog.json */ }
+    }
+
+    const regDir = path.join(KRS_DIR, 'Data', 'KB_Registry');
+    const catFile = path.join(regDir, 'kb_catalog.json');
+    const routeFile = path.join(regDir, 'kb_sync_routes.json');
+    let rawEntries = [];
+    let rawRoute = null;
+    try {
+      const doc = JSON.parse(fs.readFileSync(catFile, 'utf8'));
+      if (doc && Array.isArray(doc.entries)) rawEntries = doc.entries;
+    } catch { rawEntries = []; }
+    try {
+      rawRoute = JSON.parse(fs.readFileSync(routeFile, 'utf8'));
+    } catch { rawRoute = null; }
+
+    const entries = rawEntries.map((it) => {
+      const norm = normalizeEntry(it);
+      const diskMerged = path.join(KRS_DIR, norm.kbId, 'merged.txt');
+      if (fs.existsSync(diskMerged)) norm.isLocalized = true;
+      // 静态/离线视图下按启动默认挂载策略估算挂载态（isSeed 或 autoMount 且已本地化）
+      norm.isMounted = norm.isLocalized && (norm.isSeed || norm.autoMount);
+      return norm;
+    });
+    const refMap = new Map();
+    for (const e of entries) {
+      if (!e.isMounted) continue;
+      for (const depId of e.dependKBIds) {
+        refMap.set(depId, (refMap.get(depId) || 0) + 1);
+      }
+    }
+    for (const e of entries) {
+      e.activeRefCount = refMap.get(e.kbId) || 0;
+    }
+    return {
+      source: 'disk-catalog',
+      total: entries.length,
+      mounted: entries.filter((x) => x.isMounted).length,
+      seeds: entries.filter((x) => x.isSeed).length,
+      localized: entries.filter((x) => x.isLocalized).length,
+      routeConfig: normalizeRoute(rawRoute),
+      entries,
+    };
+  },
+
+  /** 知识库生命周期动作执行（specify / load / unload / route / pull / version / publish / reload） */
+  async kbLifecycleAction(payload = {}) {
+    const action = String(payload.action || '').trim();
+    if (!action) { const e = new Error('需要 action 参数'); e.code = 400; throw e; }
+
+    if (action === 'specify') {
+      const query = String(payload.query || payload.kbId || '').trim();
+      if (!query) { const e = new Error('需要 query 参数'); e.code = 400; throw e; }
+      const mode = String(payload.mode || 'AILlmSelect');
+      if (serviceExchange) {
+        try {
+          const r = await serviceExchange.call('kb.lifecycle.specify', { query, mode }, { timeoutMs: 10000 });
+          if (r && r.ok && r.payload) {
+            return {
+              source: 'kernel',
+              ok: !!r.payload.ok,
+              kbId: r.payload.kbId || '',
+              name: r.payload.name || '',
+              score: Number(r.payload.score || 0),
+              isSeed: !!r.payload.isSeed,
+              isLocalized: !!r.payload.isLocalized,
+              isMounted: !!r.payload.isMounted,
+              loadProfile: r.payload.loadProfile || '',
+            };
+          }
+        } catch { /* 回退磁盘特征评分 */ }
+      }
+      const cat = await adapter.kbLifecycleCatalog();
+      const qLow = query.toLowerCase();
+      const direct = cat.entries.find((e) =>
+        e.kbId.toLowerCase() === qLow || e.name.toLowerCase() === qLow || String(e.anchorUid) === query);
+      if (direct) {
+        return {
+          source: 'disk-catalog', ok: true, kbId: direct.kbId, name: direct.name, score: 100,
+          isSeed: direct.isSeed, isLocalized: direct.isLocalized, isMounted: direct.isMounted, loadProfile: direct.loadProfile,
+        };
+      }
+      const wantDbg = /调试|debug/i.test(query);
+      const chars = Array.from(query).filter((c) => c.trim());
+      const bigrams = [];
+      for (let i = 0; i + 1 < chars.length; i++) bigrams.push(chars[i] + chars[i + 1]);
+      let best = null, bestScore = 0;
+      for (const e of cat.entries) {
+        if (!wantDbg && e.kbId.endsWith('_Debug_KRS')) continue;
+        let sc = 0;
+        if (e.kbId.includes(query)) sc += 80;
+        if (e.name.includes(query)) sc += 80;
+        if (e.evalKeywords.includes(query)) sc += 55;
+        if (e.evalSummary.includes(query)) sc += 45;
+        if (e.evalDomain.includes(query)) sc += 20;
+        for (const bg of bigrams) {
+          if (bg === '知识' || bg === '识库') { if (e.name.includes(bg)) sc += 1; continue; }
+          if (e.name.includes(bg)) sc += 12;
+          if (e.evalSummary.includes(bg)) sc += 7;
+          if (e.evalKeywords.includes(bg)) sc += 5;
+        }
+        if (sc > bestScore) { bestScore = sc; best = e; }
+      }
+      return {
+        source: 'disk-catalog',
+        ok: !!best,
+        kbId: best ? best.kbId : '',
+        name: best ? best.name : '',
+        score: bestScore,
+        isSeed: best ? best.isSeed : false,
+        isLocalized: best ? best.isLocalized : false,
+        isMounted: best ? best.isMounted : false,
+        loadProfile: best ? best.loadProfile : '',
+      };
+    }
+
+    if (!serviceExchange) {
+      const e = new Error(`当前为静态离线/mock 模式，需启动内核服务（start-all.cmd）以执行生命周期操作：${action}`);
+      e.code = 503;
+      throw e;
+    }
+
+    const opMap = {
+      load: ['kb.lifecycle.load', {
+        kbId: String(payload.kbId || ''),
+        query: String(payload.query || ''),
+        mode: String(payload.mode || 'AILlmSelect'),
+      }, 45000, true],
+      unload: ['kb.lifecycle.unload', {
+        kbId: String(payload.kbId || ''),
+        cascade: !!payload.cascade,
+      }, 30000, true],
+      route: ['kb.sync.route', {
+        getOnly: !!payload.getOnly,
+        primaryChannel: String(payload.primaryChannel || 'git'),
+        gitRepoUrl: String(payload.gitRepoUrl || ''),
+        serverEndpoint: String(payload.serverEndpoint || ''),
+        gitEnabled: payload.gitEnabled !== false,
+        serverEnabled: payload.serverEnabled !== false,
+      }, 12000, false],
+      pull: ['kb.sync.pull', {
+        kbId: String(payload.kbId || ''),
+        rosterOnly: !!payload.rosterOnly,
+      }, 60000, true],
+      version: ['kb.version.check', {
+        kbId: String(payload.kbId || ''),
+        applyUpdate: !!payload.applyUpdate,
+      }, 60000, !!payload.applyUpdate],
+      publish: ['kb.publish.register', {
+        kbId: String(payload.kbId || ''),
+        semver: String(payload.semver || ''),
+        exportRemote: payload.exportRemote !== false,
+      }, 30000, true],
+      reload: ['kb.catalog.reload', {}, 12000, true],
+    };
+
+    const spec = opMap[action];
+    if (!spec) {
+      const e = new Error(`未知生命周期动作：${action}`);
+      e.code = 400;
+      throw e;
+    }
+    const [op, params, timeoutMs, mutates] = spec;
+    const r = await serviceExchange.call(op, params, { timeoutMs });
+    if (mutates) {
+      invalidateKbaseList();
+      _cache.clear();
+    }
+    if (!r || !r.ok) {
+      const e = new Error((r && r.error) || `${op} 调用失败`);
+      e.code = 500;
+      throw e;
+    }
+    return { source: 'kernel', action, op, ...(r.payload || {}) };
   },
 
   /* ---- 内核插件桥（独立于 mock/kernel 模式，只要配置了 KERNEL_ENDPOINT 即可） ---- */

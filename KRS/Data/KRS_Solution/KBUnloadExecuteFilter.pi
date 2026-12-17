@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+BSDM SuperIndex 1 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBUnloadExecuteFilter Unlimited Login
+PolicyCode String Slot_PolicyCode_KBUnloadExecuteFilter Unlimited Login
+UnloadTagUf String Slot_UnloadTagUf_KBUnloadExecuteFilter Unlimited Login
+UnloadProbS String KBUnloadExecute Unlimited Common
+Mode4Uf UInt 4 Unlimited Common
+FilterOpened String Slot_FilterOpened_KBUnloadExecuteFilter Unlimited Login

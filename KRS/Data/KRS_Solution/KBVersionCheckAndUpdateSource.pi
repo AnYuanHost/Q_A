@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_KBVersionCheckAndUpdateSource Unlimited Common
+TargetKBId String Service_KRS Unlimited Common
+VerTargetCopy String Slot_VerTargetCopy_KBVersionCheckAndUpdateSource Unlimited Login
+VerSrcOut String Slot_VerSrcOut_KBVersionCheckAndUpdateSource Unlimited Login

@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBSyncPullKBRetry_DbgReplace Unlimited Login
+PrimaryOk String Slot_PrimaryOk_KBSyncPullKBRetry_DbgReplace Unlimited Login
+FinalPullOk String Slot_FinalPullOk_KBSyncPullKBRetry_DbgReplace Unlimited Login
+SimKeyS String KBSyncPullKBRetry Unlimited Common
+SimDefaultOut UInt 161 Unlimited Common

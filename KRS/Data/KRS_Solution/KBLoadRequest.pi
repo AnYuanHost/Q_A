@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBLoadRequest Unlimited Login
+OneTxtDp String 1 Unlimited Common
+ZeroTxtDp String 0 Unlimited Common
+PlanOrd String Slot_PlanOrd_KBLoadRequest Unlimited Login
+IdxOneDp String Slot_IdxOneDp_KBLoadRequest Unlimited Login
+PlanId String Slot_PlanId_KBLoadRequest Unlimited Login
+ZeroCursor String Slot_ZeroCursor_KBLoadRequest Unlimited Login
+TravCode String Slot_TravCode_KBLoadRequest Unlimited Login
+RelPlanOk String Slot_RelPlanOk_KBLoadRequest Unlimited Login
+LoadResultCode String Slot_LoadResultCode_KBLoadRequest Unlimited Login

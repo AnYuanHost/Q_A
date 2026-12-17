@@ -1,0 +1,24 @@
+{
+	KBUnloadRequest
+	( TargetKBId PolicyCode )
+	UnloadResultCode
+	Pending
+}
+{
+	KBEntryTryLock
+	( TargetKBId )
+	LockUf
+	Tractable
+	KBUnloadExecute
+	( TargetKBId PolicyCode )
+	UnldExecRes
+	Untractable
+	KBEntryUnlock
+	( TargetKBId )
+	UnlockUf
+	TraUntractable
+	CopyElement
+	UnldExecRes
+	UnloadResultCode
+	TraUntractable
+}

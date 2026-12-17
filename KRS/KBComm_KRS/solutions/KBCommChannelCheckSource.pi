@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_KBCommChannelCheckSource Unlimited Common
+ChannelEndpoint String git Unlimited Common
+EpCopyCm String Slot_EpCopyCm_KBCommChannelCheckSource Unlimited Login
+CommSrcOut String Slot_CommSrcOut_KBCommChannelCheckSource Unlimited Login

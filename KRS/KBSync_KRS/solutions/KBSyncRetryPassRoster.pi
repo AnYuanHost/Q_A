@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+RosterTag String Slot_RosterTag_KBSyncRetryPassRoster Unlimited Login
+RosPriOk String Slot_RosPriOk_KBSyncRetryPassRoster Unlimited Login
+RosConstTxt_KBSyncRetryPassRoster String 1 Unlimited Common
+RosBranchOk String Slot_RosBranchOk_KBSyncRetryPassRoster Unlimited Login

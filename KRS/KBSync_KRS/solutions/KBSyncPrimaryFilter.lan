@@ -1,0 +1,16 @@
+{
+	KBSyncPrimaryFilter
+	( TargetKBId )
+	FilterOpened
+	Pending
+}
+{
+	KBSyncEvalPrimaryRoute
+	( TargetKBId )
+	RouteTag1
+	Tractable
+	FilterApplyAllowLoad
+	( BSDM SyncPriProbS Mode4Sy1 SyncPriProbS RouteTag1 )
+	FilterOpened
+	TraUntractable
+}

@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+PollBudget String Slot_PollBudget_KBLifecycleServiceLoop Unlimited Login
+ZeroTxtLp String 0 Unlimited Common
+PollOrd String Slot_PollOrd_KBLifecycleServiceLoop Unlimited Login
+IdxZeroLp String Slot_IdxZeroLp_KBLifecycleServiceLoop Unlimited Login
+LoopHandledCode String Slot_LoopHandledCode_KBLifecycleServiceLoop Unlimited Login

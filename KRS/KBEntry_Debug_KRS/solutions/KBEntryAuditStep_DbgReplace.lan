@@ -1,0 +1,12 @@
+{
+	KBEntryAuditStep
+	( TargetKBId ExistsFlag )
+	AuditCode
+	Pending
+}
+{
+	KBEntryDebugSim
+	( SimKeyS SimDefaultOut )
+	AuditCode
+	Tractable
+}

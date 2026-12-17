@@ -1,0 +1,12 @@
+{
+	KBSyncPullRosterRetry
+	( RosterTag RosPriOk )
+	RosBranchOk
+	Pending
+}
+{
+	UIntFromStream
+	( RosConstTxt_KBSyncTerminalErrRoster )
+	RosBranchOk
+	Tractable
+}

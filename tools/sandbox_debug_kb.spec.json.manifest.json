@@ -1,6 +1,6 @@
 {
  "entry": 66206,
- "context": 72,
+ "context": 81,
  "offset": 5570560,
  "si": {
   "debug-type": 5570566,
@@ -80,6 +80,16 @@
   "sim-zeropolling": 5570640,
   "sim-qfm": 5570641,
   "sim-constant": 5570642,
-  "sim-category": 5570644
+  "sim-category": 5570644,
+  "sim-kbentry": 5570646,
+  "sim-kbloadflow": 5570647,
+  "sim-kbdepend": 5570648,
+  "sim-kbcomm": 5570649,
+  "sim-kbsync": 5570650,
+  "sim-kbversion": 5570651,
+  "sim-kbpublish": 5570652,
+  "sim-kbunloadflow": 5570653,
+  "op-branch.register": 5570654,
+  "op-branch.clear": 5570655
  }
 }

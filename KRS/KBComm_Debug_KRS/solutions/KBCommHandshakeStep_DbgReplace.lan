@@ -1,0 +1,12 @@
+{
+	KBCommHandshakeStep
+	( ChannelEndpoint GitAlive )
+	HandshakeScore
+	Pending
+}
+{
+	KBCommDebugSim
+	( SimKeyS SimDefaultOut )
+	HandshakeScore
+	Tractable
+}

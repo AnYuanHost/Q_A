@@ -1,0 +1,16 @@
+{
+	KBLoadRequestSource
+	( DummyIn )
+	LoadSrcOut
+	Pending
+}
+{
+	CopyElement
+	TargetKBId
+	TargetCopyD
+	Tractable
+	KBLoadRequest
+	( TargetCopyD )
+	LoadSrcOut
+	Untractable
+}

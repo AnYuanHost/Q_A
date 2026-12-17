@@ -1,0 +1,11 @@
+EmptyElement EmptyElement Null Unlimited Common
+BSDM SuperIndex 1 Unlimited Common
+PlanId String Slot_PlanId_KBDependTailFilter Unlimited Login
+Cursor String Slot_Cursor_KBDependTailFilter Unlimited Login
+FourTxtDp String 4 Unlimited Common
+IdxFourDp String Slot_IdxFourDp_KBDependTailFilter Unlimited Login
+NextStepOrdF String Slot_NextStepOrdF_KBDependTailFilter Unlimited Login
+TailTag String Slot_TailTag_KBDependTailFilter Unlimited Login
+TravProbKeyS String KBDependTraverseStep Unlimited Common
+Mode4Dp UInt 4 Unlimited Common
+FilterOpened String Slot_FilterOpened_KBDependTailFilter Unlimited Login

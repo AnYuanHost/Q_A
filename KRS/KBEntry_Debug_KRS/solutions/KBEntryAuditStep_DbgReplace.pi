@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBEntryAuditStep_DbgReplace Unlimited Login
+ExistsFlag String Slot_ExistsFlag_KBEntryAuditStep_DbgReplace Unlimited Login
+AuditCode String Slot_AuditCode_KBEntryAuditStep_DbgReplace Unlimited Login
+SimKeyS String KBEntryAuditStep Unlimited Common
+SimDefaultOut UInt 120 Unlimited Common

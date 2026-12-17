@@ -179,6 +179,14 @@
    "name": "p08:c:op-dbg.case"
   },
   {
+   "id": "op-branch.register",
+   "name": "p08:c:op-branch.register"
+  },
+  {
+   "id": "op-branch.clear",
+   "name": "p08:c:op-branch.clear"
+  },
+  {
    "id": "stage-status",
    "name": "p08:c:stage-status"
   },
@@ -321,6 +329,38 @@
   {
    "id": "sim-category",
    "name": "p08:c:sim-category"
+  },
+  {
+   "id": "sim-kbentry",
+   "name": "p08:c:sim-kbentry"
+  },
+  {
+   "id": "sim-kbloadflow",
+   "name": "p08:c:sim-kbloadflow"
+  },
+  {
+   "id": "sim-kbdepend",
+   "name": "p08:c:sim-kbdepend"
+  },
+  {
+   "id": "sim-kbcomm",
+   "name": "p08:c:sim-kbcomm"
+  },
+  {
+   "id": "sim-kbsync",
+   "name": "p08:c:sim-kbsync"
+  },
+  {
+   "id": "sim-kbversion",
+   "name": "p08:c:sim-kbversion"
+  },
+  {
+   "id": "sim-kbpublish",
+   "name": "p08:c:sim-kbpublish"
+  },
+  {
+   "id": "sim-kbunloadflow",
+   "name": "p08:c:sim-kbunloadflow"
   }
  ],
  "puts": [
@@ -1551,6 +1591,106 @@
   },
   {
    "obj": "p08:c:op-dbg.case",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-branch.register",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-branch.register",
+   "q": 786464,
+   "data": "分支筛选登记"
+  },
+  {
+   "obj": "p08:c:op-branch.register",
+   "q": 786466,
+   "data": "在沙盒调试引擎中动态登记自定义分支筛选器绑定（目标启发问题键 -> 筛选任务键 -> 筛选方案脚本）。"
+  },
+  {
+   "obj": "p08:c:op-branch.register",
+   "q": 786463,
+   "data": "p08:c:op-branch.register"
+  },
+  {
+   "obj": "p08:c:op-branch.register",
+   "q": "p08:q:op-name",
+   "data": "sandbox.branch.register"
+  },
+  {
+   "obj": "p08:c:op-branch.register",
+   "q": "p08:q:op-params",
+   "data": "questionKey, filterKey, filterStem?"
+  },
+  {
+   "obj": "p08:c:op-branch.register",
+   "q": "p08:q:op-payload",
+   "data": "code"
+  },
+  {
+   "obj": "p08:c:op-branch.register",
+   "q": "p08:q:op-pre",
+   "data": "inspire.start 已布防"
+  },
+  {
+   "obj": "p08:c:op-branch.register",
+   "q": "p08:q:op-impl",
+   "data": "Op == \"sandbox.branch.register\"（ServiceDaemon.cpp / ServiceEngine.cpp）"
+  },
+  {
+   "obj": "p08:c:op-branch.register",
+   "q": "p08:q:op-gate",
+   "data": "仅沙盒模式"
+  },
+  {
+   "obj": "p08:c:op-branch.clear",
+   "q": 786462,
+   "dataSI": "p08:type:op-type"
+  },
+  {
+   "obj": "p08:c:op-branch.clear",
+   "q": 786464,
+   "data": "分支筛选清空"
+  },
+  {
+   "obj": "p08:c:op-branch.clear",
+   "q": 786466,
+   "data": "清空沙盒调试会话动态追加的自定义分支筛选器规则（或按问题键定向清除）。"
+  },
+  {
+   "obj": "p08:c:op-branch.clear",
+   "q": 786463,
+   "data": "p08:c:op-branch.clear"
+  },
+  {
+   "obj": "p08:c:op-branch.clear",
+   "q": "p08:q:op-name",
+   "data": "sandbox.branch.clear"
+  },
+  {
+   "obj": "p08:c:op-branch.clear",
+   "q": "p08:q:op-params",
+   "data": "questionKey?"
+  },
+  {
+   "obj": "p08:c:op-branch.clear",
+   "q": "p08:q:op-payload",
+   "data": "code"
+  },
+  {
+   "obj": "p08:c:op-branch.clear",
+   "q": "p08:q:op-pre",
+   "data": "无"
+  },
+  {
+   "obj": "p08:c:op-branch.clear",
+   "q": "p08:q:op-impl",
+   "data": "Op == \"sandbox.branch.clear\"（ServiceDaemon.cpp / ServiceEngine.cpp）"
+  },
+  {
+   "obj": "p08:c:op-branch.clear",
    "q": "p08:q:op-gate",
    "data": "仅沙盒模式"
   },
@@ -2853,6 +2993,326 @@
    "obj": "p08:c:sim-category",
    "q": "p08:q:stub-bind-rule",
    "data": "Name=ChildTaskKey -> Stem=CategoryService_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-kbentry",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-kbentry",
+   "q": 786464,
+   "data": "条目维护调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-kbentry",
+   "q": 786466,
+   "data": "KBEntry_Debug_KRS 提供的子图替换模拟原语 KBEntryDebugSim，用于对 KBEntry_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-kbentry",
+   "q": 786463,
+   "data": "p08:c:sim-kbentry"
+  },
+  {
+   "obj": "p08:c:sim-kbentry",
+   "q": "p08:q:sim-map-name",
+   "data": "KBEntryDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-kbentry",
+   "q": "p08:q:sim-owner-kb",
+   "data": "KBEntry_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbentry",
+   "q": "p08:q:sim-target-kb",
+   "data": "KBEntry_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbentry",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=KBEntry_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-kbloadflow",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-kbloadflow",
+   "q": 786464,
+   "data": "加载流程调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-kbloadflow",
+   "q": 786466,
+   "data": "KBLoadFlow_Debug_KRS 提供的子图替换模拟原语 KBLoadFlowDebugSim，用于对 KBLoadFlow_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-kbloadflow",
+   "q": 786463,
+   "data": "p08:c:sim-kbloadflow"
+  },
+  {
+   "obj": "p08:c:sim-kbloadflow",
+   "q": "p08:q:sim-map-name",
+   "data": "KBLoadFlowDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-kbloadflow",
+   "q": "p08:q:sim-owner-kb",
+   "data": "KBLoadFlow_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbloadflow",
+   "q": "p08:q:sim-target-kb",
+   "data": "KBLoadFlow_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbloadflow",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=KBLoadFlow_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-kbdepend",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-kbdepend",
+   "q": 786464,
+   "data": "依赖分析调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-kbdepend",
+   "q": 786466,
+   "data": "KBDepend_Debug_KRS 提供的子图替换模拟原语 KBDependDebugSim，用于对 KBDepend_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-kbdepend",
+   "q": 786463,
+   "data": "p08:c:sim-kbdepend"
+  },
+  {
+   "obj": "p08:c:sim-kbdepend",
+   "q": "p08:q:sim-map-name",
+   "data": "KBDependDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-kbdepend",
+   "q": "p08:q:sim-owner-kb",
+   "data": "KBDepend_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbdepend",
+   "q": "p08:q:sim-target-kb",
+   "data": "KBDepend_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbdepend",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=KBDepend_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-kbcomm",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-kbcomm",
+   "q": 786464,
+   "data": "通信协议调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-kbcomm",
+   "q": 786466,
+   "data": "KBComm_Debug_KRS 提供的子图替换模拟原语 KBCommDebugSim，用于对 KBComm_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-kbcomm",
+   "q": 786463,
+   "data": "p08:c:sim-kbcomm"
+  },
+  {
+   "obj": "p08:c:sim-kbcomm",
+   "q": "p08:q:sim-map-name",
+   "data": "KBCommDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-kbcomm",
+   "q": "p08:q:sim-owner-kb",
+   "data": "KBComm_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbcomm",
+   "q": "p08:q:sim-target-kb",
+   "data": "KBComm_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbcomm",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=KBComm_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-kbsync",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-kbsync",
+   "q": 786464,
+   "data": "本地化同步调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-kbsync",
+   "q": 786466,
+   "data": "KBSync_Debug_KRS 提供的子图替换模拟原语 KBSyncDebugSim，用于对 KBSync_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-kbsync",
+   "q": 786463,
+   "data": "p08:c:sim-kbsync"
+  },
+  {
+   "obj": "p08:c:sim-kbsync",
+   "q": "p08:q:sim-map-name",
+   "data": "KBSyncDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-kbsync",
+   "q": "p08:q:sim-owner-kb",
+   "data": "KBSync_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbsync",
+   "q": "p08:q:sim-target-kb",
+   "data": "KBSync_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbsync",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=KBSync_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-kbversion",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-kbversion",
+   "q": 786464,
+   "data": "版本控制调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-kbversion",
+   "q": 786466,
+   "data": "KBVersion_Debug_KRS 提供的子图替换模拟原语 KBVersionDebugSim，用于对 KBVersion_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-kbversion",
+   "q": 786463,
+   "data": "p08:c:sim-kbversion"
+  },
+  {
+   "obj": "p08:c:sim-kbversion",
+   "q": "p08:q:sim-map-name",
+   "data": "KBVersionDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-kbversion",
+   "q": "p08:q:sim-owner-kb",
+   "data": "KBVersion_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbversion",
+   "q": "p08:q:sim-target-kb",
+   "data": "KBVersion_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbversion",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=KBVersion_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-kbpublish",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-kbpublish",
+   "q": 786464,
+   "data": "知识库发布调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-kbpublish",
+   "q": 786466,
+   "data": "KBPublish_Debug_KRS 提供的子图替换模拟原语 KBPublishDebugSim，用于对 KBPublish_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-kbpublish",
+   "q": 786463,
+   "data": "p08:c:sim-kbpublish"
+  },
+  {
+   "obj": "p08:c:sim-kbpublish",
+   "q": "p08:q:sim-map-name",
+   "data": "KBPublishDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-kbpublish",
+   "q": "p08:q:sim-owner-kb",
+   "data": "KBPublish_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbpublish",
+   "q": "p08:q:sim-target-kb",
+   "data": "KBPublish_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbpublish",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=KBPublish_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
+  },
+  {
+   "obj": "p08:c:sim-kbunloadflow",
+   "q": 786462,
+   "dataSI": "p08:type:sim-primitive-type"
+  },
+  {
+   "obj": "p08:c:sim-kbunloadflow",
+   "q": 786464,
+   "data": "卸载流程调试模拟原语"
+  },
+  {
+   "obj": "p08:c:sim-kbunloadflow",
+   "q": 786466,
+   "data": "KBUnloadFlow_Debug_KRS 提供的子图替换模拟原语 KBUnloadFlowDebugSim，用于对 KBUnloadFlow_KRS 抛出的启发性子任务执行确定性子图替换模拟并记录命中轨迹。"
+  },
+  {
+   "obj": "p08:c:sim-kbunloadflow",
+   "q": 786463,
+   "data": "p08:c:sim-kbunloadflow"
+  },
+  {
+   "obj": "p08:c:sim-kbunloadflow",
+   "q": "p08:q:sim-map-name",
+   "data": "KBUnloadFlowDebugSim"
+  },
+  {
+   "obj": "p08:c:sim-kbunloadflow",
+   "q": "p08:q:sim-owner-kb",
+   "data": "KBUnloadFlow_Debug_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbunloadflow",
+   "q": "p08:q:sim-target-kb",
+   "data": "KBUnloadFlow_KRS"
+  },
+  {
+   "obj": "p08:c:sim-kbunloadflow",
+   "q": "p08:q:stub-bind-rule",
+   "data": "Name=ChildTaskKey -> Stem=KBUnloadFlow_Debug_KRS/solutions/<ChildTaskKey>_DbgReplace"
   }
  ]
 }

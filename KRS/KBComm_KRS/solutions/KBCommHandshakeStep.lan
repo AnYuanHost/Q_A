@@ -1,0 +1,16 @@
+{
+	KBCommHandshakeStep
+	( ChannelEndpoint GitAlive )
+	HandshakeScore
+	Pending
+}
+{
+	KBServerPing
+	( ChannelEndpoint )
+	SrvAlive
+	Tractable
+	UIntAdd
+	( GitAlive SrvAlive )
+	HandshakeScore
+	TraUntractable
+}

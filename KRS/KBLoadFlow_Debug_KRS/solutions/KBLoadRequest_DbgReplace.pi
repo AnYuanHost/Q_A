@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ResolvedKBId String Slot_ResolvedKBId_KBLoadRequest_DbgReplace Unlimited Login
+DepLoadCode String Slot_DepLoadCode_KBLoadRequest_DbgReplace Unlimited Login
+SimKeyS String KBLoadRequest Unlimited Common
+SimDefaultOut UInt 131 Unlimited Common

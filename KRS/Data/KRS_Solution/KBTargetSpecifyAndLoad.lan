@@ -1,0 +1,40 @@
+{
+	KBTargetSpecifyAndLoad
+	( RawTarget SpecifyMode )
+	FinalLoadCode
+	Pending
+}
+{
+	KBTargetSpecifyResolve
+	( RawTarget SpecifyMode )
+	SpecOrd
+	Tractable
+	UIntFromStream
+	( ZeroTxtLf )
+	IdxZeroLf
+	TraUntractable
+	ServiceOrderItemKeep
+	( SpecOrd IdxZeroLf )
+	SpecOk
+	TraUntractable
+	UIntFromStream
+	( OneTxtLf )
+	IdxOneLf
+	TraUntractable
+	ServiceOrderItemKeep
+	( SpecOrd IdxOneLf )
+	ResolvedKBId
+	TraUntractable
+	KBTargetSpecifyConfirm
+	( ResolvedKBId SpecOk )
+	ConfirmCode
+	Untractable
+	KBLoadRequest
+	( ResolvedKBId )
+	DepLoadCode
+	Untractable
+	UIntAdd
+	( ConfirmCode DepLoadCode )
+	FinalLoadCode
+	TraUntractable
+}

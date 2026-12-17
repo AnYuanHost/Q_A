@@ -1,0 +1,4 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBSyncPrimaryServerKB Unlimited Login
+TargetCopyBr String Slot_TargetCopyBr_KBSyncPrimaryServerKB Unlimited Login
+BranchPullOk String Slot_BranchPullOk_KBSyncPrimaryServerKB Unlimited Login

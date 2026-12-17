@@ -1,0 +1,16 @@
+{
+	KBSyncRetryInvertFilter
+	( TargetKBId PrimaryOk )
+	FilterOpened
+	Pending
+}
+{
+	KBSyncEvalInvertedRoute
+	( TargetKBId PrimaryOk )
+	RouteTag2
+	Tractable
+	FilterApplyAllowLoad
+	( BSDM SyncRetProbS Mode4Sy2 SyncRetProbS RouteTag2 )
+	FilterOpened
+	TraUntractable
+}

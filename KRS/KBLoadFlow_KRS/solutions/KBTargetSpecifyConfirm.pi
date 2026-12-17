@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+ResolvedKBId String Slot_ResolvedKBId_KBTargetSpecifyConfirm Unlimited Login
+SpecOk String Slot_SpecOk_KBTargetSpecifyConfirm Unlimited Login
+TenMulLf UInt 10 Unlimited Common
+ConfirmCode String Slot_ConfirmCode_KBTargetSpecifyConfirm Unlimited Login

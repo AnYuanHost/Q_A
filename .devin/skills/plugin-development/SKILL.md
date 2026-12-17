@@ -5368,3 +5368,25 @@ node "前端网页/app/tools/check-all.js"                                      
 - 新库接入：建库后执行 `category.register {entry, domain, conceptScope, providedServices, boundaryPolicy, merge:true}`，或在 `tools/kb_category_fill.py` 的 `SPECIFIC_PROFILES / EXPORTED_MAPS_BY_DIR` 补一行后整体重跑；然后跑 `kb_category_verify.py`。
 - 三值裁决：`category.check {name|entry, query}` → 1=InScope / 2=Delegated（返回 delegateEntry）/ 0=OutOfScope；脚本层用 `CategoryBoundaryCheck`，方案入口 `CategoryBoundaryAdjudicate`。
 - 前端：`/api/v1/kbases/categories`、`/api/v1/kbases/category-check`；知识库页「范畴」视图。离线快照 `kbCategories` 由磁盘意向性对象直读。
+
+
+## 知识库动态加卸载与生态管理知识库群（18 种子解耦 + kb_catalog.json，2026-12-17）
+
+- **18 种子静态边界与零改写铁律**：`KRS/KRS_Base/65558.txt` 严格只保留 **18 个静态种子库**（`Bootstrap`、`Constant`、`Service`、`Context`、`Workshop`、`Assist`、`MaterialType`、`Filter`、`SandboxDebug`、`CategoryService` + 8 个生命周期核心库 `KBEntry`、`KBComm`、`KBSync`、`KBDepend`、`KBLoadFlow`、`KBUnloadFlow`、`KBVersion`、`KBPublish`）；其余 **86+ 个业务与调试知识库**全部驻留 `KRS/Data/KB_Registry/kb_catalog.json`（启动期由 `CoreKRSMountAutoCatalogEntries` 内存挂载）。任何动态加卸载、同步、热更新与发布均**禁止改写** `KRS_Base/65558.txt`、`65537.txt`、`65539.txt`。
+- **段位与登记表**：
+  - 8 个核心生命周期库：`KBEntry_KRS`（66234，`0x570000`）、`KBLoadFlow_KRS`（66238，`0x580000`）、`KBDepend_KRS`（66237，`0x590000`）、`KBComm_KRS`（66235，`0x5A0000`）、`KBSync_KRS`（66236，`0x5B0000`）、`KBVersion_KRS`（66240，`0x5C0000`）、`KBPublish_KRS`（66241，`0x5D0000`）、`KBUnloadFlow_KRS`（66239，`0x5E0000`）；
+  - 8 个配套调试库：`KBEntry_Debug_KRS`..`KBPublish_Debug_KRS`（66242..66249，`0x710000..0x780000`，在 `OWNER_LIB_RANK` 中统一排位 `55`）；
+  - 自定义分支筛选：通过各库 `branch_filters.txt` / `0x28102` 声明筛选方案（`KBLoadExecuteFilter`、`KBUnloadExecuteFilter`、`KBSyncPrimaryFilter`、`KBSyncRetryInvertFilter`、`KBVersionActionFilter` 等），由 `Bootstrap_Base` 构建期执行 `FilterApplyAllowLoad` 裁决唯一分支。
+- **两条关键底层防踩坑红线**：
+  1. **归档 `.pi` 的 `UInt 0/1` 与 `0xFF00` 保留槽位（`SI=1/2/3`）撞值**：`ws.sol.archive` 将 `UInt 0/1` 编码为 1 字节 `\x02`/`\x03`（`Out.IsSI == false`），`ServiceEngine.cpp` 必须在 `BaseE.Size <= 4` 时无条件拦截 `SuperIndexToUInt == 1/2/3`（`BSDM`/`Engine`/`ACM`），并在 `LoginElementEnvironmentSearcherFunction` 后立刻调用 `SortElementEnvironmentSearcherFunction` 维持 `SuperIndexSubEES` 二分有序性；新方案 `.pi` 中 0/1 常量参数优先用 `String 0/1 Unlimited Common`。
+  2. **`SolutionFactory` 浅共享 `SLPD`/`SLCD` 叶子缓冲**：`CopySolutionLanguageParameterDictionaries` 与 `CopySolutionLanguageContextDictionaries` 默认浅拷贝 `SLM` 叶子指针，构建前必须调用 `BsOwnParameterDictionariesLeaves` / `BsOwnContextDictionariesLeaves` 深拷贝独立持有（且 `BsBindTreeLeavesToParamDict` 释放 `InfoSlot` 前须检查 `InfoSlot.KeySpace == BaseSlot.KeySpace` 防双重释放），否则会污染 `gDbgRoutesEl`/`BSDM` 缓存的 `SLM`（将 `Login` 篡改为 `Common` 并提前释放参数键名）。
+- **打包与前后端入口**：
+  - `tools/package-service.ps1` 必须同时打包 `KRS\Data\KRS_Solution` 与 **`KRS\Data\KB_Registry`** 并做 `kb_catalog.json` MD5 对账；
+  - 宿主 op：`kb.catalog.list`、`kb.catalog.reload`、`kb.lifecycle.specify`、`kb.lifecycle.load`、`kb.lifecycle.unload`、`kb.sync.route`、`kb.sync.pull`、`kb.version.check`、`kb.publish.register`；
+  - Web 前端：`GET/POST /api/v1/kbases/lifecycle` + 知识库视图「生命周期」面板 + 离线快照 `kbLifecycle`。
+- **验证配方**：
+```powershell
+python -X utf8 tools/kb_lifecycle_e2e.py       # 6/6 套沙盒生命周期全链路验证
+python -X utf8 tools/kb_lifecycle_web_e2e.py   # Web <-> Node <-> 内核守护进程联机验证
+python -X utf8 tools/branch_filter_verify.py   # 9/9 自定义分支筛选验证
+```

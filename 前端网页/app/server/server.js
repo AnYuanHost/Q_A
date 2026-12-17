@@ -104,9 +104,13 @@ const routes = {
       const q = new URLSearchParams(search);
       return adapter.getKBaseObject(q.get('context'), q.get('si'));
     }
-    // 依赖图与范畴服务——必须在 kbases/:id 之前，否则被当成库 id
+    // 依赖图、范畴服务与生命周期名录——必须在 kbases/:id 之前，否则被当成库 id
     if (rest[0] === 'kbases' && rest[1] === 'depend' && rest.length === 2) return adapter.kbDependGraph();
     if (rest[0] === 'kbases' && rest[1] === 'categories' && rest.length === 2) return adapter.kbCategories();
+    if (rest[0] === 'kbases' && rest[1] === 'lifecycle' && rest.length === 2) {
+      const q = new URLSearchParams(search);
+      return adapter.kbLifecycleCatalog({ reload: q.get('reload') === '1' });
+    }
     if (rest[0] === 'kbases' && rest[1] === 'category-check' && rest.length === 2) {
       const q = new URLSearchParams(search);
       return adapter.kbCategoryCheck({
@@ -166,6 +170,9 @@ const routes = {
     const seg = pathname.split('/').filter(Boolean);
     const rest = seg.slice(2);
     if (rest[0] === 'question') return adapter.askQuestion(payload);
+    if (rest[0] === 'kbases' && rest[1] === 'lifecycle' && rest.length === 2) {
+      return adapter.kbLifecycleAction(payload || {});
+    }
     if (rest[0] === 'kernel' && rest[1] === 'plugin') return adapter.invokeKernelPlugin(payload);
     if (rest[0] === 'ws' && rest[1] === 'commit') return adapter.wsCommit(payload);
     if (rest[0] === 'ws' && rest[1] === 'snapshot' && rest[2] === 'restore') return adapter.wsSnapshotRestore(payload);

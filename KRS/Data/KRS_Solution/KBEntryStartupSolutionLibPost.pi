@@ -1,0 +1,12 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBEntryStartupSolutionLibPost Unlimited Login
+OneLocSP String 1 Unlimited Common
+OneMntSP String 1 Unlimited Common
+ZeroRevSP String 0 Unlimited Common
+Code103SP UInt 103 Unlimited Common
+AllocOrdSP String Slot_AllocOrdSP_KBEntryStartupSolutionLibPost Unlimited Login
+LoadIntOrdSP String Slot_LoadIntOrdSP_KBEntryStartupSolutionLibPost Unlimited Login
+RegSolOrdSP String Slot_RegSolOrdSP_KBEntryStartupSolutionLibPost Unlimited Login
+UpsertOrdSP String Slot_UpsertOrdSP_KBEntryStartupSolutionLibPost Unlimited Login
+LoadExecCode String Slot_LoadExecCode_KBEntryStartupSolutionLibPost Unlimited Login

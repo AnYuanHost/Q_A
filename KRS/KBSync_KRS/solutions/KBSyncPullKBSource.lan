@@ -1,0 +1,16 @@
+{
+	KBSyncPullKBSource
+	( DummyIn )
+	SyncSrcOut
+	Pending
+}
+{
+	CopyElement
+	TargetKBId
+	SyncCopyId
+	Tractable
+	KBSyncPullKB
+	( SyncCopyId )
+	SyncSrcOut
+	Untractable
+}

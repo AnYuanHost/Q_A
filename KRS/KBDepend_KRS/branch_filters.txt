@@ -1,0 +1,5 @@
+# KBDepend_KRS 依赖拓扑遍历收尾判定与单库幂等加载守卫分支表
+KBDependTraverseStep	KBDependTailFilter	KBDependStepMore	-	MoreDeps	KBLoadOnly
+KBDependTraverseStep	KBDependTailFilter	KBDependStepTail	-	TailSelf	KBLoadOnly
+KBLoadOnly	KBDependOnlyFilter	KBLoadOnlySkipMounted	-	1	-
+KBLoadOnly	KBDependOnlyFilter	KBLoadOnlyDispatch	-	0	KBLoadExecute

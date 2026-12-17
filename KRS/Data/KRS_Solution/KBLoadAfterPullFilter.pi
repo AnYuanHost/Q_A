@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+BSDM SuperIndex 1 Unlimited Common
+TargetKBId String Slot_TargetKBId_KBLoadAfterPullFilter Unlimited Login
+ProfileTagAp String Slot_ProfileTagAp_KBLoadAfterPullFilter Unlimited Login
+AfterPullProbS String KBLoadAfterPull Unlimited Common
+Mode4Ap UInt 4 Unlimited Common
+FilterOpened String Slot_FilterOpened_KBLoadAfterPullFilter Unlimited Login

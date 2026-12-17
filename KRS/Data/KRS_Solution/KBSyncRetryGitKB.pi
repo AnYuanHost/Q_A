@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBSyncRetryGitKB Unlimited Login
+PrimaryOk String Slot_PrimaryOk_KBSyncRetryGitKB Unlimited Login
+TargetCopyBr String Slot_TargetCopyBr_KBSyncRetryGitKB Unlimited Login
+BranchPullOk String Slot_BranchPullOk_KBSyncRetryGitKB Unlimited Login

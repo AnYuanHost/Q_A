@@ -1,0 +1,16 @@
+{
+	KBTargetSpecifyAndLoadSource
+	( DummyIn )
+	SpecSrcOut
+	Pending
+}
+{
+	CopyElement
+	RawTarget
+	RawCopyLf
+	Tractable
+	KBTargetSpecifyAndLoad
+	( RawCopyLf SpecifyMode )
+	SpecSrcOut
+	Untractable
+}

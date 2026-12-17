@@ -1,0 +1,16 @@
+{
+	KBLoadExecuteFilter
+	( TargetKBId )
+	FilterOpened
+	Pending
+}
+{
+	KBLoadFlowEvalCandidate
+	( TargetKBId )
+	ProfileTagLf
+	Tractable
+	FilterApplyAllowLoad
+	( BSDM LoadExecProbS Mode4Lf LoadExecProbS ProfileTagLf )
+	FilterOpened
+	TraUntractable
+}

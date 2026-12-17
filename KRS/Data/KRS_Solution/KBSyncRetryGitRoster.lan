@@ -1,0 +1,16 @@
+{
+	KBSyncPullRosterRetry
+	( RosterTag RosPriOk )
+	RosBranchOk
+	Pending
+}
+{
+	CopyElement
+	RosterTag
+	RosTagBr
+	Tractable
+	KBGitPullRoster
+	( RosTagBr )
+	RosBranchOk
+	Untractable
+}

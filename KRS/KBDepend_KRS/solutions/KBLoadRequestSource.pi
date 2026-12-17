@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_KBLoadRequestSource Unlimited Common
+TargetKBId String Calc_KRS Unlimited Common
+TargetCopyD String Slot_TargetCopyD_KBLoadRequestSource Unlimited Login
+LoadSrcOut String Slot_LoadSrcOut_KBLoadRequestSource Unlimited Login

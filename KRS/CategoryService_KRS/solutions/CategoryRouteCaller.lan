@@ -1,0 +1,17 @@
+{
+	CategoryRouteCaller
+	( TargetEntry QuerySymbol )
+	FinalRouteCode
+	Pending
+}
+{
+	CategoryRouteDispatch
+	( TargetEntry QuerySymbol )
+	DispatchedCode
+	Untractable
+
+	CopyElement
+	DispatchedCode
+	FinalRouteCode
+	TraUntractable
+}

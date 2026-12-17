@@ -1,0 +1,12 @@
+{
+	KBSyncPullKBPrimary
+	( TargetKBId )
+	BranchPullOk
+	Pending
+}
+{
+	UIntFromStream
+	( ConstTxt_KBSyncPrimaryFailKB )
+	BranchPullOk
+	Tractable
+}

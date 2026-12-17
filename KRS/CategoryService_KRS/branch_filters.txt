@@ -1,0 +1,5 @@
+# CategoryService_KRS 范畴边界裁决分支问题与专属筛选方案声明表
+# 由 CategoryRouteFilter 先执行实时范畴归属核验（CategoryBoundaryCheck），再按计算出的归属标签 ("1"=范畴内 / "0"=越界) 放行对应处理分支
+# 格式：problem<TAB>filter_solution<TAB>candidate_stem<TAB>param_name<TAB>expected_value<TAB>next_key
+CategoryRouteDispatch	CategoryRouteFilter	CategoryRouteInScope	-	1	-
+CategoryRouteDispatch	CategoryRouteFilter	CategoryRouteOutOfScope	-	0	-

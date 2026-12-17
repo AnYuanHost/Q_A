@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBPublishAllocateStep Unlimited Login
+SemverHint String Slot_SemverHint_KBPublishAllocateStep Unlimited Login
+ThreeTxtPb String 3 Unlimited Common
+AllocOrdPb String Slot_AllocOrdPb_KBPublishAllocateStep Unlimited Login
+Idx3Pb String Slot_Idx3Pb_KBPublishAllocateStep Unlimited Login
+AllocRevPb String Slot_AllocRevPb_KBPublishAllocateStep Unlimited Login

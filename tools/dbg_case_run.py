@@ -146,9 +146,14 @@ def stage(reset=False):
             os.path.join(src_krs, 'Data', 'KRS_Solution', 'cases'),
             os.path.join(dst_krs, 'Data', 'KRS_Solution', 'cases'),
             exts=('.lan', '.pi'))
-        ndbg = 0
+        nsol += _sync_flat_dir(
+            os.path.join(src_krs, 'Data', 'KB_Registry'),
+            os.path.join(dst_krs, 'Data', 'KB_Registry'))
+        ndbg = _sync_flat_dir(
+            os.path.join(src_krs, 'KRS_Base'),
+            os.path.join(dst_krs, 'KRS_Base'))
         for name in os.listdir(src_krs):
-            if name in KRS_SKIP:
+            if name in KRS_SKIP or name == 'KRS_Base':
                 continue
             s = os.path.join(src_krs, name)
             d = os.path.join(dst_krs, name)
@@ -159,6 +164,17 @@ def stage(reset=False):
                 ndbg += 1
             elif name.endswith('_Debug_KRS') or name == 'SandboxDebug_KRS':
                 ndbg += _sync_flat_dir(s, d)
+                ndbg += _sync_flat_dir(
+                    os.path.join(s, 'solutions'),
+                    os.path.join(d, 'solutions'),
+                    exts=('.lan', '.pi'))
+            else:
+                for aux_fn in ('merged.txt', 'branch_filters.txt'):
+                    aux_src = os.path.join(s, aux_fn)
+                    aux_dst = os.path.join(d, aux_fn)
+                    if os.path.isfile(aux_src) and not _same_file(aux_src, aux_dst):
+                        shutil.copy2(aux_src, aux_dst)
+                        ndbg += 1
                 ndbg += _sync_flat_dir(
                     os.path.join(s, 'solutions'),
                     os.path.join(d, 'solutions'),

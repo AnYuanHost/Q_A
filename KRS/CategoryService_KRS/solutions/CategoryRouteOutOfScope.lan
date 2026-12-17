@@ -1,0 +1,12 @@
+{
+	CategoryRouteDispatch
+	( TargetEntry QuerySymbol )
+	RouteVerdict
+	Pending
+}
+{
+	CopyElement
+	OutScopeCode
+	RouteVerdict
+	Tractable
+}

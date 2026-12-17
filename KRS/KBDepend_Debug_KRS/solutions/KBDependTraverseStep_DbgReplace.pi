@@ -1,0 +1,7 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+PlanId String Slot_PlanId_KBDependTraverseStep_DbgReplace Unlimited Login
+ZeroCursor String Slot_ZeroCursor_KBDependTraverseStep_DbgReplace Unlimited Login
+TravCode String Slot_TravCode_KBDependTraverseStep_DbgReplace Unlimited Login
+SimKeyS String KBDependTraverseStep Unlimited Common
+SimDefaultOut UInt 140 Unlimited Common

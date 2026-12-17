@@ -163,6 +163,14 @@ OPS = [
      'name, stem?, rounds?, attach?, stopOnExpect?, args?, expect?, stubs?, expectStubs?',
      'passed,failed,stubPassed,stubFailed,rounds,finished,expectSeen,ok,reports,stubReports,simTrace',
      '内核已装载', 'Op == "sandbox.dbg.case"（ServiceDaemon.cpp 宿主闭环驱动）', '仅沙盒模式'),
+    ('branch.register', '分支筛选登记', '在沙盒调试引擎中动态登记自定义分支筛选器绑定（目标启发问题键 -> 筛选任务键 -> 筛选方案脚本）。',
+     'questionKey, filterKey, filterStem?',
+     'code',
+     'inspire.start 已布防', 'Op == "sandbox.branch.register"（ServiceDaemon.cpp / ServiceEngine.cpp）', '仅沙盒模式'),
+    ('branch.clear', '分支筛选清空', '清空沙盒调试会话动态追加的自定义分支筛选器规则（或按问题键定向清除）。',
+     'questionKey?',
+     'code',
+     '无', 'Op == "sandbox.branch.clear"（ServiceDaemon.cpp / ServiceEngine.cpp）', '仅沙盒模式'),
 ]
 
 # ── 五个阶段 ──
@@ -251,6 +259,14 @@ SIM_PRIMITIVES = [
     ('sim-qfm', '流图维护调试模拟原语', 'QfmDebugSim', 'QuestionFlowMaintain_Debug_KRS', 'QuestionFlowMaintain_KRS'),
     ('sim-constant', '常量调试模拟原语', 'ConstantDebugSim', 'Constant_Debug_KRS', 'Constant_KRS'),
     ('sim-category', '范畴服务调试模拟原语', 'CategoryDebugSim', 'CategoryService_Debug_KRS', 'CategoryService_KRS'),
+    ('sim-kbentry', '条目维护调试模拟原语', 'KBEntryDebugSim', 'KBEntry_Debug_KRS', 'KBEntry_KRS'),
+    ('sim-kbloadflow', '加载流程调试模拟原语', 'KBLoadFlowDebugSim', 'KBLoadFlow_Debug_KRS', 'KBLoadFlow_KRS'),
+    ('sim-kbdepend', '依赖分析调试模拟原语', 'KBDependDebugSim', 'KBDepend_Debug_KRS', 'KBDepend_KRS'),
+    ('sim-kbcomm', '通信协议调试模拟原语', 'KBCommDebugSim', 'KBComm_Debug_KRS', 'KBComm_KRS'),
+    ('sim-kbsync', '本地化同步调试模拟原语', 'KBSyncDebugSim', 'KBSync_Debug_KRS', 'KBSync_KRS'),
+    ('sim-kbversion', '版本控制调试模拟原语', 'KBVersionDebugSim', 'KBVersion_Debug_KRS', 'KBVersion_KRS'),
+    ('sim-kbpublish', '知识库发布调试模拟原语', 'KBPublishDebugSim', 'KBPublish_Debug_KRS', 'KBPublish_KRS'),
+    ('sim-kbunloadflow', '卸载流程调试模拟原语', 'KBUnloadFlowDebugSim', 'KBUnloadFlow_Debug_KRS', 'KBUnloadFlow_KRS'),
 ]
 
 ISSUES = [

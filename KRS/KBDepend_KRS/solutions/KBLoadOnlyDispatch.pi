@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBLoadOnlyDispatch Unlimited Login
+LockFlagO String Slot_LockFlagO_KBLoadOnlyDispatch Unlimited Login
+ActualExecCode String Slot_ActualExecCode_KBLoadOnlyDispatch Unlimited Login
+UnlockFlagO String Slot_UnlockFlagO_KBLoadOnlyDispatch Unlimited Login
+OnlyLoadCode String Slot_OnlyLoadCode_KBLoadOnlyDispatch Unlimited Login

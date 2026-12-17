@@ -57,569 +57,681 @@
  },
  {
   "lib": "认识论模式知识库",
-  "ctx": 10,
+  "ctx": 21,
   "entry": 65791,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "Form_KRS",
-  "ctx": 46,
+  "ctx": 56,
   "entry": 66135,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "认识论来源知识库",
-  "ctx": 11,
+  "ctx": 22,
   "entry": 65796,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "MathInit_KRS",
-  "ctx": 47,
+  "ctx": 57,
   "entry": 66136,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "认识论概念知识库",
-  "ctx": 13,
+  "ctx": 24,
   "entry": 65913,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "Calc_KRS",
-  "ctx": 48,
+  "ctx": 58,
   "entry": 66139,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "认识论论证知识库",
-  "ctx": 12,
+  "ctx": 23,
   "entry": 65807,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论问题知识库",
-  "ctx": 20,
+  "ctx": 31,
   "entry": 65997,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论理性主义知识库",
-  "ctx": 14,
+  "ctx": 25,
   "entry": 65919,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论经验主义知识库",
-  "ctx": 15,
+  "ctx": 26,
   "entry": 65925,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论康德知识库",
-  "ctx": 16,
+  "ctx": 27,
   "entry": 65931,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论先秦知识库",
-  "ctx": 17,
+  "ctx": 28,
   "entry": 65937,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论正理知识库",
-  "ctx": 18,
+  "ctx": 29,
   "entry": 65943,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论佛教知识库",
-  "ctx": 19,
+  "ctx": 30,
   "entry": 65949,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论知识分析知识库",
-  "ctx": 21,
+  "ctx": 32,
   "entry": 65955,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论证成知识库",
-  "ctx": 22,
+  "ctx": 33,
   "entry": 65961,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论认识来源知识库",
-  "ctx": 23,
+  "ctx": 34,
   "entry": 65967,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论自然化知识库",
-  "ctx": 24,
+  "ctx": 35,
   "entry": 65973,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论证成比较知识库",
-  "ctx": 25,
+  "ctx": 36,
   "entry": 65979,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论来源比较知识库",
-  "ctx": 26,
+  "ctx": 37,
   "entry": 65985,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "认识论探索知识库",
-  "ctx": 27,
+  "ctx": 38,
   "entry": 65991,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "意向性模式知识库",
-  "ctx": 28,
+  "ctx": 39,
   "entry": 66003,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "意向性认识活动知识库",
-  "ctx": 29,
+  "ctx": 40,
   "entry": 66009,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "意向性证据判断知识库",
-  "ctx": 30,
+  "ctx": 41,
   "entry": 66015,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "意向性信念修正知识库",
-  "ctx": 31,
+  "ctx": 42,
   "entry": 66021,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "意向性探究方法知识库",
-  "ctx": 32,
+  "ctx": 43,
   "entry": 66027,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "意向性探究案例知识库",
-  "ctx": 33,
+  "ctx": 44,
   "entry": 66033,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "意向性模型比较知识库",
-  "ctx": 34,
+  "ctx": 45,
   "entry": 66039,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "筛选辅助知识库",
-  "ctx": 35,
+  "ctx": 10,
   "entry": 66050,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "基础集合论知识库",
-  "ctx": 38,
+  "ctx": 48,
   "entry": 66080,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "庞杂系统集合论知识库",
-  "ctx": 37,
+  "ctx": 47,
   "entry": 66085,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "文档管理知识库",
-  "ctx": 39,
+  "ctx": 49,
   "entry": 66092,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "内核文档管理知识库",
-  "ctx": 40,
+  "ctx": 50,
   "entry": 66098,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "数学知识库",
-  "ctx": 36,
+  "ctx": 46,
   "entry": 66055,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "手册文档管理知识库",
-  "ctx": 41,
+  "ctx": 51,
   "entry": 66104,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "笔记文档管理知识库",
-  "ctx": 42,
+  "ctx": 52,
   "entry": 66110,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "生态文档管理知识库",
-  "ctx": 43,
+  "ctx": 53,
   "entry": 66116,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "项目文档管理知识库",
-  "ctx": 44,
+  "ctx": 54,
   "entry": 66122,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "知识条目管理知识库",
-  "ctx": 45,
+  "ctx": 55,
   "entry": 66128,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "词项逻辑知识库",
-  "ctx": 49,
+  "ctx": 59,
   "entry": 66166,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "直言命题逻辑知识库",
-  "ctx": 50,
+  "ctx": 60,
   "entry": 66167,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "三段论逻辑知识库",
-  "ctx": 51,
+  "ctx": 61,
   "entry": 66168,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "演绎推理知识库",
-  "ctx": 52,
+  "ctx": 62,
   "entry": 66169,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "计算器前后端服务知识库",
-  "ctx": 53,
+  "ctx": 63,
   "entry": 66175,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "ImGui核心知识库",
-  "ctx": 54,
+  "ctx": 64,
   "entry": 66176,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "ImGui控件知识库",
-  "ctx": 55,
+  "ctx": 65,
   "entry": 66181,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "ImGui主题知识库",
-  "ctx": 56,
+  "ctx": 66,
   "entry": 66186,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "零轮询机概念知识库",
-  "ctx": 57,
+  "ctx": 67,
   "entry": 66191,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "零轮询机运行知识库",
-  "ctx": 58,
+  "ctx": 68,
   "entry": 66192,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "子智能体知识库",
-  "ctx": 59,
+  "ctx": 69,
   "entry": 66193,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "监控知识库",
-  "ctx": 60,
+  "ctx": 70,
   "entry": 66194,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "界面框架知识库",
-  "ctx": 61,
+  "ctx": 71,
   "entry": 66195,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "界面渲染知识库",
-  "ctx": 62,
+  "ctx": 72,
   "entry": 66196,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "范式本体知识库",
-  "ctx": 63,
+  "ctx": 73,
   "entry": 66197,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "范式登记知识库",
-  "ctx": 64,
+  "ctx": 74,
   "entry": 66198,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "范式调度知识库",
-  "ctx": 65,
+  "ctx": 75,
   "entry": 66199,
   "has_intent": false,
   "has_script": true
  },
  {
-  "lib": "范式三段论知识库",
-  "ctx": 67,
-  "entry": 66200,
-  "has_intent": false,
-  "has_script": true
- },
- {
   "lib": "问答流图维护知识库",
-  "ctx": 70,
+  "ctx": 11,
   "entry": 66204,
   "has_intent": false,
   "has_script": false
  },
  {
+  "lib": "范式三段论知识库",
+  "ctx": 77,
+  "entry": 66200,
+  "has_intent": false,
+  "has_script": true
+ },
+ {
   "lib": "范式结论知识库",
-  "ctx": 66,
+  "ctx": 76,
   "entry": 66201,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "范式三段论案例知识库",
-  "ctx": 68,
+  "ctx": 78,
   "entry": 66202,
   "has_intent": false,
   "has_script": true
  },
  {
   "lib": "范式三段论案例展示知识库",
-  "ctx": 69,
+  "ctx": 79,
   "entry": 66203,
   "has_intent": false,
   "has_script": true
  },
  {
   "lib": "测试样例知识库",
-  "ctx": 71,
+  "ctx": 80,
   "entry": 66205,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "沙盒调试知识库",
-  "ctx": 72,
+  "ctx": 81,
   "entry": 66206,
   "has_intent": false,
   "has_script": false
  },
  {
   "lib": "范畴服务知识库",
-  "ctx": 89,
+  "ctx": 12,
   "entry": 66231,
   "has_intent": true,
   "has_script": false
  },
  {
+  "lib": "条目维护知识库",
+  "ctx": 13,
+  "entry": 66234,
+  "has_intent": false,
+  "has_script": false
+ },
+ {
+  "lib": "加载流程知识库",
+  "ctx": 17,
+  "entry": 66238,
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "知识库依赖分析知识库",
+  "ctx": 16,
+  "entry": 66237,
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "通信知识库",
+  "ctx": 14,
+  "entry": 66235,
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "本地化与同步知识库",
+  "ctx": 15,
+  "entry": 66236,
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "版本控制知识库",
+  "ctx": 19,
+  "entry": 66240,
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "发布知识库",
+  "ctx": 20,
+  "entry": 66241,
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "卸载流程知识库",
+  "ctx": 18,
+  "entry": 66239,
+  "has_intent": true,
+  "has_script": false
+ },
+ {
   "lib": "计算调试知识库",
-  "ctx": 73,
+  "ctx": 82,
   "entry": 66207,
   "has_intent": true,
   "has_script": true
  },
  {
   "lib": "数学调试知识库",
-  "ctx": 74,
+  "ctx": 83,
   "entry": 66208,
   "has_intent": true,
   "has_script": true
  },
  {
   "lib": "三段论逻辑调试知识库",
-  "ctx": 75,
+  "ctx": 84,
   "entry": 66209,
   "has_intent": true,
   "has_script": true
  },
  {
   "lib": "管理范式调试知识库",
-  "ctx": 76,
+  "ctx": 85,
   "entry": 66210,
   "has_intent": true,
   "has_script": true
  },
  {
   "lib": "子智能体调试知识库",
-  "ctx": 77,
+  "ctx": 86,
   "entry": 66211,
   "has_intent": true,
   "has_script": true
  },
  {
   "lib": "ImGui调试知识库",
-  "ctx": 78,
+  "ctx": 87,
   "entry": 66212,
   "has_intent": true,
   "has_script": true
  },
  {
   "lib": "界面框架调试知识库",
-  "ctx": 79,
+  "ctx": 88,
   "entry": 66213,
   "has_intent": true,
   "has_script": true
  },
  {
   "lib": "监控调试知识库",
-  "ctx": 80,
+  "ctx": 89,
   "entry": 66214,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "语境调试知识库",
-  "ctx": 81,
+  "ctx": 90,
   "entry": 66215,
   "has_intent": true,
   "has_script": true
  },
  {
   "lib": "筛选调试知识库",
-  "ctx": 82,
+  "ctx": 91,
   "entry": 66216,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "辅助调试知识库",
-  "ctx": 83,
+  "ctx": 92,
   "entry": 66217,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "工作坊调试知识库",
-  "ctx": 84,
+  "ctx": 93,
   "entry": 66218,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "服务调试知识库",
-  "ctx": 85,
+  "ctx": 94,
   "entry": 66219,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "零轮询调试知识库",
-  "ctx": 86,
+  "ctx": 95,
   "entry": 66220,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "流图维护调试知识库",
-  "ctx": 87,
+  "ctx": 96,
   "entry": 66221,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "常量调试知识库",
-  "ctx": 88,
+  "ctx": 97,
   "entry": 66222,
   "has_intent": true,
   "has_script": false
  },
  {
   "lib": "范畴服务调试知识库",
-  "ctx": 90,
+  "ctx": 98,
   "entry": 66232,
   "has_intent": true,
   "has_script": true
+ },
+ {
+  "lib": "条目维护调试知识库",
+  "ctx": 99,
+  "entry": 66242,
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "加载流程调试知识库",
+  "ctx": 103,
+  "entry": 66246,
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "知识库依赖分析调试知识库",
+  "ctx": 102,
+  "entry": 66245,
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "通信调试知识库",
+  "ctx": 100,
+  "entry": 66243,
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "本地化与同步调试知识库",
+  "ctx": 101,
+  "entry": 66244,
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "版本控制调试知识库",
+  "ctx": 105,
+  "entry": 66248,
+  "has_intent": true,
+  "has_script": false
+ },
+ {
+  "lib": "发布调试知识库",
+  "ctx": 106,
+  "entry": 66249,
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "卸载流程调试知识库",
+  "ctx": 104,
+  "entry": 66247,
+  "has_intent": false,
+  "has_script": false
  }
 ]

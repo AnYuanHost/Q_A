@@ -1,0 +1,4 @@
+# KBVersion_KRS 版本判定与冷/热增量更新分支筛选声明表
+KBVersionDispatchUpdate	KBVersionActionFilter	KBVersionNoopUpToDate	-	UpToDate	-
+KBVersionDispatchUpdate	KBVersionActionFilter	KBVersionUpdateCold	-	OutdatedCold	KBSyncPullKB
+KBVersionDispatchUpdate	KBVersionActionFilter	KBVersionUpdateHot	-	OutdatedHot	KBUnloadRequest

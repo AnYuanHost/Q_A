@@ -1,0 +1,28 @@
+{
+	KBDependOnlyFilter
+	( TargetKBId )
+	FilterOpened
+	Pending
+}
+{
+	KBEntryQueryRecord
+	( TargetKBId )
+	QRecOrdO
+	Tractable
+	UIntFromStream
+	( FourTxtO )
+	IdxFourO
+	TraUntractable
+	ServiceOrderItemKeep
+	( QRecOrdO IdxFourO )
+	IsMountedU
+	TraUntractable
+	CalcUIntStr
+	( IsMountedU )
+	MountedTag
+	TraUntractable
+	FilterApplyAllowLoad
+	( BSDM OnlyProbKeyS Mode4O OnlyProbKeyS MountedTag )
+	FilterOpened
+	TraUntractable
+}

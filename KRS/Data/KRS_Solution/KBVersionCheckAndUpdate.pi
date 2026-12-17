@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetKBId String Slot_TargetKBId_KBVersionCheckAndUpdate Unlimited Login
+ZeroTxtVr String 0 Unlimited Common
+CmpOrdV String Slot_CmpOrdV_KBVersionCheckAndUpdate Unlimited Login
+Idx0Vr String Slot_Idx0Vr_KBVersionCheckAndUpdate Unlimited Login
+DiffVerdict String Slot_DiffVerdict_KBVersionCheckAndUpdate Unlimited Login
+UpdateActCode String Slot_UpdateActCode_KBVersionCheckAndUpdate Unlimited Login
+VersionResultCode String Slot_VersionResultCode_KBVersionCheckAndUpdate Unlimited Login
