@@ -141,7 +141,9 @@ if (-not (Test-Path (Join-Path $AppSrc 'server\server.js'))) { throw "Frontend s
 foreach ($d in 'server','web','plugins','data','docs') {
     $srcSub = Join-Path $AppSrc $d
     if (-not (Test-Path $srcSub)) { continue }
-    Copy-Tree $srcSub "webapp\app\$d" @("$AppSrc\data\sandbox", 'sandbox', 'node_modules', '.git') @('*.log', 'server-port.txt', 'server-pid.txt', 'tools_t_*.js')
+    $xdList = @("$AppSrc\data\sandbox", 'node_modules', '.git')
+    if ($d -eq 'data') { $xdList += 'sandbox' }
+    Copy-Tree $srcSub "webapp\app\$d" $xdList @('*.log', 'server-port.txt', 'server-pid.txt', 'tools_t_*.js')
 }
 Copy-Item (Join-Path $AppSrc 'README.md') "$Pkg\webapp\app\README.md" -Force
 
@@ -221,7 +223,7 @@ Get-ChildItem (Join-Path $Root 'tools\launch') -File | ForEach-Object {
     Copy-Item $_.FullName (Join-Path "$Pkg\scripts" $_.Name) -Force
     Write-Host "  + scripts\$($_.Name)"
 }
-foreach ($pyTool in 'kb_github_publisher.py','krs_source_compiler.py','export_seed_manifest.py','export_show_krs_repo.py') {
+foreach ($pyTool in 'kb_github_publisher.py','krs_source_compiler.py','export_seed_manifest.py','export_show_krs_repo.py','dbg_cases.all.json') {
     $tp = Join-Path $Root "tools\$pyTool"
     if (Test-Path $tp) {
         Copy-Item $tp "$Pkg\tools\$pyTool" -Force
@@ -300,10 +302,15 @@ Write-Host "== Verifying Show Package Completeness =="
 $VerifyFail = @()
 function Get-MD5([string]$f) { if (Test-Path $f) { (Get-FileHash -Algorithm MD5 -Path $f).Hash } else { '' } }
 
-foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\js\flow-draw.js', 'web\js\solution-overview.js', 'web\js\map-overview-ui.js', 'web\js\sys-debug.js', 'web\js\offline-data.js', 'web\index.html', 'server\kernel-adapter.js', 'data\map-overviews.json', 'data\solution-overviews.json', 'data\debug-suites.json') {
+foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\js\flow-draw.js', 'web\js\solution-overview.js', 'web\js\map-overview-ui.js', 'web\js\sys-debug.js', 'web\js\offline-data.js', 'web\index.html', 'server\kernel-adapter.js', 'plugins\sandbox\main.js', 'plugins\sandbox\plugin.json', 'data\map-overviews.json', 'data\solution-overviews.json', 'data\debug-suites.json') {
     $srcF = Join-Path $AppSrc $rel
     $pkgF = Join-Path $Pkg "webapp\app\$rel"
     if ((Get-MD5 $srcF) -ne (Get-MD5 $pkgF)) { $VerifyFail += "frontend mismatch: $rel" }
+}
+$srcPluginCnt = @(Get-ChildItem "$AppSrc\plugins" -Directory).Count
+$pkgPluginCnt = @(Get-ChildItem "$Pkg\webapp\app\plugins" -Directory -ErrorAction SilentlyContinue).Count
+if ($pkgPluginCnt -ne $srcPluginCnt) {
+    $VerifyFail += "plugin directory count mismatch: expected $srcPluginCnt, got $pkgPluginCnt"
 }
 foreach ($exe in $ReleaseExes) {
     $srcF = Join-Path $Root "x64\Release\$exe"

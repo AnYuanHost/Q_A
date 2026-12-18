@@ -5761,6 +5761,22 @@ node "前端网页/app/tools/gen-offline-data.js"
 node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
 ```
 
+## 案例：`dist/Show` 打开系统调试报 `"插件不存在：sandbox"`（`robocopy /XD` 裸名误删同名插件目录，2026-12-18）
+
+### 症状
+
+- 开发树与 `Q_A_Service_W6.*` 包打开「系统调试」正常，但在全景展示包 `dist\Show` 中进入系统调试时报错：`sandbox ensure → fail: "插件不存在：sandbox"`。
+
+### 根因
+
+- `tools/package-show.ps1` 在遍历 `foreach ($d in 'server','web','plugins','data','docs')` 调用 `robocopy` 时，为排除运行时沙盒工作目录 `webapp/app/data/sandbox`，向 `/XD` 同时传入了完整路径 `"$AppSrc\data\sandbox"` 与裸目录名 `'sandbox'`。
+- `robocopy /XD <裸名>` 会在任意子树层级按目录基名无差别匹配排除，导致当 `$d == 'plugins'` 时，同名的核心工作台插件目录 `webapp/app/plugins/sandbox` 也被一并跳过（24 个插件仅拷入 23 个）。
+
+### 修复与门禁
+
+- 在 `tools/package-show.ps1` 中仅当 `$d -eq 'data'` 时才向 `/XD` 追加 `'sandbox'`，并在打包末尾门禁中强制校验 `plugins\sandbox\main.js`、`plugins\sandbox\plugin.json` 的 MD5 一致性及 `webapp\app\plugins` 子目录总数（`24 == 24`）；同时在 `plugins/sandbox/main.js` 的 `copyLayoutAsync` 中补齐沙盒副本 `Doc` 目录联接与随附 VC++ 运行库拷贝。
+
+
 
 
 

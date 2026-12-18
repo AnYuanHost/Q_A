@@ -268,12 +268,30 @@ function copyLayoutAsync(repo, dst, opts = {}) {
       await fsp.copyFile(allowSrc, allowDst);
     } catch { }
 
-    // 4) 最后原子写入 Service_Base.exe 作为布局完整标志
+    // 3b) 关联 Doc 目录联接（供沙盒内 MapOverview_Base.dll / SolutionOverview_Base.dll 读取 ..\..\Doc\MD 手册）
+    const srcDoc = path.join(repo, 'Doc');
+    const dstDoc = path.join(dst, 'Doc');
+    try {
+      if ((await fsp.stat(srcDoc)).isDirectory()) {
+        await tryJunctionDirAsync(srcDoc, dstDoc);
+      }
+    } catch { }
+
+    // 4) 复制随附 VC++ 运行库并最后原子写入 Service_Base.exe 作为布局完整标志
     const exeSrc = path.join(repo, ...COPY_EXE.src);
     const exeDst = path.join(dst, ...COPY_EXE.dst);
     try {
       await fsp.stat(exeSrc);
-      await fsp.mkdir(path.dirname(exeDst), { recursive: true });
+      const relSrcDir = path.dirname(exeSrc);
+      const relDstDir = path.dirname(exeDst);
+      await fsp.mkdir(relDstDir, { recursive: true });
+      for (const vcDll of ['MSVCP140.dll', 'VCRUNTIME140.dll', 'VCRUNTIME140_1.dll']) {
+        try {
+          const vs = path.join(relSrcDir, vcDll);
+          await fsp.stat(vs);
+          await fsp.copyFile(vs, path.join(relDstDir, vcDll));
+        } catch { }
+      }
       const tmpExe = exeDst + '.' + process.pid + '.tmp';
       await fsp.copyFile(exeSrc, tmpExe);
       await fsp.rename(tmpExe, exeDst);
