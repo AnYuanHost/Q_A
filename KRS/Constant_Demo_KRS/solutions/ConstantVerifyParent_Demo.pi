@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ConstantVerifyParent_Demo Unlimited Common
+DemoId String Constant_Demo_KRS__ConstantVerifyParent Unlimited Common
+DemoTitleS String ConstantVerifyParent_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String constant-decomp-verify Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ConstantVerifyParent Unlimited Common
+S1_ProbeSeed String S1_ProbeSeed Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_ProbeSeed=101,S1_Out=0;stubs:ConstantVerifyChild=ConstantVerifyChild_DbgReplace@508 Unlimited Common
+Step1VerSpec String out:VerifyDone=508;stubs:ConstantVerifyChild=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

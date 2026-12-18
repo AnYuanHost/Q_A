@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ZeroPollingVerifyParent_Demo Unlimited Common
+DemoId String ZeroPolling_Demo_KRS__ZeroPollingVerifyParent Unlimited Common
+DemoTitleS String ZeroPollingVerifyParent_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String zeropolling-decomp-verify Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ZeroPollingVerifyParent Unlimited Common
+S1_ProbeHandle String S1_ProbeHandle Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_ProbeHandle=0,S1_Out=0;stubs:ZeroPollingVerifyChild=ZeroPollingVerifyChild_DbgReplace@506 Unlimited Common
+Step1VerSpec String out:VerifyDone=506;stubs:ZeroPollingVerifyChild=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

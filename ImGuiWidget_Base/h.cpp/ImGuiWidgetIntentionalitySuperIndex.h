@@ -5,7 +5,7 @@ namespace Q_A {
 		// 选取 0x360000（3538944）：与 Core(0x350000)/Theme(0x370000) 相邻同型；
 		// 经全 65536 值 bijective base-256 编码往返实算验证通过（0 miss），
 		// 零字节分布与已投产段同型；仓库内 0x36xxxx 零引用。
-		constexpr unsigned int ISIOffset = 0x360000;
+		constexpr unsigned int ISIOffset = 0;
 
 		// ===== 固定基础对象码（镜像内核 ISIMI/SIID 布局）=====
 		constexpr unsigned int ISIMI = 0;			// 3538944 知识库管理者对象

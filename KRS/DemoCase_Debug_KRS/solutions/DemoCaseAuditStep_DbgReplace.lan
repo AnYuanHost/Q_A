@@ -1,0 +1,12 @@
+{
+	DemoCaseAuditStep
+	( AuditStemDmc )
+	DemoAuditCode
+	Pending
+}
+{
+	DemoCaseDebugSim
+	( SimKeyDmcA SimDefOutDmcA )
+	DemoAuditCode
+	Tractable
+}

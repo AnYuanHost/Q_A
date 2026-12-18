@@ -148,6 +148,7 @@ DEBUG_KB_SPECS = [
     ("MapOverview_Debug_KRS", "映射概述调试知识库", "MapOverviewDebugSim", "元模型与概述自省", ["MapOverview_KRS"]),
     ("SolutionOverview_Debug_KRS", "解决方案概述调试知识库", "SolutionOverviewDebugSim", "元模型与概述自省", ["SolutionOverview_KRS"]),
     ("DebugSuite_Debug_KRS", "调试方案群调试知识库", "DebugSuiteDebugSim", "元模型与概述自省", ["DebugSuite_KRS"]),
+    ("DemoCase_Debug_KRS", "演示案例调试知识库", "DemoCaseDebugSim", "元模型与概述自省", ["DemoCase_KRS"]),
 ]
 
 

@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_MonitorVerifyParent_Demo Unlimited Common
+DemoId String Monitor_Demo_KRS__MonitorVerifyParent Unlimited Common
+DemoTitleS String MonitorVerifyParent_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String monitor-decomp-verify Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String MonitorVerifyParent Unlimited Common
+S1_ProbeSeed String S1_ProbeSeed Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_ProbeSeed=101,S1_Out=0;stubs:MonitorVerifyChild=MonitorVerifyChild_DbgReplace@501 Unlimited Common
+Step1VerSpec String out:VerifyDone=501;stubs:MonitorVerifyChild=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

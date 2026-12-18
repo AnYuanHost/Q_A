@@ -1,0 +1,17 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ParadigmSyllogismRun_Demo Unlimited Common
+DemoId String Paradigm_Demo_KRS__ParadigmSyllogismRun Unlimited Common
+DemoTitleS String ParadigmSyllogismRun_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String paradigm-decomp-syllogism-run Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ParadigmSyllogismRun Unlimited Common
+S1_MoodCode String S1_MoodCode Unlimited Login
+S1_FigureCode String S1_FigureCode Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_MoodCode=0,MoodCode=0,S1_FigureCode=1,FigureCode=1,S1_Out=0;stubs:SyllogismDecode=SyllogismDecode_DbgReplace@0,SyllogismStage1=SyllogismStage1_DbgReplace@0,SyllogismStage2=SyllogismStage2_DbgReplace@1,ParadigmConclusionDerive=ParadigmConclusionDerive_DbgReplace@1,ParadigmConclusionTrace=ParadigmConclusionTrace_DbgReplace@1,ParadigmStep=ParadigmStep_DbgReplace@2,ParadigmTrace=ParadigmTrace_DbgReplace@1 Unlimited Common
+Step1VerSpec String out:Verdict=1;stubs:SyllogismDecode=1,SyllogismStage1=1,SyllogismStage2=1,ParadigmConclusionDerive=1,ParadigmConclusionTrace=1,ParadigmStep=1,ParadigmTrace=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

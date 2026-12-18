@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_KBUnloadRequest_Demo Unlimited Common
+DemoId String KBUnloadFlow_Demo_KRS__KBUnloadRequest Unlimited Common
+DemoTitleS String KBUnloadRequest_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String kbunloadflow_request_decomp Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String KBUnloadRequestSource Unlimited Common
+S1_DummyIn String DummyVal_KBUnloadRequestSource Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:KBUnloadExecute=KBUnloadExecute_DbgReplace@201 Unlimited Common
+Step1VerSpec String out:UnldSrcOut=201;stubs:KBUnloadExecute=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

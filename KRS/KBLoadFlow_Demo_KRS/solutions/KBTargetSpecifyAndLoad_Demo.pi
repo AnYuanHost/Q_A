@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_KBTargetSpecifyAndLoad_Demo Unlimited Common
+DemoId String KBLoadFlow_Demo_KRS__KBTargetSpecifyAndLoad Unlimited Common
+DemoTitleS String KBTargetSpecifyAndLoad_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String kbloadflow_specify_and_load_decomp Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String KBTargetSpecifyAndLoadSource Unlimited Common
+S1_DummyIn String DummyVal_KBTargetSpecifyAndLoadSource Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:KBTargetSpecifyConfirm=KBTargetSpecifyConfirm_DbgReplace@10,KBLoadRequest=KBLoadRequest_DbgReplace@103 Unlimited Common
+Step1VerSpec String out:SpecSrcOut=113;stubs:KBTargetSpecifyConfirm=1,KBLoadRequest=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

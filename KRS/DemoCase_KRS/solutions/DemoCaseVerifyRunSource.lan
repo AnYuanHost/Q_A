@@ -1,0 +1,16 @@
+{
+	DemoCaseVerifyRunSource
+	( DummyIn )
+	DemoVerifyOut
+	Pending
+}
+{
+	CopyElement
+	ProbeDemoStem
+	CopyDemoStem
+	Tractable
+	DemoCaseVerifyRun
+	( CopyDemoStem )
+	DemoVerifyOut
+	Untractable
+}

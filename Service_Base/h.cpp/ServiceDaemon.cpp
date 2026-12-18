@@ -33,6 +33,21 @@ namespace Q_A {
  void SvcDbgSetNamedArgs(const std::vector<std::pair<std::string, unsigned int> >& Named);
  void SvcDbgClearNamedArgs();
  void SvcDbgRestoreStubRoutes(Element& Env, const std::vector<std::string>& StubKeys);
+ void SvcDemoTraceReset();
+ void SvcDemoTraceSnapshot(
+  std::string& OutDemoId,
+  std::string& OutDemoTitle,
+  unsigned int& OutTotalSteps,
+  bool& OutFinished,
+  std::vector<unsigned int>& OutIdxs,
+  std::vector<std::string>& OutStepKeys,
+  std::vector<std::string>& OutProblems,
+  std::vector<std::string>& OutArgs,
+  std::vector<std::string>& OutPhases,
+  std::vector<unsigned int>& OutRThrown,
+  std::vector<unsigned int>& OutRSolved,
+  std::vector<bool>& OutOks,
+  std::vector<std::string>& OutResults);
 }
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
@@ -842,37 +857,94 @@ namespace {
 					if (!SuperIndexSetTest(ObjSI, SuperIndexSet) ||
 						ObjSI.KeySpace == nullptr || ObjSI.Size == 0) continue;	// 登出残留空槽
 					SuperIndexToUIntFunction(ObjSI, UIntE);
-					if (GetUIntElement(UIntE) == 0) continue;
 					if (GetUIntElement(UIntE) < MinSI) MinSI = GetUIntElement(UIntE);
 				}
 			}
 			break;
 		}
 		if (Info.Mounted && MinSI != UINT_MAX) {
-			Info.Offset = MinSI & 0xFFFF0000u;
-			Element SIEle, FolderView;
-			GetUIntElement(UIntE) = Info.Offset;
-			UIntToSuperIndexFunction(UIntE, SIEle);
-			ZeroElementFunction(EmptyElement, FolderView);
-			try {
-				ReadKRSFolderDictionariesFunction(SIEle, FolderView);
+			Info.Offset = (MinSI >= 0x10000u) ? (MinSI & 0xFFFF0000u) : 0u;
+			if (CtxUInt == 2u) {
+				Info.Folder = "..\\..\\KRS\\KRS_Base";
 			}
-			catch (Element&) {
-				ZeroElementFunction(EmptyElement, FolderView);
-			}
-			if (FolderView.KeySpace != nullptr) {
-				Info.Folder.assign(FolderView.KeySpace, FolderView.Size);
-				while (!Info.Folder.empty() &&
-					(Info.Folder.back() == '\0' || Info.Folder.back() == '/' ||
-						Info.Folder.back() == '\\')) {
-					Info.Folder.pop_back();
+			else if (G_KbEnvP != nullptr) {
+				using namespace CoreKRSManager_Struct;
+				Element& Manager = GetEleOrder(*G_KbEnvP, Environment::CoreKRSManager);
+				Element& Dictionaries = GetEleOrder(*G_KbEnvP, Environment::CoreKRSDictionaries);
+				Element ParaPair;
+				NewOrderedPairFunction(EmptyElement, ParaPair);
+				unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Manager, CoreKRSM_Parameter), CoreKRSM_End));
+				unsigned int Pg = GetUIntElement(GetEleOrder(GetEleOrder(Manager, CoreKRSM_Parameter), CoreKRSM_PageSize));
+				for (unsigned int I = 0; Pg > 0 && I < End; I++) {
+					Element& KeySI = GetEleOrder(GetEleOrder(GetEleOrder(Manager, CoreKRSM_Order), I / Pg),
+						(I % Pg) * CoreKRSM_OrderSize + CoreKRSM_SuperIndex);
+					if (NullElementSetTest(KeySI, NullElementSet)) continue;
+					Element CtxSlot;
+					try {
+						GetEleOrder(ParaPair, 0) |= KeySI;
+						GetEleOrder(ParaPair, 1) |= Dictionaries;
+						ReadCoreKRSDictionariesContextFunction(ParaPair, CtxSlot);
+					}
+					catch (...) {}
+					unsigned int CU = 0;
+					if (!NullElementSetTest(CtxSlot, NullElementSet) &&
+						SuperIndexSetTest(CtxSlot, SuperIndexSet) &&
+						SuperIndexToUIntFunction(CtxSlot, UIntE)) {
+						CU = GetUIntElement(UIntE);
+					}
+					ZeroElementFunction(EmptyElement, CtxSlot);
+					if (CU != CtxUInt) continue;
+					unsigned int EU = SuperIndexToUIntFunction(KeySI, UIntE) ? GetUIntElement(UIntE) : 0u;
+					if (EU != 0) {
+						Element P4, U4, E1, E2;
+						MakeUIntE(4, U4); UIntNewElementOrderFunction(U4, P4);
+						ReleaseElementFunction(EmptyElement, U4);
+						MakeUIntE(EU, GetEleOrder(P4, 0));
+						MakeBytesE("", 1, E1); MakeBytesE("", 1, E2);
+						GetEleOrder(P4, 1) &= E1; GetEleOrder(P4, 2) &= E2;
+						MakeBoolE(false, GetEleOrder(P4, 3));
+						try { CoreKRSEntryInfoServiceFunction(*G_KbEnvP, P4); }
+						catch (...) {}
+						if (GetEleOrder(P4, 1).KeySpace != nullptr) {
+							Info.Folder.assign(GetEleOrder(P4, 1).KeySpace);
+						}
+						for (unsigned int S = 0; S < 4; S++) {
+							if (GetEleOrder(P4, S).KeySpace != nullptr)
+								ReleaseElementFunction(EmptyElement, GetEleOrder(P4, S));
+						}
+						ReleaseElementFunction(EmptyElement, P4);
+					}
+					break;
 				}
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				ReleaseElementFunction(EmptyElement, ParaPair);
 			}
-			ZeroElementFunction(EmptyElement, FolderView);
-			ReleaseElementFunction(EmptyElement, SIEle);
+			if (Info.Folder.empty() && Info.Offset != 0) {
+				Element SIEle, FolderView;
+				GetUIntElement(UIntE) = Info.Offset;
+				UIntToSuperIndexFunction(UIntE, SIEle);
+				ZeroElementFunction(EmptyElement, FolderView);
+				try {
+					ReadKRSFolderDictionariesFunction(SIEle, FolderView);
+				}
+				catch (Element&) {
+					ZeroElementFunction(EmptyElement, FolderView);
+				}
+				if (FolderView.KeySpace != nullptr) {
+					Info.Folder.assign(FolderView.KeySpace, FolderView.Size);
+				}
+				ZeroElementFunction(EmptyElement, FolderView);
+				ReleaseElementFunction(EmptyElement, SIEle);
+			}
+			while (!Info.Folder.empty() &&
+				(Info.Folder.back() == '\0' || Info.Folder.back() == '/' ||
+					Info.Folder.back() == '\\')) {
+				Info.Folder.pop_back();
+			}
 		}
 		ReleaseElementFunction(EmptyElement, UIntE);
-		return Info.Mounted && Info.Offset != 0 && !Info.Folder.empty();
+		return Info.Mounted && !Info.Folder.empty();
 	}
 
 	// 宿主侧深拷贝能力：插件经此在宿主 CRT 堆内复制元素�?
@@ -1706,6 +1778,55 @@ namespace {
 
 	// {code,step,finished,inflight,vars,solution} 载荷包�??
 	// （sandbox.load/sandbox.step 响应体，Range 5 槽直读）�?
+	// 打包 DemoCase_KRS 内核演示阶段轨迹（demoTrace 数组）
+	static void SvcPackDemoTraceArr(Element& OutArrPkg)
+	{
+		std::string DmId, DmTitle;
+		unsigned int DmTotal = 0;
+		bool DmFin = false;
+		std::vector<unsigned int> Idxs, RThrown, RSolved;
+		std::vector<std::string> StepKeys, Problems, Args, Phases, Results;
+		std::vector<bool> Oks;
+		SvcDemoTraceSnapshot(DmId, DmTitle, DmTotal, DmFin, Idxs, StepKeys,
+			Problems, Args, Phases, RThrown, RSolved, Oks, Results);
+		std::vector<Element> DStore(Idxs.size());
+		std::vector<Element*> DItems;
+		for (size_t I = 0; I < Idxs.size(); I++) {
+			Element IP, DID, SK, PK, AG, PH, RT, RS, OKB, OKR, RES, TOT;
+			UIntPkg(Idxs[I], IP);
+			StrPkgN(DmId, DID);
+			StrPkgN(StepKeys[I], SK);
+			StrPkgN(Problems[I], PK);
+			StrPkgN(Args[I], AG);
+			StrPkgN(Phases[I], PH);
+			UIntPkg(RThrown[I], RT);
+			UIntPkg(RSolved[I], RS);
+			UIntPkg(DmTotal, TOT);
+			MakeBoolE(Oks[I], OKR);
+			Pack(1, OKR, OKB);
+			ReleaseElementFunction(EmptyElement, OKR);
+			StrPkgN(Results[I], RES);
+			ObjPkg({ {"stepIndex",&IP},{"demoId",&DID},{"stepKey",&SK},
+				{"problemKey",&PK},{"argsSummary",&AG},{"phase",&PH},
+				{"roundThrown",&RT},{"roundSolved",&RS},{"totalSteps",&TOT},
+				{"ok",&OKB},{"resultSummary",&RES} }, DStore[I]);
+			ReleaseElementFunction(EmptyElement, IP);
+			ReleaseElementFunction(EmptyElement, DID);
+			ReleaseElementFunction(EmptyElement, SK);
+			ReleaseElementFunction(EmptyElement, PK);
+			ReleaseElementFunction(EmptyElement, AG);
+			ReleaseElementFunction(EmptyElement, PH);
+			ReleaseElementFunction(EmptyElement, RT);
+			ReleaseElementFunction(EmptyElement, RS);
+			ReleaseElementFunction(EmptyElement, TOT);
+			ReleaseElementFunction(EmptyElement, OKB);
+			ReleaseElementFunction(EmptyElement, RES);
+			DItems.push_back(&DStore[I]);
+		}
+		ArrPkg(DItems, OutArrPkg);
+		for (size_t I = 0; I < DStore.size(); I++) ReleaseElementFunction(EmptyElement, DStore[I]);
+	}
+
 	void SvcPackStepRange(Element& ROut, Element& PayPkg,
 		const std::string& OptName = "", unsigned int ForceCode = 0)
 	{
@@ -1812,19 +1933,22 @@ namespace {
 			ArrPkg(TItems, SimTraceP);
 			for (auto& ET : TStore) ReleaseElementFunction(EmptyElement, ET);
 		}
+		Element DemoTraceP;
+		SvcPackDemoTraceArr(DemoTraceP);
 		if (!OptName.empty()) {
 			ObjPkg({ {"code",&CodeP},{"name",&NameP},{"step",&StpP},{"finished",&FinP},
 				{"inflight",&InfP},{"vars",&VarsP},{"solution",&SolP},
 				{"flow",&FlowP},{"qflow",&QFlowP},{"allotted",&AllotP},
-				{"simTrace",&SimTraceP} }, PayPkg);
+				{"simTrace",&SimTraceP},{"demoTrace",&DemoTraceP} }, PayPkg);
 			ReleaseElementFunction(EmptyElement, NameP);
 		}
 		else {
 			ObjPkg({ {"code",&CodeP},{"step",&StpP},{"finished",&FinP},
 				{"inflight",&InfP},{"vars",&VarsP},{"solution",&SolP},
 				{"flow",&FlowP},{"qflow",&QFlowP},{"allotted",&AllotP},
-				{"simTrace",&SimTraceP} }, PayPkg);
+				{"simTrace",&SimTraceP},{"demoTrace",&DemoTraceP} }, PayPkg);
 		}
+		ReleaseElementFunction(EmptyElement, DemoTraceP);
 		ReleaseElementFunction(EmptyElement, CodeP);
 		ReleaseElementFunction(EmptyElement, StpP);
 		ReleaseElementFunction(EmptyElement, FinP);
@@ -2567,25 +2691,30 @@ namespace {
 						if (!Mn) { Err = "kb_mount_failed"; goto done; }
 						goto loadout;
 					}
-					WIN32_FIND_DATAA Fd2; unsigned int MinSI = 0;
+					WIN32_FIND_DATAA Fd2; unsigned int MinSI = UINT_MAX; bool HasAnyObj = false;
 					std::string Pat = Fd;
 					if (Pat.back() != '\\' && Pat.back() != '/') Pat += '\\';
 					HANDLE H = FindFirstFileA((Pat + "*.txt").c_str(), &Fd2);
 					if (H != INVALID_HANDLE_VALUE) {
 						do {
-							unsigned int V = (unsigned int)strtoul(Fd2.cFileName, nullptr, 10);
-							if (V && (!MinSI || V < MinSI)) MinSI = V;
+							if (isdigit((unsigned char)Fd2.cFileName[0])) {
+								unsigned int V = (unsigned int)strtoul(Fd2.cFileName, nullptr, 10);
+								HasAnyObj = true;
+								if (V < MinSI) MinSI = V;
+							}
 						} while (FindNextFileA(H, &Fd2));
 						FindClose(H);
 					}
 					{
 						std::set<unsigned int> MSIs;
 						SvcWsMergedSISet(Pat, MSIs);
-						for (unsigned int V2 : MSIs)
-							if (V2 >= 0x10000u && (!MinSI || V2 < MinSI)) MinSI = V2;
+						for (unsigned int V2 : MSIs) {
+							HasAnyObj = true;
+							if (V2 < MinSI) MinSI = V2;
+						}
 					}
-					unsigned int FOff = MinSI & 0xffff0000;
-					if (!FOff) { Err = "bad_folder"; goto done; }
+					if (!HasAnyObj) { Err = "bad_folder"; goto done; }
+					unsigned int FOff = (MinSI != UINT_MAX && MinSI >= 0x10000u) ? (MinSI & 0xffff0000u) : 0u;
 					MakeUIntE(5, U); UIntNewElementOrderFunction(U, Params);
 					ReleaseElementFunction(EmptyElement, U);
 					std::string Bn = Fd;
@@ -3398,10 +3527,20 @@ namespace {
 				if (!SuperIndexSetTest(ObjSI, SuperIndexSet) || ObjSI.KeySpace == nullptr || ObjSI.Size == 0) continue;
 				if (!SuperIndexToUIntFunction(ObjSI, UIntE)) continue;
 				unsigned int SI = GetUIntElement(UIntE);
-				if (SI == 0) continue;
 				Out.ObjCount++;
 				if (SI < MinSI) MinSI = SI;
-				if (SI > Out.MaxSI) Out.MaxSI = SI;
+				if (SI < IntentionalitySuperIndex::CoreKRSCrossSymbolBase && SI > Out.MaxSI) Out.MaxSI = SI;
+
+				const bool IsKernelEntry = (Base.Entry == 2u || Base.Entry == 65536u);
+				auto ResolveQ = [&](unsigned int RawQ, unsigned int& OutKrs, unsigned int& OutObj) {
+					if (RawQ >= IntentionalitySuperIndex::CoreKRSCrossSymbolBase &&
+						RawQ < IntentionalitySuperIndex::CoreKRSCrossSymbolEnd &&
+						CoreKRSResolveCrossSymbolInContext(EES, Base.Context, RawQ, OutKrs, OutObj)) {
+						return;
+					}
+					OutKrs = IsKernelEntry ? 65536u : Base.Entry;
+					OutObj = RawQ;
+				};
 
 				try {
 					Element ObjEle;
@@ -3417,18 +3556,19 @@ namespace {
 							if (!ElementOrderSetTest(Pr, ElementOrderSet) || GetEleOrderSize(Pr) < 2) continue;
 							if (!SuperIndexToUIntFunction(GetEleOrder(Pr, 0), UIntE)) continue;
 							unsigned int Q = GetUIntElement(UIntE);
+							unsigned int QKrs = 0, QObj = 0;
+							ResolveQ(Q, QKrs, QObj);
 							Element& Mat = GetEleOrder(Pr, 1);
-							unsigned int Lo = Q & 0xFFFFu;
-							if (Lo == 0x27u || (Lo >= 0x28u && Lo <= 0x2Eu)) {
+							const unsigned int LocalBase = IsKernelEntry ? 0x10000u : 0u;
+							if (Q == LocalBase + 0x27u) {
 								IsArchive = true;
 							}
-							else if (Lo == 2u && Mat.KeySpace != nullptr && Mat.Size >= 2 && Mat.Size <= 4 &&
-								SuperIndexToUIntFunction(Mat, UIntE) && (GetUIntElement(UIntE) & 0xFFFFu) == 0x27u) {
-								IsArchive = true;
-							}
-							if (Lo == 4u || Q == 786463u || Q == 786464u) {
+							const bool IsLocalShow = (Q == LocalBase + 4u);
+							const bool IsStableId = (QKrs == 65791u && QObj == 31u) || Q == 786463u;
+							const bool IsDisplayZh = (QKrs == 65791u && QObj == 32u) || Q == 786464u;
+							if (IsLocalShow || IsStableId || IsDisplayZh) {
 								std::string T = SvcCatTrimMatStr(Mat);
-								if (Lo == 4u && !T.empty()) ShowNm = T;
+								if (IsLocalShow && !T.empty()) ShowNm = T;
 								if (T == "CategoryInfo" || T == (const char*)u8"范畴信息") IsCat = true;
 								else if (T == "ConnInfo" || T == (const char*)u8"连接信息") IsConn = true;
 							}
@@ -3445,11 +3585,17 @@ namespace {
 								if (!ElementOrderSetTest(Pr, ElementOrderSet) || GetEleOrderSize(Pr) < 2) continue;
 								if (!SuperIndexToUIntFunction(GetEleOrder(Pr, 0), UIntE)) continue;
 								unsigned int Q = GetUIntElement(UIntE);
+								unsigned int QKrs = 0, QObj = 0;
+								ResolveQ(Q, QKrs, QObj);
 								Element& Mat = GetEleOrder(Pr, 1);
-								if (Q == 66170u) Out.HasIntentDep = (Mat.KeySpace != nullptr && Mat.Size >= 1 && Mat.KeySpace[0] != 0);
-								else if (Q == 66171u) Out.HasScriptDep = (Mat.KeySpace != nullptr && Mat.Size >= 1 && Mat.KeySpace[0] != 0);
-								else if ((MQ.ConnIntentTargets && Q == MQ.ConnIntentTargets) ||
-									(MQ.ConnScriptTargets && Q == MQ.ConnScriptTargets)) {
+								if ((QKrs == 65536u && QObj == 66170u) || Q == 66170u) {
+									Out.HasIntentDep = (Mat.KeySpace != nullptr && Mat.Size >= 1 && Mat.KeySpace[0] != 0);
+								}
+								else if ((QKrs == 65536u && QObj == 66171u) || Q == 66171u) {
+									Out.HasScriptDep = (Mat.KeySpace != nullptr && Mat.Size >= 1 && Mat.KeySpace[0] != 0);
+								}
+								else if ((MQ.ConnIntentTargets && ((QKrs == 65536u && QObj == MQ.ConnIntentTargets) || Q == MQ.ConnIntentTargets)) ||
+									(MQ.ConnScriptTargets && ((QKrs == 65536u && QObj == MQ.ConnScriptTargets) || Q == MQ.ConnScriptTargets))) {
 									SvcCatParseTopJsonUIntKeys(SvcCatTrimMatStr(Mat), Out.ConnTargetEntries);
 								}
 							}
@@ -3461,13 +3607,15 @@ namespace {
 								if (!ElementOrderSetTest(Pr, ElementOrderSet) || GetEleOrderSize(Pr) < 2) continue;
 								if (!SuperIndexToUIntFunction(GetEleOrder(Pr, 0), UIntE)) continue;
 								unsigned int Q = GetUIntElement(UIntE);
+								unsigned int QKrs = 0, QObj = 0;
+								ResolveQ(Q, QKrs, QObj);
 								Element& Mat = GetEleOrder(Pr, 1);
-								if (Q == 786466u) Out.Doc = SvcCatTrimMatStr(Mat);
-								else if (MQ.Domain && Q == MQ.Domain) Out.DomainTag = SvcCatTrimMatStr(Mat);
-								else if (MQ.ConceptScope && Q == MQ.ConceptScope) Out.ConceptScopeJson = SvcCatTrimMatStr(Mat);
-								else if (MQ.ProvidedServices && Q == MQ.ProvidedServices) Out.ProvidedServicesJson = SvcCatTrimMatStr(Mat);
-								else if (MQ.BoundaryPolicy && Q == MQ.BoundaryPolicy) Out.BoundaryPolicyJson = SvcCatTrimMatStr(Mat);
-								else if (MQ.VerifiedFlag && Q == MQ.VerifiedFlag) {
+								if ((QKrs == 65791u && QObj == 34u) || Q == 786466u) Out.Doc = SvcCatTrimMatStr(Mat);
+								else if (MQ.Domain && ((QKrs == 65536u && QObj == MQ.Domain) || Q == MQ.Domain)) Out.DomainTag = SvcCatTrimMatStr(Mat);
+								else if (MQ.ConceptScope && ((QKrs == 65536u && QObj == MQ.ConceptScope) || Q == MQ.ConceptScope)) Out.ConceptScopeJson = SvcCatTrimMatStr(Mat);
+								else if (MQ.ProvidedServices && ((QKrs == 65536u && QObj == MQ.ProvidedServices) || Q == MQ.ProvidedServices)) Out.ProvidedServicesJson = SvcCatTrimMatStr(Mat);
+								else if (MQ.BoundaryPolicy && ((QKrs == 65536u && QObj == MQ.BoundaryPolicy) || Q == MQ.BoundaryPolicy)) Out.BoundaryPolicyJson = SvcCatTrimMatStr(Mat);
+								else if (MQ.VerifiedFlag && ((QKrs == 65536u && QObj == MQ.VerifiedFlag) || Q == MQ.VerifiedFlag)) {
 									Out.Verified = (Mat.KeySpace != nullptr && Mat.Size >= 1 && Mat.KeySpace[0] != 0);
 								}
 							}
@@ -3478,7 +3626,7 @@ namespace {
 				catch (...) {}
 			}
 		}
-		if (MinSI != UINT_MAX) Out.Offset = MinSI & 0xFFFF0000u;
+		if (MinSI != UINT_MAX) Out.Offset = (MinSI >= 0x10000u) ? (MinSI & 0xFFFF0000u) : 0u;
 		Out.SolCount = (unsigned int)Out.ArchivedSolutions.size();
 
 		ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 0));
@@ -3664,7 +3812,7 @@ namespace {
 		if (G_KbEnvP == nullptr || ObjSI == 0 || QualSI == 0) return false;
 		unsigned int MatMode = IsBool ? 3u : 0u;
 		unsigned int MatVal = (IsBool && BoolVal) ? 1u : 0u;
-		if (EntryU == 2u) {
+		if (EntryU == 2u || EntryU == 65536u) {
 			Element DP3, DU3;
 			MakeUIntE(7, DU3);
 			UIntNewElementOrderFunction(DU3, DP3);
@@ -3686,6 +3834,26 @@ namespace {
 			ReleaseElementFunction(EmptyElement, DP3);
 			return RW;
 		}
+		// 0基知识库：将跨库元质性（Epi_Schema 786463..786466 / KRS_Base 65536..）自动驻留为本库符号表代理符号
+		unsigned int EffQualSI = QualSI;
+		if (QualSI == 786463u || QualSI == 786464u || QualSI == 786465u || QualSI == 786466u) {
+			unsigned int EpiQ = QualSI - 0xC0000u; // 31..34
+			if (EntryU == 65791u) {
+				EffQualSI = EpiQ;
+			}
+			else {
+				unsigned int SymQ = 0;
+				if (CoreKRSInternCrossSymbolInEntry(*G_KbEnvP, EntryU, 65791u, EpiQ, SymQ) && SymQ != 0) {
+					EffQualSI = SymQ;
+				}
+			}
+		}
+		else if (QualSI >= 0x10000u && QualSI < 0x20000u) {
+			unsigned int SymQ = 0;
+			if (CoreKRSInternCrossSymbolInEntry(*G_KbEnvP, EntryU, 65536u, QualSI, SymQ) && SymQ != 0) {
+				EffQualSI = SymQ;
+			}
+		}
 		Element Prms, U8;
 		MakeUIntE(8, U8);
 		UIntNewElementOrderFunction(U8, Prms);
@@ -3693,7 +3861,7 @@ namespace {
 		MakeUIntE(3u, GetEleOrder(Prms, 0));
 		MakeUIntE(EntryU, GetEleOrder(Prms, 1));
 		MakeUIntE(ObjSI, GetEleOrder(Prms, 2));
-		MakeUIntE(QualSI, GetEleOrder(Prms, 3));
+		MakeUIntE(EffQualSI, GetEleOrder(Prms, 3));
 		MakeBytesE(Data.c_str(), (unsigned int)Data.size() + 1, GetEleOrder(Prms, 4));
 		MakeUIntE(0, GetEleOrder(Prms, 5));
 		MakeUIntE(MatMode, GetEleOrder(Prms, 6));
@@ -3814,7 +3982,7 @@ namespace {
 			(Cur.BoundaryPolicyJson.empty() ? "{\"inScope\":\"domain_self\",\"outOfScope\":[],\"delegatedTo\":{},\"rejectRule\":\"reject_or_suspend\"}" : Cur.BoundaryPolicyJson)
 			: BoundaryJson;
 
-		unsigned int ShowQ = (CatSI & 0xFFFF0000u) + 4u;
+		unsigned int ShowQ = (TargetEntry == 2u || TargetEntry == 65536u) ? 65540u : 4u;
 		SvcCatPutSlotUnified(TargetEntry, CatSI, ShowQ, CatZh, false, false);
 		SvcCatPutSlotUnified(TargetEntry, CatSI, 786463u, "CategoryInfo", false, false);
 		SvcCatPutSlotUnified(TargetEntry, CatSI, 786464u, CatZh, false, false);
@@ -8399,9 +8567,9 @@ else if (Op == "imgui.runscript") {
 				Element ParamsOut;
 				SvcField(Req, "params", ParamsOut);
 				unsigned int CtxU = SvcWsUIntParam(ParamsOut, "context", 0);
-				unsigned int ObjU = SvcWsUIntParam(ParamsOut, "si", 0);
+				unsigned int ObjU = SvcWsUIntParam(ParamsOut, "si", UINT_MAX);
 				bool Done = false;
-				if (CtxU != 0 && ObjU != 0 && KbDomainP != nullptr) {
+				if (CtxU != 0 && ObjU != UINT_MAX && KbDomainP != nullptr) {
 					try {
 						Element Dom, U;
 						MakeUIntE(3, U);
@@ -9048,7 +9216,7 @@ else if (Op == "imgui.runscript") {
 						std::set<unsigned int> MSet;
 						SvcWsMergedSISet(LI.Folder, MSet);
 						if (Arch == 0) {
-							for (unsigned int S = LI.Offset + 40;
+							for (unsigned int S = LI.Offset + (LI.Offset == 0 ? 5u : 40u);
 							S <= LI.Offset + SvcWsRootSpan(); S++) {
 								if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) { Arch = S; break; }
 							}
@@ -9808,26 +9976,32 @@ else if (Op == "imgui.runscript") {
 				else {
 					if (EntryU == 0) {
 						// �?录登记：�? *.txt 文件名推导�?�基�?（最�? SI & ~0xFFFF）�??
+						bool HasAnyObj = (Off != 0);
 						if (Off == 0) {
 							std::string Dir = Fd;
 							if (!Dir.empty() && Dir.back() != '\\' && Dir.back() != '/') Dir += '\\';
-							unsigned int MinSI = 0;
+							unsigned int MinSI = UINT_MAX;
 							WIN32_FIND_DATAA Fd2;
 							HANDLE H = FindFirstFileA((Dir + "*.txt").c_str(), &Fd2);
 							if (H != INVALID_HANDLE_VALUE) {
 								do {
-									unsigned int V = (unsigned int)atoi(Fd2.cFileName);
-									if (V >= 0x10000u && (MinSI == 0 || V < MinSI)) MinSI = V;
+									if (isdigit((unsigned char)Fd2.cFileName[0])) {
+										unsigned int V = (unsigned int)strtoul(Fd2.cFileName, nullptr, 10);
+										HasAnyObj = true;
+										if (V < MinSI) MinSI = V;
+									}
 								} while (FindNextFileA(H, &Fd2));
 								FindClose(H);
 							}
 							{
 								std::set<unsigned int> MSIs;
 								SvcWsMergedSISet(Dir, MSIs);
-								for (unsigned int V2 : MSIs)
-									if (V2 >= 0x10000u && (MinSI == 0 || V2 < MinSI)) MinSI = V2;
+								for (unsigned int V2 : MSIs) {
+									HasAnyObj = true;
+									if (V2 < MinSI) MinSI = V2;
+								}
 							}
-							Off = MinSI & 0xFFFF0000u;
+							Off = (MinSI != UINT_MAX && MinSI >= 0x10000u) ? (MinSI & 0xFFFF0000u) : 0u;
 						}
 						if (Nm.empty()) {
 							Nm = Fd;
@@ -9835,7 +10009,7 @@ else if (Op == "imgui.runscript") {
 							size_t K = Nm.find_last_of("\\/");
 							if (K != std::string::npos) Nm = Nm.substr(K + 1);
 						}
-						if (Off != 0 && !Nm.empty()) {
+						if (HasAnyObj && !Nm.empty()) {
 							Element Prms, U5;
 							MakeUIntE(5, U5);
 							UIntNewElementOrderFunction(U5, Prms);
@@ -10082,28 +10256,34 @@ else if (Op == "imgui.runscript") {
 					for (size_t q = 0; q < RowDirs.size(); ++q)
 						if (RowDirs[q] == D) { Dup = true; break; }
 					if (Dup) continue;
-					unsigned int MinSI = 0;
+					unsigned int MinSI = UINT_MAX;
+					bool HasAnyObj = false;
 					std::string Dir = "..\\..\\KRS\\" + D + "\\";
 					WIN32_FIND_DATAA Fd2;
 					HANDLE H = FindFirstFileA((Dir + "*.txt").c_str(), &Fd2);
 					if (H != INVALID_HANDLE_VALUE) {
 						do {
-							unsigned int V = (unsigned int)atoi(Fd2.cFileName);
-							if (V >= 0x10000u && (MinSI == 0 || V < MinSI)) MinSI = V;
+							if (isdigit((unsigned char)Fd2.cFileName[0])) {
+								unsigned int V = (unsigned int)strtoul(Fd2.cFileName, nullptr, 10);
+								HasAnyObj = true;
+								if (V < MinSI) MinSI = V;
+							}
 						} while (FindNextFileA(H, &Fd2));
 						FindClose(H);
 					}
 					{
 						std::set<unsigned int> MSIs;
 						SvcWsMergedSISet(Dir, MSIs);
-						for (unsigned int V2 : MSIs)
-							if (V2 >= 0x10000u && (MinSI == 0 || V2 < MinSI)) MinSI = V2;
+						for (unsigned int V2 : MSIs) {
+							HasAnyObj = true;
+							if (V2 < MinSI) MinSI = V2;
+						}
 					}
-					if (MinSI == 0) continue;
+					if (!HasAnyObj) continue;
 					Element DP, FP, OP, RP, MP, EP2, NP;
 					StrPkgN(D, DP);
 					StrPkgN(Dir, FP);
-					UIntPkg(MinSI & 0xFFFF0000u, OP);
+					UIntPkg((MinSI != UINT_MAX && MinSI >= 0x10000u) ? (MinSI & 0xFFFF0000u) : 0u, OP);
 					UIntPkg(0, RP);
 					UIntPkg(0, MP);
 					UIntPkg(0, EP2);
@@ -10477,7 +10657,7 @@ else if (Op == "imgui.runscript") {
 					std::set<unsigned int> MSet;
 					SvcWsMergedSISet(LI.Folder, MSet);
 					const std::set<std::string> SrcNames = SvcWsSrcNamesCached();
-					for (unsigned int S = LI.Offset + 40;
+					for (unsigned int S = LI.Offset + (LI.Offset == 0 ? 5u : 40u);
 							S <= LI.Offset + SvcWsRootSpan(); S++) {
 						if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) continue;
 						std::string Nm = SvcWsArchiveName(LI.Folder, LI.Offset, S);
@@ -10544,14 +10724,16 @@ else if (Op == "imgui.runscript") {
 					std::vector<Element*> Items;
 					std::vector<Element> Store;
 					for (auto& RE : Rt) {
-						Element OP, AI, FP;
+						Element OP, TU, AI, FP;
 						StrPkgN(RE.Op, OP);
+						UIntPkg(RE.TargetAnchorUid, TU);
 						UIntPkg(RE.ArchiveSI, AI);
 						UIntPkg(RE.Flags, FP);
 						Element One;
-						ObjPkg({ {"op",&OP},{"archiveSI",&AI},{"flags",&FP} }, One);
+						ObjPkg({ {"op",&OP},{"targetUid",&TU},{"archiveSI",&AI},{"flags",&FP} }, One);
 						Store.push_back(One);
 						ReleaseElementFunction(EmptyElement, OP);
+						ReleaseElementFunction(EmptyElement, TU);
 						ReleaseElementFunction(EmptyElement, AI);
 						ReleaseElementFunction(EmptyElement, FP);
 					}
@@ -10594,7 +10776,7 @@ else if (Op == "imgui.runscript") {
 					std::set<unsigned int> MSet;
 					SvcWsMergedSISet(LI.Folder, MSet);
 					const std::set<std::string> SrcNames = SvcWsSrcNamesCached();
-					for (unsigned int S = LI.Offset + 40;
+					for (unsigned int S = LI.Offset + (LI.Offset == 0 ? 5u : 40u);
 							S <= LI.Offset + SvcWsRootSpan(); S++) {
 						if (ArchReq != 0 && S != ArchReq) continue;
 						if (!SvcWsLibHasObject(LI.Folder, S, &MSet)) continue;
@@ -11359,10 +11541,10 @@ else if (Op == "imgui.runscript") {
 								bool HasQF = GetEleOrderSize(SO) > 6 &&
 									!NullElementSetTest(GetEleOrder(SO, 6), NullElementSet) &&
 									ElementOrderSetTest(GetEleOrder(SO, 6), ElementOrderSet);
-								if (CaptureFrames && FrameStore.size() < 48u) {
+								if (CaptureFrames && FrameStore.size() < 180u) {
 									FrameStore.push_back(Element());
 									Element& FSlot = FrameStore.back();
-									Element FRndP, FFinB, FFinRaw, FInfP, FVarsP, FLastGoodP, FQF, FTraceP;
+									Element FRndP, FFinB, FFinRaw, FInfP, FVarsP, FLastGoodP, FQF, FTraceP, FDemoP;
 									UIntPkg(RoundsRun, FRndP);
 									MakeBoolE(Finished, FFinRaw);
 									Pack(1, FFinRaw, FFinB);
@@ -11402,9 +11584,10 @@ else if (Op == "imgui.runscript") {
 										ArrPkg(TI2, FTraceP);
 										for (size_t K2 = 0; K2 < TS2.size(); K2++) ReleaseElementFunction(EmptyElement, TS2[K2]);
 									}
+									SvcPackDemoTraceArr(FDemoP);
 									ObjPkg({ {"round",&FRndP},{"finished",&FFinB},{"inflight",&FInfP},
 										{"vars",&FVarsP},{"lastGoodVars",&FLastGoodP},
-										{"qflow",&FQF},{"simTrace",&FTraceP} }, FSlot);
+										{"qflow",&FQF},{"simTrace",&FTraceP},{"demoTrace",&FDemoP} }, FSlot);
 									ReleaseElementFunction(EmptyElement, FRndP);
 									ReleaseElementFunction(EmptyElement, FFinB);
 									ReleaseElementFunction(EmptyElement, FInfP);
@@ -11412,6 +11595,7 @@ else if (Op == "imgui.runscript") {
 									ReleaseElementFunction(EmptyElement, FLastGoodP);
 									ReleaseElementFunction(EmptyElement, FQF);
 									ReleaseElementFunction(EmptyElement, FTraceP);
+									ReleaseElementFunction(EmptyElement, FDemoP);
 								}
 								else if (HasQF) {
 									if (HasLastQFlow) ReleaseElementFunction(EmptyElement, LastQFlowPkg);
@@ -11595,7 +11779,7 @@ else if (Op == "imgui.runscript") {
 						// 表现为 `finished`/`ok`/`present` 在线上全是 null
 						// （实测：passed/failed/expect/got 是 UInt 都正常，
 						//  只有这四个 Bool 字段变 null）。
-						Element RepArr, StubRepArr, TraceArr, VarsArr, LastGoodArr, FramesArr, QFlowOut;
+						Element RepArr, StubRepArr, TraceArr, DemoTraceArr, VarsArr, LastGoodArr, FramesArr, QFlowOut;
 						Element CodeU, PassU, FailU, SPassU, SFailU, RoundsU, FinB, OkB, SeenB;
 						Element FinRaw, OkRaw, SeenRaw;
 						std::vector<Element*> FramePtrs;
@@ -11611,6 +11795,7 @@ else if (Op == "imgui.runscript") {
 						ArrPkg(Reps, RepArr);
 						ArrPkg(StubReps, StubRepArr);
 						ArrPkg(TraceReps, TraceArr);
+						SvcPackDemoTraceArr(DemoTraceArr);
 						PackPodVarsArr(FinalVarPods, VarsArr);
 						PackPodVarsArr(LastGoodVarPods, LastGoodArr);
 						UIntPkg(1u, CodeU);
@@ -11634,12 +11819,14 @@ else if (Op == "imgui.runscript") {
 							{"expectSeen",&SeenB},
 							{"ok",&OkB},{"reports",&RepArr},
 							{"stubReports",&StubRepArr},{"simTrace",&TraceArr},
+							{"demoTrace",&DemoTraceArr},
 							{"vars",&VarsArr},{"lastGoodVars",&LastGoodArr},
 							{"qflow",&QFlowOut},{"frames",&FramesArr} }, PayPkg);
 						ReleaseElementFunction(EmptyElement, CodeU);
 						ReleaseElementFunction(EmptyElement, RepArr);
 						ReleaseElementFunction(EmptyElement, StubRepArr);
 						ReleaseElementFunction(EmptyElement, TraceArr);
+						ReleaseElementFunction(EmptyElement, DemoTraceArr);
 						ReleaseElementFunction(EmptyElement, VarsArr);
 						ReleaseElementFunction(EmptyElement, LastGoodArr);
 						ReleaseElementFunction(EmptyElement, QFlowOut);

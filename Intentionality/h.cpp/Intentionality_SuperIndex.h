@@ -105,5 +105,17 @@ namespace Q_A {
 		// 质料为符号表实例对象超索引；仅作内部挂接质性，无对应类型对象文件。
 		constexpr unsigned int CoreKRSQualitySymbolTable	= 0x8100;
 		constexpr unsigned int CoreKRSMaterialSymbolTable	= 0x8101;
+
+		// 统一跨知识库意向性引用符号表约定（非内核知识库均以 0 为超索引起始地址）：
+		//   - 系统内核知识库 KRS_Base 固定统一管理超索引 ID = 0x10000 (65536)；
+		//   - 各 0 基知识库在对象 4（BaseInformation）上以质性 CoreKRSCrossSymbolHook (0x8100)
+		//     挂接本库「跨知识库意向性引用符号表」实例对象超索引 SymTabSI；
+		//   - 符号表对象内每条序偶为：<SI(LocalSymSI)> -> <[u32 len1][SI(KRS_SuperIndex)][u32 len2][SI(TargetObjSI)]>，
+		//     其中 LocalSymSI 分配在 [CoreKRSCrossSymbolBase, CoreKRSCrossSymbolEnd) = [0x01800000, 0x01820000) 子段
+		//     （4 字节双射 base-256 编码首二字节为 0x00,0x7E..0x80，与 0..65535 库内对象、0x10000 内核段、小整数 UInt、时间戳及任意 UTF-8/GBK 文本彻底正交）。
+		constexpr unsigned int CoreKRSBaseAnchorUid			= 0x10000;
+		constexpr unsigned int CoreKRSCrossSymbolBase		= 0x01800000;
+		constexpr unsigned int CoreKRSCrossSymbolEnd		= 0x01820000;
+		constexpr unsigned int CoreKRSCrossSymbolHook		= 0x8100;
 	}
 }

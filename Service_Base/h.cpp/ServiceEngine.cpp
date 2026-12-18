@@ -360,10 +360,10 @@ namespace Q_A {
 	bool SvcSandboxPopulateBranchFilters(Element& Env);
 	static bool MaterializeSandboxSLM(unsigned int ArchiveSI,
 		const std::string& Name, Element& SLM);
-	// libEntry/libOffset 默认 Math 库（66055 / 0x2A0000），
+	// libEntry/libOffset 默认 Math 库（66055 / 0），
 	// 保持原有调用行为不变；归档场景可传入目标库参数。
 	static bool SvcArchiveAttachBlock(Element& Env,
-		unsigned int libEntry = 66055, unsigned int libOffset = 0x2A0000);
+		unsigned int libEntry = 66055, unsigned int libOffset = 0);
 static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 		Element& CatchOrder, bool& Ok);
 
@@ -859,13 +859,16 @@ static bool DbgCatchScanGuarded(Element& Engine, Element& Routes,
 					if (NullElementSetTest(ANode, NullElementSet)) {
 						continue;
 					}
-					unsigned int ASt = 0;
+					unsigned int RawASt = 0;
 					try {
-						ASt = GetUIntElement(GetEleOrder(ANode, MapActiveState)) & 0x7;
+						RawASt = GetUIntElement(GetEleOrder(ANode, MapActiveState));
 					}
-					catch (...) { ASt = QN_Zero; }
+					catch (...) { RawASt = QN_Zero; }
+					unsigned int ASt = RawASt & 0x7;
 					ZeroElementFunction(EmptyElement, ANode);
-					if (ASt != QN_Processed && ASt != QN_Success && ASt != QN_Zero) {
+					// 0x200u 表示前驱虽已打上 0x101 墓碑，但尚未经 SolutionReplace 将本节点前驱重连到子图 P 边界，不能提前放行后继启发。
+					if ((RawASt & 0x200u) != 0 ||
+						(ASt != QN_Processed && ASt != QN_Success && ASt != QN_Zero)) {
 						// 常开指纹：被哪个前驱挡住、该前驱处于什么状态。
 						// 没有这一条，"占位不动"只能靠猜（捕获命中与门控
 						// 早退都不打日志，两者外观完全一样）。
@@ -1560,6 +1563,8 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	{
 		std::lock_guard<std::mutex> L(gDbgSimMtx);
 		gDbgSimTrace.clear();
+		extern void SvcDemoTraceReset();
+		SvcDemoTraceReset();
 	}
 	void SvcDbgSimConfigClear()
 	{
@@ -1799,6 +1804,520 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	static bool MapOverviewDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("MapOverview_Debug_KRS", D, R); }
 	static bool SolutionOverviewDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("SolutionOverview_Debug_KRS", D, R); }
 	static bool DebugSuiteDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("DebugSuite_Debug_KRS", D, R); }
+	static bool DemoCaseDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("DemoCase_Debug_KRS", D, R); }
+
+	bool SvcSandboxReadVarUInt(Element& EnvOrEng, const std::string& Name, int NameIdx, unsigned int& Out);
+	unsigned int SvcGetCurrentSandboxStepCount();
+
+	struct SvcDemoStepRec {
+		unsigned int StepIndex = 0;
+		std::string DemoId;
+		std::string DemoTitle;
+		std::string StepKey;
+		std::string ProblemKey;
+		std::string ArgsSummary;
+		std::string Phase; // "thrown" | "solved"
+		unsigned int RoundThrown = 0;
+		unsigned int RoundSolved = 0;
+		bool Ok = false;
+		std::string ResultSummary;
+		std::map<std::string, unsigned int> StubBaseCounts;
+	};
+	static std::mutex gDemoTraceMtx;
+	static std::string gDemoActiveId;
+	static std::string gDemoActiveTitle;
+	static unsigned int gDemoTotalSteps = 0;
+	static unsigned int gDemoSessionSeq = 0;
+	static bool gDemoSessionFinished = false;
+	static std::vector<SvcDemoStepRec> gDemoSteps;
+
+	void SvcDemoTraceReset()
+	{
+		std::lock_guard<std::mutex> L(gDemoTraceMtx);
+		gDemoActiveId.clear();
+		gDemoActiveTitle.clear();
+		gDemoTotalSteps = 0;
+		gDemoSessionFinished = false;
+		gDemoSteps.clear();
+	}
+
+	void SvcDemoTraceSnapshot(
+		std::string& OutDemoId,
+		std::string& OutDemoTitle,
+		unsigned int& OutTotalSteps,
+		bool& OutFinished,
+		std::vector<unsigned int>& OutIdxs,
+		std::vector<std::string>& OutStepKeys,
+		std::vector<std::string>& OutProblems,
+		std::vector<std::string>& OutArgs,
+		std::vector<std::string>& OutPhases,
+		std::vector<unsigned int>& OutRThrown,
+		std::vector<unsigned int>& OutRSolved,
+		std::vector<bool>& OutOks,
+		std::vector<std::string>& OutResults)
+	{
+		std::lock_guard<std::mutex> L(gDemoTraceMtx);
+		OutDemoId = gDemoActiveId;
+		OutDemoTitle = gDemoActiveTitle;
+		OutTotalSteps = gDemoTotalSteps;
+		OutFinished = gDemoSessionFinished;
+		OutIdxs.clear(); OutStepKeys.clear(); OutProblems.clear();
+		OutArgs.clear(); OutPhases.clear(); OutRThrown.clear();
+		OutRSolved.clear(); OutOks.clear(); OutResults.clear();
+		for (size_t I = 0; I < gDemoSteps.size(); I++) {
+			const SvcDemoStepRec& S = gDemoSteps[I];
+			OutIdxs.push_back(S.StepIndex);
+			OutStepKeys.push_back(S.StepKey);
+			OutProblems.push_back(S.ProblemKey);
+			OutArgs.push_back(S.ArgsSummary);
+			OutPhases.push_back(S.Phase);
+			OutRThrown.push_back(S.RoundThrown);
+			OutRSolved.push_back(S.RoundSolved);
+			OutOks.push_back(S.Ok);
+			OutResults.push_back(S.ResultSummary);
+		}
+	}
+
+	static unsigned int SvcReadElemAsUInt(Element& E, bool* OutValid = nullptr)
+	{
+		if (OutValid) *OutValid = false;
+		if (NullElementSetTest(E, NullElementSet) || E.KeySpace == nullptr || E.Size == 0) return 0;
+		if (E.Size == sizeof(bool) && BoolSetTest(E, BoolSet)) {
+			if (OutValid) *OutValid = true;
+			return GetBoolElement(E) ? 1u : 0u;
+		}
+		if (E.Size == sizeof(unsigned int)) {
+			const unsigned char* B = (const unsigned char*)E.KeySpace;
+			bool Asc3 = (B[0] >= '0' && B[0] <= '9') &&
+				(B[1] >= '0' && B[1] <= '9') &&
+				(B[2] >= '0' && B[2] <= '9') && B[3] == 0;
+			if (!Asc3) {
+				if (OutValid) *OutValid = true;
+				return GetUIntElement(E);
+			}
+		}
+		if (E.Size == 2 * sizeof(Element)) {
+			const unsigned char* B = (const unsigned char*)E.KeySpace;
+			bool TailZero = true;
+			for (size_t Z = sizeof(unsigned int); Z < E.Size; Z++) {
+				if (B[Z] != 0) { TailZero = false; break; }
+			}
+			if (TailZero) {
+				if (OutValid) *OutValid = true;
+				return *(const unsigned int*)E.KeySpace;
+			}
+		}
+		std::string S = CalcStreamStr(E);
+		if (!S.empty()) {
+			if (S == "true" || S == "True") { if (OutValid) *OutValid = true; return 1u; }
+			if (S == "false" || S == "False") { if (OutValid) *OutValid = true; return 0u; }
+			char* EndP = nullptr;
+			unsigned long V = strtoul(S.c_str(), &EndP, 10);
+			if (EndP != S.c_str() && *EndP == '\0') {
+				if (OutValid) *OutValid = true;
+				return (unsigned int)V;
+			}
+		}
+		return 0;
+	}
+
+	static std::vector<std::string> SvcSplitChar(const std::string& S, char Sep)
+	{
+		std::vector<std::string> Out;
+		size_t Start = 0;
+		while (Start <= S.size()) {
+			size_t P = S.find(Sep, Start);
+			if (P == std::string::npos) {
+				if (Start < S.size()) Out.push_back(S.substr(Start));
+				break;
+			}
+			if (P > Start) Out.push_back(S.substr(Start, P - Start));
+			Start = P + 1;
+		}
+		return Out;
+	}
+
+	bool DemoStageBeginFunction(Element& Domain, Element& Range)
+	{
+		std::string DemoId = "demo";
+		std::string Title = "DemoCase";
+		unsigned int Total = 1;
+		if (ElementOrderSetTest(Domain, ElementOrderSet)) {
+			unsigned int N = GetEleOrderSize(Domain);
+			if (N > 0) DemoId = CalcStreamStr(GetEleOrder(Domain, 0));
+			if (N > 1) Title = CalcStreamStr(GetEleOrder(Domain, 1));
+			if (N > 2) Total = SvcReadElemAsUInt(GetEleOrder(Domain, 2));
+		}
+		else {
+			DemoId = CalcStreamStr(Domain);
+		}
+		unsigned int Seq = 1;
+		{
+			std::lock_guard<std::mutex> L(gDemoTraceMtx);
+			gDemoSessionSeq++;
+			Seq = gDemoSessionSeq;
+			gDemoActiveId = DemoId;
+			gDemoActiveTitle = Title;
+			gDemoTotalSteps = Total;
+			gDemoSessionFinished = false;
+			gDemoSteps.clear();
+		}
+		if (!NullElementSetTest(Range, NullElementSet)) ReleaseElementFunction(EmptyElement, Range);
+		NewUIntElementFunction(EmptyElement, Range);
+		GetUIntElement(Range) = Seq;
+		return true;
+	}
+
+	bool SvcSandboxWriteVarSISlot(Element& EnvOrEng, unsigned int ItemUInt, bool IsStr,
+		unsigned int ValU, const std::string& ValS);
+
+	static bool SvcMatchWantPipeSpec(const std::string& WantSpec, unsigned int GotV)
+	{
+		size_t Start = 0;
+		while (Start <= WantSpec.size()) {
+			size_t P = WantSpec.find('|', Start);
+			std::string Tok = (P == std::string::npos) ? WantSpec.substr(Start) : WantSpec.substr(Start, P - Start);
+			if (!Tok.empty()) {
+				unsigned int WV = 0;
+				if (Tok == "true" || Tok == "True") WV = 1u;
+				else if (Tok == "false" || Tok == "False") WV = 0u;
+				else WV = (unsigned int)strtoul(Tok.c_str(), nullptr, 10);
+				if (GotV == WV) return true;
+			}
+			if (P == std::string::npos) break;
+			Start = P + 1;
+		}
+		return false;
+	}
+
+	bool DemoThrowPrepareFunction(Element& Domain, Element& Range)
+	{
+		std::string DemoId, StepKey, ProblemKey, SpecStr;
+		if (ElementOrderSetTest(Domain, ElementOrderSet)) {
+			unsigned int N = GetEleOrderSize(Domain);
+			if (N > 0) DemoId = CalcStreamStr(GetEleOrder(Domain, 0));
+			if (N > 1) StepKey = CalcStreamStr(GetEleOrder(Domain, 1));
+			if (N > 2) ProblemKey = CalcStreamStr(GetEleOrder(Domain, 2));
+			if (N > 3) SpecStr = CalcStreamStr(GetEleOrder(Domain, 3));
+		}
+
+		std::string ArgsDisp;
+		std::map<std::string, unsigned int> BaseCounts;
+		Element* EngP = SvcMaintainEngineRef();
+
+		if (!SpecStr.empty() && SpecStr != "none") {
+			std::vector<std::string> Clauses = SvcSplitChar(SpecStr, ';');
+			for (size_t CI = 0; CI < Clauses.size(); CI++) {
+				const std::string& Cl = Clauses[CI];
+				if (Cl.compare(0, 5, "args:") == 0 || Cl.compare(0, 5, "disp:") == 0) {
+					bool OnlyDisp = (Cl.compare(0, 5, "disp:") == 0);
+					std::vector<std::string> Pairs = SvcSplitChar(Cl.substr(5), ',');
+					for (size_t PI = 0; PI < Pairs.size(); PI++) {
+						size_t Eq = Pairs[PI].find('=');
+						if (Eq == std::string::npos || Eq == 0) continue;
+						std::string K = Pairs[PI].substr(0, Eq);
+						std::string VStr = Pairs[PI].substr(Eq + 1);
+						if (OnlyDisp) {
+							if (!ArgsDisp.empty()) ArgsDisp += ", ";
+							ArgsDisp += K + "=" + VStr;
+							continue;
+						}
+						unsigned int V = 0;
+						if (VStr == "true" || VStr == "True") V = 1u;
+						else if (VStr == "false" || VStr == "False") V = 0u;
+						else V = (unsigned int)strtoul(VStr.c_str(), nullptr, 10);
+						if (EngP != nullptr) {
+							try { SvcSandboxWriteVarUInt(*EngP, K, V); } catch (...) {}
+						}
+						// Only display clean logical param names (not S1_... internal mirror slots)
+						if (!(K.size() > 3 && K[0] == 'S' && K[1] >= '1' && K[1] <= '9' && (K[2] == '_' || (K[2] >= '0' && K[2] <= '9' && K[3] == '_')))) {
+							if (!ArgsDisp.empty()) ArgsDisp += ", ";
+							ArgsDisp += K + "=" + VStr;
+						}
+					}
+				}
+				else if (Cl.compare(0, 7, "siuint:") == 0) {
+					std::vector<std::string> Pairs = SvcSplitChar(Cl.substr(7), ',');
+					for (size_t PI = 0; PI < Pairs.size(); PI++) {
+						size_t Eq = Pairs[PI].find('=');
+						if (Eq == std::string::npos || Eq == 0) continue;
+						unsigned int SIU = (unsigned int)strtoul(Pairs[PI].substr(0, Eq).c_str(), nullptr, 10);
+						unsigned int V = (unsigned int)strtoul(Pairs[PI].substr(Eq + 1).c_str(), nullptr, 10);
+						if (EngP != nullptr && SIU != 0) {
+							try { SvcSandboxWriteVarSISlot(*EngP, SIU, false, V, std::string()); } catch (...) {}
+						}
+					}
+				}
+				else if (Cl.compare(0, 6, "sistr:") == 0) {
+					std::vector<std::string> Pairs = SvcSplitChar(Cl.substr(6), ',');
+					for (size_t PI = 0; PI < Pairs.size(); PI++) {
+						size_t Eq = Pairs[PI].find('=');
+						if (Eq == std::string::npos || Eq == 0) continue;
+						unsigned int SIU = (unsigned int)strtoul(Pairs[PI].substr(0, Eq).c_str(), nullptr, 10);
+						std::string VS = Pairs[PI].substr(Eq + 1);
+						if (EngP != nullptr && SIU != 0) {
+							try { SvcSandboxWriteVarSISlot(*EngP, SIU, true, 0u, VS); } catch (...) {}
+						}
+					}
+				}
+				else if (Cl.compare(0, 6, "stubs:") == 0) {
+					std::vector<std::string> Pairs = SvcSplitChar(Cl.substr(6), ',');
+					for (size_t PI = 0; PI < Pairs.size(); PI++) {
+						std::string Item = Pairs[PI];
+						size_t Eq = Item.find('=');
+						std::string ChildKey = (Eq == std::string::npos) ? Item : Item.substr(0, Eq);
+						std::string Rest = (Eq == std::string::npos) ? std::string() : Item.substr(Eq + 1);
+						if (ChildKey.empty()) continue;
+						BaseCounts[ChildKey] = SvcDbgSimGetCount(ChildKey, nullptr);
+						size_t At = Rest.find('@');
+						if (At != std::string::npos && At + 1 < Rest.size()) {
+							std::string OutS = Rest.substr(At + 1);
+							bool IsB = (OutS == "true" || OutS == "false" || OutS == "True" || OutS == "False");
+							unsigned int OV = IsB
+								? ((OutS == "true" || OutS == "True") ? 1u : 0u)
+								: (unsigned int)strtoul(OutS.c_str(), nullptr, 10);
+							std::map<std::string, unsigned int> EmptySide;
+							SvcDbgSimConfigSet(ChildKey, true, IsB, OV, EmptySide);
+						}
+						else {
+							std::map<std::string, unsigned int> EmptySide;
+							SvcDbgSimConfigSet(ChildKey, false, false, 1u, EmptySide);
+						}
+					}
+				}
+			}
+		}
+
+		unsigned int StepIdx = 1;
+		unsigned int CurRnd = SvcGetCurrentSandboxStepCount() + 1u;
+		{
+			std::lock_guard<std::mutex> L(gDemoTraceMtx);
+			if (gDemoActiveId.empty() && !DemoId.empty()) gDemoActiveId = DemoId;
+			bool Updated = false;
+			for (size_t I = 0; I < gDemoSteps.size(); I++) {
+				if (gDemoSteps[I].StepKey == StepKey) {
+					gDemoSteps[I].ProblemKey = ProblemKey;
+					gDemoSteps[I].ArgsSummary = ArgsDisp;
+					gDemoSteps[I].Phase = "thrown";
+					gDemoSteps[I].RoundThrown = CurRnd;
+					gDemoSteps[I].StubBaseCounts = BaseCounts;
+					StepIdx = gDemoSteps[I].StepIndex;
+					Updated = true;
+					break;
+				}
+			}
+			if (!Updated) {
+				SvcDemoStepRec R;
+				R.StepIndex = (unsigned int)gDemoSteps.size() + 1u;
+				R.DemoId = DemoId;
+				R.DemoTitle = gDemoActiveTitle;
+				R.StepKey = StepKey;
+				R.ProblemKey = ProblemKey;
+				R.ArgsSummary = ArgsDisp;
+				R.Phase = "thrown";
+				R.RoundThrown = CurRnd;
+				R.StubBaseCounts = BaseCounts;
+				StepIdx = R.StepIndex;
+				gDemoSteps.push_back(R);
+			}
+		}
+
+		if (!NullElementSetTest(Range, NullElementSet)) ReleaseElementFunction(EmptyElement, Range);
+		NewUIntElementFunction(EmptyElement, Range);
+		GetUIntElement(Range) = StepIdx;
+		return true;
+	}
+
+	bool DemoSolveVerifyFunction(Element& Domain, Element& Range)
+	{
+		std::string DemoId, StepKey, VerifyStr;
+		bool HasObs = false;
+		unsigned int ObsVal = 0;
+		if (ElementOrderSetTest(Domain, ElementOrderSet)) {
+			unsigned int N = GetEleOrderSize(Domain);
+			if (N > 0) DemoId = CalcStreamStr(GetEleOrder(Domain, 0));
+			if (N > 1) StepKey = CalcStreamStr(GetEleOrder(Domain, 1));
+			if (N > 2) ObsVal = SvcReadElemAsUInt(GetEleOrder(Domain, 2), &HasObs);
+			if (N > 3) VerifyStr = CalcStreamStr(GetEleOrder(Domain, 3));
+		}
+
+		std::map<std::string, unsigned int> BaseCounts;
+		{
+			std::lock_guard<std::mutex> L(gDemoTraceMtx);
+			for (size_t I = 0; I < gDemoSteps.size(); I++) {
+				if (gDemoSteps[I].StepKey == StepKey) {
+					BaseCounts = gDemoSteps[I].StubBaseCounts;
+					break;
+				}
+			}
+		}
+
+		bool AllOk = true;
+		std::string ResSummary;
+		Element* EngP = SvcMaintainEngineRef();
+
+		if (!VerifyStr.empty() && VerifyStr != "none") {
+			std::vector<std::string> Clauses = SvcSplitChar(VerifyStr, ';');
+			for (size_t CI = 0; CI < Clauses.size(); CI++) {
+				const std::string& Cl = Clauses[CI];
+				if (Cl.compare(0, 4, "out:") == 0) {
+					std::string Body = Cl.substr(4);
+					size_t Eq = Body.find('=');
+					std::string OutLbl = (Eq == std::string::npos) ? std::string("out") : Body.substr(0, Eq);
+					std::string WantS = (Eq == std::string::npos) ? Body : Body.substr(Eq + 1);
+					unsigned int GotV = ObsVal;
+					bool GotOk = HasObs;
+					if (!GotOk && EngP != nullptr && Eq != std::string::npos) {
+						GotOk = SvcSandboxReadVarUInt(*EngP, OutLbl, -1, GotV);
+					}
+					bool Match = GotOk && SvcMatchWantPipeSpec(WantS, GotV);
+					if (!Match) AllOk = false;
+					if (!ResSummary.empty()) ResSummary += ", ";
+					ResSummary += OutLbl + "=" + (GotOk ? std::to_string(GotV) : std::string("?"));
+				}
+				else if (Cl.compare(0, 6, "slots:") == 0) {
+					std::vector<std::string> Pairs = SvcSplitChar(Cl.substr(6), ',');
+					for (size_t PI = 0; PI < Pairs.size(); PI++) {
+						size_t Eq = Pairs[PI].find('=');
+						if (Eq == std::string::npos || Eq == 0) continue;
+						std::string K = Pairs[PI].substr(0, Eq);
+						std::string WantS = Pairs[PI].substr(Eq + 1);
+						unsigned int GotV = 0;
+						bool GotOk = false;
+						if (EngP != nullptr) {
+							try { GotOk = SvcSandboxReadVarUInt(*EngP, K, -1, GotV); } catch (...) { GotOk = false; }
+						}
+						if (!GotOk && HasObs) {
+							GotV = ObsVal;
+							GotOk = true;
+						}
+						bool Match = GotOk && SvcMatchWantPipeSpec(WantS, GotV);
+						if (!Match) AllOk = false;
+						if (!ResSummary.empty()) ResSummary += ", ";
+						ResSummary += K + "=" + (GotOk ? std::to_string(GotV) : std::string("?"));
+					}
+				}
+				else if (Cl.compare(0, 6, "stubs:") == 0) {
+					std::vector<std::string> Pairs = SvcSplitChar(Cl.substr(6), ',');
+					for (size_t PI = 0; PI < Pairs.size(); PI++) {
+						size_t Eq = Pairs[PI].find('=');
+						std::string SK = (Eq == std::string::npos) ? Pairs[PI] : Pairs[PI].substr(0, Eq);
+						unsigned int MinC = (Eq == std::string::npos) ? 1u : (unsigned int)strtoul(Pairs[PI].substr(Eq + 1).c_str(), nullptr, 10);
+						if (SK.empty()) continue;
+						unsigned int CurC = SvcDbgSimGetCount(SK, nullptr);
+						unsigned int BaseC = 0;
+						auto ItB = BaseCounts.find(SK);
+						if (ItB != BaseCounts.end()) BaseC = ItB->second;
+						unsigned int Delta = (CurC >= BaseC) ? (CurC - BaseC) : CurC;
+						if (Delta < MinC) AllOk = false;
+						if (!ResSummary.empty()) ResSummary += ", ";
+						ResSummary += SK + "x" + std::to_string(Delta);
+					}
+				}
+			}
+		}
+		else if (HasObs) {
+			ResSummary = "out=" + std::to_string(ObsVal);
+		}
+		else {
+			ResSummary = "converged";
+		}
+
+		unsigned int CurRnd = SvcGetCurrentSandboxStepCount() + 1u;
+		{
+			std::lock_guard<std::mutex> L(gDemoTraceMtx);
+			for (size_t I = 0; I < gDemoSteps.size(); I++) {
+				if (gDemoSteps[I].StepKey == StepKey) {
+					gDemoSteps[I].Phase = "solved";
+					gDemoSteps[I].RoundSolved = CurRnd;
+					gDemoSteps[I].Ok = AllOk;
+					gDemoSteps[I].ResultSummary = ResSummary;
+					break;
+				}
+			}
+		}
+
+		if (!NullElementSetTest(Range, NullElementSet)) ReleaseElementFunction(EmptyElement, Range);
+		NewUIntElementFunction(EmptyElement, Range);
+		GetUIntElement(Range) = AllOk ? 1u : 0u;
+		return true;
+	}
+
+	bool DemoStageFinalizeFunction(Element& Domain, Element& Range)
+	{
+		unsigned int ExpectedTotal = 0;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && GetEleOrderSize(Domain) > 1) {
+			ExpectedTotal = SvcReadElemAsUInt(GetEleOrder(Domain, 1));
+		}
+		unsigned int PassedSteps = 0;
+		{
+			std::lock_guard<std::mutex> L(gDemoTraceMtx);
+			if (ExpectedTotal > 0) gDemoTotalSteps = ExpectedTotal;
+			for (size_t I = 0; I < gDemoSteps.size(); I++) {
+				if (gDemoSteps[I].Phase == "solved" && gDemoSteps[I].Ok) {
+					PassedSteps++;
+				}
+			}
+			gDemoSessionFinished = true;
+		}
+		if (!NullElementSetTest(Range, NullElementSet)) ReleaseElementFunction(EmptyElement, Range);
+		NewUIntElementFunction(EmptyElement, Range);
+		GetUIntElement(Range) = PassedSteps;
+		return true;
+	}
+
+	bool DemoCaseCatalogQueryFunction(Element& Domain, Element& Range)
+	{
+		std::string Filter;
+		if (ElementOrderSetTest(Domain, ElementOrderSet) && GetEleOrderSize(Domain) > 0) {
+			Filter = CalcStreamStr(GetEleOrder(Domain, 0));
+		}
+		else {
+			Filter = CalcStreamStr(Domain);
+		}
+		unsigned int DemoKbCnt = 0;
+		unsigned int DemoSolCnt = 0;
+		const char* Roots[2] = { "..\\..\\KRS\\", "KRS\\" };
+		for (unsigned int R = 0; R < 2; R++) {
+			std::string Pat = std::string(Roots[R]) + "*_Demo_KRS";
+			WIN32_FIND_DATAA FD;
+			HANDLE H = FindFirstFileA(Pat.c_str(), &FD);
+			if (H == INVALID_HANDLE_VALUE) continue;
+			do {
+				if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) continue;
+				std::string DirName(FD.cFileName);
+				if (!Filter.empty() && Filter != "ALL" && Filter != "*" && DirName.find(Filter) == std::string::npos) {
+					continue;
+				}
+				DemoKbCnt++;
+				std::string SolPat = std::string(Roots[R]) + DirName + "\\solutions\\*.lan";
+				WIN32_FIND_DATAA SFD;
+				HANDLE SH = FindFirstFileA(SolPat.c_str(), &SFD);
+				if (SH != INVALID_HANDLE_VALUE) {
+					do {
+						if ((SFD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) DemoSolCnt++;
+					} while (FindNextFileA(SH, &SFD));
+					FindClose(SH);
+				}
+			} while (FindNextFileA(H, &FD));
+			FindClose(H);
+			if (DemoKbCnt > 0) break;
+		}
+
+		ZeroElementFunction(EmptyElement, Range);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = 3;
+		UIntNewElementOrderFunction(U, Range);
+		GetUIntElement(U) = DemoKbCnt > 0 ? 1u : 0u;
+		CopyElementFunction(U, GetEleOrder(Range, 0));
+		GetUIntElement(U) = DemoKbCnt;
+		CopyElementFunction(U, GetEleOrder(Range, 1));
+		GetUIntElement(U) = DemoSolCnt;
+		CopyElementFunction(U, GetEleOrder(Range, 2));
+		ReleaseElementFunction(EmptyElement, U);
+		return true;
+	}
 
 	enum SvcCategorySlotIndex : unsigned int {
 		CatSlot_0 = 0,
@@ -2039,6 +2558,18 @@ extern "C" {
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::SolutionOverviewDebugSimFunction);
 	__declspec(dllexport) Q_A::Map DebugSuiteDebugSim(
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::DebugSuiteDebugSimFunction);
+	__declspec(dllexport) Q_A::Map DemoCaseDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::DemoCaseDebugSimFunction);
+	__declspec(dllexport) Q_A::Map DemoStageBegin(
+		&Q_A::UniversalSet, &Q_A::UIntSet, Q_A::DemoStageBeginFunction);
+	__declspec(dllexport) Q_A::Map DemoThrowPrepare(
+		&Q_A::UniversalSet, &Q_A::UIntSet, Q_A::DemoThrowPrepareFunction);
+	__declspec(dllexport) Q_A::Map DemoSolveVerify(
+		&Q_A::UniversalSet, &Q_A::UIntSet, Q_A::DemoSolveVerifyFunction);
+	__declspec(dllexport) Q_A::Map DemoStageFinalize(
+		&Q_A::UniversalSet, &Q_A::UIntSet, Q_A::DemoStageFinalizeFunction);
+	__declspec(dllexport) Q_A::Map DemoCaseCatalogQuery(
+		&Q_A::UniversalSet, &Q_A::ElementOrderSet, Q_A::DemoCaseCatalogQueryFunction);
 	__declspec(dllexport) Q_A::Map CategoryProbe(
 		&Q_A::UniversalSet, &Q_A::ElementOrderSet, Q_A::CategoryProbeFunction);
 	__declspec(dllexport) Q_A::Map CategoryBoundaryCheck(
@@ -2217,6 +2748,13 @@ namespace Q_A {
 		{ "MapOverviewDebugSim", &MapOverviewDebugSim },
 		{ "SolutionOverviewDebugSim", &SolutionOverviewDebugSim },
 		{ "DebugSuiteDebugSim", &DebugSuiteDebugSim },
+		{ "DemoCaseDebugSim", &DemoCaseDebugSim },
+		// DemoCase_KRS minimal complete primitives
+		{ "DemoStageBegin", &DemoStageBegin },
+		{ "DemoThrowPrepare", &DemoThrowPrepare },
+		{ "DemoSolveVerify", &DemoSolveVerify },
+		{ "DemoStageFinalize", &DemoStageFinalize },
+		{ "DemoCaseCatalogQuery", &DemoCaseCatalogQuery },
 	};
 
 	// ── 问答流图维护原语（QuestionFlowMaintain 知识库的落地算子）──────────
@@ -2259,9 +2797,16 @@ namespace Q_A {
 						try { GetUIntElement(GetEleOrder(Prm, QFM_LazyNumber)) = 0; } catch (...) {}
 						Lazy = 0;
 					}
-					Element NullDom;
-					try { DefragmentQuestionFlowMapFunction(NullDom, QFM); }
-					catch (...) {}
+					bool InDemoSession = false;
+					{
+						std::lock_guard<std::mutex> DL(gDemoTraceMtx);
+						InDemoSession = (!gDemoActiveId.empty() && !gDemoSessionFinished);
+					}
+					if (!InDemoSession) {
+						Element NullDom;
+						try { DefragmentQuestionFlowMapFunction(NullDom, QFM); }
+						catch (...) {}
+					}
 					try { EndA = GetUIntElement(GetEleOrder(Prm, QFM_End)); } catch (...) {}
 					Reclaimed = (EndB > EndA) ? (EndB - EndA) : 0;
 					Did = (EndA != 0 && EndA < EndB);
@@ -2358,39 +2903,48 @@ try { return SvcUMSCallPublic("ImGuiInit", D, R); } catch (...) { return false; 
 }
 static Map SvcUmsFwdMap_ImGuiInit(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiInit);
 
+static void SvcEnsureLocalBoolRange(Element& R)
+{
+	if (R.KeySpace == nullptr || R.Size != sizeof(bool)) {
+		if (R.KeySpace != nullptr) ReleaseElementFunction(EmptyElement, R);
+		NewBoolElementFunction(EmptyElement, R);
+		GetBoolElement(R) = false;
+	}
+}
+
 static bool SvcUmsFwd_ImGuiDestroy(Element& D, Element& R)
 {
-try { return SvcUMSCallPublic("ImGuiDestroy", D, R); } catch (...) { return false; }
+try { SvcEnsureLocalBoolRange(R); return SvcUMSCallPublic("ImGuiDestroy", D, R); } catch (...) { return false; }
 }
 static Map SvcUmsFwdMap_ImGuiDestroy(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiDestroy);
 
 static bool SvcUmsFwd_ImGuiIsValid(Element& D, Element& R)
 {
-try { return SvcUMSCallPublic("ImGuiIsValid", D, R); } catch (...) { return false; }
+try { SvcEnsureLocalBoolRange(R); return SvcUMSCallPublic("ImGuiIsValid", D, R); } catch (...) { return false; }
 }
 static Map SvcUmsFwdMap_ImGuiIsValid(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiIsValid);
 
 static bool SvcUmsFwd_ImGuiNewFrame(Element& D, Element& R)
 {
-try { return SvcUMSCallPublic("ImGuiNewFrame", D, R); } catch (...) { return false; }
+try { SvcEnsureLocalBoolRange(R); return SvcUMSCallPublic("ImGuiNewFrame", D, R); } catch (...) { return false; }
 }
 static Map SvcUmsFwdMap_ImGuiNewFrame(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiNewFrame);
 
 static bool SvcUmsFwd_ImGuiRender(Element& D, Element& R)
 {
-try { return SvcUMSCallPublic("ImGuiRender", D, R); } catch (...) { return false; }
+try { SvcEnsureLocalBoolRange(R); return SvcUMSCallPublic("ImGuiRender", D, R); } catch (...) { return false; }
 }
 static Map SvcUmsFwdMap_ImGuiRender(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiRender);
 
 static bool SvcUmsFwd_ImGuiBegin(Element& D, Element& R)
 {
-try { return SvcUMSCallPublic("ImGuiBegin", D, R); } catch (...) { return false; }
+try { SvcEnsureLocalBoolRange(R); return SvcUMSCallPublic("ImGuiBegin", D, R); } catch (...) { return false; }
 }
 static Map SvcUmsFwdMap_ImGuiBegin(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiBegin);
 
 static bool SvcUmsFwd_ImGuiEnd(Element& D, Element& R)
 {
-try { return SvcUMSCallPublic("ImGuiEnd", D, R); } catch (...) { return false; }
+try { SvcEnsureLocalBoolRange(R); return SvcUMSCallPublic("ImGuiEnd", D, R); } catch (...) { return false; }
 }
 static Map SvcUmsFwdMap_ImGuiEnd(&NullElementSet, &NullElementSet, SvcUmsFwd_ImGuiEnd);
 
@@ -3946,28 +4500,25 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			// 缺了它们，链只能跑第一跳（本函数早期版本正是如此）。
 			// 档案 SI 与 `Startup.cpp` 一一对应；读不到就跳过该项，
 			// 不让单项失败打死整个沙盒启动。
-			static const struct { const char* Name; unsigned int SI; unsigned int Item; } PipePlans[] = {
-				{ "ContextConstructAssign",  589864, 164105 },
-				{ "BootstrapInspireDispatch", 131114, 164106 },
-				{ "BootstrapInspireBuild",    131115, 164107 },
-				{ "BootstrapInspireCleanupA", 131116, 164121 },
-				{ "BootstrapInspireLogoutA",  131117, 164122 },
-				{ "BootstrapInspireCleanupB", 131118, 164123 },
-				{ "BootstrapInspireLogoutB",  131119, 164124 },
-				{ "BootstrapInspireLoop",     131112, 164098 },
-				{ "BootstrapInspireInitialize", 131113, 164113 },
+			static const struct { const char* Name; const char* Folder; unsigned int SI; unsigned int Item; } PipePlans[] = {
+				{ "ContextConstructAssign",     "..\\..\\KRS\\Context_KRS\\",    6, 164105 },
+				{ "BootstrapInspireDispatch",   "..\\..\\KRS\\Bootstrap_KRS\\", 12, 164106 },
+				{ "BootstrapInspireBuild",      "..\\..\\KRS\\Bootstrap_KRS\\", 13, 164107 },
+				{ "BootstrapInspireCleanupA",   "..\\..\\KRS\\Bootstrap_KRS\\", 14, 164121 },
+				{ "BootstrapInspireLogoutA",    "..\\..\\KRS\\Bootstrap_KRS\\", 15, 164122 },
+				{ "BootstrapInspireCleanupB",   "..\\..\\KRS\\Bootstrap_KRS\\", 16, 164123 },
+				{ "BootstrapInspireLogoutB",    "..\\..\\KRS\\Bootstrap_KRS\\", 17, 164124 },
+				{ "BootstrapInspireLoop",       "..\\..\\KRS\\Bootstrap_KRS\\", 10, 164098 },
+				{ "BootstrapInspireInitialize", "..\\..\\KRS\\Bootstrap_KRS\\", 11, 164113 },
 			};
 			for (unsigned int midK = 0;
 				midK < sizeof(PipePlans) / sizeof(PipePlans[0]); midK++) {
 				bool Loaded = false;
 				Element PipeSLM;
 				NewSolutionLanguageExplainManagerFunction(EmptyElement, PipeSLM);
-				unsigned int Seg = PipePlans[midK].SI & 0xFFFF0000u;
-				const char* LibFolder = (Seg == 0x90000u)
-					? "..\\..\\KRS\\Context_KRS\\" : "..\\..\\KRS\\Bootstrap_KRS\\";
 				try {
 					Loaded = SolutionArchiveReadFromFolder(
-						LibFolder, Seg, PipePlans[midK].SI, PipeSLM);
+						PipePlans[midK].Folder, 0u, PipePlans[midK].SI, PipeSLM);
 				}
 				catch (...) { Loaded = false; }
 				if (Loaded) {
@@ -4167,8 +4718,8 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		// （ServiceKRSData 生成�? 7 �?方�?��?�象组，档�?? SI = ISIOffset+40+i），
 		// 读不到时回落 .lan/.pi 文件编译�?
 		fprintf(stderr, "[PREP] s%d\n", 9); fflush(stderr);
-		constexpr unsigned int SvcISIOffset = 524288;
-		constexpr unsigned int SvcArchiveBase = SvcISIOffset + 40;
+		constexpr unsigned int SvcISIOffset = 0;
+		constexpr unsigned int SvcArchiveBase = 40;
 		Element& SvcEES = EES;
 		// SLM 节点数（archive �?返完整�?�校验：节点�? 0 视为加载失败）�??
 		auto PlanNodeCount = [&](Element& SLM) -> unsigned int {
@@ -4738,18 +5289,49 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		Element SLM;
 		bool Loaded = false;
 		if (ArchiveSI != 0) {
-			const char* Folder = SandboxSegFolder(ArchiveSI & 0xFFFF0000);
-			if (Folder == nullptr) Folder = SandboxSegFolderByFile(ArchiveSI);
+			unsigned int AOff = (ArchiveSI >= 0x10000u) ? (ArchiveSI & 0xFFFF0000u) : 0u;
+			// 支持 Name 带 "KBId\Plan" 或 "KBId" 提示定位 0 基知识库目录
+			std::string HintFolder;
+			if (AOff == 0 && !Name.empty()) {
+				size_t Sl = Name.find_first_of("\\/");
+				std::string Cand = (Sl != std::string::npos) ? Name.substr(0, Sl) : Name;
+				if (Cand.size() > 4 && Cand.substr(Cand.size() - 4) == "_KRS") {
+					HintFolder = Cand;
+				}
+			}
+			const char* Folder = !HintFolder.empty() ? HintFolder.c_str() :
+				(AOff != 0 ? SandboxSegFolder(AOff) : nullptr);
+			if (Folder == nullptr && AOff != 0) Folder = SandboxSegFolderByFile(ArchiveSI);
 			if (Folder != nullptr) {
-			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+				NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 				try {
 					Loaded = SolutionArchiveReadFromFolder(
 						std::string("..\\..\\KRS\\") + Folder + "\\",
-						ArchiveSI & 0xFFFF0000, ArchiveSI, SLM);
+						AOff, ArchiveSI, SLM);
 				}
 				catch (...) { Loaded = false; }
 				if (!Loaded) {
 					ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+				}
+			}
+			else if (AOff == 0) {
+				// 0基 ArchiveSI 扫描 KRS\*\merged.txt 定位唯一或首个可读档案
+				WIN32_FIND_DATAA FD;
+				HANDLE H = FindFirstFileA("..\\..\\KRS\\*_KRS", &FD);
+				if (H != INVALID_HANDLE_VALUE) {
+					do {
+						if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) continue;
+						std::string N2(FD.cFileName);
+						NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+						try {
+							Loaded = SolutionArchiveReadFromFolder(
+								"..\\..\\KRS\\" + N2 + "\\", 0u, ArchiveSI, SLM);
+						}
+						catch (...) { Loaded = false; }
+						if (Loaded) break;
+						ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+					} while (FindNextFileA(H, &FD));
+					FindClose(H);
 				}
 			}
 		}
@@ -5260,6 +5842,14 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				Element& Key = GetEleOrder(Rec, 2);
 				if (!SuperIndexSetTest(Ctx, SuperIndexSet) ||
 					Key.KeySpace == nullptr || Key.Size == 0) continue;
+				Element RelP;
+				NewOrderedPairFunction(EmptyElement, RelP);
+				GetEleOrder(RelP, 0) |= Ctx;
+				GetEleOrder(RelP, 1) |= Key;
+				try { RelieveOccupyElementEnvironmentSearcherFunction(RelP, *EESP); } catch (...) {}
+				ZeroElementFunction(EmptyElement, GetEleOrder(RelP, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(RelP, 1));
+				ReleaseElementFunction(EmptyElement, RelP);
 				Element U, Put3, VU;
 				NewUIntElementFunction(EmptyElement, U);
 				GetUIntElement(U) = 3;
@@ -5286,7 +5876,141 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 		};
 		bool Hit1 = WriteInBind(gSandboxVarBind);
 		bool Hit2 = WriteInBind(gDbgScopeVarBind);
-		return Hit1 || Hit2;
+		if (Hit1 || Hit2) return true;
+		// Direct 0xFF00 fallback so DemoThrowPrepare can pre-seed shared slots before child deployment
+		{
+			Element CU, CtxE, KeyB, Put3, Pair2, VU;
+			NewUIntElementFunction(EmptyElement, CU);
+			GetUIntElement(CU) = BootstrapInspireContext::ContextSI;
+			UIntToSuperIndexFunction(CU, CtxE);
+			GetUIntElement(CU) = (unsigned int)Name.size() + 1u;
+			ResizeElementFunction(CU, KeyB);
+			memset(KeyB.KeySpace, 0, KeyB.Size);
+			memcpy(KeyB.KeySpace, Name.c_str(), Name.size());
+			NewOrderedPairFunction(EmptyElement, Pair2);
+			GetEleOrder(Pair2, 0) |= CtxE;
+			GetEleOrder(Pair2, 1) |= KeyB;
+			try {
+				if (LoginElementEnvironmentSearcherFunction(Pair2, *EESP)) {
+					SortElementEnvironmentSearcherFunction(EmptyElement, *EESP);
+				}
+			} catch (...) {}
+			try { RelieveOccupyElementEnvironmentSearcherFunction(Pair2, *EESP); } catch (...) {}
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair2, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair2, 1));
+			ReleaseElementFunction(EmptyElement, Pair2);
+
+			GetUIntElement(CU) = 3;
+			UIntNewElementOrderFunction(CU, Put3);
+			ReleaseElementFunction(EmptyElement, CU);
+			NewUIntElementFunction(EmptyElement, VU);
+			GetUIntElement(VU) = Val;
+			GetEleOrder(Put3, 0) |= CtxE;
+			GetEleOrder(Put3, 1) |= KeyB;
+			GetEleOrder(Put3, 2) &= VU;
+			bool PutOk = false;
+			try {
+				PutElementEnvironmentSearcherFunction(Put3, *EESP);
+				PutOk = true;
+			}
+			catch (...) { PutOk = false; }
+			ZeroElementFunction(EmptyElement, GetEleOrder(Put3, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Put3, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Put3, 2));
+			ReleaseElementFunction(EmptyElement, Put3);
+			ReleaseElementFunction(EmptyElement, KeyB);
+			ReleaseElementFunction(EmptyElement, CtxE);
+			return PutOk;
+		}
+	}
+
+	bool SvcSandboxWriteVarSISlot(Element& EnvOrEng, unsigned int ItemUInt, bool IsStr,
+		unsigned int ValU, const std::string& ValS)
+	{
+		if (ItemUInt == 0) return false;
+		std::lock_guard<std::recursive_mutex> GL(gSandboxVarBindMtx);
+		Element* EESP = nullptr;
+		if (ElementOrderSetTest(EnvOrEng, ElementOrderSet)) {
+			if (GetEleOrderSize(EnvOrEng) > Environment::EES &&
+				ElementEnvironmentSearcherTest(
+					GetEleOrder(EnvOrEng, Environment::EES),
+					ElementEnvironmentSearcher)) {
+				EESP = &GetEleOrder(EnvOrEng, Environment::EES);
+			}
+			else if (GetEleOrderSize(EnvOrEng) >
+				KRSPollingDrivenZero_Struct::KRSPDZ_EES &&
+				ElementEnvironmentSearcherTest(
+					GetEleOrder(EnvOrEng, KRSPollingDrivenZero_Struct::KRSPDZ_EES),
+					ElementEnvironmentSearcher)) {
+				EESP = &GetEleOrder(EnvOrEng,
+					KRSPollingDrivenZero_Struct::KRSPDZ_EES);
+			}
+		}
+		if (EESP == nullptr || NullElementSetTest(*EESP, NullElementSet)) return false;
+
+		Element CU, CtxE, SlotSI, Pair2, Put3, ValE;
+		NewUIntElementFunction(EmptyElement, CU);
+		GetUIntElement(CU) = BootstrapInspireContext::ContextSI;
+		UIntToSuperIndexFunction(CU, CtxE);
+		GetUIntElement(CU) = ItemUInt;
+		UIntToSuperIndexFunction(CU, SlotSI);
+		NewOrderedPairFunction(EmptyElement, Pair2);
+		GetEleOrder(Pair2, 0) |= CtxE;
+		GetEleOrder(Pair2, 1) |= SlotSI;
+		bool Exists = false;
+		{
+			Element ProbeDom, ProbeOut;
+			GetUIntElement(CU) = 3;
+			UIntNewElementOrderFunction(CU, ProbeDom);
+			GetEleOrder(ProbeDom, 0) |= CtxE;
+			GetEleOrder(ProbeDom, 1) |= SlotSI;
+			GetEleOrder(ProbeDom, 2) |= *EESP;
+			try {
+				Exists = ReadElementEnvironmentSearcherFunction(ProbeDom, ProbeOut) &&
+					!NullElementSetTest(ProbeOut, NullElementSet);
+				ZeroElementFunction(EmptyElement, ProbeOut);
+			} catch (...) {}
+			ZeroElementFunction(EmptyElement, GetEleOrder(ProbeDom, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ProbeDom, 1));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ProbeDom, 2));
+			ReleaseElementFunction(EmptyElement, ProbeDom);
+		}
+		if (!Exists) {
+			try {
+				LoginElementEnvironmentSearcherFunction(Pair2, *EESP);
+				SortElementEnvironmentSearcherFunction(EmptyElement, *EESP);
+			} catch (...) {}
+		}
+		try { RelieveOccupyElementEnvironmentSearcherFunction(Pair2, *EESP); } catch (...) {}
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair2, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair2, 1));
+		ReleaseElementFunction(EmptyElement, Pair2);
+
+		if (IsStr) {
+			DbgMakeBytesE(ValS.c_str(), (unsigned int)ValS.size() + 1u, ValE);
+		}
+		else {
+			NewUIntElementFunction(EmptyElement, ValE);
+			GetUIntElement(ValE) = ValU;
+		}
+		GetUIntElement(CU) = 3;
+		UIntNewElementOrderFunction(CU, Put3);
+		ReleaseElementFunction(EmptyElement, CU);
+		GetEleOrder(Put3, 0) |= CtxE;
+		GetEleOrder(Put3, 1) |= SlotSI;
+		GetEleOrder(Put3, 2) &= ValE;
+		bool PutOk = false;
+		try {
+			PutElementEnvironmentSearcherFunction(Put3, *EESP);
+			PutOk = true;
+		} catch (...) { PutOk = false; }
+		ZeroElementFunction(EmptyElement, GetEleOrder(Put3, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Put3, 1));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Put3, 2));
+		ReleaseElementFunction(EmptyElement, Put3);
+		ReleaseElementFunction(EmptyElement, SlotSI);
+		ReleaseElementFunction(EmptyElement, CtxE);
+		return PutOk;
 	}
 
 	// 关掉"只显示本任务链参数"的作用域过滤。
@@ -5318,6 +6042,7 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 	static bool gSandboxStepEngineOwned = false;
 	static std::mutex gSandboxStepMtx;
 	static unsigned int gSandboxStepCount = 0;
+	unsigned int SvcGetCurrentSandboxStepCount() { return gSandboxStepCount; }
 	static bool gSandboxStepFinished = false;
 	static unsigned int gSandboxStepIdle = 0;
 	// 懒挂接状态：inspire.start attach=0 时 skipped=1；补挂接成功后 done=1。
@@ -5538,14 +6263,24 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 	{
 		bool Loaded = false;
 		if (ArchiveSI != 0) {
-			const char* Folder = SandboxSegFolder(ArchiveSI & 0xFFFF0000);
-			if (Folder == nullptr) Folder = SandboxSegFolderByFile(ArchiveSI);
+			unsigned int AOff = (ArchiveSI >= 0x10000u) ? (ArchiveSI & 0xFFFF0000u) : 0u;
+			std::string HintFolder;
+			if (AOff == 0 && !Name.empty()) {
+				size_t Sl = Name.find_first_of("\\/");
+				std::string Cand = (Sl != std::string::npos) ? Name.substr(0, Sl) : Name;
+				if (Cand.size() > 4 && Cand.substr(Cand.size() - 4) == "_KRS") {
+					HintFolder = Cand;
+				}
+			}
+			const char* Folder = !HintFolder.empty() ? HintFolder.c_str() :
+				(AOff != 0 ? SandboxSegFolder(AOff) : nullptr);
+			if (Folder == nullptr && AOff != 0) Folder = SandboxSegFolderByFile(ArchiveSI);
 			if (Folder != nullptr) {
 				try {
 					NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 					Loaded = SolutionArchiveReadFromFolder(
 						std::string("..\\..\\KRS\\") + Folder + "\\",
-						ArchiveSI & 0xFFFF0000, ArchiveSI, SLM);
+						AOff, ArchiveSI, SLM);
 				}
 				catch (...) { Loaded = false; }
 				if (!Loaded) {
@@ -5553,7 +6288,26 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 						EmptyElement, SLM); }
 					catch (...) {}
 				}
-
+			}
+			else if (AOff == 0) {
+				WIN32_FIND_DATAA FD;
+				HANDLE H = FindFirstFileA("..\\..\\KRS\\*_KRS", &FD);
+				if (H != INVALID_HANDLE_VALUE) {
+					do {
+						if ((FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0) continue;
+						std::string N2(FD.cFileName);
+						try {
+							NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
+							Loaded = SolutionArchiveReadFromFolder(
+								"..\\..\\KRS\\" + N2 + "\\", 0u, ArchiveSI, SLM);
+						}
+						catch (...) { Loaded = false; }
+						if (Loaded) break;
+						try { ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM); }
+						catch (...) {}
+					} while (FindNextFileA(H, &FD));
+					FindClose(H);
+				}
 			}
 		}
 		else if (!Name.empty() && Name.find("..") == std::string::npos) {
@@ -5961,7 +6715,7 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 	// pending，看起来就像"链不动"）。这里按地址回读实时值；节点已被移除
 	// 或读不到锁时保留快照值。
 	__declspec(noinline) static unsigned int DbgLiveNodeState(Element& Eng,
-		unsigned int Addr, unsigned int Fallback)
+		unsigned int Addr, const std::string& ExpectedMI, unsigned int Fallback)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace QuestionFlowMap_Struct;
@@ -5981,8 +6735,17 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 			try { ReadQuestionFlowMapFunction(P, N); Got = true; }
 			catch (...) { Got = false; }
 			if (Got && !NullElementSetTest(N, NullElementSet)) {
-				try { St = GetUIntElement(GetEleOrder(N, MapActiveState)); }
-				catch (...) {}
+				bool SameMI = true;
+				if (!ExpectedMI.empty()) {
+					try {
+						SameMI = (CalcStreamStr(GetEleOrder(N, MapInformation)) == ExpectedMI);
+					}
+					catch (...) { SameMI = false; }
+				}
+				if (SameMI) {
+					try { St = GetUIntElement(GetEleOrder(N, MapActiveState)); }
+					catch (...) {}
+				}
 			}
 			ZeroElementFunction(EmptyElement, N);
 			ZeroElementFunction(EmptyElement, GetEleOrder(P, 0));
@@ -6156,10 +6919,19 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 				GetUIntElement(BU) = (unsigned int)Bs.size();
 				UIntNewElementOrderFunction(BU, BOrd);
 				ReleaseElementFunction(EmptyElement, BU);
+				auto BuildOwnerOf = [&](unsigned int A) -> int {
+					for (int oi = (int)Bs.size() - 1; oi >= 0; oi--) {
+						for (auto& SN : Bs[oi].Nodes) {
+							if (SN.Addr == A) return oi;
+						}
+						if (A >= Bs[oi].Start && A < Bs[oi].End) return oi;
+					}
+					return -1;
+				};
 				for (unsigned int bi = 0; bi < Bs.size(); bi++) {
 					Element Row, RU;
 					NewUIntElementFunction(EmptyElement, RU);
-					GetUIntElement(RU) = 4;
+					GetUIntElement(RU) = 5;
 					UIntNewElementOrderFunction(RU, Row);
 					Element KC;
 					DbgMakeBytesE(Bs[bi].Key.c_str(), (unsigned int)Bs[bi].Key.size() + 1, KC);
@@ -6168,6 +6940,8 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 					CopyElementFunction(RU, GetEleOrder(Row, 1));
 					GetUIntElement(RU) = Bs[bi].End;
 					CopyElementFunction(RU, GetEleOrder(Row, 2));
+					GetUIntElement(RU) = Bs[bi].ReplaceAddr;
+					CopyElementFunction(RU, GetEleOrder(Row, 4));
 					{
 						Element NOrd;
 						GetUIntElement(RU) = (unsigned int)Bs[bi].Nodes.size();
@@ -6178,8 +6952,11 @@ __declspec(noinline) bool SvcAutoRegisterRouteKey(Element& Env, const std::strin
 							UIntNewElementOrderFunction(RU, NR);
 							GetUIntElement(RU) = Bs[bi].Nodes[ni].Addr;
 							CopyElementFunction(RU, GetEleOrder(NR, 0));
-							GetUIntElement(RU) = DbgLiveNodeState(Eng,
-								Bs[bi].Nodes[ni].Addr, Bs[bi].Nodes[ni].Flags);
+							// 仅当该槽位仍归当前构建 bi 所有且节点映射名一致时才回读实时状态，防止槽位复用后把新子链节点的 0x100 启发位污染回已回收的旧节点。
+							unsigned int EffFlags = (BuildOwnerOf(Bs[bi].Nodes[ni].Addr) == (int)bi)
+								? DbgLiveNodeState(Eng, Bs[bi].Nodes[ni].Addr, Bs[bi].Nodes[ni].MI, Bs[bi].Nodes[ni].Flags)
+								: Bs[bi].Nodes[ni].Flags;
+							GetUIntElement(RU) = EffFlags;
 							CopyElementFunction(RU, GetEleOrder(NR, 3));
 							Element MiB;
 							DbgMakeBytesE(Bs[bi].Nodes[ni].MI.c_str(),
@@ -8588,9 +9365,9 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		return O;
 	}
 
-	// 读 SI 对象 ShowStream 名（先经 SubEES 探测所属语境）。
+	// 读 SI 对象 ShowStream 名（优先按 HintCtxU 直读，避免 0基对象跨语境碰撞）。
 	static std::string DbgObjectShowName(Element& SIEl, unsigned int SIU,
-		Element& EES)
+		Element& EES, unsigned int HintCtxU = 0)
 	{
 		using namespace EES_Base_Struct;
 		std::string Name;
@@ -8600,21 +9377,28 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 		NewUIntElementFunction(EmptyElement, Idx);
 		NewOrderedPairFunction(EmptyElement, Pair);
 		try {
-			unsigned int SubN = GetEleOrderSize(GetEleOrder(EES, EESSubEES));
 			bool Found = false;
-			for (unsigned int I = 0; I < SubN && !Found; I++) {
-				Element& SE = GetEleOrder(GetEleOrder(EES, EESSubEES), I);
-				if (GetUIntElement(GetEleOrder(SE, SubEESSuperIndex)) == 0)
-					continue;
-				GetEleOrder(Pair, 0) |= SIEl;
-				GetEleOrder(Pair, 1) |= GetEleOrder(SE, SubEESEle);
-				try { SelectSuperIndexSubEESFunction(Pair, Sel); }
-				catch (...) { GetUIntElement(Sel) = UINT_MAX; }
-				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
-				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
-				if (GetUIntElement(Sel) != UINT_MAX) {
-					CopyElementFunction(GetEleOrder(SE, SubEESSuperIndex), CtxSI);
-					Found = true;
+			if (HintCtxU != 0) {
+				GetUIntElement(UIntE) = HintCtxU;
+				UIntToSuperIndexFunction(UIntE, CtxSI);
+				Found = true;
+			}
+			else if (SIU >= 0x10000u) {
+				unsigned int SubN = GetEleOrderSize(GetEleOrder(EES, EESSubEES));
+				for (unsigned int I = 0; I < SubN && !Found; I++) {
+					Element& SE = GetEleOrder(GetEleOrder(EES, EESSubEES), I);
+					if (GetUIntElement(GetEleOrder(SE, SubEESSuperIndex)) == 0)
+						continue;
+					GetEleOrder(Pair, 0) |= SIEl;
+					GetEleOrder(Pair, 1) |= GetEleOrder(SE, SubEESEle);
+					try { SelectSuperIndexSubEESFunction(Pair, Sel); }
+					catch (...) { GetUIntElement(Sel) = UINT_MAX; }
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+					if (GetUIntElement(Sel) != UINT_MAX) {
+						CopyElementFunction(GetEleOrder(SE, SubEESSuperIndex), CtxSI);
+						Found = true;
+					}
 				}
 			}
 			if (Found) {
@@ -8630,7 +9414,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
 				ReleaseElementFunction(EmptyElement, ParaOrder);
 				if (!NullElementSetTest(Obj, NullElementSet)) {
-					GetUIntElement(UIntE) = (SIU & 0xFFFF0000u) +
+					GetUIntElement(UIntE) = (SIU >= 0x10000u ? (SIU & 0xFFFF0000u) : 0u) +
 						IntentionalitySuperIndex::ShowStream;
 					UIntToSuperIndexFunction(UIntE, ShowSI);
 					GetEleOrder(Pair, 0) |= ShowSI;
@@ -9016,8 +9800,31 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 	}
 
 	static std::string DbgDictKeyName(Element& KeyEl, Element& SolSIEl,
-		Element& EES)
+		Element& EES, Element* EnvP = nullptr, Element* DSIP = nullptr)
 	{
+		unsigned int HintCtxU = 0;
+		{
+			Element DU;
+			NewUIntElementFunction(EmptyElement, DU);
+			unsigned int DVal = 0;
+			if (DSIP != nullptr) {
+				try { if (SuperIndexToUIntFunction(*DSIP, DU)) DVal = GetUIntElement(DU); }
+				catch (...) { DVal = 0; }
+			}
+			ReleaseElementFunction(EmptyElement, DU);
+			if (DVal > 0x900000u) HintCtxU = DVal - 0x900000u;
+			else if (EnvP != nullptr && DVal != 0) CoreKRSResolveKRSContextUInt(*EnvP, DVal, HintCtxU);
+		}
+		// 若 KeyEl 本身是以 NUL 结尾的可见文本键（如 "UIntAdd\0"、"+\0"），直接取字符串，绝不按 0基 SI 解码
+		if (KeyEl.KeySpace != nullptr && KeyEl.Size >= 2 &&
+			(unsigned char)KeyEl.KeySpace[KeyEl.Size - 1] == 0u) {
+			bool LooksText = true;
+			for (unsigned int Bi = 0; Bi + 1 < KeyEl.Size; ++Bi) {
+				unsigned char Ch = (unsigned char)KeyEl.KeySpace[Bi];
+				if (Ch < 0x20u && Ch != '\t') { LooksText = false; break; }
+			}
+			if (LooksText) return DbgGbkToUtf8(KeyEl.KeySpace, KeyEl.Size);
+		}
 		for (int Pass = 0; Pass < 2; Pass++) {
 			Element& E = Pass == 0 ? KeyEl : SolSIEl;
 			Element UIntE;
@@ -9025,12 +9832,13 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			bool IsSI = false;
 			try {
 				IsSI = SuperIndexToUIntFunction(E, UIntE) &&
-					GetUIntElement(UIntE) != 0;
+					GetUIntElement(UIntE) != 0 &&
+					(Pass == 1 || GetUIntElement(UIntE) >= 0x10000u);
 			}
 			catch (...) { IsSI = false; }
 			if (IsSI) {
 				std::string N;
-				try { N = DbgObjectShowName(E, GetUIntElement(UIntE), EES); }
+				try { N = DbgObjectShowName(E, GetUIntElement(UIntE), EES, Pass == 1 ? HintCtxU : 0u); }
 				catch (...) {}
 				ReleaseElementFunction(EmptyElement, UIntE);
 				if (!N.empty()) return N;
@@ -9204,7 +10012,7 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 			DbgDictEach(BSDM, [&](Element& DSI, Element& SolSI,
 				Element& KeyEl, Element& SMIM) -> bool {
 				std::string N;
-				try { N = DbgDictKeyName(KeyEl, SolSI, EES); }
+				try { N = DbgDictKeyName(KeyEl, SolSI, EES, &Env, &DSI); }
 				catch (...) {}
 				if (N == Name) {
 					CopyElementFunction(KeyEl, KeyOut);
@@ -9336,11 +10144,13 @@ static bool ElementTreeHasElement(Element& Ele, Element& Aim)
 				ZeroElementFunction(EmptyElement, ANode);
 				continue;
 			}
-			unsigned int ASt = QN_Zero;
-			try { ASt = GetUIntElement(GetEleOrder(ANode, MapActiveState)) & 0x7; }
-			catch (...) { ASt = QN_Zero; }
+			unsigned int RawASt = QN_Zero;
+			try { RawASt = GetUIntElement(GetEleOrder(ANode, MapActiveState)); }
+			catch (...) { RawASt = QN_Zero; }
+			unsigned int ASt = RawASt & 0x7;
 			ZeroElementFunction(EmptyElement, ANode);
-			if (ASt == QN_Untractable || ASt == QN_TraUntractable)
+			if ((RawASt & 0x200u) != 0 ||
+				(ASt != QN_Processed && ASt != QN_Success && ASt != QN_Zero))
 				return false;
 		}
 		return true;
@@ -12509,8 +13319,8 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		// Calc_Service_KRS(66175/0x340000): separated L3 service-execution
 		// solutions must be capturable in dbg sandbox, so attach it too.
 		static const unsigned int NewLibs[][2] = {
-			{ 66136, 0xD0000 }, { 66139, 0xE0000 },
-			{ 66175, 0x340000 },   // LAST: overrides same-name keys
+			{ 66136, 0 }, { 66139, 0 },
+			{ 66175, 0 },   // LAST: overrides same-name keys
 			//   from Calc_KRS (BSDM is write-last-wins)
 		};
 		for (unsigned int NL = 0; NL < sizeof(NewLibs) / sizeof(NewLibs[0]); NL++) {
@@ -12549,7 +13359,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 	bool SvcArchiveAttachLibPublic(Element& Env,
 		unsigned int libEntry, unsigned int libOffset)
 	{
-		if (Env.KeySpace == nullptr || libEntry == 0 || libOffset == 0) return false;
+		if (Env.KeySpace == nullptr || libEntry == 0) return false;
 		try { return SvcArchiveAttachBlock(Env, libEntry, libOffset); }
 		catch (...) { return false; }
 	}
@@ -13451,7 +14261,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		DbgDictEach(BSDM, [&](Element& DSI, Element& SolSI,
 			Element& KeyEl, Element& SMIM) -> bool {
 			std::string N;
-			try { N = DbgDictKeyName(KeyEl, SolSI, EES); }
+			try { N = DbgDictKeyName(KeyEl, SolSI, EES, &EnvE, &DSI); }
 			catch (...) {}
 			if (N.empty()) N = "<unnamed>";
 			// Gate 1+2: skeleton placeholders got filtered inside DbgDictEach;
@@ -14331,7 +15141,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 				NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
 				try {
 					Loaded = SolutionArchiveReadFromFolder(
-						"..\\..\\KRS\\Service_KRS\\", 524288, 524288 + 40, SLM);
+						"..\\..\\KRS\\Service_KRS\\", 0u, 40u, SLM);
 				}
 				catch (...) { Loaded = false; }
 			}
@@ -14388,7 +15198,7 @@ static void DbgCtxPutInner(Element& PutDom, Element& EES)
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Mdom, 1));
 		GetUIntElement(GetEleOrder(Mdom, 1)) = 66055;
 		NewUIntElementFunction(EmptyElement, GetEleOrder(Mdom, 2));
-		GetUIntElement(GetEleOrder(Mdom, 2)) = 0x2A0000;
+		GetUIntElement(GetEleOrder(Mdom, 2)) = 0;
 		Element Mr;
 		NewUIntElementFunction(EmptyElement, Mr);
 		unsigned int Attached = 0;

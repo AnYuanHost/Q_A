@@ -1,0 +1,17 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_CategoryDefinePipeline_Demo Unlimited Common
+DemoId String CategoryService_Demo_KRS__CategoryDefinePipeline Unlimited Common
+DemoTitleS String CategoryDefinePipeline_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String cat_define_pipeline_decomp Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String CategoryDefinePipeline Unlimited Common
+S1_TargetEntry String S1_TargetEntry Unlimited Login
+S1_DomainTag String dom.service:core:primitive+solution Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_TargetEntry=65623,TargetEntry=65623,S1_Out=0;stubs:CategoryDeriveBoundary=CategoryDeriveBoundary_DbgReplace@10,CategoryVerifyMaintain=CategoryVerifyMaintain_DbgReplace@20 Unlimited Common
+Step1VerSpec String out:PipelineCode=30;slots:ProbeOk=1,SyncOk=10,VerifyOk=20;stubs:CategoryDeriveBoundary=1,CategoryVerifyMaintain=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_KBCommChannelCheck_Demo Unlimited Common
+DemoId String KBComm_Demo_KRS__KBCommChannelCheck Unlimited Common
+DemoTitleS String KBCommChannelCheck_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String kbcomm_channel_check_decomp Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String KBCommChannelCheckSource Unlimited Common
+S1_DummyIn String DummyVal_KBCommChannelCheckSource Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:KBCommHandshakeStep=KBCommHandshakeStep_DbgReplace@50 Unlimited Common
+Step1VerSpec String out:CommSrcOut=50|51;stubs:KBCommHandshakeStep=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

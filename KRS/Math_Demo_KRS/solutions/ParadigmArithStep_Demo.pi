@@ -1,0 +1,17 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ParadigmArithStep_Demo Unlimited Common
+DemoId String Math_Demo_KRS__ParadigmArithStep Unlimited Common
+DemoTitleS String ParadigmArithStep_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String math-decomp-arithstep-stub Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ParadigmArithStep Unlimited Common
+S1_OperandA String S1_OperandA Unlimited Login
+S1_OperandB String S1_OperandB Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_OperandA=3,OperandA=3,S1_OperandB=4,OperandB=4,S1_Out=0;stubs:MathUIntAdd=MathUIntAdd_DbgReplace@99 Unlimited Common
+Step1VerSpec String out:OperandResult=99;stubs:MathUIntAdd=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

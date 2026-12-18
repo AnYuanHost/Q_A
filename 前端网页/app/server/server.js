@@ -14,6 +14,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const adapter = require('./kernel-adapter');
 const host = require('./plugin-host');
@@ -40,15 +41,31 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
-function sendJSON(res, code, obj, isHead) {
-  const body = JSON.stringify(obj);
+function acceptsGzip(req) {
+  if (!req || !req.headers) return false;
+  const ae = req.headers['accept-encoding'];
+  return typeof ae === 'string' && /\bgzip\b/i.test(ae);
+}
+
+function sendJSON(res, code, obj, isHead, req) {
+  const raw = Buffer.from(JSON.stringify(obj), 'utf8');
   if (res.writableEnded) return;
-  try { res.writeHead(code, {
+  const headers = {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'Access-Control-Allow-Origin': '*',
-  }); } catch { return; }
-  try { res.end(isHead ? undefined : body); } catch { }
+    'Vary': 'Accept-Encoding',
+  };
+  let out = raw;
+  if (raw.length >= 1024 && acceptsGzip(req)) {
+    try {
+      out = zlib.gzipSync(raw, { level: 4 });
+      headers['Content-Encoding'] = 'gzip';
+    } catch { out = raw; }
+  }
+  headers['Content-Length'] = out.length;
+  try { res.writeHead(code, headers); } catch { return; }
+  try { res.end(isHead ? undefined : out); } catch { }
 }
 
 // 请求体上限：工作区提交批量对象/整份脚本，需大于原 64 KB
@@ -96,6 +113,10 @@ const routes = {
       return adapter.getSuperIndex(Number(rest[1]));
     }
     if (rest[0] === 'solutions' && rest[1] === 'graphs') return adapter.listSolutionGraphs();
+    if (rest[0] === 'solutions' && rest[1] === 'source') {
+      const q = new URLSearchParams(search);
+      return adapter.getSolutionSource(q.get('stem') || q.get('name') || '');
+    }
     // 归属审阅：每个方案在哪些库被声明/归档、最终裁决与冲突（维护用）
     if (rest[0] === 'solutions' && rest[1] === 'owners') return adapter.auditSolutionOwners();
     if (rest[0] === 'solutions' && rest[1] === 'overview') {
@@ -117,6 +138,14 @@ const routes = {
     if (rest[0] === 'kbases' && rest[1] === 'object') {
       const q = new URLSearchParams(search);
       return adapter.getKBaseObject(q.get('context'), q.get('si'));
+    }
+    if (rest[0] === 'kbases' && rest[1] === 'locate') {
+      const q = new URLSearchParams(search);
+      return adapter.locateSuperIndex(
+        q.get('si'),
+        q.get('withObject') === '1',
+        q.get('context') || q.get('dir') || null
+      );
     }
     // 依赖图、范畴服务与生命周期名录——必须在 kbases/:id 之前，否则被当成库 id
     if (rest[0] === 'kbases' && rest[1] === 'depend' && rest.length === 2) return adapter.kbDependGraph();
@@ -193,6 +222,13 @@ const routes = {
         return JSON.parse(fs.readFileSync(dsFile, 'utf8'));
       }
       return { schemaVersion: 1, suites: [] };
+    }
+    if (rest[0] === 'demo-cases') {
+      const dcFile = path.join(__dirname, '..', 'data', 'demo-cases.json');
+      if (fs.existsSync(dcFile)) {
+        return JSON.parse(fs.readFileSync(dcFile, 'utf8'));
+      }
+      return { schemaVersion: 1, demoKBs: [] };
     }
 
     const err = new Error('not found');
@@ -342,7 +378,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname.startsWith('/api/')) {
     const isHead = req.method === 'HEAD';
     if (req.method !== 'GET' && !isHead && req.method !== 'POST') {
-      sendJSON(res, 405, { ok: false, error: 'method not allowed' });
+      sendJSON(res, 405, { ok: false, error: 'method not allowed' }, false, req);
       return;
     }
     try {
@@ -355,10 +391,10 @@ const server = http.createServer(async (req, res) => {
       } else {
         result = await routes.GET(pathname + url.search);
       }
-      sendJSON(res, 200, { ok: true, data: result }, isHead);
+      sendJSON(res, 200, { ok: true, data: result }, isHead, req);
     } catch (e) {
       const code = (typeof e.code === 'number' && e.code >= 400 && e.code < 600) ? e.code : 500;
-      sendJSON(res, code, { ok: false, error: e.message || 'internal error', payload: e.payload }, isHead);
+      sendJSON(res, code, { ok: false, error: e.message || 'internal error', payload: e.payload }, isHead, req);
     }
     return;
   }
@@ -383,16 +419,26 @@ const server = http.createServer(async (req, res) => {
     // 本地工具禁止浏览器启发式缓存：no-cache + must-revalidate + ETag，
     // 升级包后必校验并立即拿到新 JS/CSS，未变更时走 304 省去重复读盘与传输。
     const etag = makeEtag(st);
+    const ext = path.extname(filePath);
     const headers = {
-      'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream',
+      'Content-Type': MIME[ext] || 'application/octet-stream',
       'Cache-Control': 'no-cache, must-revalidate',
       'ETag': etag,
+      'Vary': 'Accept-Encoding',
     };
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return; }
     fs.readFile(filePath, (err, buf) => {
       if (err) { res.writeHead(404); res.end('not found'); return; }
+      let out = buf;
+      if (buf.length >= 2048 && acceptsGzip(req) && /^(\.js|\.css|\.html|\.json|\.svg)$/i.test(ext)) {
+        try {
+          out = zlib.gzipSync(buf, { level: 4 });
+          headers['Content-Encoding'] = 'gzip';
+        } catch { out = buf; }
+      }
+      headers['Content-Length'] = out.length;
       res.writeHead(200, headers);
-      res.end(req.method === 'HEAD' ? undefined : buf);
+      res.end(req.method === 'HEAD' ? undefined : out);
     });
   });
 });
@@ -424,9 +470,12 @@ server.once('listening', () => {
     setTimeout(() => {
       if (adapter.mode !== 'service') return;
       adapter.serviceCall('kbase.list', {})
-        .then((r) => console.log('[Q_A Console] kbase.list warm: ok=%s', !!(r && r.ok)))
+        .then((r) => {
+          console.log('[Q_A Console] kbase.list warm: ok=%s', !!(r && r.ok));
+          if (typeof adapter._getKbaseDirsMap === 'function') adapter._getKbaseDirsMap().catch(() => { });
+        })
         .catch(() => { });
-    }, 4500).unref();
+    }, 350).unref();
   });
 });
 function listen() {

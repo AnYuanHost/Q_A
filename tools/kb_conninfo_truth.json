@@ -760,6 +760,171 @@
   "has_script": true
  },
  {
+  "lib": "调试方案群知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "调试方案群调试知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "演示案例调试知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "计算演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "数学演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "三段论逻辑演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "管理范式演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "子智能体演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "ImGui演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "界面框架演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "监控演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "零轮询演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "语境演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "筛选演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "辅助演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "工作坊演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "服务演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "流图维护演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "常量演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "条目维护演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "加载流程演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "依赖分析演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "通信协议演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "本地化同步演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "版本控制演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "知识库发布演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "卸载流程演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "范畴服务演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "映射概述演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "解决方案概述演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "调试方案群演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "演示案例自检演示案例知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
   "lib": "映射概述知识库",
   "has_intent": true,
   "has_script": true
@@ -920,22 +1085,17 @@
   "has_script": false
  },
  {
+  "lib": "演示案例映射概述知识库",
+  "has_intent": true,
+  "has_script": false
+ },
+ {
   "lib": "解决方案概述知识库",
   "has_intent": true,
   "has_script": true
  },
  {
   "lib": "解决方案概述调试知识库",
-  "has_intent": true,
-  "has_script": true
- },
- {
-  "lib": "调试方案群知识库",
-  "has_intent": true,
-  "has_script": true
- },
- {
-  "lib": "调试方案群调试知识库",
   "has_intent": true,
   "has_script": true
  }

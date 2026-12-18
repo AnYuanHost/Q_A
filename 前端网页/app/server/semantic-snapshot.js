@@ -20,8 +20,45 @@
 const fs = require('fs');
 const path = require('path');
 
-const STABLE_ID_Q = 786463;   // B0 epi:q:stable-id
-const OF_TYPE_Q = 786462;     // B0 epi:q:of-type
+const STABLE_ID_Q = 786463;   // Legacy 0xC001F; 0-based Epi_Concepts_KRS (65791) SI = 31
+const OF_TYPE_Q = 786462;     // Legacy 0xC001E; 0-based Epi_Concepts_KRS (65791) SI = 30
+const EPI_CONCEPTS_UID = 65791;
+const KRS_BASE_UID = 65536;
+
+function isStableIdPair(rec, p) {
+    if (!p) return false;
+    if (p.q === STABLE_ID_Q) return true;
+    if (Number(p.qKrs) === EPI_CONCEPTS_UID && Number(p.qTarget) === 31) return true;
+    if (Number(rec && rec.entry) === EPI_CONCEPTS_UID && p.q === 31) return true;
+    return false;
+}
+
+function isOfTypePair(rec, p) {
+    if (!p) return false;
+    if (p.q === OF_TYPE_Q) return true;
+    if (Number(p.qKrs) === EPI_CONCEPTS_UID && Number(p.qTarget) === 30) return true;
+    if (Number(rec && rec.entry) === EPI_CONCEPTS_UID && p.q === 30) return true;
+    return false;
+}
+
+function canonicalQualKey(hostEntry, p) {
+    if (p && p.qKrs != null && p.qTarget != null) {
+        const qe = Number(p.qKrs) === KRS_BASE_UID ? '2' : String(p.qKrs);
+        return qe + ':' + p.qTarget;
+    }
+    if (p && Number(p.q) >= 0x10000) return '2:' + p.q;
+    return String(hostEntry) + ':' + (p ? p.q : 0);
+}
+
+function canonicalMatTarget(hostEntry, m) {
+    if (m && m.refKrs != null && m.refSi != null) {
+        const te = Number(m.refKrs) === KRS_BASE_UID ? '2' : String(m.refKrs);
+        return { key: te + ':' + m.refSi, si: Number(m.refSi), entry: te };
+    }
+    const v = m ? Number(m.v) : 0;
+    if (v >= 0x10000) return { key: '2:' + v, si: v, entry: '2' };
+    return { key: String(hostEntry) + ':' + v, si: v, entry: String(hostEntry) };
+}
 const BATCH = 4;              // 并发页大小（daemon 串行，小批+批间让步避免饿死前台请求）
 const FAIL_ABORT = 12;        // 连续失败阈值：daemon 可能已死，放弃本轮
 const REBUILD_MS = 10 * 60 * 1000;  // 常规重建间隔 10min
@@ -61,20 +98,89 @@ async function buildSemantic() {
 
         const libraries = [];
         const ctxEntry = {};           // context -> 登记 entry
-        const todo = [];   // {entry,context,si,name,size}
+        const objects = {};
+        const idx = { bySi: {}, byStableId: {}, byType: {}, byQuality: {}, incoming: {} };
+        const indexRec = (key, rec) => {
+            objects[key] = rec;
+            if (rec.si >= 0x10000 || !idx.bySi[rec.si]) {
+                idx.bySi[rec.si] = key;
+            }
+            for (const p of (rec.pairs || [])) {
+                const m = p.m || {};
+                const qKey = canonicalQualKey(rec.entry, p);
+                if (!idx.byQuality[qKey]) idx.byQuality[qKey] = [];
+                idx.byQuality[qKey].push(key);
+                const legacyQ = (p.qKrs != null && Number(p.qKrs) === KRS_BASE_UID) ? p.qTarget : p.q;
+                if (legacyQ != null && String(legacyQ) !== qKey) {
+                    if (!idx.byQuality[legacyQ]) idx.byQuality[legacyQ] = [];
+                    idx.byQuality[legacyQ].push(key);
+                }
+                if (m.t === 'bytes' || m.t === 'text') {
+                    if (isStableIdPair(rec, p) && m.v) {
+                        const sid = (m.t === 'bytes'
+                            ? Buffer.from(String(m.v), 'base64').toString('utf8')
+                            : String(m.v)).replace(/\0+$/, '').trim();
+                        if (sid) {
+                            rec.stableId = sid;
+                            idx.byStableId[sid] = key;
+                        }
+                    }
+                } else if (m.t === 'si' || m.t === 'xref') {
+                    const tgt = canonicalMatTarget(rec.entry, m);
+                    if (isOfTypePair(rec, p)) {
+                        rec.type = tgt.si;
+                        rec.typeKey = tgt.key;
+                        if (!idx.byType[tgt.key]) idx.byType[tgt.key] = [];
+                        idx.byType[tgt.key].push(key);
+                        if (!idx.byType[tgt.si]) idx.byType[tgt.si] = [];
+                        idx.byType[tgt.si].push(key);
+                    }
+                    if (!idx.incoming[tgt.key]) idx.incoming[tgt.key] = [];
+                    idx.incoming[tgt.key].push({ host: key, q: p.q, qKey });
+                    if (String(tgt.si) !== tgt.key) {
+                        if (!idx.incoming[tgt.si]) idx.incoming[tgt.si] = [];
+                        idx.incoming[tgt.si].push({ host: key, q: p.q, qKey });
+                    }
+                }
+            }
+        };
+
+        // 优先直接从磁盘 merged.txt/<SI>.txt 索引构建（~200ms 零 IPC 阻塞），
+        // 仅对无本地目录的挂载库回退 kbase.objects / kbase.object IPC。
+        const diskIdx = typeof adapter._ensureDiskSiIndex === 'function'
+            ? await adapter._ensureDiskSiIndex() : null;
+        const dirsMap = typeof adapter._getKbaseDirsMap === 'function'
+            ? await adapter._getKbaseDirsMap() : new Map();
+
+        const todo = [];   // {entry,context,si,name,size} — 仅磁盘未命中的兜底队列
+        let read = 0;
+        let expectedTotal = 0;
         for (const b of rows) {
             if (!b.mounted || b.context == null) continue;
             ctxEntry[b.context] = b.id;
+            const dir = b.dir || dirsMap.get(Number(b.id)) || (Number(b.id) === 2 ? 'KRS_Base' : path.basename(b.folder || b.path || ''));
             libraries.push({
                 id: b.id, context: b.context, name: b.name,
                 depends: b.depends || [], objects: b.objects || 0,
-                revision: libRevision(b.folder || b.path),
+                revision: libRevision(dir || b.folder || b.path),
             });
+            const diskObjs = (diskIdx && dir && typeof adapter._buildDiskSemanticRecords === 'function')
+                ? await adapter._buildDiskSemanticRecords(dir, Number(b.context), b.id)
+                : null;
+            if (diskObjs && diskObjs.length > 0) {
+                expectedTotal += diskObjs.length;
+                for (const rec of diskObjs) {
+                    indexRec(b.id + ':' + rec.si, rec);
+                    read++;
+                }
+                continue;
+            }
             const r = await svc.call('kbase.objects',
                 { context: Number(b.context) }, { timeoutMs: 12000 });
             const objs = (r && r.ok && r.payload) || [];
             for (const o of objs) {
                 if (!o || o.si == null) continue;
+                expectedTotal++;
                 todo.push({
                     entry: b.id, context: Number(b.context),
                     si: o.si, name: o.name || null, size: o.size || 0,
@@ -82,53 +188,23 @@ async function buildSemantic() {
             }
         }
 
-        const objects = {};
-        const idx = { bySi: {}, byStableId: {}, byType: {}, byQuality: {}, incoming: {} };
-        SEM.progress = { done: 0, total: todo.length, startedAt };
+        SEM.progress = { done: read, total: expectedTotal, startedAt };
         let failStreak = 0;
-        let read = 0;
 
         for (let i = 0; i < todo.length; i += BATCH) {
             const batch = todo.slice(i, i + BATCH);
             await Promise.all(batch.map(async (it) => {
                 const key = it.entry + ':' + it.si;
                 try {
-                    // raw：bytes 质料保 Buffer → base64，与 getKBaseObject 契约一致
                     const r = await svc.call('kbase.object',
                         { context: it.context, si: it.si }, { timeoutMs: 10000, raw: true });
                     if (!r || !r.ok) throw new Error((r && r.err) || 'read_failed');
                     const pairs = Array.isArray(r.payload && r.payload.pairs)
                         ? svc.kbaseObjectToWire(r.payload).pairs : [];
-                    const rec = {
+                    indexRec(key, {
                         si: it.si, entry: it.entry, context: it.context,
                         name: it.name, size: it.size, pairs,
-                    };
-                    objects[key] = rec;
-                    idx.bySi[it.si] = key;
-                    for (const p of pairs) {
-                        const m = p.m || {};
-                        if (!idx.byQuality[p.q]) idx.byQuality[p.q] = [];
-                        idx.byQuality[p.q].push(key);
-                        if (m.t === 'bytes' || m.t === 'text') {
-                            if (p.q === STABLE_ID_Q && m.v) {
-                                const sid = (m.t === 'bytes'
-                                    ? Buffer.from(String(m.v), 'base64').toString('utf8')
-                                    : String(m.v)).replace(/\0+$/, '').trim();
-                                if (sid) {
-                                    rec.stableId = sid;
-                                    idx.byStableId[sid] = key;
-                                }
-                            }
-                        } else if (m.t === 'si' || m.t === 'xref') {
-                            if (p.q === OF_TYPE_Q) {
-                                rec.type = m.v;
-                                if (!idx.byType[m.v]) idx.byType[m.v] = [];
-                                idx.byType[m.v].push(key);
-                            }
-                            if (!idx.incoming[m.v]) idx.incoming[m.v] = [];
-                            idx.incoming[m.v].push({ host: key, q: p.q });
-                        }
-                    }
+                    });
                     read++; failStreak = 0;
                 } catch (e) {
                     failStreak++;
@@ -145,9 +221,9 @@ async function buildSemantic() {
             snapshotId: 'sem-' + startedAt.toString(36),
             createdAt: startedAt,
             buildMs: Date.now() - startedAt,
-            completeness: read >= todo.length ? 'complete' : 'partial',
+            completeness: read >= expectedTotal ? 'complete' : 'partial',
             consistency: 'paged-no-txn',
-            missing: todo.length - read,
+            missing: Math.max(0, expectedTotal - read),
             libraries,
             ctxEntry,
             objects,
@@ -200,6 +276,7 @@ function meta() {
 
 function snapOrThrow() {
     if (SEM.snap) return SEM.snap;
+    ensureBuild();
     const e = new Error('语义快照尚未就绪' +
         (SEM.progress ? `（构建中 ${SEM.progress.done}/${SEM.progress.total}）` : ''));
     e.code = 503;
@@ -207,10 +284,19 @@ function snapOrThrow() {
     throw e;
 }
 
-function nameOf(snap, si) {
-    const k = snap.indexes.bySi[si];
+function nameOf(snap, siOrKey) {
+    if (siOrKey != null && snap.objects[siOrKey]) {
+        return snap.objects[siOrKey].name || null;
+    }
+    const k = snap.indexes.bySi[siOrKey];
     const o = k && snap.objects[k];
     return (o && o.name) || null;
+}
+
+function resolveTargetKey(snap, hostEntry, m) {
+    const tgt = canonicalMatTarget(hostEntry, m);
+    if (snap.objects[tgt.key]) return tgt.key;
+    return snap.indexes.bySi[tgt.si] || null;
 }
 
 /** 对象详情：pairs + 质性/质料名解析（快照内完成） */
@@ -222,10 +308,12 @@ function objectDetail(key) {
     if (!o) { const e = new Error('本快照未包含对象 ' + key); e.code = 404; throw e; }
     const pairs = o.pairs.map((p) => {
         const m = p.m || {};
-        const out = { q: p.q, qualityName: nameOf(snap, p.q), m };
+        const qKey = canonicalQualKey(o.entry, p);
+        const out = { q: p.q, qKey, qualityName: nameOf(snap, qKey) || nameOf(snap, p.q), m };
+        if (p.qKrs != null) { out.qKrs = p.qKrs; out.qTarget = p.qTarget; }
         if (m.t === 'si' || m.t === 'xref') {
-            out.targetKey = snap.indexes.bySi[m.v] || null;
-            out.targetName = nameOf(snap, m.v);
+            out.targetKey = resolveTargetKey(snap, o.entry, m);
+            out.targetName = (out.targetKey && nameOf(snap, out.targetKey)) || nameOf(snap, m.v);
             if (!out.targetKey) out.unresolved = true;   // 引用未解析
         }
         return out;
@@ -234,6 +322,7 @@ function objectDetail(key) {
         snapshotId: snap.snapshotId, completeness: snap.completeness,
         si: o.si, entry: o.entry, context: o.context,
         name: o.name, stableId: o.stableId || null, type: o.type || null,
+        typeKey: o.typeKey || null,
         pairs,
     };
 }
@@ -241,17 +330,17 @@ function objectDetail(key) {
 /** findIncoming：区分质性引用（byQuality）与质料引用（incoming） */
 function incoming(si) {
     const snap = snapOrThrow();
-    si = Number(si);
-    const mats = (snap.indexes.incoming[si] || []).map((r) => ({
+    const lookup = String(si).includes(':') ? String(si) : Number(si);
+    const mats = (snap.indexes.incoming[lookup] || []).map((r) => ({
         host: r.host, hostName: snap.objects[r.host] && snap.objects[r.host].name,
-        q: r.q, qualityName: nameOf(snap, r.q),
+        q: r.q, qualityName: nameOf(snap, r.qKey || r.q),
     }));
-    const quses = (snap.indexes.byQuality[si] || []).map((k) => ({
+    const quses = (snap.indexes.byQuality[lookup] || []).map((k) => ({
         host: k, hostName: snap.objects[k] && snap.objects[k].name,
     }));
     return {
-        snapshotId: snap.snapshotId, si,
-        name: nameOf(snap, si),
+        snapshotId: snap.snapshotId, si: lookup,
+        name: nameOf(snap, lookup),
         asMaterial: mats,        // 谁把它作质料（"谁引用了它"，不推断方向语义）
         asQuality: quses,        // 谁把它作质性（对象作质性的使用点）
     };
@@ -260,10 +349,10 @@ function incoming(si) {
 /** findQualityUses：以该对象作质性的宿主清单 */
 function qualityUses(q) {
     const snap = snapOrThrow();
-    q = Number(q);
+    const lookup = String(q).includes(':') ? String(q) : Number(q);
     return {
-        snapshotId: snap.snapshotId, quality: q, qualityName: nameOf(snap, q),
-        hosts: (snap.indexes.byQuality[q] || []).map((k) => ({
+        snapshotId: snap.snapshotId, quality: lookup, qualityName: nameOf(snap, lookup),
+        hosts: (snap.indexes.byQuality[lookup] || []).map((k) => ({
             key: k, name: snap.objects[k] && snap.objects[k].name,
         })),
     };
@@ -291,24 +380,26 @@ function walk(params) {
         const cur = queue.shift();
         const o = snap.objects[cur.k];
         nodes.push({
-            key: cur.k, si: o.si, name: o.name,
+            key: cur.k, si: o.si, entry: o.entry, name: o.name,
             stableId: o.stableId || null, depth: cur.d, path: cur.path,
         });
         if (cur.d >= maxDepth) continue;
         for (const p of o.pairs) {
             const m = p.m || {};
             if (m.t !== 'si' && m.t !== 'xref') continue;
-            const tk = snap.indexes.bySi[m.v];
+            const tk = resolveTargetKey(snap, o.entry, m);
+            const qKey = canonicalQualKey(o.entry, p);
+            const toSi = m.refSi != null ? m.refSi : m.v;
             edges.push({
-                from: cur.k, q: p.q, qualityName: nameOf(snap, p.q),
-                to: tk || null, toSi: m.v, toName: nameOf(snap, m.v),
+                from: cur.k, q: p.q, qualityName: nameOf(snap, qKey) || nameOf(snap, p.q),
+                to: tk || null, toSi, toName: (tk && nameOf(snap, tk)) || nameOf(snap, toSi),
                 unresolved: !tk,
             });
             if (tk && !visited.has(tk)) {
                 visited.add(tk);
                 queue.push({
                     k: tk, d: cur.d + 1,
-                    path: cur.path.concat([{ q: p.q, si: m.v }]),
+                    path: cur.path.concat([{ q: p.q, si: toSi, to: tk }]),
                 });
             }
         }

@@ -8,10 +8,12 @@
 #include"KRS_Lib/h.cpp/All_KRS_Lib.h"
 #include"Polling_Base/h.cpp/All_Polling_Base.h"
 #include"KRS_Base/h.cpp/All_KRS_Base.h"
+#include"Fast_CMD/h.cpp/Dictionaries_CMD.h"
 #include"ServiceObjectIO.h"
 #include"Solution/h.cpp/All_Solution.h"
 
 #include<Windows.h>
+#include<fstream>
 #include<string>
 #include<vector>
 #include<algorithm>
@@ -1083,11 +1085,119 @@ void ReleaseOrderDeep(Element& E)
 				if (ObjSI.KeySpace == nullptr || ObjSI.Size == 0 || ObjSI.Size > 4) {
 					continue;
 				}
-				if (SuperIndexToUIntFunction(ObjSI, UIntE) && GetUIntElement(UIntE) != 0) {
+				if (SuperIndexToUIntFunction(ObjSI, UIntE)) {
 					Out.insert(GetUIntElement(UIntE));
 				}
 			}
 		}
+	}
+
+	// 仅收集指定语境 CtxUInt 子检索器内已挂载的对象超索引（0基知识库隔离判定用）。
+	void SvcCollectContextMountedSIs(Element& EES, unsigned int CtxUInt,
+		Element& UIntE, std::unordered_set<unsigned int>& Out)
+	{
+		Element* Sub = SvcFindSubEES(EES, CtxUInt, UIntE);
+		if (Sub == nullptr) return;
+		Element& SubEle = GetEleOrder(*Sub, EES_Base_Struct::SubEESEle);
+		if (!ElementOrderSetTest(SubEle, ElementOrderSet) ||
+			GetEleOrderSize(SubEle) <= SuperIndexSubEES_Struct::SEES_SI_Parameter) {
+			return;
+		}
+		Element& SISP = GetEleOrder(SubEle, SuperIndexSubEES_Struct::SEES_SI_Parameter);
+		if (!ElementOrderSetTest(SISP, ElementOrderSet) ||
+			GetEleOrderSize(SISP) <= SuperIndexSubEES_Struct::SEES_SI_End ||
+			!UIntSetTest(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_PageSize), UIntSet) ||
+			!UIntSetTest(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_End), UIntSet)) {
+			return;
+		}
+		unsigned int PageSize = GetUIntElement(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_PageSize));
+		unsigned int Total = GetUIntElement(GetEleOrder(SISP, SuperIndexSubEES_Struct::SEES_SI_End));
+		Element& Pages = GetEleOrder(SubEle, SuperIndexSubEES_Struct::SEES_SI_Order);
+		unsigned int PageCount = GetEleOrderSize(Pages);
+		if (PageSize == 0 || !ElementOrderSetTest(Pages, ElementOrderSet)) return;
+		for (unsigned int ObjI = 0; ObjI < Total; ObjI++) {
+			unsigned int PageIdx = ObjI / PageSize;
+			if (PageIdx >= PageCount) break;
+			Element& Page = GetEleOrder(Pages, PageIdx);
+			unsigned int SlotSI = (ObjI % PageSize) * 3;
+			if (SlotSI >= GetEleOrderSize(Page)) break;
+			Element& ObjSI = GetEleOrder(Page, SlotSI);
+			if (!SuperIndexSetTest(ObjSI, SuperIndexSet) ||
+				ObjSI.KeySpace == nullptr || ObjSI.Size == 0 || ObjSI.Size > 4) {
+				continue;
+			}
+			if (SuperIndexToUIntFunction(ObjSI, UIntE)) {
+				Out.insert(GetUIntElement(UIntE));
+			}
+		}
+	}
+
+	// 统一判定意向性序偶 (Q, Mat) 的质料是否为对象超索引引用（支持 0基 1..4 字节本库引用与 [0x02000000, 0x03000000) 跨库代理符号）。
+	static bool SvcDetectMaterialSI(Element& EES, unsigned int CtxUInt,
+		unsigned int ObjUInt, unsigned int Q, Element& Mat, Element& UIntE,
+		const std::unordered_set<unsigned int>& LocalMountedSI,
+		unsigned int& OutValU, unsigned int& OutRefKrsU, unsigned int& OutRefObjU)
+	{
+		OutValU = 0; OutRefKrsU = 0; OutRefObjU = 0;
+		if (Mat.KeySpace == nullptr || Mat.Size == 0 || Mat.Size > 4) return false;
+
+		unsigned int QBase = (ObjUInt >= 0x10000u) ? (ObjUInt & 0xFFFF0000u) : 0u;
+		unsigned int RelQ = (Q >= QBase && Q < QBase + 0x10000u) ? (Q - QBase) : 0xFFFFFFFFu;
+		// 结构性非SI质性（CannedData/ShowStream/源码与参数文件/节点数）绝不按 SI 解析
+		if (RelQ == 2u || RelQ == 4u || RelQ == 9u || RelQ == 10u || RelQ == 11u || RelQ == 25u) {
+			return false;
+		}
+		if (ObjUInt >= 0x10000u && (Q == 66170u || Q == 66171u || (Q >= 66226u && Q <= 66233u))) {
+			return false;
+		}
+		if (Q >= IntentionalitySuperIndex::CoreKRSCrossSymbolBase &&
+			Q < IntentionalitySuperIndex::CoreKRSCrossSymbolEnd) {
+			unsigned int QK = 0, QO = 0;
+			if (CoreKRSResolveCrossSymbolInContext(EES, CtxUInt, Q, QK, QO)) {
+				if (QK == 65536u && (QO == 65538u || QO == 65540u || QO == 66170u || QO == 66171u ||
+					(QO >= 66226u && QO <= 66233u))) return false;
+				if (QK == 65791u && QO >= 31u && QO <= 34u) return false;
+			}
+		}
+		// 排除带 NUL 结尾的纯可见 ASCII 短字符串（如 "1\0"、"+\0"）
+		if (Mat.Size >= 2 && (unsigned char)Mat.KeySpace[Mat.Size - 1] == 0u) {
+			bool AllAscii = true;
+			for (unsigned int Bi = 0; Bi + 1 < Mat.Size; ++Bi) {
+				unsigned char Ch = (unsigned char)Mat.KeySpace[Bi];
+				if (Ch < 0x20u || Ch >= 0x7Fu) { AllAscii = false; break; }
+			}
+			if (AllAscii) return false;
+		}
+		if (!SuperIndexToUIntFunction(Mat, UIntE)) return false;
+		unsigned int V = GetUIntElement(UIntE);
+		{
+			Element Canon;
+			UIntToSuperIndexFunction(UIntE, Canon);
+			bool Exact = (Canon.KeySpace != nullptr && Canon.Size == Mat.Size &&
+				memcmp(Canon.KeySpace, Mat.KeySpace, Mat.Size) == 0);
+			ReleaseElementFunction(EmptyElement, Canon);
+			if (!Exact) return false;
+		}
+		// 1) 跨库代理符号 [0x02000000, 0x03000000)
+		if (V >= IntentionalitySuperIndex::CoreKRSCrossSymbolBase &&
+			V < IntentionalitySuperIndex::CoreKRSCrossSymbolEnd) {
+			unsigned int TK = 0, TO = 0;
+			if (CoreKRSResolveCrossSymbolInContext(EES, CtxUInt, V, TK, TO)) {
+				OutValU = V;
+				OutRefKrsU = TK;
+				OutRefObjU = TO;
+				return true;
+			}
+			return false;
+		}
+		// 2) 本库已挂载对象（0基库排除 0..3 存储头对象，以及对象 4 上的 {38 -> 77/0} 结构标记）
+		if (ObjUInt == 4u && RelQ == 38u && (V == 77u || V == 0u)) return false;
+		unsigned int MinLocal = (ObjUInt >= 0x10000u) ? 0x10000u : 4u;
+		if (V >= MinLocal && V != ObjUInt && LocalMountedSI.find(V) != LocalMountedSI.end()) {
+			OutValU = V;
+			return true;
+		}
+		return false;
 	}
 
 	// 统计语境 SubEES 中已占用对象项数（页内每对象3槽，槽0=SI）。
@@ -1417,7 +1527,7 @@ void ReleaseOrderDeep(Element& E)
 
 		std::vector<Element> Store;
 		std::unordered_set<unsigned int> MountedSI;
-		SvcCollectMountedSIs(EES, UIntE, MountedSI);
+		SvcCollectContextMountedSIs(EES, CtxUInt, UIntE, MountedSI);
 		if (Sub != nullptr) {
 			// SuperIndexSubEES 元素布局（3 槽）：{SI, PageOrder, Parameter}
 			// Parameter = {Occupied, Asc, PageSize, ExpandPage, RetainPage, End, LazySize}
@@ -1452,7 +1562,6 @@ void ReleaseOrderDeep(Element& E)
 						}
 						SuperIndexToUIntFunction(ObjSI, UIntE);
 						unsigned int SI = GetUIntElement(UIntE);
-						if (SI == 0) continue;
 
 						std::string Name;
 						std::vector<unsigned int> Refs;
@@ -1475,33 +1584,21 @@ void ReleaseOrderDeep(Element& E)
 								for (unsigned int P = 0; P < GetEleOrderSize(PairTable); P++) {
 									Element& Pr = GetEleOrder(PairTable, P);
 									if (!ElementOrderSetTest(Pr, ElementOrderSet) || GetEleOrderSize(Pr) < 2) continue;
+									Element& QS = GetEleOrder(Pr, 0);
+									if (QS.KeySpace == nullptr || QS.Size == 0 || QS.Size > 4) continue;
+									if (!SuperIndexToUIntFunction(QS, UIntE)) continue;
+									unsigned int Q = GetUIntElement(UIntE);
 									Element& MatRef = GetEleOrder(Pr, 1);
-									// ===== 质性指向判定（与 kbase.object 的 MatIsSI 对齐）=====
-									// 「指向」的语义：这个**质性序偶的质料**本身就是一个对象
-									// 超索引，指向另一个已挂载的真实对象。三条约束缺一不可：
-									//   1. 质料长度 2..4。超索引是双射 base-256 编码，1 字节
-									//      只能编码 0..255，不可能指向任何已分配对象（内核段
-									//      从 0x10000 起）。原先允许 1 字节，会把布尔/小整数
-									//      质料误判成引用。
-									//   2. 解码值必须落在**已挂载**集合内。纯编码启发（「2 字节
-									//      即 SI」）会把短文本、UInt 字段误标为边。
-									//   3. 不能指向自身。自引用不是有效的关系边。
-									// 三条同时满足才 push —— 即「质性指向才连接」。
-									if (MatRef.KeySpace != nullptr &&
-										MatRef.Size >= 2 && MatRef.Size <= 4 &&
-										SuperIndexToUIntFunction(MatRef, UIntE) &&
-										GetUIntElement(UIntE) != 0 &&
-										GetUIntElement(UIntE) != SI &&
-										MountedSI.find(GetUIntElement(UIntE)) != MountedSI.end()) {
-										Refs.push_back(GetUIntElement(UIntE));
+									unsigned int RefV = 0, RefKrs = 0, RefObj = 0;
+									if (SvcDetectMaterialSI(EES, CtxUInt, SI, Q, MatRef, UIntE,
+										MountedSI, RefV, RefKrs, RefObj)) {
+										Refs.push_back(RefV);
 									}
 								}
 							}
 							Element Idx, ShowSI;
 							NewUIntElementFunction(EmptyElement, Idx);
-							// ShowStream quality = object segment base + ShowStream
-							// (kernel 0x10000, service 0x80000, ...).
-							GetUIntElement(UIntE) = (SI & 0xFFFF0000u) +
+							GetUIntElement(UIntE) = (SI >= 0x10000u ? (SI & 0xFFFF0000u) : 0u) +
 								IntentionalitySuperIndex::ShowStream;
 							UIntToSuperIndexFunction(UIntE, ShowSI);
 							GetEleOrder(ParaOrder, 0) |= ShowSI;
@@ -1609,7 +1706,7 @@ void ReleaseOrderDeep(Element& E)
 		unsigned int ObjSize = ObjEle.Size;
 		std::vector<Element> PairStore;
 		std::unordered_set<unsigned int> MountedSI;
-		SvcCollectMountedSIs(EES, UIntElement, MountedSI);
+		SvcCollectContextMountedSIs(EES, CtxUInt, UIntElement, MountedSI);
 		if (ObjEle.KeySpace != nullptr &&
 			ElementOrderSetTest(ObjEle, ElementOrderSet) &&
 			GetEleOrderSize(ObjEle) >= 1 &&
@@ -1623,9 +1720,6 @@ void ReleaseOrderDeep(Element& E)
 					continue;
 				}
 				Element& QS = GetEleOrder(Pr, 0);
-				// 超索引为双射 base-256 编码，长度 1–4 字节：内核段（如 65540）
-				// 仅 2 字节，高段 3 字节——原恒 3 字节过滤会丢弃全部内核段
-				// 质性序偶及指向内核对象的引用。
 				if (QS.KeySpace == nullptr || QS.Size == 0 || QS.Size > 4) {
 					continue;
 				}
@@ -1633,33 +1727,38 @@ void ReleaseOrderDeep(Element& E)
 				unsigned int Q = GetUIntElement(UIntElement);
 				Element& Mat = GetEleOrder(Pr, 1);
 
-				if (Q == (ObjUInt & 0xFFFF0000u) + IntentionalitySuperIndex::ShowStream &&
+				unsigned int LocalShowQ = (ObjUInt >= 0x10000u ? (ObjUInt & 0xFFFF0000u) : 0u) +
+					IntentionalitySuperIndex::ShowStream;
+				if (Q == LocalShowQ &&
 					Mat.KeySpace != nullptr && Mat.Size > 0) {
 					Name = TextToUtf8(Mat.KeySpace, Mat.Size);
 				}
 
+				unsigned int QKrsU = 0, QTargetU = 0;
+				bool HasQCross = (Q >= IntentionalitySuperIndex::CoreKRSCrossSymbolBase &&
+					Q < IntentionalitySuperIndex::CoreKRSCrossSymbolEnd) &&
+					CoreKRSResolveCrossSymbolInContext(EES, CtxUInt, Q, QKrsU, QTargetU);
+
 				Element QP, MP, It;
 				SvcUIntPkg(Q, QP);
-				Element TU;
-				NewUIntElementFunction(EmptyElement, TU);
-				// SI 质料判定：解码值必须指向已挂载的真实对象——纯编码启发
-				// （原"3 字节即 SI"规则）会把 .md/短文本/UInt 字段误标为引用。
-				// 与 kbase.objects 的 refs 判定保持**完全一致**：
-				// 长度 2..4、解码值已挂载、非零。此前这里写死 (2||3)，
-				// 而 kbase.objects 允许 2..4，两处结果会不一致——
-				// 同一对象在图谱（走 objects）与详情（走 object）里
-				// 可能显示出不同数量的出向引用。
-				bool MatIsSI = Mat.KeySpace != nullptr &&
-					Mat.Size >= 2 && Mat.Size <= 4 &&
-					SuperIndexToUIntFunction(Mat, TU) &&
-					GetUIntElement(TU) != 0 &&
-					MountedSI.find(GetUIntElement(TU)) != MountedSI.end();
+				unsigned int RefV = 0, RefKrsU = 0, RefObjU = 0;
+				bool MatIsSI = SvcDetectMaterialSI(EES, CtxUInt, ObjUInt, Q, Mat,
+					UIntElement, MountedSI, RefV, RefKrsU, RefObjU);
 				if (MatIsSI) {
 					Element TP, VP;
 					SvcStrPkgN("si", TP);
-					SvcUIntPkg(GetUIntElement(TU), VP);
-					SvcObjPkg({ {"t",&TP},{"v",&VP} }, MP);
-					ReleaseElementFunction(EmptyElement, TU);
+					SvcUIntPkg(RefV, VP);
+					if (RefKrsU != 0) {
+						Element RKP, RSP;
+						SvcUIntPkg(RefKrsU, RKP);
+						SvcUIntPkg(RefObjU, RSP);
+						SvcObjPkg({ {"t",&TP},{"v",&VP},{"refKrs",&RKP},{"refSi",&RSP} }, MP);
+						ReleaseElementFunction(EmptyElement, RKP);
+						ReleaseElementFunction(EmptyElement, RSP);
+					}
+					else {
+						SvcObjPkg({ {"t",&TP},{"v",&VP} }, MP);
+					}
 					ReleaseElementFunction(EmptyElement, TP);
 					ReleaseElementFunction(EmptyElement, VP);
 				}
@@ -1679,8 +1778,17 @@ void ReleaseOrderDeep(Element& E)
 					ReleaseElementFunction(EmptyElement, TP);
 					ReleaseElementFunction(EmptyElement, VP);
 				}
-				ReleaseElementFunction(EmptyElement, TU);
-				SvcObjPkg({ {"q",&QP},{"m",&MP} }, It);
+				if (HasQCross) {
+					Element QKP, QTP;
+					SvcUIntPkg(QKrsU, QKP);
+					SvcUIntPkg(QTargetU, QTP);
+					SvcObjPkg({ {"q",&QP},{"qKrs",&QKP},{"qTarget",&QTP},{"m",&MP} }, It);
+					ReleaseElementFunction(EmptyElement, QKP);
+					ReleaseElementFunction(EmptyElement, QTP);
+				}
+				else {
+					SvcObjPkg({ {"q",&QP},{"m",&MP} }, It);
+				}
 				PairStore.push_back(It);
 				ReleaseElementFunction(EmptyElement, QP);
 				ReleaseElementFunction(EmptyElement, MP);
@@ -1839,6 +1947,7 @@ void ReleaseOrderDeep(Element& E)
 	__declspec(noinline) static bool InspectQFlowNodeTouch(Element& Node)
 	{
 		__try {
+			using namespace QuestionNode_Struct;
 			unsigned int FCount = GetEleOrderSize(Node);
 			if (FCount > 16) { FCount = 16; }
 			for (unsigned int F = 0; F < FCount; F++) {
@@ -1847,7 +1956,11 @@ void ReleaseOrderDeep(Element& E)
 				volatile char T0 = Sub.KeySpace[0];
 				volatile char T1 = Sub.KeySpace[Sub.Size - 1];
 				(void)T0; (void)T1;
-				if (Sub.Size >= sizeof(Element) &&
+				// 仅前驱序（AntecedentQuestionOrder）与后继序（PostQuestionOrder）是 ElementOrder；
+				// MapInformation 等裸字节流在长度为 16*k（如 15 字符+"\\0"=16B 的 DemoSolveVerify/CalcResultError）时
+				// 绝不可按 Element* 数组解引用，否则 ASCII 字节会被当成野指针触发 AV 并误判存活节点已回收（done）。
+				if ((F == AntecedentQuestionOrder || F == PostQuestionOrder) &&
+					Sub.Size >= sizeof(Element) &&
 					Sub.Size % sizeof(Element) == 0) {
 					unsigned int SCount = GetEleOrderSize(Sub);
 					if (SCount > 64) { SCount = 64; }
@@ -2126,9 +2239,11 @@ void ReleaseOrderDeep(Element& E)
 			std::string MI;
 			std::vector<unsigned int> Ante;
 			unsigned int Flags = 0;
+			bool Replaced = false;
 		};
 		struct ChainBuild {
 			std::string Key; unsigned int Start = 0, End = 0;
+			unsigned int ReplaceAddr = UINT_MAX;
 			std::set<unsigned int> Live;
 			std::vector<SnapN> Snaps;
 			unsigned int PostAddr = 0; bool HasPost = false;
@@ -2203,6 +2318,11 @@ void ReleaseOrderDeep(Element& E)
 							}
 							B.Snaps.push_back(S);
 						}
+					}
+					if (GetEleOrderSize(Row) > 4 &&
+						GetEleOrder(Row, 4).KeySpace != nullptr &&
+						GetEleOrder(Row, 4).Size == sizeof(unsigned int)) {
+						B.ReplaceAddr = GetUIntElement(GetEleOrder(Row, 4));
 					}
 					if (B.Key.empty() || (B.End <= B.Start && B.Snaps.empty())) continue;
 					TrackKeys.insert(B.Key);
@@ -2316,8 +2436,19 @@ void ReleaseOrderDeep(Element& E)
 			return -1;
 		};
 
-		// 投递->构建配对：同键先到先得（重复投递依序对应各次构建）。
+		// 投递->构建配对：优先按构建时精确被替换的占位地址 ReplaceAddr 匹配，
+		// 其次退回同键先到先得（重复投递依序对应各次构建）。
 		for (unsigned int bi = 0; bi < Builds.size(); bi++) {
+			if (Builds[bi].ReplaceAddr != UINT_MAX) {
+				for (auto& P : Posts) {
+					if (!P.Used && P.Key == Builds[bi].Key && P.Addr == Builds[bi].ReplaceAddr) {
+						Builds[bi].PostAddr = P.Addr; Builds[bi].HasPost = true;
+						P.Used = true;
+						break;
+					}
+				}
+				if (Builds[bi].HasPost) continue;
+			}
 			for (auto& P : Posts) {
 				if (!P.Used && P.Key == Builds[bi].Key) {
 					Builds[bi].PostAddr = P.Addr; Builds[bi].HasPost = true;
@@ -2702,45 +2833,93 @@ void ReleaseOrderDeep(Element& E)
 			// at execute time; OwnerOf resolves it to the parent chain.
 			unsigned int PosterA = 0;
 			for (auto& P : Posts) { if (C.HasPost && P.Key == C.Key && P.Addr == C.PostAddr) { PosterA = P.Poster; break; } }
-			if (PosterA != 0) {
+			if (PosterA != 0 && PosterA != UINT_MAX) {
 				int Pj2 = -1;
 				unsigned int FromA = PosterA;
+				std::string FromMI;
+				auto IsPostMapMI = [](const std::string& M) -> bool {
+					return M == "CalcPostKeyedTask" || M == "CalcPostKeyedIf" ||
+						M == "BootstrapPostIf" || M == "BootstrapPostInspireQuestion";
+				};
+				// 仅在 cj 之前已构建的父链中逆序解析 PosterA，避免后续子链复用该 QFM 槽位后反向篡改父链归属。
 				for (int pi3 = (int)cj - 1; pi3 >= 0 && Pj2 < 0; pi3--) {
 					for (auto& S3 : Builds[pi3].Snaps) {
-						if (S3.Addr == PosterA && S3.MI == "CalcPostKeyedTask") {
-							Pj2 = pi3; break;
+						if (S3.Addr == PosterA && IsPostMapMI(S3.MI)) {
+							Pj2 = pi3; FromA = S3.Addr; FromMI = S3.MI; break;
 						}
 					}
 				}
 				for (int pi3 = (int)cj - 1; pi3 >= 0 && Pj2 < 0; pi3--) {
 					for (auto& S3 : Builds[pi3].Snaps) {
-						if (S3.MI == "CalcPostKeyedTask") {
-							Pj2 = pi3; FromA = S3.Addr; break;
+						if (S3.Addr == PosterA) {
+							Pj2 = pi3; FromA = S3.Addr; FromMI = S3.MI; break;
 						}
 					}
 				}
-				if (Pj2 < 0) Pj2 = OwnerOf(PosterA);
+				for (int pi3 = (int)cj - 1; pi3 >= 0 && Pj2 < 0; pi3--) {
+					for (auto& S3 : Builds[pi3].Snaps) {
+						if (IsPostMapMI(S3.MI)) {
+							Pj2 = pi3; FromA = S3.Addr; FromMI = S3.MI; break;
+						}
+					}
+				}
+				for (int pi3 = (int)cj - 1; pi3 >= 0 && Pj2 < 0; pi3--) {
+					if (PosterA >= Builds[pi3].Start && PosterA < Builds[pi3].End) {
+						Pj2 = pi3; break;
+					}
+				}
 				if (Pj2 >= 0 && Pj2 < (int)cj) {
-					Element FP, TP, KP2, E;
+					Element FP, TP, KP2, SJ, E;
 					std::string PPfx2 = "c" + std::to_string(Pj2) + "_";
 					SvcStrPkgN(PPfx2 + "n" + std::to_string(FromA), FP);
 					SvcStrPkgN(CPfx + "n" + std::to_string(To), TP);
 					SvcStrPkg("replace", 7, KP2);
-					SvcObjPkg({ {"from",&FP},{"to",&TP},{"kind",&KP2} }, E);
+					// 若投递源是待启发问题节点自身派生的前置专属筛选方案（如 RealCalc 门控抛出的 CalcRealCalcFilter），
+					// 标记 suppressJoin=1，避免筛选辅助子链在原问题尚未被真正替换完成前就向后继节点画汇聚边。
+					bool IsAuxFilterPost = (!FromMI.empty() && !IsPostMapMI(FromMI) && FromMI != C.Key);
+					SvcUIntPkg(IsAuxFilterPost ? 1u : 0u, SJ);
+					SvcObjPkg({ {"from",&FP},{"to",&TP},{"kind",&KP2},{"suppressJoin",&SJ} }, E);
 					LinkEs.push_back(E);
 					MergedE.push_back(E);
 					ReleaseElementFunction(EmptyElement, FP);
 					ReleaseElementFunction(EmptyElement, TP);
 					ReleaseElementFunction(EmptyElement, KP2);
+					ReleaseElementFunction(EmptyElement, SJ);
 					Builds[cj].ParentKey = Builds[Pj2].Key;
 					continue;
 				}
 			}
-			for (unsigned int pj = 0; pj < cj; pj++) {
-				bool Hit2 = false;
+			// 图内启发占位（Untractable）一对一替换归属：
+			// 1) 优先按本次构建记录的真实被替换槽位 C.ReplaceAddr 在 cj 之前的最近父链中精确匹配并标记 Replaced=true；
+			// 2) 若无 ReplaceAddr，则按序消费首个尚未被替换的同名启发占位，杜绝串行多次抛出同名问题时全部挂到首个节点。
+			bool LinkedInPlace = false;
+			if (C.ReplaceAddr != UINT_MAX) {
+				for (int pj = (int)cj - 1; pj >= 0 && !LinkedInPlace; pj--) {
+					std::string PPfx = "c" + std::to_string(pj) + "_";
+					for (auto& S : Builds[pj].Snaps) {
+						if (S.Replaced || !(S.Flags & 0x100) || S.MI != C.Key || S.Addr != C.ReplaceAddr) continue;
+						S.Replaced = true;
+						Element FP, TP, KP2, E;
+						SvcStrPkgN(PPfx + "n" + std::to_string(S.Addr), FP);
+						SvcStrPkgN(CPfx + "n" + std::to_string(To), TP);
+						SvcStrPkg("replace", 7, KP2);
+						SvcObjPkg({ {"from",&FP},{"to",&TP},{"kind",&KP2} }, E);
+						LinkEs.push_back(E);
+						MergedE.push_back(E);
+						ReleaseElementFunction(EmptyElement, FP);
+						ReleaseElementFunction(EmptyElement, TP);
+						ReleaseElementFunction(EmptyElement, KP2);
+						Builds[cj].ParentKey = Builds[pj].Key;
+						LinkedInPlace = true;
+						break;
+					}
+				}
+			}
+			for (unsigned int pj = 0; pj < cj && !LinkedInPlace; pj++) {
 				std::string PPfx = "c" + std::to_string(pj) + "_";
 				for (auto& S : Builds[pj].Snaps) {
-					if (!(S.Flags & 0x100) || S.MI != C.Key) continue;
+					if (S.Replaced || !(S.Flags & 0x100) || S.MI != C.Key) continue;
+					S.Replaced = true;
 					Element FP, TP, KP2, E;
 					SvcStrPkgN(PPfx + "n" + std::to_string(S.Addr), FP);
 					SvcStrPkgN(CPfx + "n" + std::to_string(To), TP);
@@ -2752,10 +2931,9 @@ void ReleaseOrderDeep(Element& E)
 					ReleaseElementFunction(EmptyElement, TP);
 					ReleaseElementFunction(EmptyElement, KP2);
 					Builds[cj].ParentKey = Builds[pj].Key;
-					Hit2 = true;
+					LinkedInPlace = true;
 					break;
 				}
-				if (Hit2) break;
 			}
 		}
 		Element LnkArr;
@@ -3126,12 +3304,13 @@ Element ChArr, NArr, EArr, CntArr;
 	}
 
 
-	// 档案 SI 段 → 库文件夹（直读通道，同 Prepare 侧 LoadPlanSLM 约定）。
+	// 档案 SI 段 → 库文件夹（旧版段址回退通道）。
 	inline const char* SvcRouteLibFolder(unsigned int ArchiveSI)
 	{
 		switch (ArchiveSI & 0xFFFF0000) {
 		case 0x20000: return "..\\..\\KRS\\Bootstrap_KRS\\";
 		case 0x70000: return "..\\..\\KRS\\Constant_KRS\\";
+		case 0x80000: return "..\\..\\KRS\\Service_KRS\\";
 		case 0x90000: return "..\\..\\KRS\\Context_KRS\\";
 		case 0xA0000: return "..\\..\\KRS\\Workshop_KRS\\";
 		case 0xB0000: return "..\\..\\KRS\\Assist_KRS\\";
@@ -3139,11 +3318,9 @@ Element ChArr, NArr, EArr, CntArr;
 		case 0x250000: return "..\\..\\KRS\\Filter_KRS\\";
 		case 0x2A0000: return "..\\..\\KRS\\Math_KRS\\";
 		}
-		// static-table miss: user-lib segment -> folder via the mount-time
-		// folder dictionaries ([offset,+0xFFFF] -> folder, same source as SvcWsLibInfo).
 		static thread_local std::string DynFolder;
 		DynFolder.clear();
-		{
+		if (ArchiveSI >= 0x10000u) {
 			Element UIntE, SIEle, FolderView;
 			NewUIntElementFunction(EmptyElement, UIntE);
 			GetUIntElement(UIntE) = ArchiveSI & 0xFFFF0000u;
@@ -3167,15 +3344,80 @@ Element ChArr, NArr, EArr, CntArr;
 		return "..\\..\\KRS\\Service_KRS\\";
 	}
 
+	// 统一知识库 anchorUid → 库文件夹（0基知识库路由直读通道）。
+	static const char* SvcRouteLibFolderByUid(unsigned int TargetAnchorUid, unsigned int FallbackArchiveSI = 0)
+	{
+		if (TargetAnchorUid == 0) return SvcRouteLibFolder(FallbackArchiveSI);
+		switch (TargetAnchorUid) {
+		case 65536u: return "..\\..\\KRS\\KRS_Base\\";
+		case 65595u: return "..\\..\\KRS\\Bootstrap_KRS\\";
+		case 65622u: return "..\\..\\KRS\\Constant_KRS\\";
+		case 65623u: return "..\\..\\KRS\\Service_KRS\\";
+		case 65628u: return "..\\..\\KRS\\Context_KRS\\";
+		case 65629u: return "..\\..\\KRS\\Workshop_KRS\\";
+		case 65630u: return "..\\..\\KRS\\Assist_KRS\\";
+		case 66047u: return "..\\..\\KRS\\Epi_InquiryMethods_KRS\\";
+		case 66050u: return "..\\..\\KRS\\Filter_KRS\\";
+		case 66055u: return "..\\..\\KRS\\Math_KRS\\";
+		}
+		static std::recursive_mutex s_UidCatMutex;
+		static std::map<unsigned int, std::string> s_UidFolderMap;
+		static thread_local std::string s_TlsFolder;
+		auto LoadCatalog = [&]() {
+			const char* Paths[2] = {
+				"..\\..\\KRS\\Data\\KB_Registry\\kb_catalog.json",
+				"KRS\\Data\\KB_Registry\\kb_catalog.json"
+			};
+			for (int Pi = 0; Pi < 2; ++Pi) {
+				std::ifstream In(Paths[Pi], std::ios::binary);
+				if (!In.is_open()) continue;
+				std::string Txt((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
+				size_t Pos = 0;
+				while ((Pos = Txt.find("\"kbId\"", Pos)) != std::string::npos) {
+					size_t C1 = Txt.find(':', Pos + 6);
+					size_t Q1 = (C1 != std::string::npos) ? Txt.find('"', C1 + 1) : std::string::npos;
+					size_t Q2 = (Q1 != std::string::npos) ? Txt.find('"', Q1 + 1) : std::string::npos;
+					if (Q2 == std::string::npos) break;
+					std::string KbId = Txt.substr(Q1 + 1, Q2 - Q1 - 1);
+					size_t NextKb = Txt.find("\"kbId\"", Q2 + 1);
+					size_t Lim = (NextKb != std::string::npos) ? NextKb : Txt.size();
+					size_t UPos = Txt.find("\"anchorUid\"", Q2 + 1);
+					if (UPos != std::string::npos && UPos < Lim) {
+						size_t UC = Txt.find(':', UPos + 11);
+						if (UC != std::string::npos && UC < Lim) {
+							unsigned int Uid = (unsigned int)strtoul(Txt.c_str() + UC + 1, nullptr, 10);
+							if (Uid != 0 && !KbId.empty()) {
+								s_UidFolderMap[Uid] = "..\\..\\KRS\\" + KbId + "\\";
+							}
+						}
+					}
+					Pos = Q2 + 1;
+				}
+				break;
+			}
+		};
+		std::lock_guard<std::recursive_mutex> Lk(s_UidCatMutex);
+		auto It = s_UidFolderMap.find(TargetAnchorUid);
+		if (It == s_UidFolderMap.end()) {
+			LoadCatalog();
+			It = s_UidFolderMap.find(TargetAnchorUid);
+		}
+		if (It != s_UidFolderMap.end()) {
+			s_TlsFolder = It->second;
+			return s_TlsFolder.c_str();
+		}
+		return "..\\..\\KRS\\Service_KRS\\";
+	}
+
 	bool ServiceRouteEntriesRead(std::vector<ServiceRouteEntry>& Out)
 	{
 		Element Obj;
-		if (!SvcObjIO::ReadObjectFile("..\\..\\KRS\\Service_KRS\\524335.txt",
-			Obj) &&
+		if (!SvcObjIO::ReadMergedObjectRecord("..\\..\\KRS\\Service_KRS\\merged.txt",
+				ServiceIntentionalitySuperIndex::ISIOffset + 47, Obj) &&
+			!SvcObjIO::ReadObjectFile("..\\..\\KRS\\Service_KRS\\47.txt", Obj) &&
+			!SvcObjIO::ReadObjectFile("..\\..\\KRS\\Service_KRS\\524335.txt", Obj) &&
 			!SvcObjIO::ReadMergedObjectRecord("..\\..\\KRS\\Service_KRS\\merged.txt",
-				ServiceIntentionalitySuperIndex::ISIOffset +
-					47,
-				Obj)) {
+				0x80000u + 47u, Obj)) {
 			return false;
 		}
 		Element Mat;
@@ -3183,6 +3425,9 @@ Element ChArr, NArr, EArr, CntArr;
 		bool Found = SvcObjIO::ObjectReadSlot(Obj,
 			ServiceIntentionalitySuperIndex::ISIOffset +
 				ServiceIntentionalitySuperIndex::CannedData, Mat);
+		if (!Found) {
+			Found = SvcObjIO::ObjectReadSlot(Obj, 0x80000u + 2u, Mat);
+		}
 		if (!Found || Mat.KeySpace == nullptr ||
 			Mat.Size < sizeof(unsigned int)) {
 			ZeroElementFunction(EmptyElement, Mat);
@@ -3191,31 +3436,55 @@ Element ChArr, NArr, EArr, CntArr;
 		}
 		char* Cur = Mat.KeySpace;
 		char* End = Mat.KeySpace + Mat.Size;
-		unsigned int N = *(unsigned int*)Cur; Cur += 4;
-		for (unsigned int midI = 0; midI < N && Cur < End; midI++) {
-			if (Cur + 4 > End) break;
-			unsigned int NL = *(unsigned int*)Cur; Cur += 4;
-			if (Cur + NL + 8 > End) break;
-			ServiceRouteEntry E;
-			E.Op.assign(Cur, NL);
-			while (!E.Op.empty() && E.Op.back() == '\0') E.Op.pop_back();
-			Cur += NL;
-			E.ArchiveSI = *(unsigned int*)Cur; Cur += 4;
-			E.Flags = *(unsigned int*)Cur; Cur += 4;
-			Out.push_back(E);
+		if (Mat.Size >= 12 && memcmp(Cur, "SVRT", 4) == 0) {
+			unsigned int Ver = *(unsigned int*)(Cur + 4);
+			unsigned int N = *(unsigned int*)(Cur + 8);
+			Cur += 12;
+			if (Ver == 2) {
+				for (unsigned int midI = 0; midI < N && Cur < End; midI++) {
+					if (Cur + 4 > End) break;
+					unsigned int NL = *(unsigned int*)Cur; Cur += 4;
+					if (Cur + NL + 12 > End) break;
+					ServiceRouteEntry E;
+					E.Op.assign(Cur, NL);
+					while (!E.Op.empty() && E.Op.back() == '\0') E.Op.pop_back();
+					Cur += NL;
+					E.TargetAnchorUid = *(unsigned int*)Cur; Cur += 4;
+					E.ArchiveSI = *(unsigned int*)Cur; Cur += 4;
+					E.Flags = *(unsigned int*)Cur; Cur += 4;
+					Out.push_back(E);
+				}
+			}
+		}
+		else {
+			unsigned int N = *(unsigned int*)Cur; Cur += 4;
+			for (unsigned int midI = 0; midI < N && Cur < End; midI++) {
+				if (Cur + 4 > End) break;
+				unsigned int NL = *(unsigned int*)Cur; Cur += 4;
+				if (Cur + NL + 8 > End) break;
+				ServiceRouteEntry E;
+				E.Op.assign(Cur, NL);
+				while (!E.Op.empty() && E.Op.back() == '\0') E.Op.pop_back();
+				Cur += NL;
+				E.TargetAnchorUid = 0;
+				E.ArchiveSI = *(unsigned int*)Cur; Cur += 4;
+				E.Flags = *(unsigned int*)Cur; Cur += 4;
+				Out.push_back(E);
+			}
 		}
 		ZeroElementFunction(EmptyElement, Mat);
 		ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
 		return true;
 	}
 
-	// 物化路由条目 SLM：档案直读（段→文件夹），读不到即弃条。
-	static bool SvcRouteLoadSLM(unsigned int ArchiveSI, Element& SLM)
+	// 物化路由条目 SLM：档案直读（TargetAnchorUid → 文件夹，0基 KRSOffset=0）。
+	static bool SvcRouteLoadSLM(unsigned int TargetAnchorUid, unsigned int ArchiveSI, Element& SLM)
 	{
 		try {
-			if (SolutionArchiveReadFromFolder(
-				SvcRouteLibFolder(ArchiveSI), ArchiveSI & 0xFFFF0000,
-				ArchiveSI, SLM)) {
+			const char* Folder = SvcRouteLibFolderByUid(TargetAnchorUid, ArchiveSI);
+			unsigned int KRSOff = (TargetAnchorUid == 65536u) ? 0x10000u :
+				(TargetAnchorUid == 0u ? (ArchiveSI & 0xFFFF0000u) : 0u);
+			if (SolutionArchiveReadFromFolder(Folder, KRSOff, ArchiveSI, SLM)) {
 				return true;
 			}
 		}
@@ -3267,9 +3536,9 @@ Element ChArr, NArr, EArr, CntArr;
 		// 首项固定 ServiceLoop（pair0，BuildKeyed 最后构建）。
 		{
 			if (SvcRouteDiagOn()) { fprintf(stderr, "[RL] s%d\n", 1); fflush(stderr); }
-		Element SLM;
+			Element SLM;
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
-			if (SvcRouteLoadSLM(0x80000 + 40, SLM)) {
+			if (SvcRouteLoadSLM(65623u, 40u, SLM)) {
 				SvcRouteAppend(Range, "ServiceLoop", SLM, SvcRouteFlagInfra);
 			}
 			else {
@@ -3283,17 +3552,19 @@ Element ChArr, NArr, EArr, CntArr;
 		for (auto& E : Entries) {
 			Element SLM;
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
-			if (SvcRouteLoadSLM(E.ArchiveSI, SLM)) {
+			if (SvcRouteLoadSLM(E.TargetAnchorUid, E.ArchiveSI, SLM)) {
 				SvcRouteAppend(Range, E.Op.c_str(), SLM, E.Flags);
 				if (SvcRouteDiagOn()) {
-					fprintf(stderr, "[SvcRoute] %s si=%u loaded\n", E.Op.c_str(), E.ArchiveSI);
+					fprintf(stderr, "[SvcRoute] %s uid=%u si=%u loaded\n",
+						E.Op.c_str(), E.TargetAnchorUid, E.ArchiveSI);
 					fflush(stderr);
 				}
 			}
 			else {
 				ReleaseSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
-				fprintf(stderr, "[SvcRoute] %s si=%u LOAD-FAILED folder=%s\n",
-					E.Op.c_str(), E.ArchiveSI, SvcRouteLibFolder(E.ArchiveSI));
+				fprintf(stderr, "[SvcRoute] %s uid=%u si=%u LOAD-FAILED folder=%s\n",
+					E.Op.c_str(), E.TargetAnchorUid, E.ArchiveSI,
+					SvcRouteLibFolderByUid(E.TargetAnchorUid, E.ArchiveSI));
 				fflush(stderr);
 			}
 		}
@@ -3301,7 +3572,7 @@ Element ChArr, NArr, EArr, CntArr;
 		{
 			Element SLM;
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
-			if (SvcRouteLoadSLM(0x80000 + 43, SLM)) {
+			if (SvcRouteLoadSLM(65623u, 43u, SLM)) {
 				SvcRouteAppend(Range, "ServiceDefault", SLM, SvcRouteFlagInfra);
 			}
 			else {

@@ -7,6 +7,7 @@
 #include"ESM_Manage/h.cpp/SubEES_SuperIndex.h"
 #include"Math/h.cpp/All_Math.h"
 #include"Intentionality/h.cpp/All_Intentionality.h"
+#include"Fast_CMD/h.cpp/Dictionaries_CMD.h"
 #include"Solution/h.cpp/Solution_Language.h"
 
 
@@ -792,30 +793,48 @@ namespace Q_A {
 		if (!Found) return true;
 
 		unsigned int Kind = KBOpClassify(Payload);
-		// A small payload that decodes to a mounted SuperIndex is a reference.
+		// A small payload that decodes to a mounted local SuperIndex or cross-KB proxy symbol is a reference.
 		bool IsRef = false;
 		unsigned int RefV = 0;
-		if (Payload.KeySpace != nullptr && Payload.Size >= 2 && Payload.Size <= 4) {
-			Element TU;
-			NewUIntElementFunction(EmptyElement, TU);
-			bool Ok = false;
-			try { Ok = SuperIndexToUIntFunction(Payload, TU); }
-			catch (...) { Ok = false; }
-			if (Ok) {
-				unsigned int V = GetUIntElement(TU);
-				if (V != 0 && V != Obj) {
-					// Mounted-set check: the same walk the daemon does. Doing it
-					// here keeps `Src` honest for ordinary numbers, which must
-					// NOT be reported as references.
-					std::unordered_set<unsigned int> Mounted;
-					Element MU;
-					NewUIntElementFunction(EmptyElement, MU);
-					SvcCollectMountedSIs(*EES, MU, Mounted);
-					ReleaseElementFunction(EmptyElement, MU);
-					if (Mounted.find(V) != Mounted.end()) { IsRef = true; RefV = V; }
+		unsigned int QBase = (Obj >= 0x10000u) ? (Obj & 0xFFFF0000u) : 0u;
+		unsigned int RelQ = (Q >= QBase && Q < QBase + 0x10000u) ? (Q - QBase) : 0xFFFFFFFFu;
+		if (Payload.KeySpace != nullptr && Payload.Size >= 1 && Payload.Size <= 4 &&
+			RelQ != 2u && RelQ != 4u && RelQ != 9u && RelQ != 10u && RelQ != 11u && RelQ != 25u) {
+			bool LooksAsciiNul = false;
+			if (Payload.Size >= 2 && (unsigned char)Payload.KeySpace[Payload.Size - 1] == 0u) {
+				LooksAsciiNul = true;
+				for (unsigned int Bi = 0; Bi + 1 < Payload.Size; ++Bi) {
+					unsigned char Ch = (unsigned char)Payload.KeySpace[Bi];
+					if (Ch < 0x20u || Ch >= 0x7Fu) { LooksAsciiNul = false; break; }
 				}
 			}
-			ReleaseElementFunction(EmptyElement, TU);
+			if (!LooksAsciiNul) {
+				Element TU;
+				NewUIntElementFunction(EmptyElement, TU);
+				bool Ok = false;
+				try { Ok = SuperIndexToUIntFunction(Payload, TU); }
+				catch (...) { Ok = false; }
+				if (Ok) {
+					unsigned int V = GetUIntElement(TU);
+					if (V >= IntentionalitySuperIndex::CoreKRSCrossSymbolBase &&
+						V < IntentionalitySuperIndex::CoreKRSCrossSymbolEnd) {
+						unsigned int TK = 0, TO = 0;
+						if (CoreKRSResolveCrossSymbolInContext(*EES, Ctx, V, TK, TO)) {
+							IsRef = true;
+							RefV = V;
+						}
+					}
+					else if (V >= (Obj >= 0x10000u ? 0x10000u : 4u) && V != Obj) {
+						std::unordered_set<unsigned int> Mounted;
+						Element MU;
+						NewUIntElementFunction(EmptyElement, MU);
+						SvcCollectContextMountedSIs(*EES, Ctx, MU, Mounted);
+						ReleaseElementFunction(EmptyElement, MU);
+						if (Mounted.find(V) != Mounted.end()) { IsRef = true; RefV = V; }
+					}
+				}
+				ReleaseElementFunction(EmptyElement, TU);
+			}
 		}
 		if (IsRef && Kind != KBOp_Kind_SI) Kind = KBOp_Kind_SI;
 

@@ -286,17 +286,25 @@ namespace Q_A {
 					}
 					else {
 						if (GetUIntElement(PageInsideIndex) % 2 == 0) {
-							SuperIndexPrecursorFunction(GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)), NewSuperIndex);
+							// 起始边恰在段基址（含 0 基址）时前驱跨界出段——直接回退同区间末端后继分配，禁止对 0 取前驱。
+							Element CurUInt;
+							NewUIntElementFunction(EmptyElement, CurUInt);
+							SuperIndexToUIntFunction(GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)), CurUInt);
+							bool AtSegStart = (GetUIntElement(CurUInt) == WsBaseSeg);
+							ReleaseElementFunction(EmptyElement, CurUInt);
 
-							// 起始边恰在段基址时前驱跨界出段——回退同区间末端后继分配。
-							Element SegUInt;
-							NewUIntElementFunction(EmptyElement, SegUInt);
-							SuperIndexToUIntFunction(NewSuperIndex, SegUInt);
-							bool CrossSeg = (GetUIntElement(SegUInt) & 0xFFFF0000u) != WsBaseSeg;
-							ReleaseElementFunction(EmptyElement, SegUInt);
+							bool CrossSeg = AtSegStart;
+							if (!AtSegStart) {
+								SuperIndexPrecursorFunction(GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex)), NewSuperIndex);
+								Element SegUInt;
+								NewUIntElementFunction(EmptyElement, SegUInt);
+								SuperIndexToUIntFunction(NewSuperIndex, SegUInt);
+								CrossSeg = (GetUIntElement(SegUInt) & 0xFFFF0000u) != WsBaseSeg;
+								ReleaseElementFunction(EmptyElement, SegUInt);
+							}
 
 							if (CrossSeg) {
-								ReleaseElementFunction(EmptyElement, NewSuperIndex);
+								if (!AtSegStart) ReleaseElementFunction(EmptyElement, NewSuperIndex);
 								SuperIndexSuccessFunction(GetEleOrder(ActivePage, GetUIntElement(PageInsideIndex) + 1), NewSuperIndex);
 
 								CopyElementFunction(NewSuperIndex, Range);
@@ -1481,18 +1489,149 @@ bool WorkshopRouteRegisterFunction(Element& Domain, Element& Range)
 	if (!Ws5Detail::SafeName(Op)) return true;
 	unsigned int ArchiveSI = GetUIntElement(GetEleOrder(Domain, 1));
 	unsigned int Flags = GetUIntElement(GetEleOrder(Domain, 2));
+	unsigned int TargetUid = (GetEleOrderSize(Domain) >= 4 &&
+		GetEleOrder(Domain, 3).Size == sizeof(unsigned int))
+		? GetUIntElement(GetEleOrder(Domain, 3))
+		: (ArchiveSI >= 0x10000u ? 0u : 65623u);
 
-	const char* Path = "..\\..\\KRS\\Service_KRS\\524335.txt";
+	const char* MergedPath = "..\\..\\KRS\\Service_KRS\\merged.txt";
+	const char* Scatter47Path = "..\\..\\KRS\\Service_KRS\\47.txt";
+	const char* LegacyPath = "..\\..\\KRS\\Service_KRS\\524335.txt";
+
+	auto ReadMergedRec = [&](const char* MP, unsigned int TargetSI, Element& OutObj) -> bool {
+		Element Addr, NU, FS, U, SIT;
+		NewUIntElementFunction(EmptyElement, NU);
+		GetUIntElement(NU) = (unsigned int)strlen(MP) + 1;
+		ResizeElementFunction(NU, Addr);
+		memcpy_s(Addr.KeySpace, Addr.Size, MP, Addr.Size);
+		ReleaseElementFunction(EmptyElement, NU);
+		NewFstreamFunction(EmptyElement, FS);
+		if (!OpenFstreamFunction(Addr, FS)) {
+			ReleaseElementFunction(EmptyElement, Addr);
+			ReleaseFstreamFunction(EmptyElement, FS);
+			return false;
+		}
+		ReleaseElementFunction(EmptyElement, Addr);
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = TargetSI;
+		UIntToSuperIndexFunction(U, SIT);
+		ReleaseElementFunction(EmptyElement, U);
+		bool Hit = false;
+		while (true) {
+			Element Rec;
+			try { FstreamReadIntentionalityObjectSuperIndexFunction(FS, Rec); }
+			catch (...) { break; }
+			if (GetEleOrderSize(Rec) >= 2 &&
+				GetEleOrder(Rec, 0).KeySpace != nullptr &&
+				GetEleOrder(Rec, 0).Size == SIT.Size &&
+				memcmp(GetEleOrder(Rec, 0).KeySpace, SIT.KeySpace, SIT.Size) == 0) {
+				OutObj &= GetEleOrder(Rec, 1);
+				ZeroElementFunction(EmptyElement, GetEleOrder(Rec, 0));
+				Hit = true;
+				ReleaseElementFunction(EmptyElement, Rec);
+				break;
+			}
+			ReleaseElementFunction(EmptyElement, Rec);
+		}
+		ReleaseElementFunction(EmptyElement, SIT);
+		CloseFstreamFunction(EmptyElement, FS);
+		ReleaseFstreamFunction(EmptyElement, FS);
+		return Hit;
+	};
+
+	auto WriteMergedRec = [&](const char* MP, unsigned int TargetSI, Element& NewObj) -> bool {
+		Element Addr, NU, FS, U, SIT;
+		NewUIntElementFunction(EmptyElement, NU);
+		GetUIntElement(NU) = (unsigned int)strlen(MP) + 1;
+		ResizeElementFunction(NU, Addr);
+		memcpy_s(Addr.KeySpace, Addr.Size, MP, Addr.Size);
+		ReleaseElementFunction(EmptyElement, NU);
+		NewFstreamFunction(EmptyElement, FS);
+		if (!OpenFstreamFunction(Addr, FS)) {
+			ReleaseElementFunction(EmptyElement, Addr);
+			ReleaseFstreamFunction(EmptyElement, FS);
+			return false;
+		}
+		ReleaseElementFunction(EmptyElement, Addr);
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = TargetSI;
+		UIntToSuperIndexFunction(U, SIT);
+		ReleaseElementFunction(EmptyElement, U);
+		std::vector<Element> AllRecs;
+		int ReplacedIdx = -1;
+		while (true) {
+			Element Rec;
+			try { FstreamReadIntentionalityObjectSuperIndexFunction(FS, Rec); }
+			catch (...) { break; }
+			if (ReplacedIdx < 0 &&
+				GetEleOrderSize(Rec) >= 2 &&
+				GetEleOrder(Rec, 0).KeySpace != nullptr &&
+				GetEleOrder(Rec, 0).Size == SIT.Size &&
+				memcmp(GetEleOrder(Rec, 0).KeySpace, SIT.KeySpace, SIT.Size) == 0) {
+				ReplacedIdx = (int)AllRecs.size();
+			}
+			AllRecs.push_back(Rec);
+		}
+		CloseFstreamFunction(EmptyElement, FS);
+		ReleaseFstreamFunction(EmptyElement, FS);
+		ReleaseElementFunction(EmptyElement, SIT);
+		if (ReplacedIdx < 0) {
+			for (auto& R : AllRecs) {
+				if (GetEleOrderSize(R) >= 2) ReleaseIntentionalityObjectFunction(EmptyElement, GetEleOrder(R, 1));
+				ReleaseElementFunction(EmptyElement, R);
+			}
+			return false;
+		}
+		std::string TmpP = std::string(MP) + ".tmp";
+		Element OutFS;
+		NewFstreamFunction(EmptyElement, OutFS);
+		std::fstream& Ofs = *(std::fstream*)OutFS.KeySpace;
+		Ofs.open(TmpP.c_str(), std::ios::out | std::ios::binary | std::ios::trunc);
+		if (!Ofs.is_open()) {
+			ReleaseFstreamFunction(EmptyElement, OutFS);
+			for (auto& R : AllRecs) {
+				if (GetEleOrderSize(R) >= 2) ReleaseIntentionalityObjectFunction(EmptyElement, GetEleOrder(R, 1));
+				ReleaseElementFunction(EmptyElement, R);
+			}
+			return false;
+		}
+		for (size_t Ri = 0; Ri < AllRecs.size(); ++Ri) {
+			Element& R = AllRecs[Ri];
+			if ((int)Ri == ReplacedIdx) {
+				Element SavedOld;
+				SavedOld &= GetEleOrder(R, 1);
+				GetEleOrder(R, 1) |= NewObj;
+				FstreamWriteIntentionalityObjectSuperIndexFunction(R, OutFS);
+				ZeroElementFunction(EmptyElement, GetEleOrder(R, 1));
+				ReleaseIntentionalityObjectFunction(EmptyElement, SavedOld);
+			}
+			else {
+				FstreamWriteIntentionalityObjectSuperIndexFunction(R, OutFS);
+				if (GetEleOrderSize(R) >= 2) ReleaseIntentionalityObjectFunction(EmptyElement, GetEleOrder(R, 1));
+			}
+			ReleaseElementFunction(EmptyElement, R);
+		}
+		Ofs.close();
+		ReleaseFstreamFunction(EmptyElement, OutFS);
+		return MoveFileExA(TmpP.c_str(), MP, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE;
+	};
+
 	Element Obj;
-	if (!Ws5Detail::ReadObjectFile(Path, Obj)) {
+	bool FromMerged = ReadMergedRec(MergedPath, 47u, Obj);
+	bool From47 = !FromMerged && Ws5Detail::ReadObjectFile(Scatter47Path, Obj);
+	bool FromLegacy = !FromMerged && !From47 && Ws5Detail::ReadObjectFile(LegacyPath, Obj);
+	if (!FromMerged && !From47 && !FromLegacy) {
 		ReleaseElementFunction(EmptyElement, Obj);
 		return true;
 	}
 	Element Mat;
 	ZeroElementFunction(EmptyElement, Mat);
-	// 目标对象是 Service 库对象——槽位质量 = Service 偏移 + CannedData
-	constexpr unsigned int SvcCannedQ = 0x80000 + CannedData;
+	unsigned int SvcCannedQ = FromLegacy ? (0x80000u + CannedData) : CannedData;
 	bool Found = Ws5Detail::ObjectReadSlot(Obj, SvcCannedQ, Mat);
+	if (!Found && !FromLegacy) {
+		SvcCannedQ = 0x80000u + CannedData;
+		Found = Ws5Detail::ObjectReadSlot(Obj, SvcCannedQ, Mat);
+	}
 	if (!Found || Mat.KeySpace == nullptr ||
 		Mat.Size < sizeof(unsigned int)) {
 		ZeroElementFunction(EmptyElement, Mat);
@@ -1500,49 +1639,81 @@ bool WorkshopRouteRegisterFunction(Element& Domain, Element& Range)
 		return true;
 	}
 
-	struct E { std::string Op; unsigned int Archive; unsigned int Flags; };
+	struct E { std::string Op; unsigned int TargetUid; unsigned int Archive; unsigned int Flags; };
 	std::vector<E> Entries;
 	char* Cur = Mat.KeySpace;
 	char* End = Mat.KeySpace + Mat.Size;
-	unsigned int N = *(unsigned int*)Cur; Cur += 4;
 	bool Replaced = false;
-	for (unsigned int I = 0; I < N && Cur + 4 <= End; I++) {
-		unsigned int NL = *(unsigned int*)Cur; Cur += 4;
-		if (Cur + NL + 8 > End) break;
-		E Item;
-		Item.Op.assign(Cur, NL);
-		while (!Item.Op.empty() && Item.Op.back() == '\0') Item.Op.pop_back();
-		Cur += NL;
-		Item.Archive = *(unsigned int*)Cur; Cur += 4;
-		Item.Flags = *(unsigned int*)Cur; Cur += 4;
-		if (Item.Op == Op) {
-			Item.Archive = ArchiveSI;
-			Item.Flags = Flags;
-			Replaced = true;
+	if (Mat.Size >= 12 && memcmp(Cur, "SVRT", 4) == 0) {
+		unsigned int Ver = *(unsigned int*)(Cur + 4);
+		unsigned int N = *(unsigned int*)(Cur + 8);
+		Cur += 12;
+		if (Ver == 2) {
+			for (unsigned int I = 0; I < N && Cur + 4 <= End; I++) {
+				unsigned int NL = *(unsigned int*)Cur; Cur += 4;
+				if (Cur + NL + 12 > End) break;
+				E Item;
+				Item.Op.assign(Cur, NL);
+				while (!Item.Op.empty() && Item.Op.back() == '\0') Item.Op.pop_back();
+				Cur += NL;
+				Item.TargetUid = *(unsigned int*)Cur; Cur += 4;
+				Item.Archive = *(unsigned int*)Cur; Cur += 4;
+				Item.Flags = *(unsigned int*)Cur; Cur += 4;
+				if (Item.Op == Op) {
+					Item.TargetUid = TargetUid;
+					Item.Archive = ArchiveSI;
+					Item.Flags = Flags;
+					Replaced = true;
+				}
+				Entries.push_back(Item);
+			}
 		}
-		Entries.push_back(Item);
 	}
-	if (!Replaced) Entries.push_back({ Op, ArchiveSI, Flags });
+	else {
+		unsigned int N = *(unsigned int*)Cur; Cur += 4;
+		for (unsigned int I = 0; I < N && Cur + 4 <= End; I++) {
+			unsigned int NL = *(unsigned int*)Cur; Cur += 4;
+			if (Cur + NL + 8 > End) break;
+			E Item;
+			Item.Op.assign(Cur, NL);
+			while (!Item.Op.empty() && Item.Op.back() == '\0') Item.Op.pop_back();
+			Cur += NL;
+			Item.TargetUid = 0;
+			Item.Archive = *(unsigned int*)Cur; Cur += 4;
+			Item.Flags = *(unsigned int*)Cur; Cur += 4;
+			if (Item.Op == Op) {
+				Item.TargetUid = TargetUid;
+				Item.Archive = ArchiveSI;
+				Item.Flags = Flags;
+				Replaced = true;
+			}
+			Entries.push_back(Item);
+		}
+	}
+	if (!Replaced) Entries.push_back({ Op, TargetUid, ArchiveSI, Flags });
 	ZeroElementFunction(EmptyElement, Mat);
 
 	Element U;
 	NewUIntElementFunction(EmptyElement, U);
-	unsigned int NewLen = sizeof(unsigned int);
-	for (auto& E : Entries) {
-		NewLen += 12 + (unsigned int)E.Op.size() + 1;
+	unsigned int NewLen = 12u; // "SVRT" + ver(2) + N
+	for (auto& EItem : Entries) {
+		NewLen += 16u + (unsigned int)EItem.Op.size() + 1u;
 	}
 	GetUIntElement(U) = NewLen;
 	Element NewMat;
 	ResizeElementFunction(U, NewMat);
 	ReleaseElementFunction(EmptyElement, U);
 	char* WC = NewMat.KeySpace;
+	memcpy_s(WC, 4, "SVRT", 4); WC += 4;
+	*(unsigned int*)WC = 2u; WC += 4;
 	*(unsigned int*)WC = (unsigned int)Entries.size(); WC += 4;
-	for (auto& E : Entries) {
-		unsigned int NL = (unsigned int)E.Op.size() + 1;
+	for (auto& EItem : Entries) {
+		unsigned int NL = (unsigned int)EItem.Op.size() + 1u;
 		*(unsigned int*)WC = NL; WC += 4;
-		memcpy_s(WC, NL, E.Op.c_str(), NL); WC += NL;
-		*(unsigned int*)WC = E.Archive; WC += 4;
-		*(unsigned int*)WC = E.Flags; WC += 4;
+		memcpy_s(WC, NL, EItem.Op.c_str(), NL); WC += NL;
+		*(unsigned int*)WC = EItem.TargetUid; WC += 4;
+		*(unsigned int*)WC = EItem.Archive; WC += 4;
+		*(unsigned int*)WC = EItem.Flags; WC += 4;
 	}
 
 	{
@@ -1571,7 +1742,8 @@ bool WorkshopRouteRegisterFunction(Element& Domain, Element& Range)
 		ReleaseElementFunction(EmptyElement, Quality);
 	}
 
-	bool Ok = Ws5Detail::WriteObjectFile(Path, Obj);
+	bool Ok = FromMerged ? WriteMergedRec(MergedPath, 47u, Obj) :
+		Ws5Detail::WriteObjectFile(From47 ? Scatter47Path : LegacyPath, Obj);
 	ReleaseIntentionalityObjectFunction(EmptyElement, Obj);
 	GetBoolElement(Range) = Ok;
 	return true;

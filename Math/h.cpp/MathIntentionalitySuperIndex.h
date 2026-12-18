@@ -6,7 +6,7 @@ namespace Q_A {
 		// 服务(0x80000)/语境(0x90000)/工作坊(0xA0000)/Assist(0xB0000)/
 		// Epi(0x220000)/Filter(0x250000) 冲突；中间字节 0xFF 避开
 		// UIntToSuperIndex 段边界编码缺陷段（0x40000/0x50000）。
-		constexpr unsigned int ISIOffset = 0x2A0000;
+		constexpr unsigned int ISIOffset = 0;
 
 		// ===== 固定基础对象码（镜像内核 ISIMI/SIID 布局）=====
 		constexpr unsigned int ISIMI = 0;			// 2752512 知识库管理者对象

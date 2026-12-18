@@ -1,0 +1,17 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ParadigmCaseAnnounce_Demo Unlimited Common
+DemoId String Paradigm_Demo_KRS__ParadigmCaseAnnounce Unlimited Common
+DemoTitleS String ParadigmCaseAnnounce_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String paradigm-decomp-announce Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ParadigmCaseAnnounce Unlimited Common
+S1_CaseNo String S1_CaseNo Unlimited Login
+S1_Expected String S1_Expected Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_CaseNo=2,CaseNo=2,S1_Expected=1,Expected=1;stubs:ParadigmCaseField=ParadigmCaseField_DbgReplace Unlimited Common
+Step1VerSpec String out:CaseLabel=128;stubs:ParadigmCaseField=6 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

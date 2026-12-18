@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_MapOverviewLookup_Demo Unlimited Common
+DemoId String MapOverview_Demo_KRS__MapOverviewLookup Unlimited Common
+DemoTitleS String MapOverviewLookup_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String mapov_lookup_split Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String MapOverviewLookupSource Unlimited Common
+S1_DummyIn String DummyVal_MapOverviewLookupSource Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:MapOverviewResolveStep=MapOverviewResolveStep_DbgReplace@10 Unlimited Common
+Step1VerSpec String out:LookupSrcOut=11;stubs:MapOverviewResolveStep=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

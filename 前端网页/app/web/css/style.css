@@ -369,6 +369,19 @@ code {
   letter-spacing: .18em; color: var(--ink-faint);
   border-bottom: 1px solid var(--line); flex-shrink: 0;
 }
+.kb-side-filter {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 10px; border-bottom: 1px solid var(--line); flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.012);
+}
+.kb-side-input {
+  flex: 1; min-width: 0; padding: 5px 9px !important; font-size: 12px !important;
+}
+.kb-table-more td {
+  text-align: center; color: var(--amber); cursor: pointer; font-family: var(--mono);
+  font-size: 12px; padding: 10px !important;
+}
+.kb-table-more:hover td { background: rgba(242, 169, 59, 0.08); color: var(--amber-hot); }
 .kb-side-list { flex: 1; overflow: auto; min-height: 0; }
 .kb-item {
   padding: 11px 16px; border-left: 2px solid transparent;
@@ -1668,9 +1681,150 @@ code {
 .sdbg-case-io { color: var(--ink-dim); font-size: 10.5px; }
 .sdbg-case-acts { display: inline-flex; gap: 4px; align-items: center; }
 
-/* 中央流图画布顶部逐轮时间轴回放条 */
+/* 中央流图画布顶部方案群运行实况横幅与逐轮时间轴回放条 */
 .sysdbg-flow { position: relative; display: flex; flex-direction: column; }
 .sysdbg-flow > #sysdbg-canvas { flex: 1; min-height: 0; }
+.sdbg-group-banner {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 11px;
+  border-bottom: 1px solid rgba(242, 169, 59, 0.42);
+  background: linear-gradient(90deg, rgba(242, 169, 59, 0.14), rgba(14, 19, 26, 0.96) 58%);
+  font-size: 11.5px;
+}
+.sdbg-group-banner.is-done-ok {
+  border-bottom-color: rgba(87, 201, 139, 0.48);
+  background: linear-gradient(90deg, rgba(39, 174, 96, 0.14), rgba(14, 19, 26, 0.96) 58%);
+}
+.sdbg-group-banner.is-done-fail {
+  border-bottom-color: rgba(235, 87, 87, 0.5);
+  background: linear-gradient(90deg, rgba(235, 87, 87, 0.14), rgba(14, 19, 26, 0.96) 58%);
+}
+.sdbg-gb-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.sdbg-gb-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber-hot);
+  box-shadow: 0 0 8px var(--amber-hot);
+  flex-shrink: 0;
+}
+.sdbg-group-banner.is-running .sdbg-gb-dot {
+  animation: sdbgPulse 1s ease-in-out infinite;
+}
+.sdbg-group-banner.is-done-ok .sdbg-gb-dot {
+  background: #57c98b;
+  box-shadow: 0 0 7px rgba(87, 201, 139, 0.8);
+}
+.sdbg-group-banner.is-done-fail .sdbg-gb-dot {
+  background: #ff7b7b;
+  box-shadow: 0 0 7px rgba(255, 123, 123, 0.8);
+}
+@keyframes sdbgPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.38); opacity: 0.55; }
+}
+.sdbg-gb-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(242, 169, 59, 0.18);
+  border: 1px solid rgba(242, 169, 59, 0.46);
+  color: var(--amber-hot);
+  white-space: nowrap;
+}
+.sdbg-group-banner.is-done-ok .sdbg-gb-kicker {
+  background: rgba(39, 174, 96, 0.18);
+  border-color: rgba(87, 201, 139, 0.5);
+  color: #79e8ab;
+}
+.sdbg-gb-title {
+  font-weight: 700;
+  color: var(--ink);
+}
+.sdbg-gb-phase {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #ffd58a;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-strong);
+}
+.sdbg-group-banner.is-done-ok .sdbg-gb-phase { color: #8df0b8; }
+.sdbg-gb-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.sdbg-demo-tag {
+  color: #7ee0c6;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.sdbg-demo-kb-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #8af3d6;
+  background: rgba(54, 194, 158, 0.14);
+  border: 1px solid rgba(82, 224, 186, 0.42);
+}
+.sdbg-demo-sol-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #8af3d6;
+  background: rgba(54, 194, 158, 0.13);
+  border: 1px solid rgba(82, 224, 186, 0.4);
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s;
+}
+.sdbg-demo-sol-chip:hover {
+  background: rgba(54, 194, 158, 0.25);
+  border-color: rgba(114, 244, 208, 0.72);
+}
+.sdbg-batch-all-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  margin-bottom: 4px;
+  border-radius: 5px;
+  border: 1px solid rgba(242, 169, 59, 0.38);
+  background: rgba(242, 169, 59, 0.07);
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--amber-hot);
+}
+.sdbg-batch-all-row:hover { background: rgba(242, 169, 59, 0.15); }
+.sdbg-batch-all-row.is-selected {
+  background: rgba(242, 169, 59, 0.2);
+  outline: 1px solid rgba(242, 169, 59, 0.58);
+  font-weight: 600;
+}
 .sdbg-timeline-bar {
   flex: 0 0 auto;
   display: flex;

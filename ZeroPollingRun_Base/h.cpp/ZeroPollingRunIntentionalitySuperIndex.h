@@ -4,7 +4,7 @@ namespace Q_A {
 		// 零轮询机运行知识库私有超索引基址。
 		// 0x390000（3735552），紧接概念库 0x380000 段之后；
 		// 经全 65536 值 bijective base-256 编码往返实算验证（0 miss）。
-		constexpr unsigned int ISIOffset = 0x390000;
+		constexpr unsigned int ISIOffset = 0;
 
 		// ===== 固定基础对象码（镜像内核 ISIMI/SIID 布局）=====
 		constexpr unsigned int ISIMI = 0;

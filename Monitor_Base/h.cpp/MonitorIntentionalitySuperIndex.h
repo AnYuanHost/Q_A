@@ -4,7 +4,7 @@ namespace Q_A {
 		// 监控知识库私有超索引基址。
 		// 0x3B0000（3866624），接子智能体库 0x3A0000 段之后。
 		// 沿用三库的基址规则（0x10000 递增，已验证 bijective base-256 往返 0 miss）。
-		constexpr unsigned int ISIOffset = 0x3B0000;
+		constexpr unsigned int ISIOffset = 0;
 
 		// ===== 固定基础对象码（镜像内核 ISIMI/SIID 布局）=====
 		constexpr unsigned int ISIMI = 0;

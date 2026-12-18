@@ -1432,7 +1432,9 @@
     if (!dbg.loaded && !dbg.solution) { await loadDebug(false); return; }
     dbg.playing = false;
     QAPluginHost.status('重置中：重臂沙盒流水线并按当前参数/替换桩重投任务…');
-    dbg.i = -1; dbg._flowStepKey = -2; dbg._flowRefit = true;
+    const existCv = document.querySelector('#dbg-flow-canvas');
+    dbg.i = -1; dbg._flowStepKey = -2;
+    dbg._flowRefit = !(existCv && existCv.__flowView && existCv.__flowView.inited);
     dbg.step = 0; dbg.engineStep = 0; dbg._chainSig = ''; dbg._changed = false;
     dbg.finished = false; dbg.simTrace = []; dbg.caseReport = null;
     dbg.execSet = new Set(); dbg.waveSet = new Set(); dbg.doneAddr = new Set();
@@ -1633,26 +1635,8 @@
       edges: g.edges || [],
       graphs: g.graphs || [],
     };
-    // 跟随执行：本波（并行组）包围盒中心出视口则平移回中
-    const view = canvas.__flowView;
-    // 引擎完成后本波集合视为空——末节点只呈"已完成"绿态，不再琥珀高亮
+    // 保留用户当前关注的平移与缩放位置（不再随着步进强制拉回居中；双击空白处可随时复位全图）
     const waveIds = dbg.finished ? [] : [...dbg.waveSet];
-    if (waveIds.length && view && view.pos && dbg._flowStepKey !== dbg.i) {
-      let cx = 0, cy = 0, cn = 0;
-      waveIds.forEach((id) => {
-        const p = view.pos.get(id);
-        if (p) { cx += p.x; cy += p.y; cn++; }
-      });
-      if (cn) {
-        cx /= cn; cy /= cn;
-        const vw = canvas.clientWidth || 300, vh = canvas.clientHeight || 200;
-        const sx = cx * view.scale + view.tx, sy = cy * view.scale + view.ty;
-        if (sx < 50 || sx > vw - 50 || sy < 36 || sy > vh - 36) {
-          view.tx = vw / 2 - cx * view.scale;
-          view.ty = vh / 2 - cy * view.scale;
-        }
-      }
-    }
     dbg._flowStepKey = dbg.i;
     const refit = dbg._flowRefit;
     dbg._flowRefit = false;
@@ -1744,7 +1728,12 @@
       let [tr, r] = await Promise.all([trP, loadP]);
       if (tr) {
         dbg.trace = tr.trace; dbg.blocked = tr.blocked; dbg.i = -1; dbg._listSig = '';
-        if (tr.graph) { dbg.graph = tr.graph; dbg._flowRefit = true; dbg._flowStepKey = -2; }
+        if (tr.graph) {
+          const existCv = document.querySelector('#dbg-flow-canvas');
+          dbg.graph = tr.graph;
+          dbg._flowRefit = changed || !(existCv && existCv.__flowView && existCv.__flowView.inited);
+          dbg._flowStepKey = -2;
+        }
         renderDebug();
       }
       const timedOut = !r || (r.ok === false && /timeout|timed out|无响应/i.test(r.err || ''));

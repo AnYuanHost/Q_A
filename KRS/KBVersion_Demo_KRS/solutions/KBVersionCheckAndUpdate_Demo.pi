@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_KBVersionCheckAndUpdate_Demo Unlimited Common
+DemoId String KBVersion_Demo_KRS__KBVersionCheckAndUpdate Unlimited Common
+DemoTitleS String KBVersionCheckAndUpdate_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String kbversion_check_update_decomp Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String KBVersionCheckAndUpdateSource Unlimited Common
+S1_DummyIn String DummyVal_KBVersionCheckAndUpdateSource Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:KBVersionDispatchUpdate=KBVersionDispatchUpdate_DbgReplace@300 Unlimited Common
+Step1VerSpec String out:VerSrcOut=300;stubs:KBVersionDispatchUpdate=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

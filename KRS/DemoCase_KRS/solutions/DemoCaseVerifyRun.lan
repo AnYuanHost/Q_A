@@ -1,0 +1,12 @@
+{
+	DemoCaseVerifyRun
+	( TargetDemoStem )
+	VerifyRunRes
+	Pending
+}
+{
+	DemoCaseAuditStep
+	( TargetDemoStem )
+	VerifyRunRes
+	Untractable
+}

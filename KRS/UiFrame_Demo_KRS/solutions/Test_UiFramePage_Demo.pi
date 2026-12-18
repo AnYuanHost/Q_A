@@ -1,0 +1,15 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_Test_UiFramePage_Demo Unlimited Common
+DemoId String UiFrame_Demo_KRS__Test_UiFramePage Unlimited Common
+DemoTitleS String Test_UiFramePage_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String uiframe-self-framepage Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String UiFramePage Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:UiFramePage=UiFramePage_DbgReplace Unlimited Common
+Step1VerSpec String stubs:UiFramePage=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

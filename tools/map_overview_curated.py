@@ -651,6 +651,46 @@ CURATED_MAP_SPECS = {
         "summary": "逐一核对全平台所有解决方案是否均已在意向性网络中建有非空『方案—概述—脚本与手册』三元组，且关联 .lan 脚本与归属知识库手册文件真实存在。",
         "mechanism": "强制重扫磁盘解决方案目录与 SolutionOverview_KRS/merged.txt，输出四大注册通道覆盖明细及缺失样本列表。",
     },
+    "DemoStageBegin": {
+        "title": "演示案例会话初始化与总步数登记映射",
+        "provider": "DemoCase_KRS",
+        "domain_elems": "3 槽 ElementOrder：[0] DemoCaseId:Stream（演示案例唯一标识）；[1] DemoTitle:Stream（演示案例标题）；[2] TotalSteps:UInt（计划顺序抛出的问题总步数）",
+        "range_elems": "StageSeq:UInt（演示会话递增序号，>=1）",
+        "summary": "在各 <Domain>_Demo_KRS 演示解决方案的后置流图首节点执行，清空并初始化内核演示阶段轨迹表（demoTrace），登记当前演示案例标识与总抛问题步数。",
+        "mechanism": "持锁复位 gDemoSteps 队列并推进 gDemoSessionSeq，使每次 sandbox.step 与 sandbox.dbg.case 逐轮快照均可同步携带实时 demoTrace。",
+    },
+    "DemoThrowPrepare": {
+        "title": "演示步骤抛问题前置装填与轨迹打点映射",
+        "provider": "DemoCase_KRS",
+        "domain_elems": "4 槽 ElementOrder：[0] DemoCaseId:Stream；[1] StepKey:Stream（步骤标识）；[2] ProblemKey:Stream（即将抛出的启发性问题键）；[3] StepSpec:Stream（紧凑参数与子图替换桩配置串，如 args:K=V;stubs:Child=Stub@Out）",
+        "range_elems": "StepIndex:UInt（当前抛问题步骤序号 1..K）",
+        "summary": "紧邻演示流图中下一个 Untractable 启发性问题节点之前执行，按步骤契约装填共享语境输入槽与本步专属子图替换桩模拟值，并在内核 demoTrace 中打点记录『问题已抛出（thrown）』。",
+        "mechanism": "调用 SvcSandboxWriteVarUInt 预置语境槽、SvcDbgSimConfigSet 更新替换桩模拟输出并快照当前桩调用基线计数，供后续 DemoSolveVerify 精确计算本步增量命中。",
+    },
+    "DemoSolveVerify": {
+        "title": "演示步骤子图替换求解收敛校验与回流确认映射",
+        "provider": "DemoCase_KRS",
+        "domain_elems": "4 槽 ElementOrder：[0] DemoCaseId:Stream；[1] StepKey:Stream；[2] ObservedOut:Element（被抛出问题节点的直接输出槽）；[3] VerifySpec:Stream（期望输出槽与替换桩增量命中契约串，如 out:27;slots:OperandResult=27;stubs:CalcResultForm=1）",
+        "range_elems": "StepPass:UInt（1=本步问题求解与断言全部通过，0=未通过）",
+        "summary": "作为演示流图中被抛出 Untractable 问题的直接 TraUntractable 后继节点执行，在父方案拆解及 *_DbgReplace 子图替换全部落定后校验实测输出与桩命中增量，并将 demoTrace 推进为『已解决（solved）』。",
+        "mechanism": "依托零轮询机 BackPushQuestionFlowMap 前驱门控，确保仅当被抛出的问题子图彻底收敛后才触发校验并解锁下一步 DemoThrowPrepare。",
+    },
+    "DemoStageFinalize": {
+        "title": "演示案例全群问题收敛汇总与封账映射",
+        "provider": "DemoCase_KRS",
+        "domain_elems": "2 槽 ElementOrder：[0] DemoCaseId:Stream；[1] TotalSteps:UInt",
+        "range_elems": "PassedSteps:UInt（本次演示案例中成功抛出并解决通过的问题总步数）",
+        "summary": "位于各 <Domain>_Demo_KRS 演示解决方案后置流图末端，汇总本次演示全部抛问题步骤的解决通过数并封存 demoTrace 会话终态。",
+        "mechanism": "统计 gDemoSteps 中 phase=='solved' 且 ok==true 的步骤总数写入输出槽 DemoPassedSteps，支撑全案闭环断言。",
+    },
+    "DemoCaseCatalogQuery": {
+        "title": "全平台绑定演示案例知识库与演示脚本名录自省映射",
+        "provider": "DemoCase_KRS",
+        "domain_elems": "[0] DomainFilter:Stream（可选演示案例库过滤前缀，'ALL' 或空串表示扫描全平台 *_Demo_KRS）",
+        "range_elems": "3 槽 ElementOrder：[0] ok:UInt(0/1)；[1] demoKBCount:UInt；[2] demoSolutionCount:UInt",
+        "summary": "扫描 KRS 目录下全部绑定的 <Domain>_Demo_KRS 及其 solutions 子目录，返回已挂载演示案例知识库数量与可执行演示解决方案总数。",
+        "mechanism": "供 DemoCase_KRS 自举检视解决方案（DemoCaseCatalogInspect / DemoCaseVerifyRun）在内核流图内执行自省核查。",
+    },
 }
 
 # -----------------------------------------------------------------------------
@@ -684,6 +724,8 @@ DEBUG_SIM_DOMAINS = {
     "KBUnloadFlowDebugSim": ("KBUnloadFlow_Debug_KRS", "卸载流程知识库（KBUnloadFlow_KRS）"),
     "MapOverviewDebugSim": ("MapOverview_Debug_KRS", "映射概述知识库（MapOverview_KRS）"),
     "SolutionOverviewDebugSim": ("SolutionOverview_Debug_KRS", "解决方案概述知识库（SolutionOverview_KRS）"),
+    "DebugSuiteDebugSim": ("DebugSuite_Debug_KRS", "调试方案群知识库（DebugSuite_KRS）"),
+    "DemoCaseDebugSim": ("DemoCase_Debug_KRS", "演示案例知识库（DemoCase_KRS）"),
 }
 
 for _sim_map, (_dbg_kb, _target_desc) in DEBUG_SIM_DOMAINS.items():

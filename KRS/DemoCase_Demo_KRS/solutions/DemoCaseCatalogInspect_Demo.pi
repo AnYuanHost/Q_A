@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_DemoCaseCatalogInspect_Demo Unlimited Common
+DemoId String DemoCase_Demo_KRS__DemoCaseCatalogInspect Unlimited Common
+DemoTitleS String DemoCaseCatalogInspect_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String democase_catalog_inspect_split Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String DemoCaseCatalogInspectSource Unlimited Common
+S1_DummyIn String DummyVal_DemoCaseCatalogInspectSource Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_Out=0;stubs:DemoCaseResolveStep=DemoCaseResolveStep_DbgReplace@18 Unlimited Common
+Step1VerSpec String out:DemoCatInspectOut=19;stubs:DemoCaseResolveStep=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

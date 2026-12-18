@@ -667,7 +667,7 @@ namespace Q_A {
 				E.AutoMount = LcJsonBool(Content, P, ObjEnd, "autoMount", true);
 				E.AnchorUid = LcJsonUInt(Content, P, ObjEnd, "anchorUid", 0);
 				E.ISIOffset = LcJsonUInt(Content, P, ObjEnd, "isiOffset", 0);
-				E.DictSI = LcJsonUInt(Content, P, ObjEnd, "dictSI", E.ISIOffset != 0 ? (E.ISIOffset + 3u) : 0u);
+				E.DictSI = LcJsonUInt(Content, P, ObjEnd, "dictSI", E.ISIOffset + 3u);
 				E.StorageKind = LcJsonStr(Content, P, ObjEnd, "storageKind", "merged");
 				E.LocalFolder = LcJsonStr(Content, P, ObjEnd, "localFolder");
 				if (E.LocalFolder.empty() && !E.KBId.empty()) {
@@ -824,7 +824,7 @@ namespace Q_A {
 		static unsigned int LcProbeRuntimeContextSI(unsigned int AnchorUid)
 		{
 			if (gLcEnvPtr == nullptr || AnchorUid == 0) return 0;
-			if (AnchorUid == 2) return 2;
+			if (AnchorUid == 2 || AnchorUid == 65536u) return 2;
 			Element& Dict = GetEleOrder(*gLcEnvPtr, Environment::CoreKRSDictionaries);
 			if (NullElementSetTest(Dict, NullElementSet)) return 0;
 			Element U, EntrySI, ParaPair, CtxView;
@@ -878,9 +878,8 @@ namespace Q_A {
 				KBCatalogEntryView& E = gLcCatalogEntries[I];
 				std::string PhysDir = LcResolveKBPhysicalDir(E);
 				DWORD Attr = GetFileAttributesA((PhysDir + "\\merged.txt").c_str());
-				DWORD AttrScatter = (E.ISIOffset != 0)
-					? GetFileAttributesA((PhysDir + "\\" + std::to_string(E.ISIOffset + 3u) + ".txt").c_str())
-					: INVALID_FILE_ATTRIBUTES;
+				unsigned int ScatterDictSI = (E.DictSI != 0) ? E.DictSI : (E.ISIOffset + 3u);
+				DWORD AttrScatter = GetFileAttributesA((PhysDir + "\\" + std::to_string(ScatterDictSI) + ".txt").c_str());
 				E.IsLocalized = (Attr != INVALID_FILE_ATTRIBUTES) || (AttrScatter != INVALID_FILE_ATTRIBUTES);
 				E.RuntimeContextSI = LcProbeRuntimeContextSI(E.AnchorUid);
 				E.IsMounted = (E.RuntimeContextSI != 0);
@@ -2845,15 +2844,18 @@ namespace Q_A {
 										ReleaseElementFunction(EmptyElement, UOut);
 									}
 								}
-								if (DetectedOff != 0) {
+								{
 									Element UQ, Q27;
 									NewUIntElementFunction(EmptyElement, UQ);
 									GetUIntElement(UQ) = DetectedOff + 0x27u; // SA_SolutionInformationManager
 									UIntToSuperIndexFunction(UQ, Q27);
 									ReleaseElementFunction(EmptyElement, UQ);
-									if (Q27.KeySpace != nullptr && Q27.Size > 0 && AllBytes.size() >= Q27.Size) {
-										for (size_t P = 0; P + Q27.Size <= AllBytes.size(); ++P) {
-											if (memcmp(AllBytes.data() + P, Q27.KeySpace, Q27.Size) == 0) {
+									if (Q27.KeySpace != nullptr && Q27.Size > 0 && AllBytes.size() >= Q27.Size + 4u) {
+										// 按 TLV 质性字段 [u32 Q27.Size][Q27] 精确匹配，避免 1 字节 0x27 在任意流内误匹配
+										unsigned int QLen = Q27.Size;
+										for (size_t P = 0; P + 4u + Q27.Size <= AllBytes.size(); ++P) {
+											if (memcmp(AllBytes.data() + P, &QLen, 4u) == 0 &&
+												memcmp(AllBytes.data() + P + 4u, Q27.KeySpace, Q27.Size) == 0) {
 												MergedHasArchiveQuality = true;
 												break;
 											}
@@ -2864,10 +2866,7 @@ namespace Q_A {
 							}
 						}
 					}
-					if (DetectedOff == 0) {
-						DetectedOff = 0x800000u;
-						while (UsedSegs.count(DetectedOff) != 0) DetectedOff += 0x10000u;
-					}
+					// 新建/发布知识库默认采用 0 超索引起始地址（DetectedOff = 0，DictSI = 3）
 
 					KBCatalogEntryView NewE;
 					NewE.KBId = KBId;

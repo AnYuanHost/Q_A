@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+TargetFilterDmc String Slot_TargetFilterDmc Unlimited Login
+OneTxtDmc String 1 Unlimited Common
+RawResolveDmcOrd String Slot_RawResolveDmcOrd Unlimited Login
+Idx1Dmc UInt 7106 Unlimited Login
+ResolveDmcCode UInt 7107 Unlimited Login

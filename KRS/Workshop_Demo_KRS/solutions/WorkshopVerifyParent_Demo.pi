@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_WorkshopVerifyParent_Demo Unlimited Common
+DemoId String Workshop_Demo_KRS__WorkshopVerifyParent Unlimited Common
+DemoTitleS String WorkshopVerifyParent_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String workshop-decomp-verify Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String WorkshopVerifyParent Unlimited Common
+S1_SeedVal String S1_SeedVal Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_SeedVal=18,S1_Out=0;stubs:WorkshopVerifyChild=WorkshopVerifyChild_DbgReplace@504 Unlimited Common
+Step1VerSpec String out:VerifyDone=504;stubs:WorkshopVerifyChild=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

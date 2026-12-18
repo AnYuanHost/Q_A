@@ -1,0 +1,15 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ImGuiShellFrame_Demo Unlimited Common
+DemoId String ImGui_Demo_KRS__ImGuiShellFrame Unlimited Common
+DemoTitleS String ImGuiShellFrame_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String imgui-decomp-shellframe Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ImGuiShellFrame Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:ImGuiStageInit=ImGuiStageInit_DbgReplace,ImGuiStageFrame=ImGuiStageFrame_DbgReplace,ImGuiStageTeardown=ImGuiStageTeardown_DbgReplace Unlimited Common
+Step1VerSpec String stubs:ImGuiStageInit=1,ImGuiStageFrame=1,ImGuiStageTeardown=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

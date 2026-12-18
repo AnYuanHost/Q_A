@@ -689,7 +689,7 @@ def synthesize_solution_record(cat_item, known_maps, bf_by_filter, bf_by_prob, a
         role = "DbgReplace"
     elif low in bf_by_filter or "FilterApplyAllowLoad" in post_ops:
         role = "BranchFilter"
-    elif "/cases/" in lan_rel or low.endswith("_case"):
+    elif "/cases/" in lan_rel or low.endswith("_case") or low.endswith("_demo") or low.endswith("_suitedemo") or "_demo_krs/" in lan_rel.lower():
         role = "Case"
     elif not pre_nodes or (
         len(pre_nodes) == 1

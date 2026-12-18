@@ -1,0 +1,15 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_UiAppRun_Demo Unlimited Common
+DemoId String UiFrame_Demo_KRS__UiAppRun Unlimited Common
+DemoTitleS String UiAppRun_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String uiframe-decomp-apprun Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String UiAppRun Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:UiPageDash=UiPageDash_DbgReplace,UiPageKbase=UiPageKbase_DbgReplace,UiPageSols=UiPageSols_DbgReplace,UiPageDashOne=UiPageDashOne_DbgReplace,UiPageWork=UiPageWork_DbgReplace Unlimited Common
+Step1VerSpec String stubs:UiPageDash=1,UiPageKbase=1,UiPageSols=1,UiPageDashOne=1,UiPageWork=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

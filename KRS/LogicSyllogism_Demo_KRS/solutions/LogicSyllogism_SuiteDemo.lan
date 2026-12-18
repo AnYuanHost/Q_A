@@ -1,0 +1,52 @@
+{
+	LogicSyllogism_SuiteDemo
+	( DemoSeedIn )
+	DemoPassedSteps
+	Pending
+}
+{
+	DemoStageBegin
+	( DemoId DemoTitleS DemoTotalU )
+	DemoStageSeq
+	Tractable
+	DemoThrowPrepare
+	( DemoId Step1Key Step1Prob Step1Spec )
+	Step1Prep
+	TraUntractable
+	SyllogismDecode
+	( S1_MoodCode S1_FigureCode )
+	S1_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step1Key S1_Out Step1VerSpec )
+	Step1Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step2Key Step2Prob Step2Spec )
+	Step2Prep
+	TraUntractable
+	SyllogismStage1
+	( S2_MoodCode S2_FigureCode )
+	S2_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step2Key S2_Out Step2VerSpec )
+	Step2Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step3Key Step3Prob Step3Spec )
+	Step3Prep
+	TraUntractable
+	SyllogismStage2
+	( S3_DistMSum S3_Mid1Pos S3_Mid2Pos S3_Q1 S3_Q2 S3_Q3 S3_CoNeg1 S3_CoNeg2 S3_CoNeg3 )
+	S3_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step3Key S3_Out Step3VerSpec )
+	Step3Ok
+	TraUntractable
+	DemoStageFinalize
+	( DemoId DemoTotalU )
+	DemoPassedSteps
+	TraUntractable
+}

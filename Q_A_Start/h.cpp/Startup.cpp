@@ -481,24 +481,18 @@ namespace Q_A_Start {
 					}
 				};
 
-				// Bootstrap plan SLM loader: prefer Bootstrap_KRS Solution Archive
-				// (dual-map 16-object groups, archive SI = 0x20000+40+i), fall back to
+				// Bootstrap plan SLM loader: prefer 0-based KRS Solution Archive
+				// (dual-map 16-object groups, KRSOffset = 0), fall back to
 				// .lan/.pi file compilation. ArchiveSI=0 means file-only.
-				auto LoadBootstrapSLM = [&](const char* Name, unsigned int ArchiveSI,
-					Element& SLM) -> bool {
-					if (ArchiveSI != 0) {
-						// Segment-derived library: 0x20000 -> Bootstrap_KRS,
-						// 0x90000 -> Context_KRS (same 16-object archive layout).
-						unsigned int Seg = ArchiveSI & 0xFFFF0000;
-						const char* LibFolder = (Seg == 0x90000)
-							? "..\\..\\KRS\\Context_KRS\\"
-							: "..\\..\\KRS\\Bootstrap_KRS\\";
+				auto LoadBootstrapSLM = [&](const char* Name, const char* LibFolder,
+					unsigned int ArchiveSI, Element& SLM) -> bool {
+					if (ArchiveSI != 0 && LibFolder != nullptr) {
 						Element Tmp;
 						NewSolutionLanguageExplainManagerFunction(EmptyElement, Tmp);
 						bool Ok = false;
 						try {
 							Ok = SolutionArchiveReadFromFolder(
-								LibFolder, Seg,
+								LibFolder, 0u,
 								ArchiveSI, Tmp) && PlanNodeCount(Tmp) > 0;
 						}
 						catch (...) {
@@ -812,10 +806,10 @@ namespace Q_A_Start {
 						ReleaseElementFunction(EmptyElement, FlagBool);
 					}
 
-					// e) 加载主循环解法 → LoopSLM（优先 Bootstrap_KRS 档案，回落文件编译）；注册项 0x28102 + BEPD 页登记。
+					// e) 加载主循环解法 → LoopSLM（优先 Bootstrap_KRS 0基档案 SI=10，回落文件编译）；注册项 0x28102 + BEPD 页登记。
 					{
 						LoadBootstrapSLM("BootstrapInspireLoop",
-							BootstrapIntentionalitySuperIndex::ISIOffset + 40, LoopSLM);
+							"..\\..\\KRS\\Bootstrap_KRS\\", 10u, LoopSLM);
 					}
 
 					{
@@ -892,16 +886,21 @@ namespace Q_A_Start {
 							"BootstrapInspireBuild", "BootstrapInspireCleanupA",
 							"BootstrapInspireLogoutA", "BootstrapInspireCleanupB",
 							"BootstrapInspireLogoutB" };
-						// Archive slots: bootstrap plans -> 0x20000+42..47;
-						// ContextConstructAssign -> Context_KRS 0x90000+40 = 589864.
+						const char* PlanFolders[7] = {
+							"..\\..\\KRS\\Context_KRS\\",
+							"..\\..\\KRS\\Bootstrap_KRS\\", "..\\..\\KRS\\Bootstrap_KRS\\",
+							"..\\..\\KRS\\Bootstrap_KRS\\", "..\\..\\KRS\\Bootstrap_KRS\\",
+							"..\\..\\KRS\\Bootstrap_KRS\\", "..\\..\\KRS\\Bootstrap_KRS\\" };
+						// Compacted 0-based archive slots:
+						// ContextConstructAssign -> Context_KRS 6; Bootstrap plans -> Bootstrap_KRS 12..17.
 						unsigned int ArchiveSIs[7] = {
-							589864, 131114, 131115, 131116, 131117, 131118, 131119 };
+							6u, 12u, 13u, 14u, 15u, 16u, 17u };
 						unsigned int ItemUInts[7] = {
 							164105, 164106, 164107, 164121, 164122, 164123, 164124 };
 
 						for (unsigned int midI = 0; midI < 7; midI++) {
 							Element PipeSLM;
-							LoadBootstrapSLM(PlanNames[midI], ArchiveSIs[midI], PipeSLM);
+							LoadBootstrapSLM(PlanNames[midI], PlanFolders[midI], ArchiveSIs[midI], PipeSLM);
 							// Move the SLM body (CopyElement is shallow).
 							PutInspireItem(ItemUInts[midI], PipeSLM, true);
 						}
@@ -909,7 +908,7 @@ namespace Q_A_Start {
 					// f) 编译初始化脚本 → InitSLM；部署进主引擎并启动主循环。
 					{
 						LoadBootstrapSLM("BootstrapInspireInitialize",
-							BootstrapIntentionalitySuperIndex::ISIOffset + 41, InitSLM);
+							"..\\..\\KRS\\Bootstrap_KRS\\", 11u, InitSLM);
 					}
 
 					{

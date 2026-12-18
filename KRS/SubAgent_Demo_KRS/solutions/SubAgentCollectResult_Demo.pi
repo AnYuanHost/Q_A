@@ -1,0 +1,15 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_SubAgentCollectResult_Demo Unlimited Common
+DemoId String SubAgent_Demo_KRS__SubAgentCollectResult Unlimited Common
+DemoTitleS String SubAgentCollectResult_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String subagent-decomp-collect Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String SubAgentCollectResult Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:SubAgentMailbox=SubAgentMailbox_DbgReplace Unlimited Common
+Step1VerSpec String stubs:SubAgentMailbox=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

@@ -103,6 +103,7 @@ PROVIDER_OVERVIEW_DEFS = [
     ("UiFrame_KRS", "UiFrame_MapOverview_KRS", "界面框架映射概述知识库", 0x9B0000, "界面框架知识库"),
     ("UiRender_KRS", "UiRender_MapOverview_KRS", "界面渲染映射概述知识库", 0x9C0000, "界面渲染知识库"),
     ("SandboxDebug_KRS", "SandboxDebug_MapOverview_KRS", "沙盒调试映射概述知识库", 0x9D0000, "沙盒调试知识库"),
+    ("DemoCase_KRS", "DemoCase_MapOverview_KRS", "演示案例映射概述知识库", 0xA60000, "演示案例知识库"),
 ]
 
 PROVIDER_TO_OV_DEF = {p: (ov_id, ov_nm, off, p_nm) for p, ov_id, ov_nm, off, p_nm in PROVIDER_OVERVIEW_DEFS}
@@ -542,6 +543,8 @@ def classify_provider_kb(map_name, cpp_info):
         return "SandboxDebug_KRS"
     if map_name in ("MapSearcherEnum", "MapOverviewQuery", "MapOverviewSync", "MapOverviewAudit"):
         return "MapOverview_KRS"
+    if map_name in ("DemoStageBegin", "DemoThrowPrepare", "DemoSolveVerify", "DemoStageFinalize", "DemoCaseCatalogQuery"):
+        return "DemoCase_KRS"
     if map_name.startswith("ConstantLogin"):
         return "Constant_KRS"
     if map_name in (

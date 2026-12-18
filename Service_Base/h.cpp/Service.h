@@ -86,6 +86,8 @@ namespace Q_A {
 	// 免得两处各写一份挂载表遍历而逐渐走偏。
 	void SvcCollectMountedSIs(Element& EES, Element& UIntE,
 		std::unordered_set<unsigned int>& Out);
+	void SvcCollectContextMountedSIs(Element& EES, unsigned int CtxUInt,
+		Element& UIntE, std::unordered_set<unsigned int>& Out);
 
 	// ServiceSandboxVarBindElement：沙盒变量绑定表 {name, ctxSI, 项键}×N。
 	// 这是"该方案参数的值来自哪个对象"的唯一权威记录——库语境并不注册成
@@ -119,8 +121,9 @@ namespace Q_A {
 
 	struct ServiceRouteEntry {
 		std::string Op;
-		unsigned int ArchiveSI;
-		unsigned int Flags;
+		unsigned int TargetAnchorUid = 65623;
+		unsigned int ArchiveSI = 0;
+		unsigned int Flags = 0;
 	};
 
 	// 读路由表对象文件 → 条目序（只解析不写回，写路径属工坊职责）。

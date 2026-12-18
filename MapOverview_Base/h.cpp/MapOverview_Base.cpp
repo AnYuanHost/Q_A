@@ -437,11 +437,51 @@ namespace Q_A {
 					Pos += MSz;
 				}
 				if (!Ok) break;
-				if (ObjSI != 0) {
-					OutObjs[ObjSI] = std::move(Obj);
-				}
+				OutObjs[ObjSI] = std::move(Obj);
 			}
 			return !OutObjs.empty();
+		}
+
+		struct MoCrossSymTable {
+			std::map<unsigned int, std::pair<unsigned int, unsigned int>> SymToTarget;
+			std::map<std::pair<unsigned int, unsigned int>, unsigned int> TargetToSym;
+			unsigned int Q(unsigned int SelfUid, unsigned int TargetUid, unsigned int TargetQ, unsigned int FallbackQ = 0) const {
+				if (TargetQ == 0) return 0;
+				if (SelfUid != 0 && SelfUid == TargetUid) return TargetQ;
+				auto It = TargetToSym.find(std::make_pair(TargetUid, TargetQ));
+				if (It != TargetToSym.end()) return It->second;
+				return FallbackQ != 0 ? FallbackQ : TargetQ;
+			}
+			unsigned int DerefSI(unsigned int RawSI) const {
+				auto It = SymToTarget.find(RawSI);
+				return (It != SymToTarget.end()) ? It->second.second : RawSI;
+			}
+		};
+
+		static void MoParseCrossSymTable(const std::map<unsigned int, MoParsedObj>& Objs, MoCrossSymTable& Out)
+		{
+			Out.SymToTarget.clear();
+			Out.TargetToSym.clear();
+			auto It4 = Objs.find(4u);
+			if (It4 == Objs.end()) return;
+			auto ItHook = It4->second.Slots.find(0x8100u);
+			if (ItHook == It4->second.Slots.end() || ItHook->second.empty() || ItHook->second.size() > 4) return;
+			unsigned int SymObjSI = MoDecodeBijectiveSI((const unsigned char*)ItHook->second.data(), ItHook->second.size());
+			auto ItSym = Objs.find(SymObjSI);
+			if (ItSym == Objs.end()) return;
+			for (auto ItP = ItSym->second.Slots.begin(); ItP != ItSym->second.Slots.end(); ++ItP) {
+				unsigned int LocalSym = ItP->first;
+				const std::string& M = ItP->second;
+				if (LocalSym == 4u || M.size() < 10u) continue;
+				uint32_t L1 = MoReadU32LE(M.data());
+				if (L1 < 1u || L1 > 4u || 8u + L1 > M.size()) continue;
+				uint32_t L2 = MoReadU32LE(M.data() + 4u + L1);
+				if (L2 < 1u || L2 > 4u || 8u + L1 + L2 != M.size()) continue;
+				unsigned int KU = MoDecodeBijectiveSI((const unsigned char*)(M.data() + 4u), L1);
+				unsigned int OU = MoDecodeBijectiveSI((const unsigned char*)(M.data() + 8u + L1), L2);
+				Out.SymToTarget[LocalSym] = std::make_pair(KU, OU);
+				Out.TargetToSym[std::make_pair(KU, OU)] = LocalSym;
+			}
 		}
 
 		static std::string MoSlotStr(const MoParsedObj& Obj, unsigned int Q)
@@ -580,9 +620,13 @@ namespace Q_A {
 			std::string SchemaMerged = MoResolveKrsDir() + "\\MapOverview_KRS\\merged.txt";
 			std::map<unsigned int, MoParsedObj> Objs;
 			if (!MoParseMergedObjects(SchemaMerged, Objs)) return false;
+			MoCrossSymTable SymTab;
+			MoParseCrossSymTable(Objs, SymTab);
+			const unsigned int QStable = SymTab.Q(68100u, 65791u, 31u, kQStableId);
 
 			for (auto It = Objs.begin(); It != Objs.end(); ++It) {
-				std::string Sid = MoSlotStr(It->second, kQStableId);
+				std::string Sid = MoSlotStr(It->second, QStable);
+				if (Sid.empty() && QStable != kQStableId) Sid = MoSlotStr(It->second, kQStableId);
 				if (Sid.empty()) continue;
 				unsigned int SI = It->first;
 				if (Sid == "mov:q:registered-in-searcher") gMoQuals.RegisteredInSearcher = SI;
@@ -673,6 +717,26 @@ namespace Q_A {
 				std::map<unsigned int, MoParsedObj> Objs;
 				if (!MoParseMergedObjects(MergedP, Objs)) continue;
 				++gMoIndexedOverviewKBs;
+				MoCrossSymTable SymTab;
+				MoParseCrossSymTable(Objs, SymTab);
+				const unsigned int SelfUid = (OvKBId == "MapOverview_KRS") ? 68100u : 0u;
+				const unsigned int QDispZh = SymTab.Q(SelfUid, 65791u, 32u, kQDisplayZh);
+				const unsigned int QDocLocal = SymTab.Q(SelfUid, 65791u, 34u, kQDoc);
+				const unsigned int QRegInSearcher = SymTab.Q(SelfUid, 68100u, gMoQuals.RegisteredInSearcher);
+				const unsigned int QProvidedByKB = SymTab.Q(SelfUid, 68100u, gMoQuals.ProvidedByKB);
+				const unsigned int QHasOverview = SymTab.Q(SelfUid, 68100u, gMoQuals.HasOverview);
+				const unsigned int QDocByManual = SymTab.Q(SelfUid, 68100u, gMoQuals.DocumentedByManual);
+				const unsigned int QMapSymbol = SymTab.Q(SelfUid, 68100u, gMoQuals.MapSymbol);
+				const unsigned int QSearcherCh = SymTab.Q(SelfUid, 68100u, gMoQuals.SearcherChannels);
+				const unsigned int QDomainSet = SymTab.Q(SelfUid, 68100u, gMoQuals.DomainSet);
+				const unsigned int QRangeSet = SymTab.Q(SelfUid, 68100u, gMoQuals.RangeSet);
+				const unsigned int QDomainElems = SymTab.Q(SelfUid, 68100u, gMoQuals.DomainElements);
+				const unsigned int QRangeElems = SymTab.Q(SelfUid, 68100u, gMoQuals.RangeElements);
+				const unsigned int QTaskSummary = SymTab.Q(SelfUid, 68100u, gMoQuals.TaskSummary);
+				const unsigned int QTaskMech = SymTab.Q(SelfUid, 68100u, gMoQuals.TaskMechanism);
+				const unsigned int QLanTpl = SymTab.Q(SelfUid, 68100u, gMoQuals.LanTemplate);
+				const unsigned int QManPath = SymTab.Q(SelfUid, 68100u, gMoQuals.ManualPath);
+				const unsigned int QManTitle = SymTab.Q(SelfUid, 68100u, gMoQuals.ManualTitle);
 
 				std::string ProvId = MoDeriveProviderKBId(OvKBId);
 				std::string ProvName = (ProvId == "KRS_Base")
@@ -692,16 +756,16 @@ namespace Q_A {
 
 				for (auto It = Objs.begin(); It != Objs.end(); ++It) {
 					const MoParsedObj& MapObj = It->second;
-					std::string Sym = MoSlotStr(MapObj, gMoQuals.MapSymbol);
-					unsigned int OvSI = MoSlotSI(MapObj, gMoQuals.HasOverview);
+					std::string Sym = MoSlotStr(MapObj, QMapSymbol);
+					unsigned int OvSI = MoSlotSI(MapObj, QHasOverview);
 					if (Sym.empty() || OvSI == 0) continue;
 
 					auto ItOvObj = Objs.find(OvSI);
 					if (ItOvObj == Objs.end()) continue;
 					const MoParsedObj& OvObj = ItOvObj->second;
 
-					unsigned int ManSI = MoSlotSI(OvObj, gMoQuals.DocumentedByManual);
-					if (ManSI == 0) ManSI = MoSlotSI(MapObj, gMoQuals.DocumentedByManual);
+					unsigned int ManSI = MoSlotSI(OvObj, QDocByManual);
+					if (ManSI == 0) ManSI = MoSlotSI(MapObj, QDocByManual);
 					const MoParsedObj* ManObjPtr = nullptr;
 					if (ManSI != 0) {
 						auto ItMan = Objs.find(ManSI);
@@ -711,8 +775,8 @@ namespace Q_A {
 					MapOverviewRecordView Rec;
 					Rec.FoundInIntentionality = true;
 					Rec.Name = Sym;
-					Rec.Title = MoSlotStr(OvObj, kQDisplayZh);
-					if (Rec.Title.empty()) Rec.Title = MoSlotStr(MapObj, kQDisplayZh);
+					Rec.Title = MoSlotStr(OvObj, QDispZh);
+					if (Rec.Title.empty()) Rec.Title = MoSlotStr(MapObj, QDispZh);
 					if (Rec.Title.empty()) Rec.Title = Sym;
 					Rec.ProviderKBId = ProvId;
 					Rec.ProviderKBName = ProvName;
@@ -722,22 +786,22 @@ namespace Q_A {
 					Rec.MapEntitySI = MapObj.SI;
 					Rec.OverviewEntitySI = OvSI;
 					Rec.ManualEntitySI = ManSI;
-					Rec.SearcherInstanceSI = MoSlotSI(MapObj, gMoQuals.RegisteredInSearcher);
-					Rec.ProviderAnchorSI = MoSlotSI(MapObj, gMoQuals.ProvidedByKB);
-					Rec.SearcherChannels = MoSlotStr(MapObj, gMoQuals.SearcherChannels);
-					Rec.DomainSet = MoSlotStr(MapObj, gMoQuals.DomainSet);
-					Rec.RangeSet = MoSlotStr(MapObj, gMoQuals.RangeSet);
-					Rec.DomainElements = MoSlotStr(OvObj, gMoQuals.DomainElements);
-					Rec.RangeElements = MoSlotStr(OvObj, gMoQuals.RangeElements);
-					Rec.TaskSummary = MoSlotStr(OvObj, gMoQuals.TaskSummary);
-					if (Rec.TaskSummary.empty()) Rec.TaskSummary = MoSlotStr(OvObj, kQDoc);
-					Rec.TaskMechanism = MoSlotStr(OvObj, gMoQuals.TaskMechanism);
-					Rec.LanTemplate = MoSlotStr(OvObj, gMoQuals.LanTemplate);
+					Rec.SearcherInstanceSI = SymTab.DerefSI(MoSlotSI(MapObj, QRegInSearcher));
+					Rec.ProviderAnchorSI = SymTab.DerefSI(MoSlotSI(MapObj, QProvidedByKB));
+					Rec.SearcherChannels = MoSlotStr(MapObj, QSearcherCh);
+					Rec.DomainSet = MoSlotStr(MapObj, QDomainSet);
+					Rec.RangeSet = MoSlotStr(MapObj, QRangeSet);
+					Rec.DomainElements = MoSlotStr(OvObj, QDomainElems);
+					Rec.RangeElements = MoSlotStr(OvObj, QRangeElems);
+					Rec.TaskSummary = MoSlotStr(OvObj, QTaskSummary);
+					if (Rec.TaskSummary.empty()) Rec.TaskSummary = MoSlotStr(OvObj, QDocLocal);
+					Rec.TaskMechanism = MoSlotStr(OvObj, QTaskMech);
+					Rec.LanTemplate = MoSlotStr(OvObj, QLanTpl);
 					if (ManObjPtr != nullptr) {
-						Rec.ManualPath = MoSlotStr(*ManObjPtr, gMoQuals.ManualPath);
-						Rec.ManualTitle = MoSlotStr(*ManObjPtr, gMoQuals.ManualTitle);
+						Rec.ManualPath = MoSlotStr(*ManObjPtr, QManPath);
+						Rec.ManualTitle = MoSlotStr(*ManObjPtr, QManTitle);
 						if (Rec.LanTemplate.empty()) {
-							Rec.LanTemplate = MoSlotStr(*ManObjPtr, gMoQuals.LanTemplate);
+							Rec.LanTemplate = MoSlotStr(*ManObjPtr, QLanTpl);
 						}
 					}
 					Rec.ManualExistsOnDisk = MoResolveManualOnDisk(Rec.ProviderKBId, Rec.OverviewKBId, Rec.Name, Rec.ManualPath);
@@ -1049,12 +1113,24 @@ namespace Q_A {
 				std::string MergedP = MoResolveKrsDir() + "\\" + OvKBId + "\\merged.txt";
 				std::map<unsigned int, MoParsedObj> Objs;
 				if (MoParseMergedObjects(MergedP, Objs)) {
+					MoCrossSymTable SymTab;
+					MoParseCrossSymTable(Objs, SymTab);
+					const unsigned int SelfUid = (OvKBId == "MapOverview_KRS") ? 68100u : 0u;
+					const unsigned int QMapSymbol = SymTab.Q(SelfUid, 68100u, gMoQuals.MapSymbol);
+					const unsigned int QHasOverview = SymTab.Q(SelfUid, 68100u, gMoQuals.HasOverview);
+					const unsigned int QDocByManual = SymTab.Q(SelfUid, 68100u, gMoQuals.DocumentedByManual);
+					const unsigned int QSearcherCh = SymTab.Q(SelfUid, 68100u, gMoQuals.SearcherChannels);
+					const unsigned int QDomainSet = SymTab.Q(SelfUid, 68100u, gMoQuals.DomainSet);
+					const unsigned int QRangeSet = SymTab.Q(SelfUid, 68100u, gMoQuals.RangeSet);
+					const unsigned int QDomainElems = SymTab.Q(SelfUid, 68100u, gMoQuals.DomainElements);
+					const unsigned int QRangeElems = SymTab.Q(SelfUid, 68100u, gMoQuals.RangeElements);
+					const unsigned int QTaskSummary = SymTab.Q(SelfUid, 68100u, gMoQuals.TaskSummary);
 					for (auto It = Objs.begin(); It != Objs.end(); ++It) {
-						if (MoSlotStr(It->second, gMoQuals.MapSymbol) == MapName) {
+						if (MoSlotStr(It->second, QMapSymbol) == MapName) {
 							OutMapSI = It->first;
-							OutOvSI = MoSlotSI(It->second, gMoQuals.HasOverview);
+							OutOvSI = MoSlotSI(It->second, QHasOverview);
 							if (OutOvSI != 0 && Objs.count(OutOvSI)) {
-								OutManSI = MoSlotSI(Objs[OutOvSI], gMoQuals.DocumentedByManual);
+								OutManSI = MoSlotSI(Objs[OutOvSI], QDocByManual);
 							}
 							break;
 						}
@@ -1062,18 +1138,18 @@ namespace Q_A {
 					if (OutMapSI != 0 && OutOvSI != 0 && Objs.count(OutOvSI)) {
 						MoParsedObj& MapObj = Objs[OutMapSI];
 						MoParsedObj& OvObj = Objs[OutOvSI];
-						if (!Searchers.empty() && gMoQuals.SearcherChannels != 0)
-							MapObj.Slots[gMoQuals.SearcherChannels] = Searchers + std::string(1, '\0');
-						if (!DomSet.empty() && gMoQuals.DomainSet != 0)
-							MapObj.Slots[gMoQuals.DomainSet] = DomSet + std::string(1, '\0');
-						if (!RngSet.empty() && gMoQuals.RangeSet != 0)
-							MapObj.Slots[gMoQuals.RangeSet] = RngSet + std::string(1, '\0');
-						if (!DomElems.empty() && gMoQuals.DomainElements != 0)
-							OvObj.Slots[gMoQuals.DomainElements] = DomElems + std::string(1, '\0');
-						if (!RngElems.empty() && gMoQuals.RangeElements != 0)
-							OvObj.Slots[gMoQuals.RangeElements] = RngElems + std::string(1, '\0');
-						if (!Summary.empty() && gMoQuals.TaskSummary != 0)
-							OvObj.Slots[gMoQuals.TaskSummary] = Summary + std::string(1, '\0');
+						if (!Searchers.empty() && QSearcherCh != 0)
+							MapObj.Slots[QSearcherCh] = Searchers + std::string(1, '\0');
+						if (!DomSet.empty() && QDomainSet != 0)
+							MapObj.Slots[QDomainSet] = DomSet + std::string(1, '\0');
+						if (!RngSet.empty() && QRangeSet != 0)
+							MapObj.Slots[QRangeSet] = RngSet + std::string(1, '\0');
+						if (!DomElems.empty() && QDomainElems != 0)
+							OvObj.Slots[QDomainElems] = DomElems + std::string(1, '\0');
+						if (!RngElems.empty() && QRangeElems != 0)
+							OvObj.Slots[QRangeElems] = RngElems + std::string(1, '\0');
+						if (!Summary.empty() && QTaskSummary != 0)
+							OvObj.Slots[QTaskSummary] = Summary + std::string(1, '\0');
 
 						std::string RawOut;
 						for (auto It = Objs.begin(); It != Objs.end(); ++It) {

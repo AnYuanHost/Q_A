@@ -434,11 +434,51 @@ namespace Q_A {
 					Pos += MSz;
 				}
 				if (!Ok) break;
-				if (ObjSI != 0) {
-					OutObjs[ObjSI] = std::move(Obj);
-				}
+				OutObjs[ObjSI] = std::move(Obj);
 			}
 			return !OutObjs.empty();
+		}
+
+		struct SoCrossSymTable {
+			std::map<unsigned int, std::pair<unsigned int, unsigned int>> SymToTarget;
+			std::map<std::pair<unsigned int, unsigned int>, unsigned int> TargetToSym;
+			unsigned int Q(unsigned int SelfUid, unsigned int TargetUid, unsigned int TargetQ, unsigned int FallbackQ = 0) const {
+				if (TargetQ == 0) return 0;
+				if (SelfUid != 0 && SelfUid == TargetUid) return TargetQ;
+				auto It = TargetToSym.find(std::make_pair(TargetUid, TargetQ));
+				if (It != TargetToSym.end()) return It->second;
+				return FallbackQ != 0 ? FallbackQ : TargetQ;
+			}
+			unsigned int DerefSI(unsigned int RawSI) const {
+				auto It = SymToTarget.find(RawSI);
+				return (It != SymToTarget.end()) ? It->second.second : RawSI;
+			}
+		};
+
+		static void SoParseCrossSymTable(const std::map<unsigned int, SoParsedObj>& Objs, SoCrossSymTable& Out)
+		{
+			Out.SymToTarget.clear();
+			Out.TargetToSym.clear();
+			auto It4 = Objs.find(4u);
+			if (It4 == Objs.end()) return;
+			auto ItHook = It4->second.Slots.find(0x8100u);
+			if (ItHook == It4->second.Slots.end() || ItHook->second.empty() || ItHook->second.size() > 4) return;
+			unsigned int SymObjSI = SoDecodeBijectiveSI((const unsigned char*)ItHook->second.data(), ItHook->second.size());
+			auto ItSym = Objs.find(SymObjSI);
+			if (ItSym == Objs.end()) return;
+			for (auto ItP = ItSym->second.Slots.begin(); ItP != ItSym->second.Slots.end(); ++ItP) {
+				unsigned int LocalSym = ItP->first;
+				const std::string& M = ItP->second;
+				if (LocalSym == 4u || M.size() < 10u) continue;
+				uint32_t L1 = SoReadU32LE(M.data());
+				if (L1 < 1u || L1 > 4u || 8u + L1 > M.size()) continue;
+				uint32_t L2 = SoReadU32LE(M.data() + 4u + L1);
+				if (L2 < 1u || L2 > 4u || 8u + L1 + L2 != M.size()) continue;
+				unsigned int KU = SoDecodeBijectiveSI((const unsigned char*)(M.data() + 4u), L1);
+				unsigned int OU = SoDecodeBijectiveSI((const unsigned char*)(M.data() + 8u + L1), L2);
+				Out.SymToTarget[LocalSym] = std::make_pair(KU, OU);
+				Out.TargetToSym[std::make_pair(KU, OU)] = LocalSym;
+			}
 		}
 
 		static std::string SoSlotStr(const SoParsedObj& Obj, unsigned int Q)
@@ -598,9 +638,13 @@ namespace Q_A {
 			std::string SchemaMerged = SoResolveKrsDir() + "\\SolutionOverview_KRS\\merged.txt";
 			std::map<unsigned int, SoParsedObj> Objs;
 			if (!SoParseMergedObjects(SchemaMerged, Objs)) return false;
+			SoCrossSymTable SymTab;
+			SoParseCrossSymTable(Objs, SymTab);
+			const unsigned int QStable = SymTab.Q(68132u, 65791u, 31u, kSoQStableId);
 
 			for (auto It = Objs.begin(); It != Objs.end(); ++It) {
-				std::string Sid = SoSlotStr(It->second, kSoQStableId);
+				std::string Sid = SoSlotStr(It->second, QStable);
+				if (Sid.empty() && QStable != kSoQStableId) Sid = SoSlotStr(It->second, kSoQStableId);
 				if (Sid.empty()) continue;
 				unsigned int SI = It->first;
 				if (Sid == "sov:q:registered-in-dict") gSoQuals.RegisteredInDict = SI;
@@ -674,6 +718,32 @@ namespace Q_A {
 				std::map<unsigned int, SoParsedObj> Objs;
 				if (!SoParseMergedObjects(MergedP, Objs)) continue;
 				++gSoIndexedOverviewKBs;
+				SoCrossSymTable SymTab;
+				SoParseCrossSymTable(Objs, SymTab);
+				const unsigned int SelfUid = (OvKBId == "SolutionOverview_KRS") ? 68132u : 0u;
+				const unsigned int QDispZh = SymTab.Q(SelfUid, 65791u, 32u, kSoQDisplayZh);
+				const unsigned int QDocLocal = SymTab.Q(SelfUid, 65791u, 34u, kSoQDoc);
+				const unsigned int QRegInDict = SymTab.Q(SelfUid, 68132u, gSoQuals.RegisteredInDict);
+				const unsigned int QOwnedByKB = SymTab.Q(SelfUid, 68132u, gSoQuals.OwnedByKB);
+				const unsigned int QHasOverview = SymTab.Q(SelfUid, 68132u, gSoQuals.HasOverview);
+				const unsigned int QDocByScript = SymTab.Q(SelfUid, 68132u, gSoQuals.DocumentedByScript);
+				const unsigned int QSolStem = SymTab.Q(SelfUid, 68132u, gSoQuals.SolutionStem);
+				const unsigned int QSolRole = SymTab.Q(SelfUid, 68132u, gSoQuals.SolutionRole);
+				const unsigned int QRegCh = SymTab.Q(SelfUid, 68132u, gSoQuals.RegistryChannels);
+				const unsigned int QOwnerKBId = SymTab.Q(SelfUid, 68132u, gSoQuals.OwnerKBId);
+				const unsigned int QPreSig = SymTab.Q(SelfUid, 68132u, gSoQuals.PreSignature);
+				const unsigned int QInElems = SymTab.Q(SelfUid, 68132u, gSoQuals.InputElements);
+				const unsigned int QOutElems = SymTab.Q(SelfUid, 68132u, gSoQuals.OutputElements);
+				const unsigned int QTaskSum = SymTab.Q(SelfUid, 68132u, gSoQuals.TaskSummary);
+				const unsigned int QDecomp = SymTab.Q(SelfUid, 68132u, gSoQuals.DecompositionFlow);
+				const unsigned int QAtomicMaps = SymTab.Q(SelfUid, 68132u, gSoQuals.AtomicMaps);
+				const unsigned int QSubSols = SymTab.Q(SelfUid, 68132u, gSoQuals.SubSolutions);
+				const unsigned int QDbgRep = SymTab.Q(SelfUid, 68132u, gSoQuals.DbgReplaceStem);
+				const unsigned int QLanPath = SymTab.Q(SelfUid, 68132u, gSoQuals.LanPath);
+				const unsigned int QPiPath = SymTab.Q(SelfUid, 68132u, gSoQuals.PiPath);
+				const unsigned int QManPath = SymTab.Q(SelfUid, 68132u, gSoQuals.ManualPath);
+				const unsigned int QManTitle = SymTab.Q(SelfUid, 68132u, gSoQuals.ManualTitle);
+				const unsigned int QArchRoot = SymTab.Q(SelfUid, 68132u, gSoQuals.ArchiveRootSI);
 
 				std::string OvName = OvKBId;
 				bool OvMounted = false;
@@ -685,16 +755,16 @@ namespace Q_A {
 
 				for (auto It = Objs.begin(); It != Objs.end(); ++It) {
 					const SoParsedObj& SolObj = It->second;
-					std::string Stem = SoSlotStr(SolObj, gSoQuals.SolutionStem);
-					unsigned int OvSI = SoSlotSI(SolObj, gSoQuals.HasOverview);
+					std::string Stem = SoSlotStr(SolObj, QSolStem);
+					unsigned int OvSI = SoSlotSI(SolObj, QHasOverview);
 					if (Stem.empty() || OvSI == 0) continue;
 
 					auto ItOvObj = Objs.find(OvSI);
 					if (ItOvObj == Objs.end()) continue;
 					const SoParsedObj& OvObj = ItOvObj->second;
 
-					unsigned int ScrSI = SoSlotSI(OvObj, gSoQuals.DocumentedByScript);
-					if (ScrSI == 0) ScrSI = SoSlotSI(SolObj, gSoQuals.DocumentedByScript);
+					unsigned int ScrSI = SoSlotSI(OvObj, QDocByScript);
+					if (ScrSI == 0) ScrSI = SoSlotSI(SolObj, QDocByScript);
 					const SoParsedObj* ScrObjPtr = nullptr;
 					if (ScrSI != 0) {
 						auto ItScr = Objs.find(ScrSI);
@@ -704,11 +774,11 @@ namespace Q_A {
 					SolutionOverviewRecordView Rec;
 					Rec.FoundInIntentionality = true;
 					Rec.Name = Stem;
-					Rec.Title = SoSlotStr(OvObj, kSoQDisplayZh);
-					if (Rec.Title.empty()) Rec.Title = SoSlotStr(SolObj, kSoQDisplayZh);
+					Rec.Title = SoSlotStr(OvObj, QDispZh);
+					if (Rec.Title.empty()) Rec.Title = SoSlotStr(SolObj, QDispZh);
 					if (Rec.Title.empty()) Rec.Title = Stem;
-					Rec.SolutionRole = SoSlotStr(SolObj, gSoQuals.SolutionRole);
-					Rec.OwnerKBId = SoSlotStr(SolObj, gSoQuals.OwnerKBId);
+					Rec.SolutionRole = SoSlotStr(SolObj, QSolRole);
+					Rec.OwnerKBId = SoSlotStr(SolObj, QOwnerKBId);
 					Rec.OwnerKBName = (Rec.OwnerKBId == "KRS_Base")
 						? "\xE7\xB3\xBB\xE7\xBB\x9F\xE5\x86\x85\xE6\xA0\xB8\xE7\x9F\xA5\xE8\xAF\x86\xE5\xBA\x93"
 						: Rec.OwnerKBId;
@@ -722,26 +792,26 @@ namespace Q_A {
 					Rec.SolutionEntitySI = SolObj.SI;
 					Rec.OverviewEntitySI = OvSI;
 					Rec.ScriptEntitySI = ScrSI;
-					Rec.RegistryInstanceSI = SoSlotSI(SolObj, gSoQuals.RegisteredInDict);
-					Rec.OwnerAnchorSI = SoSlotSI(SolObj, gSoQuals.OwnedByKB);
-					Rec.ArchiveRootSI = SoSlotSI(SolObj, gSoQuals.ArchiveRootSI);
-					Rec.RegistryChannels = SoSlotStr(SolObj, gSoQuals.RegistryChannels);
-					Rec.PreSignature = SoSlotStr(OvObj, gSoQuals.PreSignature);
-					Rec.InputElements = SoSlotStr(OvObj, gSoQuals.InputElements);
-					Rec.OutputElements = SoSlotStr(OvObj, gSoQuals.OutputElements);
-					Rec.TaskSummary = SoSlotStr(OvObj, gSoQuals.TaskSummary);
-					if (Rec.TaskSummary.empty()) Rec.TaskSummary = SoSlotStr(OvObj, kSoQDoc);
-					Rec.DecompositionFlow = SoSlotStr(OvObj, gSoQuals.DecompositionFlow);
-					Rec.AtomicMaps = SoSlotStr(OvObj, gSoQuals.AtomicMaps);
-					Rec.SubSolutions = SoSlotStr(OvObj, gSoQuals.SubSolutions);
-					Rec.DbgReplaceStem = SoSlotStr(OvObj, gSoQuals.DbgReplaceStem);
+					Rec.RegistryInstanceSI = SymTab.DerefSI(SoSlotSI(SolObj, QRegInDict));
+					Rec.OwnerAnchorSI = SymTab.DerefSI(SoSlotSI(SolObj, QOwnedByKB));
+					Rec.ArchiveRootSI = SymTab.DerefSI(SoSlotSI(SolObj, QArchRoot));
+					Rec.RegistryChannels = SoSlotStr(SolObj, QRegCh);
+					Rec.PreSignature = SoSlotStr(OvObj, QPreSig);
+					Rec.InputElements = SoSlotStr(OvObj, QInElems);
+					Rec.OutputElements = SoSlotStr(OvObj, QOutElems);
+					Rec.TaskSummary = SoSlotStr(OvObj, QTaskSum);
+					if (Rec.TaskSummary.empty()) Rec.TaskSummary = SoSlotStr(OvObj, QDocLocal);
+					Rec.DecompositionFlow = SoSlotStr(OvObj, QDecomp);
+					Rec.AtomicMaps = SoSlotStr(OvObj, QAtomicMaps);
+					Rec.SubSolutions = SoSlotStr(OvObj, QSubSols);
+					Rec.DbgReplaceStem = SoSlotStr(OvObj, QDbgRep);
 					if (ScrObjPtr != nullptr) {
-						Rec.LanPath = SoSlotStr(*ScrObjPtr, gSoQuals.LanPath);
-						Rec.PiPath = SoSlotStr(*ScrObjPtr, gSoQuals.PiPath);
-						Rec.ManualPath = SoSlotStr(*ScrObjPtr, gSoQuals.ManualPath);
-						Rec.ManualTitle = SoSlotStr(*ScrObjPtr, gSoQuals.ManualTitle);
+						Rec.LanPath = SoSlotStr(*ScrObjPtr, QLanPath);
+						Rec.PiPath = SoSlotStr(*ScrObjPtr, QPiPath);
+						Rec.ManualPath = SoSlotStr(*ScrObjPtr, QManPath);
+						Rec.ManualTitle = SoSlotStr(*ScrObjPtr, QManTitle);
 						if (Rec.ArchiveRootSI == 0) {
-							Rec.ArchiveRootSI = SoSlotSI(*ScrObjPtr, gSoQuals.ArchiveRootSI);
+							Rec.ArchiveRootSI = SymTab.DerefSI(SoSlotSI(*ScrObjPtr, QArchRoot));
 						}
 					}
 					Rec.LanExistsOnDisk = SoRelPathExists(Rec.LanPath);
@@ -1038,13 +1108,25 @@ namespace Q_A {
 				std::string MergedP = SoResolveKrsDir() + "\\" + OvKBId + "\\merged.txt";
 				std::map<unsigned int, SoParsedObj> Objs;
 				if (SoParseMergedObjects(MergedP, Objs)) {
+					SoCrossSymTable SymTab;
+					SoParseCrossSymTable(Objs, SymTab);
+					const unsigned int SelfUid = (OvKBId == "SolutionOverview_KRS") ? 68132u : 0u;
+					const unsigned int QSolStem = SymTab.Q(SelfUid, 68132u, gSoQuals.SolutionStem);
+					const unsigned int QHasOverview = SymTab.Q(SelfUid, 68132u, gSoQuals.HasOverview);
+					const unsigned int QDocByScript = SymTab.Q(SelfUid, 68132u, gSoQuals.DocumentedByScript);
+					const unsigned int QSolRole = SymTab.Q(SelfUid, 68132u, gSoQuals.SolutionRole);
+					const unsigned int QPreSig = SymTab.Q(SelfUid, 68132u, gSoQuals.PreSignature);
+					const unsigned int QInElems = SymTab.Q(SelfUid, 68132u, gSoQuals.InputElements);
+					const unsigned int QOutElems = SymTab.Q(SelfUid, 68132u, gSoQuals.OutputElements);
+					const unsigned int QTaskSum = SymTab.Q(SelfUid, 68132u, gSoQuals.TaskSummary);
+					const unsigned int QDecomp = SymTab.Q(SelfUid, 68132u, gSoQuals.DecompositionFlow);
 					for (auto It = Objs.begin(); It != Objs.end(); ++It) {
-						std::string CurStem = SoSlotStr(It->second, gSoQuals.SolutionStem);
+						std::string CurStem = SoSlotStr(It->second, QSolStem);
 						if (!CurStem.empty() && SoToLower(CurStem) == LowTarget) {
 							OutSolSI = It->first;
-							OutOvSI = SoSlotSI(It->second, gSoQuals.HasOverview);
+							OutOvSI = SoSlotSI(It->second, QHasOverview);
 							if (OutOvSI != 0 && Objs.count(OutOvSI)) {
-								OutScrSI = SoSlotSI(Objs[OutOvSI], gSoQuals.DocumentedByScript);
+								OutScrSI = SoSlotSI(Objs[OutOvSI], QDocByScript);
 							}
 							break;
 						}
@@ -1052,18 +1134,18 @@ namespace Q_A {
 					if (OutSolSI != 0 && OutOvSI != 0 && Objs.count(OutOvSI)) {
 						SoParsedObj& SolObj = Objs[OutSolSI];
 						SoParsedObj& OvObj = Objs[OutOvSI];
-						if (!SolRole.empty() && gSoQuals.SolutionRole != 0)
-							SolObj.Slots[gSoQuals.SolutionRole] = SolRole + std::string(1, '\0');
-						if (!PreSig.empty() && gSoQuals.PreSignature != 0)
-							OvObj.Slots[gSoQuals.PreSignature] = PreSig + std::string(1, '\0');
-						if (!InElems.empty() && gSoQuals.InputElements != 0)
-							OvObj.Slots[gSoQuals.InputElements] = InElems + std::string(1, '\0');
-						if (!OutElems.empty() && gSoQuals.OutputElements != 0)
-							OvObj.Slots[gSoQuals.OutputElements] = OutElems + std::string(1, '\0');
-						if (!Summary.empty() && gSoQuals.TaskSummary != 0)
-							OvObj.Slots[gSoQuals.TaskSummary] = Summary + std::string(1, '\0');
-						if (!Decomp.empty() && gSoQuals.DecompositionFlow != 0)
-							OvObj.Slots[gSoQuals.DecompositionFlow] = Decomp + std::string(1, '\0');
+						if (!SolRole.empty() && QSolRole != 0)
+							SolObj.Slots[QSolRole] = SolRole + std::string(1, '\0');
+						if (!PreSig.empty() && QPreSig != 0)
+							OvObj.Slots[QPreSig] = PreSig + std::string(1, '\0');
+						if (!InElems.empty() && QInElems != 0)
+							OvObj.Slots[QInElems] = InElems + std::string(1, '\0');
+						if (!OutElems.empty() && QOutElems != 0)
+							OvObj.Slots[QOutElems] = OutElems + std::string(1, '\0');
+						if (!Summary.empty() && QTaskSum != 0)
+							OvObj.Slots[QTaskSum] = Summary + std::string(1, '\0');
+						if (!Decomp.empty() && QDecomp != 0)
+							OvObj.Slots[QDecomp] = Decomp + std::string(1, '\0');
 
 						std::string RawOut;
 						for (auto It = Objs.begin(); It != Objs.end(); ++It) {

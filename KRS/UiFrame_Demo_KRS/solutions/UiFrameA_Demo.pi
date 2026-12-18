@@ -1,0 +1,15 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_UiFrameA_Demo Unlimited Common
+DemoId String UiFrame_Demo_KRS__UiFrameA Unlimited Common
+DemoTitleS String UiFrameA_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String uiframe-cycle-frame-a Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String UiFrameA Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:UiFrameB=UiFrameB_DbgReplace Unlimited Common
+Step1VerSpec String stubs:UiFrameB=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

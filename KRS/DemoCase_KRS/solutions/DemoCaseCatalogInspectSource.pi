@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_DemoCaseCatalogInspectSource Unlimited Common
+FilterAllDmc String ALL Unlimited Common
+CopyFilterDmc String Slot_CopyFilterDmc_Src Unlimited Login
+DemoCatInspectOut UInt 7101 Unlimited Login

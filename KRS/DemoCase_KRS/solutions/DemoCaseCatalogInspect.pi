@@ -1,0 +1,8 @@
+EmptyElement EmptyElement Null Unlimited Common
+QueryFilterDmc String Slot_QueryFilterDmc Unlimited Login
+ZeroTxtDmc String 0 Unlimited Common
+RawDemoCatOrd String Slot_RawDemoCatOrd Unlimited Login
+Idx0Dmc UInt 7102 Unlimited Login
+CatOkDmc UInt 7103 Unlimited Login
+StepCodeDmc UInt 7104 Unlimited Login
+CatInspectRes UInt 7105 Unlimited Login

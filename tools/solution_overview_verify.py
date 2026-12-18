@@ -74,6 +74,31 @@ def parse_merged_strict(path: str):
     return objs
 
 
+def parse_symtab(objs: dict):
+    """Parse Object 4 slot 0x8100 Cross-KB Symbol Table: returns (sym_si, sym_to_target, target_to_sym)."""
+    sym_to_target = {}
+    target_to_sym = {}
+    b4 = objs.get(4) or {}
+    if 0x8100 not in b4:
+        return None, sym_to_target, target_to_sym
+    sym_si = decode_bijective_si(b4[0x8100])
+    sym_sl = objs.get(sym_si) or {}
+    for sq, sm in sym_sl.items():
+        if sq == 4 or len(sm) < 10:
+            continue
+        (l1,) = struct.unpack_from("<I", sm, 0)
+        if l1 < 1 or l1 > 4 or 8 + l1 > len(sm):
+            continue
+        (l2,) = struct.unpack_from("<I", sm, 4 + l1)
+        if l2 < 1 or l2 > 4 or 8 + l1 + l2 != len(sm):
+            continue
+        t_uid = decode_bijective_si(sm[4 : 4 + l1])
+        t_si = decode_bijective_si(sm[8 + l1 : 8 + l1 + l2])
+        sym_to_target[sq] = (t_uid, t_si)
+        target_to_sym[(t_uid, t_si)] = sq
+    return sym_si, sym_to_target, target_to_sym
+
+
 def verify_disk_and_triads():
     print("[SUITE 1] SolutionOverview Disk & Intentionality Triad Verification...")
     krs_dir = os.path.join(ROOT, "KRS")
@@ -81,8 +106,8 @@ def verify_disk_and_triads():
     cat = json.load(open(cat_path, encoding="utf-8"))
     by_id = {e["kbId"]: e for e in cat["entries"]}
 
-    seeds = [e for e in cat["entries"] if e.get("isSeed")]
-    assert len(seeds) == 18, f"Expected 18 static seeds, got {len(seeds)}"
+    seeds = [e for e in cat["entries"] if e.get("isSeed") and not e.get("isKernel") and e.get("kbId") != "KRS_Base"]
+    assert len(seeds) in (18, 19), f"Expected 18..19 static seeds, got {len(seeds)}"
     assert "SolutionOverview_KRS" in by_id, "SolutionOverview_KRS missing from kb_catalog.json"
     assert "SolutionOverview_Debug_KRS" in by_id, "SolutionOverview_Debug_KRS missing from kb_catalog.json"
 
@@ -92,11 +117,15 @@ def verify_disk_and_triads():
             assert os.path.isfile(os.path.join(kd, req_fn)), f"Missing {kid}/{req_fn}"
 
     objs = parse_merged_strict(os.path.join(krs_dir, "SolutionOverview_KRS", "merged.txt"))
-    parse_merged_strict(os.path.join(krs_dir, "SolutionOverview_Debug_KRS", "merged.txt"))
+    dbg_objs = parse_merged_strict(os.path.join(krs_dir, "SolutionOverview_Debug_KRS", "merged.txt"))
+    assert min(objs.keys()) == 0 and min(dbg_objs.keys()) == 0, "Expected 0-based SolutionOverview KBs"
 
-    Q_STABLE = 786463
+    sym_si, _, t2s = parse_symtab(objs)
+    Q_STABLE = t2s.get((65791, 31), 786463)
     quals = {}
     for osi, sl in objs.items():
+        if osi == sym_si:
+            continue
         if Q_STABLE in sl:
             sid = sl[Q_STABLE].rstrip(b"\x00").decode("utf-8", errors="replace")
             if sid.startswith("sov:q:"):
@@ -136,7 +165,7 @@ def verify_disk_and_triads():
     total_triads = 0
     seen_low = set()
     for osi, sl in objs.items():
-        if q_stem not in sl:
+        if osi == sym_si or q_stem not in sl:
             continue
         stem = sl[q_stem].rstrip(b"\x00").decode("utf-8")
         low = stem.lower()

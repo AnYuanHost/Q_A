@@ -1,0 +1,15 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ImGuiDemoTrio_Demo Unlimited Common
+DemoId String ImGui_Demo_KRS__ImGuiDemoTrio Unlimited Common
+DemoTitleS String ImGuiDemoTrio_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String imgui-decomp-demotrio Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ImGuiDemoTrio Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:CounterWindow=CounterWindow_DbgReplace,FormInput=FormInput_DbgReplace,ListPanel=ListPanel_DbgReplace Unlimited Common
+Step1VerSpec String stubs:CounterWindow=1,FormInput=1,ListPanel=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login
