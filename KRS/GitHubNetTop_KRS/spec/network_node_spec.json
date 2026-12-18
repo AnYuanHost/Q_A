@@ -1,0 +1,16 @@
+{
+  "kbId": "GitHubNetTop_KRS",
+  "name": "GitHub网络顶层编排知识库",
+  "layer": "L3-Top",
+  "offset": "0xA10000",
+  "semver": "1.3.0",
+  "solution": "GitHubNetTopSolve",
+  "constVal": 50000,
+  "dependKBIds": [
+    "Bootstrap_KRS",
+    "Constant_KRS",
+    "GitHubNetLeft_KRS",
+    "GitHubNetRight_KRS",
+    "GitHubNetHub_KRS"
+  ]
+}

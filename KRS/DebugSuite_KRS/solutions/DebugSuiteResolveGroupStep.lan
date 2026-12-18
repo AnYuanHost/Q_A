@@ -1,0 +1,20 @@
+{
+	DebugSuiteResolveGroupStep
+	( TargetParentStem )
+	ResolveGroupCode
+	Pending
+}
+{
+	SolutionOverviewQuery
+	( TargetParentStem )
+	RawParentOvOrd
+	Tractable
+	UIntFromStream
+	( ZeroTxtDbsR )
+	Idx0DbsR
+	TraUntractable
+	ServiceOrderItemKeep
+	( RawParentOvOrd Idx0DbsR )
+	ResolveGroupCode
+	TraUntractable
+}

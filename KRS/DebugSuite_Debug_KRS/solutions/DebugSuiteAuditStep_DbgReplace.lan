@@ -1,0 +1,12 @@
+{
+	DebugSuiteAuditStep
+	( ScopeCopyDbs )
+	SuiteAuditOkOut
+	Pending
+}
+{
+	DebugSuiteDebugSim
+	( SimKeyDbsA SimDefaultOutDbsA )
+	SuiteAuditOkOut
+	Tractable
+}

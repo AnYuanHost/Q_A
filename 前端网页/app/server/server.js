@@ -187,6 +187,13 @@ const routes = {
     if (rest[0] === 'maps' && rest.length === 1) {
       return adapter.getMapOverviewsSnapshot();
     }
+    if (rest[0] === 'debug-suites') {
+      const dsFile = path.join(__dirname, '..', 'data', 'debug-suites.json');
+      if (fs.existsSync(dsFile)) {
+        return JSON.parse(fs.readFileSync(dsFile, 'utf8'));
+      }
+      return { schemaVersion: 1, suites: [] };
+    }
 
     const err = new Error('not found');
     err.code = 404;
@@ -419,7 +426,7 @@ server.once('listening', () => {
       adapter.serviceCall('kbase.list', {})
         .then((r) => console.log('[Q_A Console] kbase.list warm: ok=%s', !!(r && r.ok)))
         .catch(() => { });
-    }, 2000);
+    }, 4500).unref();
   });
 });
 function listen() {

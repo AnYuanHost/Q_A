@@ -1,8 +1,0 @@
-{
-  "kbId": "GitHubSyncDemo_KRS",
-  "name": "GitHub远端同步演示知识库",
-  "offset": "0x790000",
-  "semver": "1.1.0",
-  "solution": "GitHubDemoCompute",
-  "addendConst": 2001
-}

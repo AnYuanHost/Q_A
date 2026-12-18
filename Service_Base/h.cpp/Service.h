@@ -6,6 +6,13 @@
 #include<vector>
 
 namespace Q_A {
+	struct SvcRegisteredMapEntry {
+		std::string Name;
+		const Map* Ptr = nullptr;
+		bool IsFwd = false;
+	};
+	void SvcEnumAllPrivateAndFwdMaps(std::vector<SvcRegisteredMapEntry>& Out);
+
 	// ===== 服务指令（通用映射公开符号）=====
 	// 前后端交互 = 交换目录文件 + TLV 打包元素（格式见
 	// .devin/skills/kernel-service-protocol/SKILL.md）。

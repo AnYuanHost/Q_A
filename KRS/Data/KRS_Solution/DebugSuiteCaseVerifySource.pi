@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+DummyIn String DummyVal_DebugSuiteCaseVerifySource Unlimited Common
+VerifyScopeDbs String all Unlimited Common
+CopyScopeDbsSrc String Slot_CopyScopeDbsSrc_DbsVerSrc Unlimited Login
+SuiteVerifyOut String Slot_SuiteVerifyOut_DbsVerSrc Unlimited Login

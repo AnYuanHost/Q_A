@@ -148,8 +148,7 @@
     <ClInclude Include="h.cpp\Service.h" />
     <ClInclude Include="h.cpp\KBOp_Base.h" />
     <ClInclude Include="h.cpp\KBLifecycle_Base.h" />
-    <ClInclude Include="h.cpp\MapOverview_Base.h" />
-    <ClInclude Include="h.cpp\SolutionOverview_Base.h" />
+    <ClInclude Include="h.cpp\OverviewPluginABI.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="h.cpp\Service.cpp" />
@@ -160,8 +159,6 @@
     <ClCompile Include="h.cpp\ServiceKRSData.cpp" />
     <ClCompile Include="h.cpp\KBOp_Base.cpp" />
     <ClCompile Include="h.cpp\KBLifecycle_Base.cpp" />
-    <ClCompile Include="h.cpp\MapOverview_Base.cpp" />
-    <ClCompile Include="h.cpp\SolutionOverview_Base.cpp" />
     <ClCompile Include="h.cpp\ServiceTestMain.cpp" />
   </ItemGroup>
   <ItemGroup>

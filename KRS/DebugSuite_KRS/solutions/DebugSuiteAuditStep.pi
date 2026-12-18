@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+ScopeCopyDbs String Slot_ScopeCopyDbs_DbsAudStep Unlimited Login
+ZeroTxtDbsA String 0 Unlimited Common
+RawSuiteAuditOrd String Slot_RawSuiteAuditOrd_DbsAudStep Unlimited Login
+Idx0DbsA String Slot_Idx0DbsA_DbsAudStep Unlimited Login
+SuiteAuditOkOut String Slot_SuiteAuditOkOut_DbsAudStep Unlimited Login

@@ -82,6 +82,7 @@ namespace Q_A {
 		unsigned int UnloadedCount = 0;
 		unsigned int ActiveRefCount = 0;
 		std::string FirstDependent;
+		std::vector<std::string> UnloadedKBs;
 		std::string Summary;
 	};
 

@@ -13,14 +13,12 @@ if (-not $Quiet) { Write-Host "[stop] root=$($cfg.Root)" }
 # every ~10s, so kernels are only killed for good once no server is left.
 $web = Stop-QAWebServers -WebDir $cfg.WebDir -Quiet:$Quiet
 
-$kernelGone = Stop-QAKernel -DeadlineSec $DeadlineSec -Quiet:$Quiet
+$kernelGone = Stop-QAKernel -DeadlineSec $DeadlineSec -Quiet:$Quiet -WaitRespawn:([bool]$web.ServerSeen)
 
 # A keepalive tick already in flight can still land: sweep once more whenever
-# any server was seen. (The old script only swept when it had recognised a
-# server, which is exactly the case it mis-detected - that is where the
-# repeating "could not kill" / "still running" warnings came from.)
+# any server was seen.
 if ($web.ServerSeen -and $kernelGone) {
-    Start-Sleep -Milliseconds 1500
+    Start-Sleep -Milliseconds 600
     $kernelGone = Stop-QAKernel -DeadlineSec 4 -Quiet:$Quiet
 }
 

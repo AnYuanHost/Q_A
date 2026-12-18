@@ -40,7 +40,7 @@ QFM_ENTRY = 66204
 SANDBOX_DEBUG_ENTRY = 66206
 CATEGORY_ENTRY = 66231
 
-# 静态保留在 KRS_Base/65558.txt 中的 18 个基础设施与生命周期管理种子库目录名
+# 静态保留在内核的 19 个基础设施、算术基础与生命周期管理种子库目录名
 SEED_KB_DIRS = {
     'Bootstrap_KRS',
     'Constant_KRS',
@@ -52,6 +52,7 @@ SEED_KB_DIRS = {
     'Filter_KRS',
     'QuestionFlowMaintain_KRS',
     'CategoryService_KRS',
+    'Math_KRS',
     'KBEntry_KRS',
     'KBLoadFlow_KRS',
     'KBDepend_KRS',

@@ -1,0 +1,15 @@
+{
+  "kbId": "GitHubNetRight_KRS",
+  "name": "GitHub网络右翼校验知识库",
+  "layer": "L2-Right",
+  "offset": "0xA00000",
+  "semver": "1.3.0",
+  "solution": "GitHubNetRightCompute",
+  "constVal": 4000,
+  "dependKBIds": [
+    "Bootstrap_KRS",
+    "Constant_KRS",
+    "GitHubNetHub_KRS",
+    "GitHubSyncDemo_KRS"
+  ]
+}

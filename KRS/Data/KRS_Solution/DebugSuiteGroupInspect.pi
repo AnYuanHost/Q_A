@@ -1,0 +1,9 @@
+EmptyElement EmptyElement Null Unlimited Common
+QueryParentStem String Slot_QueryParentStem_DbsGrpInsp Unlimited Login
+RoleFilterDbs String DbgReplace Unlimited Common
+ZeroTxtDbs String 0 Unlimited Common
+RawDbgSolOrd String Slot_RawDbgSolOrd_DbsGrpInsp Unlimited Login
+Idx0Dbs String Slot_Idx0Dbs_DbsGrpInsp Unlimited Login
+CatOkDbs String Slot_CatOkDbs_DbsGrpInsp Unlimited Login
+StepCodeDbs String Slot_StepCodeDbs_DbsGrpInsp Unlimited Login
+GroupInspectRes String Slot_GroupInspectRes_DbsGrpInsp Unlimited Login

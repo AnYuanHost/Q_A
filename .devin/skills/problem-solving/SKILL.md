@@ -5665,5 +5665,103 @@ node "前端网页/app/tools/gen-offline-data.js"
 node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
 ```
 
+## 案例：启动脚本执行期内核初始化缓慢、需反复探活等待的根因链与分阶段异步加速（2026-12-17）
+
+### 症状
+
+1. 执行 `scripts\start-all.cmd`（尤其在挂载 140 个知识库的完整环境或冷磁盘下）时，`verify-conn` 连续多次打印 `[verify] kernelAlive=false (daemon 存活但未应答（内核初始化中或忙）...)`，需轮询等待多轮才能连通打开页面。
+2. 实测 140 库环境下 `Service_Base.exe --daemon` 从启动到首次响应 `service.ping` 耗时 `7.57s`（冷盘叠加并发争用时可达 `15~30s`），其中仅 `[init] load-dict...` 阶段即阻塞主线程 `6.10s+`。
+
+### 根因
+
+1. **`EES` 全局 `SISOrder` 与各语境 `SuperIndexSubEES` 在逐对象 `Login` 时触发 $O(N^2)$ 冒泡扫描**：
+   - `LoginEES_SISFunction`（`ESM_Manage/h.cpp/EES_Base.cpp`）每登录 1 个对象就调用一次 `SortEES_SISFunction` 对全局 `SISOrder`（跨 140 库共 `33,039` 个对象）做全表冒泡扫描，尽管 `NextEES_SISFunction` 生成的内部超索引天然严格单调递增，仍累计执行约 **5.46 亿次** `SuperIndexGreater` 比较；
+   - `LoginSuperIndexSubEESFunction`（`SubEES_SuperIndex.cpp`）每对象追加后同样调用全表冒泡，且 `CoreKRSMountKRSMerged`、`ServiceEnginePrepareFunction` 反复调用 `SortElementEnvironmentSearcherFunction` 对全部 140 个子检索器重跑排序；同时 `CoreKRSReadMergedFile` 使用 `PushElementOrderFunction` 逐条重分配拷贝（$O(M^2)$）。
+2. **主线程在进入 `ServiceRequestNext` 循环前同步阻塞挂载全部 120 个非种子动态知识库与服务引擎预备**：`ServiceDaemonMain` 必须等全部 140 库、插件宿主挂接与 `ServiceEnginePrepare` 全部跑完才开始认领 `service.ping`。
+3. **启动期沙盒预热与冷停机空等叠加争用**：`stop-all.ps1` 在无存量进程时仍固定空等 `2.0s` 防重拉窗口；`start-all.ps1` 串行等待内核进程与 Web 端口；Web 服务启动后 `400ms` 即触发 `sandbox` 插件 `warmAll()`（并发复制布局并额外拉起 2 个沙盒 `Service_Base.exe`），在门禁探活窗口内制造严重磁盘与 CPU 争用。
+
+### 修复
+
+1. **消除挂载排序与合并读盘的二次复杂度**：
+   - `LoginEES_SISFunction` 在 `LazySize == 0` 且新追加项大于前驱时走 $O(1)$ 有序快路径跳过全表 `SortEES_SIS`；
+   - `SubEES_SuperIndex.cpp` 维护 `KRSWriteMutex` 保护的已排序洁净集 `gCleanSortedSuperIndexSubEES`，有序前缀下新项走单趟反向插入（升序输入下 $O(1)$），`SortSuperIndexSubEESFunction` 对洁净实例 $O(1)$ 直接返回，并在 `Logout/PutInformation/Defragment/Retain/Release` 时精准失效；
+   - `CoreKRSReadMergedFile` 改为先收集裸槽位数组再一次性 `UIntNewElementOrderFunction` 分配装填。
+2. **内核分阶段启动（种子库先行监听 + 非种子库与引擎后台渐进加载）**：
+   - `Dictionaries_CMD` 新增 `CoreKRSSetDeferNonSeedCatalogMount(true)` 与 `CoreKRSMountDeferredCatalogEntries`；
+   - `ServiceDaemonMain` 主线程仅同步装载 `KRS_Base` + 19 个核心种子库（实测仅 `0.34s`）即刻进入 `ServiceRequestNext` 循环，对 `service.ping` / `service.echo` 零等待瞬时响应；
+   - 后台 `DeferredBootThread` 按库粒度加锁挂载 120 个非种子动态库（批间 `SwitchToThread()` 让步）并完成 `ZeroPolling/SubAgent` 宿主挂接、`UiRenderInject` 与 `ServiceEnginePrepare`，其余重业务 `op` 通过 `DeferredBootDoneEvent` 就绪屏障同步，兼顾瞬时探活与零竞态一致性。
+3. **启动脚本与预热去争用**：`Stop-QAKernel` 无存量进程时零等待返回；`start-all.ps1` 并行拉起内核与 Web 窗口并加密探活轮询；`sandbox/main.js` 首次 `warmAll()` 延后至 `6.5s`、`server.js` `kbase.list` 预热延后至 `4.5s`，彻底避开启动门禁窗口。
+
+### 验证
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File dist\Show\scripts\start-all.ps1 -NoBrowser
+# 期望：verify-conn 首次探活即 PASS（0 次 kernelAlive=false 重试），总耗时 ~1.5-2.2s；后台 140 库与引擎 ~3.3s 内全部就绪
+powershell -NoProfile -ExecutionPolicy Bypass -File dist\Show\scripts\stop-all.ps1
+```
+
+## 案例：多层菱形跨层跳边知识库网络（Q_A_KRS）的顶层拉取级联加载、底层逆拓扑级联卸载与热升级恢复（2026-12-18）
+
+### 症状
+
+1. **纯净环境通过问答流图（`KBTargetSpecifyAndLoad` -> `KBLoadRequest`）仅请求加载顶层知识库（`L3`）时，中间层未本地化依赖库被静默跳过挂载**：单库或两层（1 个未挂载前置库 + 1 个目标库）场景一切正常，但在 4 层 5 库网络中，`Ord[1 .. size-2]` 的中间层知识库在首次拉取前 `IsLocalized == false`，未被自动拉取即直接进入目标库装载，导致跨层调用失败。
+2. **底层库热版本升级（`KBVersionCheckAndUpdate` / `kb.version.check(applyUpdate=true)`）在存在已挂载上层依赖网络时，级联卸载上层依赖后仅重装了底层目标库自身**：上层依赖库在热更新完成后保持未挂载状态，且 `kb.lifecycle.unload` 响应缺少实际级联卸载的逆拓扑知识库序列（`unloadedKBs`）。
+3. **跨库 4 层串联问答方案（`L3 -> L2-Right + L2-Left -> L1 -> L0`）编写隐患**：若多个 `.pi` 方案复用同名 `Login` 槽位字面量或单库混放多个抢占同一问题形态的归档方案，容易在连续跨层派发时产生语境字面量或匹配碰撞。
+
+### 根因
+
+1. **`KBDependStepMore.lan` 与 `KBDependDrainMidPrereqsFunction` 的职责边界缺口**：问答脚本 `KBDependStepMore.lan` 仅对拓扑计划首项 `Ord[0]` 显式抛出 `KBLoadOnly`（含未本地化拉取），尾项 `Ord.back()` 由 `KBDependStepTail.lan` 抛出 `KBLoadOnly`，而中间项 `Ord[1 .. size-2]` 交由 `KBDependDrainMidPrereqsFunction` 批量排空；后者原先写成 `if (E.IsLocalized && !E.IsMounted)`，遗漏了对 `!E.IsLocalized` 中间依赖库先调用 `KBLifecycleHostSyncPullImpl` 拉取落盘的分支。
+2. **级联热更新缺少逆拓扑卸载列表暂存与正拓扑回挂闭环**：`KBUnloadFirstDependentFunction` / `KBUnloadDrainRemainingDepsFunction` 按叶子优先逆拓扑顺序卸载全部传递反向依赖后，未将本次级联卸载的上层库列表传递给后续的 `KBVersionSyncLocalStampFunction`（问答流路径）与 `KBLifecycleHostVersionCheckImpl`（宿主门面路径）做正向拓扑恢复挂载。
+
+### 修复
+
+1. **补齐中间层依赖自动拉取**：在 `Service_Base/h.cpp/KBLifecycle_Base.cpp` 的 `KBDependDrainMidPrereqsFunction` 中，对 `!E.IsLocalized` 的中间拓扑节点先执行 `KBLifecycleHostSyncPullImpl(State, Plan.Order[i], "")` 拉取解包，再调用 `KBLifecycleMountSingleEntry` 挂载并推进 `Plan.Cursor`。
+2. **逆拓扑级联卸载轨迹记录与底层热升级全网自动回挂**：
+   - 在 `KBHostUnloadResult` 与 `kb.lifecycle.unload` JSON 响应中新增 `UnloadedKBs` / `unloadedKBs`（严格按叶子优先逆拓扑顺序记录所有被卸载的上层依赖库与目标库）；
+   - 在 `KBLifecycle_Base.cpp` 中记录级联卸载的上层依赖序列（`gLcLastCascadeDependents` / `gLcPendingHotRestoreDependents`），当 `KBVersionUpdateHot.lan` 或 `KBLifecycleHostVersionCheckImpl(applyUpdate=true)` 完成底层库拉取与重挂载后，按正拓扑逆序自动重挂载全部受影响的上层依赖库。
+3. **发布锚点依赖同步与五库多层菱形+跨层跳边实测套件**：
+   - `KBPublishAllocOrBumpAnchorFunction` 在新建与版本递增发布时自动将 `dependKBIds` 解析同步为整数 `AnchorUid` 依赖边；
+   - 在 `tools/kb_github_live_verify.py` 构建 4 层 5 库 7 跨库依赖边网络（`GitHubSyncDemo_KRS` `L0` ← `GitHubNetHub_KRS` `L1` ← `GitHubNetLeft_KRS` `L2-Left` / `GitHubNetRight_KRS` `L2-Right`[含 `L2→L0` 跳边] ← `GitHubNetTop_KRS` `L3-Top`[含三扇入与 `L3→L1` 跳边]），每个 `.pi` 使用全局唯一 `Login` 槽名（`Slot_<Var>_<Stem>`），直连 GitHub `AnYuanHost/Q_A_KRS`（禁用本地 `server` 回退）实测全链路。
+
+### 验证
+
+```powershell
+python -X utf8 tools\kb_github_live_verify.py
+# 期望：7 大套件 100% PASS（远端发布 5 库 -> 纯净环境仅加载顶层 GitHubNetTop_KRS 自动拉取挂载全网 5 库并算出 55321 -> 非级联卸载 409 拦截 -> 中层局部级联卸载与增量恢复 -> 底层全网逆拓扑级联卸载 -> 底层 v1.4.0 热升级自动级联重挂全网算出 56322 -> KRS_Base 零字节变更）
+```
+
+## 案例：前端系统调试解决方案群可视化、逐轮轨迹回放与 `DebugSuite_KRS` 构建排障（2026-12-18）
+
+### 症状
+
+1. **前端系统调试点击「断言快跑」或「批量检验本库」后中央流图画布空白，且原批量检验误报 `0/N PASS`**：
+   - `sandbox.dbg.case` 原先在循环调用 `ServiceSandboxStepFunction(SD, SO)` 时直接丢弃 `SO[6]`（`qflow` 流图包），导致闭环快跑后无流图可画、亦无逐轮演进轨迹可回看；
+   - 前端 `doBatchRun` 误判 `Number(p.code) === 1`（内核原响应只有 `p.ok` 布尔字段而无 `code`），且对有界循环桩命中收敛（`expectSeen=true, finished=false`，如 `UiFrame` 帧循环）判定为失败，同时 `stubReports` 读取 `sr.taskKey` 与内核打包键 `sr.name` 失配。
+2. **「真/桩对比」展开真实子方案（如 `RealCalc → CalcIntAdd`）后，紧随其后的其他调试案例偶发 160 轮超时未收敛**：
+   - `CalcIntAdd` 末端包含长轮询阻塞型 UI 表单节点 `CalcResultForm`（等待前端表单回执上限 60 秒）；若在「全真展开」时一并放开末端 UI 表单节点而不回收沙盒，残留的 60 秒阻塞工作线程会占用 `KRSPollingDrivenZero` 线程池并拖慢后续案例。
+3. **沙盒直接投递 `*Source` 方案（`dbg_case_run.py`）与解决方案概述字符串字段切分陷阱**：
+   - `sandbox.dbg.case` 直接按 `name=stem` 注册投递，故被直接投递的 `*Source.lan` 图 1 不可为空（须声明 `<Name>Source ( DummyIn ) OutSlot Pending` 并在图 2 抛出真实父方案 `Untractable`）；
+   - `solution-overviews.json` 中的 `atomicMaps` / `subSolutions` 为 `|` 分隔字符串而非数组，Python 侧直接 `list(ov.get("atomicMaps"))` 会按单字符拆碎。
+
+### 修复
+
+1. **构建 `DebugSuite_KRS`（`0xA20000`）与 `DebugSuite_Debug_KRS`（`0xA30000`）**：
+   - 按三层意向性网络组织全平台 **28 个专属调试知识库 ↔ 76 个调试解决方案群（自动穿透 `*Source` 包装并聚合 `RealCalc` 等同父问题多分支群）↔ 77 条父子拆分检验案例**，跨库锚定 `SolutionOverview_KRS` 与 `SandboxDebug_KRS`，并注册 `DebugSuiteDebugSim` 自回归检验。
+2. **增强内核 `sandbox.dbg.case`（`ServiceDaemon.cpp`）**：
+   - 支持 `refs` 未打桩真实子方案路由预注册、顶层 `code: 1`、`stubReports[*].taskKey`、末轮零拷贝 `qflow` 以及 `captureFrames=1` 逐轮帧快照序列 `frames`（含每轮 `qflow`、`vars`、`lastGoodVars`、`simTrace`）。
+3. **升级前端系统调试工作台（`sys-debug.js` + `sandbox/main.js`）**：
+   - 新增可折叠「解决方案群全景导航（28库·76群·77例）」、画布顶部「逐轮轨迹回放滑块（原地更新 DOM 保持拖动焦点）」、批量检验行点击即时回放流图，以及「真/桩对比」底层阻塞表单汇点防挂死保护与未收敛自动沙盒进程回收；同时在 `syncSolutionSources` 中自动增量同步 `kb_catalog.json` 与新增知识库目录联接。
+
+### 验证
+
+```powershell
+python -X utf8 tools\debug_suite_tool.py build-all
+python -X utf8 tools\dbg_case_run.py --case tools\dbg_cases.all.json --batch-size 12   # 77/77 PASS
+node "前端网页/app/tools/gen-offline-data.js"
+node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
+```
+
+
+
 
 

@@ -1,0 +1,53 @@
+{
+	MapSearcher
+	ImGuiEngine
+	WinHandle
+	Pending
+}
+{
+
+	ImGuiInit
+	( 640 400 WidgetsTitle )
+	WinHandle
+	TraUntractable
+
+	ImGuiNewFrame
+	WinHandle
+	FrameA
+	TraUntractable
+
+	ImGuiBegin
+	( WinHandle WidgetsTitle )
+	WinVisible
+	TraUntractable
+
+	ImGuiCheckbox
+	( WinHandle OptEnabled 1 )
+	ChkOut
+	TraUntractable
+
+	ImGuiSliderInt
+	( WinHandle VolumeLevel 30 0 100 )
+	SliOut
+	TraUntractable
+
+	ImGuiSliderFloat
+	( WinHandle MixRatio 0.4 0.0 1.0 )
+	FliOut
+	TraUntractable
+
+	ImGuiEnd
+	WinHandle
+	EndA
+	TraUntractable
+
+	ImGuiRender
+	WinHandle
+	Rendered
+	TraUntractable
+
+	ImGuiDestroy
+	WinHandle
+	Destroyed
+	TraUntractable
+}

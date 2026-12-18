@@ -17,6 +17,11 @@
 - 输出：`dist/history/`（历史版本记录文件夹，不参与小版本清理）
 - `-Major` 不带 `-Confirm` 会拒绝执行
 
+## 全景展示特殊打包（`dist/Show`）
+- 用途：在 `dist/Show` 文件夹下打包展示 `Q_A` 主仓与 `Q_A_KRS` 远端动态知识库仓的全部产物（全量 17 个 Release EXE、15 个 Debug DLL、140 个预本地化知识库、完整 `Q_A_KRS` v2.0 仓库镜像 `src/` + `sdk/` + `tools/` + 120 个 `releases/*.krs.zip`、Web 工作台全量快照、VS Code 插件、MCP 服务套件及完整文档交付资料）。
+- 命令：`powershell -ExecutionPolicy Bypass -File tools\package-show.ps1`（可选 `-Zip` 额外生成 `dist\Show.zip`）
+- 保留策略：`dist/Show` 独立于 `Q_A_Service_W*` 小版本自动清理策略之外，不会被 `package-service.ps1` 自动删除。
+
 
 ## 大版本（Major Release）定义与规则
 

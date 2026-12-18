@@ -3789,9 +3789,13 @@ const adapter = {
     }
   },
 
-  _readManualMarkdown(manualRelPath) {
+  _readManualMarkdown(manualRelPath, providerKBId = '', overviewKBId = '') {
     if (!manualRelPath) return '';
-    const norm = String(manualRelPath).replace(/^\/+/, '');
+    const norm = String(manualRelPath).replace(/\\/g, '/').replace(/^\/+/, '');
+    if (norm.startsWith('KRS/')) {
+      const viaKrs = adapter._readRepoTextFile(norm);
+      if (viaKrs) return viaKrs;
+    }
     const docRoots = [
       path.join(ROOT, 'Q_A_Test-master', 'Doc', 'MD'),
       path.join(ROOT, '..', 'Doc', 'MD'),
@@ -3805,6 +3809,21 @@ const adapter = {
         if (fs.statSync(abs).isFile()) return fs.readFileSync(abs, 'utf8');
       } catch { }
     }
+    // Fallback to KB-localized docs/maps/ inside KRS/<ProviderKBId>/ or KRS/<OverviewKBId>/
+    const baseFn = path.posix.basename(norm);
+    const projMatch = norm.match(/-Project\/(.+)$/);
+    const subTail = projMatch ? projMatch[1] : '';
+    for (const kb of [providerKBId, overviewKBId]) {
+      if (!kb) continue;
+      const cands = [];
+      if (subTail) cands.push(path.join(KRS_DIR, kb, 'docs', 'maps', subTail));
+      if (baseFn) cands.push(path.join(KRS_DIR, kb, 'docs', 'maps', baseFn));
+      for (const cp of cands) {
+        try {
+          if (fs.statSync(cp).isFile()) return fs.readFileSync(cp, 'utf8');
+        } catch { }
+      }
+    }
     return '';
   },
 
@@ -3817,7 +3836,7 @@ const adapter = {
     let liveHit = null;
     if (serviceExchange) {
       try {
-        const r = await serviceExchange.call('map.overview.get', { name: mapName }, { timeoutMs: 8000 });
+        const r = await serviceExchange.call('map.overview.get', { name: mapName }, { timeoutMs: 90000 });
         if (r && r.ok && r.payload && (r.payload.foundInIntentionality || r.payload.foundInSearchers)) {
           liveHit = r.payload;
         }
@@ -3871,7 +3890,7 @@ const adapter = {
 
     if (solInfo) merged.solution = solInfo;
     if (includeManual && merged.manualPath) {
-      merged.manualText = adapter._readManualMarkdown(merged.manualPath);
+      merged.manualText = adapter._readManualMarkdown(merged.manualPath, merged.providerKBId || '', merged.overviewKBId || '');
       merged.manualExistsOnDisk = !!merged.manualText || !!merged.manualExistsOnDisk;
     } else if (includeManual && !merged.manualPath && solInfo && solInfo.ownerKBId) {
       const kbMan = path.join(KRS_DIR, solInfo.ownerKBId, '意向性对象手册.md');
@@ -3888,7 +3907,7 @@ const adapter = {
   async getMapSearchers() {
     if (serviceExchange) {
       try {
-        const r = await serviceExchange.call('map.overview.audit', { scope: 'all' }, { timeoutMs: 15000 });
+        const r = await serviceExchange.call('map.overview.audit', { scope: 'all' }, { timeoutMs: 90000 });
         if (r && r.ok && r.payload) return { source: 'kernel', ...r.payload };
       } catch { }
     }
@@ -3986,7 +4005,7 @@ const adapter = {
     let liveHit = null;
     if (serviceExchange) {
       try {
-        const r = await serviceExchange.call('solution.overview.get', { name: rawName }, { timeoutMs: 8000 });
+        const r = await serviceExchange.call('solution.overview.get', { name: rawName }, { timeoutMs: 90000 });
         if (r && r.ok && r.payload && (r.payload.foundInIntentionality || r.payload.foundInCatalog)) {
           liveHit = r.payload;
         }
@@ -4046,7 +4065,7 @@ const adapter = {
   async getSolutionRegistries() {
     if (serviceExchange) {
       try {
-        const r = await serviceExchange.call('solution.overview.audit', { scope: 'all' }, { timeoutMs: 15000 });
+        const r = await serviceExchange.call('solution.overview.audit', { scope: 'all' }, { timeoutMs: 90000 });
         if (r && r.ok && r.payload) return { source: 'kernel', ...r.payload };
       } catch { }
     }

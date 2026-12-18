@@ -1,0 +1,5 @@
+EmptyElement EmptyElement Null Unlimited Common
+InVal String Slot_InVal_GitHubNetRightCompute Unlimited Login
+AddendTxt String 4000 Unlimited Common
+AddendU String Slot_AddendU_GitHubNetRightCompute Unlimited Login
+OutVal String Slot_OutVal_GitHubNetRightCompute Unlimited Login

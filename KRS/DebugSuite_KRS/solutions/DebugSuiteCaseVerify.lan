@@ -1,0 +1,16 @@
+{
+	DebugSuiteCaseVerify
+	( ScopeInDbs )
+	VerifyResDbs
+	Pending
+}
+{
+	CopyElement
+	( ScopeInDbs )
+	ScopeCopyDbs
+	Tractable
+	DebugSuiteAuditStep
+	( ScopeCopyDbs )
+	VerifyResDbs
+	Untractable
+}

@@ -44,38 +44,36 @@ if (Test-QAPortListening $Port) {
     $Port = $free
 }
 
-# --- 2. kernel window -----------------------------------------------------
-# No -NoExit: the spawned host ends together with the last statement of the
-# script, i.e. the window closes by itself the moment the daemon exits. The
-# exit code is logged to data\kernel-run.log instead of being left on screen.
+# --- 2 & 3. spawn kernel + web windows in parallel -----------------------
+# No -NoExit: each spawned host ends together with the last statement of its
+# script, i.e. the window closes by itself the moment the process exits.
 $kernelPs1 = Join-Path $PSScriptRoot 'start-kernel.ps1'
 Start-Process -FilePath 'powershell.exe' -WindowStyle Minimized -ArgumentList @(
     '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$kernelPs1`""
 ) | Out-Null
-Write-Host '[start-all] kernel window spawned, waiting for Service_Base.exe ...'
+
+$webPs1 = Join-Path $PSScriptRoot 'start-web.ps1'
+$webArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$webPs1`"", '-Port', "$Port")
+if ($SandboxDiag) { $webArgs += '-SandboxDiag' }
+Start-Process -FilePath 'powershell.exe' -WindowStyle Minimized -ArgumentList $webArgs | Out-Null
+
+Write-Host '[start-all] kernel + web windows spawned in parallel, waiting for readiness ...'
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 while ($sw.Elapsed.TotalSeconds -lt 30) {
     if (@(Get-Process -Name Service_Base -ErrorAction SilentlyContinue).Count -gt 0) { break }
-    Start-Sleep -Milliseconds 400
+    Start-Sleep -Milliseconds 120
 }
 if (@(Get-Process -Name Service_Base -ErrorAction SilentlyContinue).Count -eq 0) {
     Write-Host '[start-all] ABORT: Service_Base.exe did not stay alive (see the kernel window).'
     exit 1
 }
 
-# --- 3. web window --------------------------------------------------------
-# Same rule: no -NoExit, the window dies with the server process.
-$webPs1 = Join-Path $PSScriptRoot 'start-web.ps1'
-$webArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$webPs1`"", '-Port', "$Port")
-if ($SandboxDiag) { $webArgs += '-SandboxDiag' }
-Start-Process -FilePath 'powershell.exe' -WindowStyle Minimized -ArgumentList $webArgs | Out-Null
-Write-Host '[start-all] web window spawned, waiting for the bound port ...'
 $bound = 0
 $sw.Restart()
 while ($sw.Elapsed.TotalSeconds -lt 60) {
     $bound = Get-QAPortFromFiles $cfg
     if ($bound) { break }
-    Start-Sleep -Milliseconds 500
+    Start-Sleep -Milliseconds 120
 }
 if (-not $bound) {
     Write-Host '[start-all] ABORT: the web server wrote no port file within 60s.'
