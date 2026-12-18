@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ParadigmCaseFlow_Demo Unlimited Common
+DemoId String Paradigm_Demo_KRS__ParadigmCaseFlow Unlimited Common
+DemoTitleS String ParadigmCaseFlow_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String paradigm-decomp-caseflow Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ParadigmCaseFlow Unlimited Common
+S1_CaseNo String S1_CaseNo Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_CaseNo=0,CaseNo=0,S1_Out=0;stubs:CaseFixtureCase=CaseFixtureCase_DbgReplace@0,ParadigmSyllogismRun=ParadigmSyllogismRun_DbgReplace@1 Unlimited Common
+Step1VerSpec String out:Verdict=1;stubs:CaseFixtureCase=1,ParadigmSyllogismRun=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

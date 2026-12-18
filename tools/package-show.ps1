@@ -107,8 +107,8 @@ foreach ($dll in $DebugDlls) {
     }
 }
 
-# 3. Full Runtime KRS (KRS_Base + 19 Seed KBs + 120 Dynamic KBs + ImGui_KRS + Full Solutions)
-Write-Host "== [3/8] Full Pre-Localized KRS Runtime (140 KBs + Solutions) =="
+# 3. Full Runtime KRS (KRS_Base + 19 Seed KBs + 152 Dynamic KBs + ImGui_KRS + Full Solutions)
+Write-Host "== [3/8] Full Pre-Localized KRS Runtime (172+ KBs + Solutions) =="
 Get-ChildItem (Join-Path $Root 'KRS') -Directory |
     Where-Object { $_.Name -notin @('Data','Service_Exchange','Service_Exchange_Test','_snapshots','Test_KRS') } |
     ForEach-Object {
@@ -128,8 +128,8 @@ if (Test-Path $allow) {
     throw "allow_post.txt not found"
 }
 
-# 4. Complete Q_A_KRS v2.0 Repository Tree & All 120 Per-KB Release Packages
-Write-Host "== [4/8] Exporting Complete Q_A_KRS v2.0 Repository & 120 Release Packages =="
+# 4. Complete Q_A_KRS v2.0 Repository Tree & All Per-KB Release Packages
+Write-Host "== [4/8] Exporting Complete Q_A_KRS v2.0 Repository & Per-KB Release Packages =="
 python -X utf8 (Join-Path $Root 'tools\export_show_krs_repo.py') --root $Root --pkg $Pkg
 if ($LASTEXITCODE -ne 0) { throw "export_show_krs_repo.py failed ($LASTEXITCODE)" }
 
@@ -235,7 +235,7 @@ $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $ShowReadme = @'
 # Q_A & Q_A_KRS 全景展示包（`dist/Show`）
 
-本目录是 **Q_A 演绎问答与零轮询机平台（`Q_A` 主仓）** 与 **远端动态知识库权威注册中心（`Q_A_KRS` 仓库 v2.0）** 的一体化全景展示包，无需额外编译或联网拉取，即可一站式运行、演示并审阅两套仓库的全部二进制、全部 140 个知识库运行时与无损源码、全部解决方案、Web 可视化工作台、VS Code 插件、MCP 服务与完整技术文档。
+本目录是 **Q_A 演绎问答与零轮询机平台（`Q_A` 主仓）** 与 **远端动态知识库权威注册中心（`Q_A_KRS` 仓库 v2.0）** 的一体化全景展示包，无需额外编译或联网拉取，即可一站式运行、演示并审阅两套仓库的全部二进制、全部 172+ 个知识库运行时与无损源码（含 `DemoCase_KRS` 基础演示案例知识库与 29 个 `<Domain>_Demo_KRS` 绑定演示案例知识库）、全部解决方案、Web 可视化工作台、VS Code 插件、MCP 服务与完整技术文档。
 
 ---
 
@@ -263,9 +263,9 @@ $ShowReadme = @'
 | :--- | :---: | :--- |
 | `x64/Release/` | **Q_A** | 全量 17 个 Release 可执行程序（`Service_Base.exe`、`Bootstrap_Base.exe`、`Q_A_Start.exe`、`QaGui.exe`、`Q_A_MCP.exe`、零轮询机/子智能体/监控/UI 独立宿主等）及随附 VC++ 运行库 |
 | `x64/Debug/` | **Q_A + Q_A_KRS** | 全量 15 个内核与动态扩展插件 DLL（5 个内核基础 DLL + 10 个扩展插件 DLL，含独立抽离的 `MapOverview_Base.dll` 与 `SolutionOverview_Base.dll`） |
-| `KRS/` | **Q_A + Q_A_KRS** | 全量预挂载 **140 个知识库**（`KRS_Base` 根库 + **19 个内核种子库**含 `Math_KRS` + **120 个动态知识库** + `ImGui_KRS` 示例）、`Data/KRS_Solution/` 全量 `.lan`/`.pi` 解决方案与用例、`Data/KB_Registry/` 名录与路由 |
-| `Q_A_KRS/` | **Q_A_KRS (v2.0)** | **完整的 `Q_A_KRS` 仓库全景镜像与内置离线同步源**：<br>• `README.md` / `KB_PACKAGE_STANDARD.md` / `kb_catalog.remote.json`<br>• `src/<120 个动态知识库>/`：无损意向性对象源码 `objects/objects.json`、C++ 插件源码与构建工程 `h.cpp/`、映射与设计手册 `docs/`、解决方案 `solutions/`、生成规约 `spec/`<br>• `releases/<120 个 .krs.zip>`：每库独立最新版本编译包（同时作为 `kb_sync_route.json` 的本地离线服务端 `..\..\Q_A_KRS`，断网环境下亦可演示动态卸载与重装同步）<br>• `sdk/` & `tools/`：21 个内核模块公共 C++ 头文件 SDK、`third_party/imgui` 及无损编译器 `krs_source_compiler.py` |
-| `webapp/app/` | **Q_A** | Web 可视化控制台与 24 个工作台插件（预载 140 库 / 33,039 意向性对象 / 1,018 条映射概述 / 438 条解决方案概述完整快照，支持问答流图节点一键查看映射概述与解决方案概述、单步脚本/系统沙盒调试、知识库动态加卸载与版本同步演示） |
+| `KRS/` | **Q_A + Q_A_KRS** | 全量预挂载 **172+ 个知识库**（`KRS_Base` 根库 + **19 个内核种子库**含 `Math_KRS` + **152 个动态知识库**含 `DemoCase_KRS` 与 29 个 `<Domain>_Demo_KRS` + `ImGui_KRS` 示例）、`Data/KRS_Solution/` 全量 `.lan`/`.pi` 解决方案与用例、`Data/KB_Registry/` 名录与路由 |
+| `Q_A_KRS/` | **Q_A_KRS (v2.0)** | **完整的 `Q_A_KRS` 仓库全景镜像与内置离线同步源**：<br>• `README.md` / `KB_PACKAGE_STANDARD.md` / `kb_catalog.remote.json`<br>• `src/<152 个动态知识库>/`：无损意向性对象源码 `objects/objects.json`、C++ 插件源码与构建工程 `h.cpp/`、映射与设计手册 `docs/`、解决方案 `solutions/`、生成规约 `spec/`<br>• `releases/<152 个 .krs.zip>`：每库独立最新版本编译包（同时作为 `kb_sync_route.json` 的本地离线服务端 `..\..\Q_A_KRS`，断网环境下亦可演示动态卸载与重装同步）<br>• `sdk/` & `tools/`：21 个内核模块公共 C++ 头文件 SDK、`third_party/imgui` 及无损编译器 `krs_source_compiler.py` |
+| `webapp/app/` | **Q_A** | Web 可视化控制台与 24 个工作台插件（预载全量知识库 / 意向性对象 / 1,025 条映射概述 / 548 条解决方案概述 / 29 个绑定演示案例库 90 套演示方案完整快照，支持绑定演示案例知识库原生抛问题与子图替换流图回放、单步脚本/系统沙盒调试、流图节点一键查看映射/解决方案概述、知识库动态加卸载与版本同步演示） |
 | `vscode-q_a-lan/` | **Q_A** | VS Code 解决方案语言插件（`q-a-lan-0.3.0.vsix` 安装包及语法高亮/代码片段源码） |
 | `mcp/` | **Q_A** | Model Context Protocol 服务端一键配置脚本（`install.bat` / `install.ps1`）与配置模板，直接对接 `x64/Release/Q_A_MCP.exe` |
 | `Doc/` | **Q_A + Q_A_KRS** | 全量技术文档体系：`Doc/MD/`（1,400+ 篇映射参考手册、脚本语言手册、`MainMarkDown.md`）、`Doc/接口文档/`、`Doc/PDF/`、`Doc/项目资料/`（全部知识库群设计方案与包标准）及 `Doc/交付/`（项目简介、计划书、落地计划与交付说明） |
@@ -302,7 +302,7 @@ Write-Host "== Verifying Show Package Completeness =="
 $VerifyFail = @()
 function Get-MD5([string]$f) { if (Test-Path $f) { (Get-FileHash -Algorithm MD5 -Path $f).Hash } else { '' } }
 
-foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\js\flow-draw.js', 'web\js\solution-overview.js', 'web\js\map-overview-ui.js', 'web\js\sys-debug.js', 'web\js\offline-data.js', 'web\index.html', 'server\kernel-adapter.js', 'plugins\sandbox\main.js', 'plugins\sandbox\plugin.json', 'data\map-overviews.json', 'data\solution-overviews.json', 'data\debug-suites.json') {
+foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\js\flow-draw.js', 'web\js\solution-overview.js', 'web\js\map-overview-ui.js', 'web\js\sys-debug.js', 'web\js\offline-data.js', 'web\index.html', 'server\kernel-adapter.js', 'plugins\sandbox\main.js', 'plugins\sandbox\plugin.json', 'data\map-overviews.json', 'data\solution-overviews.json', 'data\debug-suites.json', 'data\demo-cases.json') {
     $srcF = Join-Path $AppSrc $rel
     $pkgF = Join-Path $Pkg "webapp\app\$rel"
     if ((Get-MD5 $srcF) -ne (Get-MD5 $pkgF)) { $VerifyFail += "frontend mismatch: $rel" }
@@ -360,8 +360,8 @@ if ($VerifyFail.Count -gt 0) {
 
 $AllFiles = Get-ChildItem $Pkg -Recurse -File
 $TotalMB  = [math]::Round(($AllFiles | Measure-Object Length -Sum).Sum / 1MB, 1)
-$TotalMountedKbs = $expTotal + 1
-Write-Host "  = Verification PASSED: 17 Release EXEs, 15 Debug DLLs, $TotalMountedKbs KBs ($expSeed seeds + $expDyn dynamic + KRS_Base), $expDyn Q_A_KRS/src trees, $expDyn Q_A_KRS/releases zips" -ForegroundColor Green
+$TotalMountedKbs = $expTotal
+Write-Host "  = Verification PASSED: 17 Release EXEs, 15 Debug DLLs, $TotalMountedKbs KBs ($expSeed seeds incl. KRS_Base + $expDyn dynamic), $expDyn Q_A_KRS/src trees, $expDyn Q_A_KRS/releases zips" -ForegroundColor Green
 Write-Host "  = Total in $($Pkg): $($AllFiles.Count) files / $TotalMB MB" -ForegroundColor Green
 
 if ($Zip) {

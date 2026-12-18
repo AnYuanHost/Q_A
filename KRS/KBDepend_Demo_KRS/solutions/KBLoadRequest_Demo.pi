@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_KBLoadRequest_Demo Unlimited Common
+DemoId String KBDepend_Demo_KRS__KBLoadRequest Unlimited Common
+DemoTitleS String KBLoadRequest_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String kbdepend_load_request_decomp Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String KBLoadRequestSource Unlimited Common
+S1_DummyIn String DummyVal_KBLoadRequestSource Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:KBDependTraverseStep=KBDependTraverseStep_DbgReplace@104 Unlimited Common
+Step1VerSpec String out:LoadSrcOut=104;stubs:KBDependTraverseStep=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

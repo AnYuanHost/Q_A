@@ -1,0 +1,28 @@
+{
+	DemoCaseCatalogInspect
+	( QueryFilterDmc )
+	CatInspectRes
+	Pending
+}
+{
+	DemoCaseCatalogQuery
+	( QueryFilterDmc )
+	RawDemoCatOrd
+	Tractable
+	UIntFromStream
+	( ZeroTxtDmc )
+	Idx0Dmc
+	TraUntractable
+	ServiceOrderItemKeep
+	( RawDemoCatOrd Idx0Dmc )
+	CatOkDmc
+	TraUntractable
+	DemoCaseResolveStep
+	( QueryFilterDmc )
+	StepCodeDmc
+	Untractable
+	UIntAdd
+	( CatOkDmc StepCodeDmc )
+	CatInspectRes
+	TraUntractable
+}

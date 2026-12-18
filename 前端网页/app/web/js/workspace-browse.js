@@ -60,6 +60,7 @@
       '<div class="browse-grid' + (initL ? ' is-left-collapsed' : '') + (initR ? ' is-right-collapsed' : '') + '" id="br-grid">' +
       '  <div class="intent-col br-col-left">' +
       '    <div class="intent-toolbar"><span class="ide-hint" id="br-stat" style="margin-bottom:0">知识库</span>' +
+      '      <input class="plug-input plug-input-sm" id="br-base-q" placeholder="筛选库名/目录" style="max-width:110px" />' +
       '      <button class="ws-btn ws-btn-small" id="br-new">新建</button>' +
       '      <button class="ws-btn ws-btn-small" id="br-refresh">刷新</button>' +
       '      <button class="qa-fold-btn qa-fold-icon" id="br-fold-left" type="button" style="margin-left:auto" title="收起知识库列表栏">«</button></div>' +
@@ -100,7 +101,32 @@
     root.querySelector('#br-refresh').addEventListener('click', load);
     root.querySelector('#br-new').addEventListener('click', kbCreate);
     root.querySelector('#br-obj-new').addEventListener('click', objCreate);
+    root.querySelector('#br-base-q').addEventListener('input', renderBases);
     root.querySelector('#br-obj-q').addEventListener('input', renderObjects);
+    root.querySelector('#br-bases').addEventListener('click', (ev) => {
+      const opEl = ev.target.closest('.kb-op[data-i]');
+      if (opEl) {
+        ev.stopPropagation();
+        const b = bases[Number(opEl.dataset.i)];
+        if (!b) return;
+        if (opEl.dataset.op === 'unreg') kbUnregister(b);
+        else if (opEl.dataset.op === 'merge') kbMerge(b);
+        else kbLoad(b);
+        return;
+      }
+      const itemEl = ev.target.closest('.ide-item[data-i]');
+      if (itemEl) {
+        const b = bases[Number(itemEl.dataset.i)];
+        if (b) openBase(b);
+      }
+    });
+    root.querySelector('#br-objects').addEventListener('click', (ev) => {
+      const d = ev.target.closest('[data-id]');
+      if (!d) return;
+      selEntry = curEntries.find((x) => String(x.id) === d.dataset.id) || null;
+      objDetail = null; editIdx = -1;
+      renderObjects(); openDetail();
+    });
     return root;
   }
 
@@ -152,10 +178,18 @@
   function renderBases() {
     const box = $('#br-bases');
     if (!box) return;
+    const q = ($('#br-base-q') ? $('#br-base-q').value : '').trim().toLowerCase();
+    const filtered = [];
+    for (let i = 0; i < bases.length; i++) {
+      const b = bases[i];
+      if (!q || String(b.name || '').toLowerCase().includes(q) || String(b.dir || '').toLowerCase().includes(q) || String(b.entry || '').includes(q)) {
+        filtered.push({ b, i });
+      }
+    }
     const stat = $('#br-stat');
-    if (stat) stat.textContent = `知识库 ${bases.length}`;
-    box.innerHTML = bases.length
-      ? bases.map((b, i) => {
+    if (stat) stat.textContent = q ? `知识库 ${filtered.length}/${bases.length}` : `知识库 ${bases.length}`;
+    box.innerHTML = filtered.length
+      ? filtered.map(({ b, i }) => {
         const ld = (!b.registered || !b.mounted)
           ? `<u class="kb-op" data-i="${i}" data-op="load" title="${b.registered ? '挂载已登记项' : '登记并挂载目录库'}">加载</u>`
           : '';
@@ -167,15 +201,7 @@
         return `<div class="ide-item${selBase && (selBase.entry || selBase.dir) === (b.entry || b.dir) ? ' is-active' : ''}" data-i="${i}">` +
           `<b>${esc(b.name || b.dir)}</b><span>${st}${fmt} · ${b.objects || 0} 对象 ${ld}${mg}</span></div>`;
       }).join('')
-      : '<div class="ide-item ide-empty">无知识库</div>';
-    box.querySelectorAll('.kb-op').forEach((d) => d.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      const b = bases[Number(d.dataset.i)];
-      if (d.dataset.op === 'unreg') kbUnregister(b);
-      else if (d.dataset.op === 'merge') kbMerge(b);
-      else kbLoad(b);
-    }));
-    box.querySelectorAll('.ide-item[data-i]').forEach((d) => d.addEventListener('click', () => openBase(bases[Number(d.dataset.i)])));
+      : '<div class="ide-item ide-empty">无匹配知识库</div>';
   }
 
   /* ── 手册（意向性对象描述） ──
@@ -226,13 +252,7 @@
       (dsc ? `<br/>${esc(dsc)}` : '') + `</span></div>`;
   }
 
-  function bindObjItems(box) {
-    box.querySelectorAll('[data-id]').forEach((d) => d.addEventListener('click', () => {
-      selEntry = curEntries.find((x) => String(x.id) === d.dataset.id) || null;
-      objDetail = null; editIdx = -1;
-      renderObjects(); openDetail();
-    }));
-  }
+  function bindObjItems() { /* 事件已委托在 #br-objects 容器上，免去每次滚动绑定监听 */ }
 
   function renderObjects() {
     const box = $('#br-objects');
@@ -336,31 +356,70 @@
     return slotText(m);
   }
 
-  /* ── 跨库 SI 名称解析：段→语境缓存 + 全库扫描兜底 ── */
+  /* ── 跨库 SI 名称解析：服务端 O(1) 磁盘索引定位 + 全库名表一次拉取（消除 177 库串行 IPC 探测） ── */
+  let globalNamesReq = null;
+  async function ensureGlobalSiNames() {
+    if (globalNamesReq) return globalNamesReq;
+    globalNamesReq = apiGet('/names')
+      .then((d) => {
+        const m = (d && d.names) || {};
+        for (const [k, v] of Object.entries(m)) {
+          if (v && !siNameCache.has(Number(k))) siNameCache.set(Number(k), v);
+        }
+        return m;
+      })
+      .catch(() => null);
+    return globalNamesReq;
+  }
 
-  // 定位任意 SI 所属语境并取回完整对象包（名称+全部序偶），
-  // 供跨库引用对象的详情查看——与 resolveSiName 同一定位策略。
-  async function resolveSiObject(si) {
+  function activeHostContext() {
+    if (remoteStack.length) return remoteStack[remoteStack.length - 1].ctx;
+    return (selBase && selBase.context != null) ? selBase.context : null;
+  }
+
+  function scopedSiCacheKey(si, ctx) {
     si = Number(si);
+    if (si >= 0x10000 && si < 0x01800000) return 'g:' + si;
+    return (ctx != null ? String(ctx) : 'cur') + ':' + si;
+  }
+
+  async function resolveSiObject(si, hostCtxOpt) {
+    si = Number(si);
+    if (!Number.isFinite(si) || si < 0) return null;
+    const hostCtx = hostCtxOpt != null ? hostCtxOpt : activeHostContext();
+    // 1. 优先走后端 /kbases/locate?withObject=1（支持 0 基语境隔离 + 0x01800000 跨库符号表自动解引用）
+    try {
+      const ctxQ = hostCtx != null ? `&context=${encodeURIComponent(hostCtx)}` : '';
+      const loc = await apiGet(`/kbases/locate?si=${si}${ctxQ}&withObject=1`);
+      if (loc && loc.object && loc.context != null) {
+        if ((loc.si & 0xFFFF0000) !== 0 && loc.si < 0x01800000) {
+          segCtxCache.set(loc.si & 0xFFFF0000, loc.context);
+        }
+        if (loc.name) {
+          siNameCache.set(scopedSiCacheKey(si, hostCtx), loc.name);
+          siNameCache.set(scopedSiCacheKey(loc.si, loc.context), loc.name);
+        }
+        return { ctx: loc.context, resolvedSi: loc.si, payload: loc.object };
+      }
+    } catch (_) { /* 旧端点兜底 */ }
     const seg = si & 0xFFFF0000;
     const tryCtx = async (ctx) => {
       try {
         const r = await svcCall('kbase.object', { context: ctx, si });
         const p = r.payload;
         if (p && (p.name || (p.pairs || []).length || Number(p.size) > 0)) {
-          segCtxCache.set(seg, ctx);
-          return { ctx, payload: p };
+          if (seg !== 0 && si < 0x01800000) segCtxCache.set(seg, ctx);
+          return { ctx, resolvedSi: si, payload: p };
         }
       } catch (_) { }
       return null;
     };
-    if (segCtxCache.has(seg)) {
+    if (seg !== 0 && si < 0x01800000 && segCtxCache.has(seg)) {
       const h = await tryCtx(segCtxCache.get(seg));
       if (h) return h;
     }
-    for (const b of bases) {
-      if (!b.mounted || b.context == null) continue;
-      const h = await tryCtx(b.context);
+    if (hostCtx != null) {
+      const h = await tryCtx(hostCtx);
       if (h) return h;
     }
     return null;
@@ -368,12 +427,24 @@
 
   async function resolveSiName(si) {
     si = Number(si);
-    if (siNameCache.has(si)) return siNameCache.get(si);
-    const hit = curEntries.find((e) => Number(e.id) === si);
-    if (hit && hit.name) { siNameCache.set(si, hit.name); return hit.name; }
-    const r = await resolveSiObject(si);
+    const hostCtx = activeHostContext();
+    const ck = scopedSiCacheKey(si, hostCtx);
+    if (siNameCache.has(ck)) return siNameCache.get(ck);
+    if (!remoteStack.length) {
+      const hit = curEntries.find((e) => Number(e.id) === si);
+      if (hit && hit.name) { siNameCache.set(ck, hit.name); return hit.name; }
+    }
+    if (si >= 0x10000 && si < 0x01800000) {
+      await ensureGlobalSiNames();
+      if (siNameCache.has(si)) {
+        const gnm = siNameCache.get(si);
+        siNameCache.set(ck, gnm);
+        return gnm;
+      }
+    }
+    const r = await resolveSiObject(si, hostCtx);
     const nm = r && r.payload ? r.payload.name : '';
-    siNameCache.set(si, nm || '');
+    siNameCache.set(ck, nm || '');
     return nm || '';
   }
 
@@ -395,11 +466,11 @@
   // 点击 SI 引用（质性/质料）→ 定位所属语境取回完整序偶，压栈查看。
   async function openRemoteDetail(si) {
     si = Number(si);
-    if (!si) return;
+    if (!Number.isFinite(si) || si < 0) return;
     const hit = await resolveSiObject(si);
     if (!hit) { status('目标对象在当前挂载语境中不可检索：SI ' + si); return; }
     const owner = bases.find((b) => b.context === hit.ctx);
-    remoteStack.push({ si, ctx: hit.ctx, detail: hit.payload, entry: owner ? owner.entry : 0 });
+    remoteStack.push({ si: hit.resolvedSi != null ? hit.resolvedSi : si, ctx: hit.ctx, detail: hit.payload, entry: owner ? owner.entry : 0 });
     const framePairs = hit.payload.pairs || [];
     await resolvePairNames(framePairs);
     // 远端对象的质性类型标注（MaterialType_KRS）按所属库登记项查询
@@ -525,16 +596,17 @@
         const r = await svcCall('kbase.object', { context: selBase.context, si: Number(selEntry.id) });
         objDetail = r.payload || null;
       } catch { objDetail = null; }
-      // 批量查询各质性的质料类型标注（MaterialType_KRS），缓存供显示解码
-      mtCache = new Map();
-      const qs = [...new Set(((objDetail && objDetail.pairs) || []).map((p) => Number(p.q)).filter((n) => n > 0))];
-      await Promise.all(qs.map(async (q) => {
-        try {
-          const tq = await svcCall('kb.obj.materialtype', { entry: Number(selBase.entry), si: q });
-          mtCache.set(q, tq && tq.payload ? Number(tq.payload.type) || 0 : 0);
-        } catch (_) { mtCache.set(q, 0); }
-      }));
-      await resolvePairNames();
+      // 跨点击复用 mtCache（质性 SI 的质料类型恒定，仅对尚未缓存的新质性查询一次）
+      const qs = [...new Set(((objDetail && objDetail.pairs) || []).map((p) => Number(p.q)).filter((n) => n > 0 && !mtCache.has(n)))];
+      await Promise.all([
+        resolvePairNames(),
+        ...qs.map(async (q) => {
+          try {
+            const tq = await svcCall('kb.obj.materialtype', { entry: Number(selBase.entry), si: q });
+            mtCache.set(q, tq && tq.payload ? Number(tq.payload.type) || 0 : 0);
+          } catch (_) { mtCache.set(q, 0); }
+        }),
+      ]);
     }
     renderDetail();
   }
@@ -650,27 +722,31 @@
   async function openBase(b) {
     try {
       selBase = b; selEntry = null; objDetail = null; editIdx = -1; remoteStack = [];
-      // 已挂载库取语境对象清单；未登记库直接扫文件不可行则空表
-      if (b.mounted && b.context != null) {
-        const r = await svcCall('kbase.objects', { context: b.context });
-        curEntries = (r.payload || []).map((o) => ({ id: o.si, name: o.name, size: o.size }));
-      } else {
+      renderBases();
+      const fetchEntries = async () => {
+        if (b.mounted && b.context != null) {
+          const r = await svcCall('kbase.objects', { context: b.context });
+          return (r.payload || []).map((o) => ({ id: o.si, name: o.name, size: o.size }));
+        }
         const d = b.id != null ? await apiGet('/kbases/' + encodeURIComponent(b.id)).catch(() => null) : null;
-        curEntries = (d && d.entries) || [];
-      }
-      await loadManual(b);
-      renderBases(); renderObjects(); renderDetail();
+        return (d && d.entries) || [];
+      };
+      const [entries] = await Promise.all([fetchEntries(), loadManual(b)]);
+      if (selBase !== b) return;
+      curEntries = entries;
+      renderObjects(); renderDetail();
       status(`已载入 ${b.name || b.dir}：${curEntries.length} 个对象`);
     } catch (e) { status('载入失败：' + e.message); }
   }
 
   async function load() {
     try {
-      const r = await svcCall('kbase.dirs', {});
+      const [r, lr] = await Promise.all([
+        svcCall('kbase.dirs', {}),
+        svcCall('kbase.list', {}).catch(() => ({ payload: [] })),
+      ]);
       const dirs = (r.payload || []);
-      // 登记项补 objects/context（kbase.list 提供挂载计数与语境）
-      let reg = [];
-      try { reg = (await svcCall('kbase.list', {})).payload || []; } catch { }
+      const reg = lr.payload || [];
       bases = dirs.map((d) => {
         const hit = reg.find((x) => Number(x.id) === Number(d.entry));
         return { ...d, context: hit ? hit.context : null, objects: hit ? hit.objects : 0,

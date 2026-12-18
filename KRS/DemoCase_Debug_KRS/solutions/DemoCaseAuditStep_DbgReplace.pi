@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+AuditStemDmc String Slot_AuditStemDmc_DbgReplace Unlimited Login
+DemoAuditCode UInt 7121 Unlimited Login
+SimKeyDmcA String DemoCaseAuditStep Unlimited Common
+SimDefOutDmcA UInt 29 Unlimited Common

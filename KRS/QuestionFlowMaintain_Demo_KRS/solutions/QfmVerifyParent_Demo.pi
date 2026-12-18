@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_QfmVerifyParent_Demo Unlimited Common
+DemoId String QuestionFlowMaintain_Demo_KRS__QfmVerifyParent Unlimited Common
+DemoTitleS String QfmVerifyParent_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String qfm-decomp-verify Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String QfmVerifyParent Unlimited Common
+S1_ProbeStep String S1_ProbeStep Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_ProbeStep=1,S1_Out=0;stubs:QfmVerifyChild=QfmVerifyChild_DbgReplace@507 Unlimited Common
+Step1VerSpec String out:VerifyDone=507;stubs:QfmVerifyChild=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

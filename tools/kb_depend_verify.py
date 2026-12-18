@@ -85,9 +85,11 @@ def read_flags(ctx, si):
     hi = hs = False
     for p in ((o or {}).get('pairs') or []):
         q = p.get('q')
-        if q == T_INTENT:
+        qk = p.get('qKrs')
+        qt = p.get('qTarget')
+        if q == T_INTENT or (qk == 65536 and qt == T_INTENT):
             hi = truthy(p.get('m'))
-        elif q == T_SCRIPT:
+        elif q == T_SCRIPT or (qk == 65536 and qt == T_SCRIPT):
             hs = truthy(p.get('m'))
     return hi, hs
 

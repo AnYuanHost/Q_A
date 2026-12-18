@@ -1,0 +1,17 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_FilterVerifyParent_Demo Unlimited Common
+DemoId String Filter_Demo_KRS__FilterVerifyParent Unlimited Common
+DemoTitleS String FilterVerifyParent_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String filter-decomp-verify Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String FilterVerifyParent Unlimited Common
+S1_SeedA String S1_SeedA Unlimited Login
+S1_SeedB String S1_SeedB Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_SeedA=10,SeedA=10,S1_SeedB=20,SeedB=20,S1_Out=0;stubs:FilterVerifyChild=FilterVerifyChild_DbgReplace@502 Unlimited Common
+Step1VerSpec String out:VerifyDone=502;stubs:FilterVerifyChild=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

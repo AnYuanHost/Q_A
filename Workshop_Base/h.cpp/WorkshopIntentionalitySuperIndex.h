@@ -5,7 +5,7 @@ namespace Q_A {
 		// 选取 0xA0000：不与内核(0x10000)/自举(0x20000)/常量(0x70000)/
 		// 服务(0x80000)/语境(0x90000) 区间冲突（0xA0000 段 SI 编码往返
 		// 已经过全段 65536 值验证——W1-1 审计）。
-		constexpr unsigned int ISIOffset = 0xA0000;
+		constexpr unsigned int ISIOffset = 0;
 
 		// ===== 固定基础对象码（镜像内核 ISIMI/SIID 布局）=====
 		constexpr unsigned int ISIMI = 0;			// 655360 知识库管理者对象

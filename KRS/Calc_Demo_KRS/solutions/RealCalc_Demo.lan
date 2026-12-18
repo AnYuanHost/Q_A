@@ -1,0 +1,76 @@
+{
+	RealCalc_Demo
+	( DemoSeedIn )
+	DemoPassedSteps
+	Pending
+}
+{
+	DemoStageBegin
+	( DemoId DemoTitleS DemoTotalU )
+	DemoStageSeq
+	Tractable
+	DemoThrowPrepare
+	( DemoId Step1Key Step1Prob Step1Spec )
+	Step1Prep
+	TraUntractable
+	RealCalc
+	( AInS BInS OpInS )
+	S1_Done
+	Untractable
+	DemoSolveVerify
+	( DemoId Step1Key OperandResult Step1VerSpec )
+	Step1Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step2Key Step2Prob Step2Spec )
+	Step2Prep
+	TraUntractable
+	RealCalc
+	( AInS BInS OpInS )
+	S2_Done
+	Untractable
+	DemoSolveVerify
+	( DemoId Step2Key OperandResult Step2VerSpec )
+	Step2Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step3Key Step3Prob Step3Spec )
+	Step3Prep
+	TraUntractable
+	RealCalc
+	( AInS BInS OpInS )
+	S3_Done
+	Untractable
+	DemoSolveVerify
+	( DemoId Step3Key OperandResult Step3VerSpec )
+	Step3Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step4Key Step4Prob Step4Spec )
+	Step4Prep
+	TraUntractable
+	RealCalc
+	( AInS BInS OpInS )
+	S4_Done
+	Untractable
+	DemoSolveVerify
+	( DemoId Step4Key OperandResult Step4VerSpec )
+	Step4Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step5Key Step5Prob Step5Spec )
+	Step5Prep
+	TraUntractable
+	RealCalc
+	( AInS BInS OpInS )
+	S5_Done
+	Untractable
+	DemoSolveVerify
+	( DemoId Step5Key OperandResult Step5VerSpec )
+	Step5Ok
+	TraUntractable
+	DemoStageFinalize
+	( DemoId DemoTotalU )
+	DemoPassedSteps
+	TraUntractable
+}

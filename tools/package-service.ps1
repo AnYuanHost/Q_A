@@ -135,7 +135,7 @@ foreach ($pyTool in 'kb_github_publisher.py','krs_source_compiler.py') {
 ## 2. Pure-Seed Architecture & On-Demand Cloud Localization
 This package ships strictly `KRS_Base` + the **19 core seed knowledge bases** (`Bootstrap_KRS`, `Constant_KRS`, `Service_KRS`, `Context_KRS`, `Workshop_KRS`, `Assist_KRS`, `MaterialType_KRS`, `Filter_KRS`, `QuestionFlowMaintain_KRS`, `CategoryService_KRS`, `Math_KRS`, and the 8 KB Lifecycle seed KBs).
 
-All **120 dynamic extension knowledge bases** (including `MapOverview_KRS` / `MapOverview_Base.dll` and `SolutionOverview_KRS` / `SolutionOverview_Base.dll`) live in `https://github.com/AnYuanHost/Q_A_KRS`:
+All **152 dynamic extension knowledge bases** (including `MapOverview_KRS` / `MapOverview_Base.dll`, `SolutionOverview_KRS` / `SolutionOverview_Base.dll`, `DemoCase_KRS`, and the 29 bound `<Domain>_Demo_KRS` demonstration case knowledge bases) live in `https://github.com/AnYuanHost/Q_A_KRS`:
 - On first click of a map/solution overview node or on any `kb.lifecycle.load` request, the kernel automatically pulls `kb_catalog.remote.json` from `Q_A_KRS`, downloads the required per-KB latest `.krs.zip` Release package(s), verifies dual SHA-256 digests, localizes them into `KRS/` & `x64/Debug/*.dll`, and hot-loads the plugin DLLs.
 
 ## 3. Quick Start & Shutdown
@@ -147,7 +147,7 @@ All **120 dynamic extension knowledge bases** (including `MapOverview_KRS` / `Ma
 Write-Host "== Verify package content vs source =="
 $VerifyFail = @()
 function Get-MD5([string]$f) { if (Test-Path $f) { (Get-FileHash -Algorithm MD5 -Path $f).Hash } else { '' } }
-foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\js\flow-draw.js', 'web\js\solution-overview.js', 'web\js\map-overview-ui.js', 'web\js\offline-data.js', 'web\index.html', 'server\kernel-adapter.js') {
+foreach ($rel in 'web\js\ide-panels.js', 'web\js\app.js', 'web\js\flow-draw.js', 'web\js\solution-overview.js', 'web\js\map-overview-ui.js', 'web\js\sys-debug.js', 'web\js\offline-data.js', 'web\index.html', 'server\kernel-adapter.js') {
     $srcF = Join-Path $AppSrc $rel
     $pkgF = Join-Path $Pkg "webapp\app\$rel"
     if ((Get-MD5 $srcF) -ne (Get-MD5 $pkgF)) { $VerifyFail += "frontend mismatch: $rel" }
@@ -161,8 +161,8 @@ foreach ($exe in 'Service_Base.exe', 'Bootstrap_Base.exe') {
 }
 $pkgCatJson = Get-Content "$Pkg\KRS\Data\KB_Registry\kb_catalog.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 if (-not $IncludeDynamic) {
-    if ($pkgCatJson.entries.Count -ne 19) { $VerifyFail += "expected 19 seed entries in kb_catalog.json, got $($pkgCatJson.entries.Count)" }
-    else { Write-Host "  = KRS\Data\KB_Registry\kb_catalog.json (19 seed KBs)" }
+    if ($pkgCatJson.entries.Count -ne 20) { $VerifyFail += "expected 20 seed entries (KRS_Base + 19 seed KBs) in kb_catalog.json, got $($pkgCatJson.entries.Count)" }
+    else { Write-Host "  = KRS\Data\KB_Registry\kb_catalog.json (KRS_Base + 19 seed KBs = 20 entries)" }
     foreach ($dynDll in 'MapOverview_Base.dll','SolutionOverview_Base.dll','ImGuiCore_Base.dll','Monitor_Base.dll') {
         if (Test-Path "$Pkg\x64\Debug\$dynDll") { $VerifyFail += "unexpected dynamic DLL in pure-seed package: $dynDll" }
     }

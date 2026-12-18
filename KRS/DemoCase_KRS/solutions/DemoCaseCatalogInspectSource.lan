@@ -1,0 +1,16 @@
+{
+	DemoCaseCatalogInspectSource
+	( DummyIn )
+	DemoCatInspectOut
+	Pending
+}
+{
+	CopyElement
+	FilterAllDmc
+	CopyFilterDmc
+	Tractable
+	DemoCaseCatalogInspect
+	( CopyFilterDmc )
+	DemoCatInspectOut
+	Untractable
+}

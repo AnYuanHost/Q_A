@@ -1,0 +1,76 @@
+{
+	Math_SuiteDemo
+	( DemoSeedIn )
+	DemoPassedSteps
+	Pending
+}
+{
+	DemoStageBegin
+	( DemoId DemoTitleS DemoTotalU )
+	DemoStageSeq
+	Tractable
+	DemoThrowPrepare
+	( DemoId Step1Key Step1Prob Step1Spec )
+	Step1Prep
+	TraUntractable
+	MathUIntAdd
+	( S1_OperandA S1_OperandB )
+	S1_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step1Key S1_Out Step1VerSpec )
+	Step1Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step2Key Step2Prob Step2Spec )
+	Step2Prep
+	TraUntractable
+	MathUIntSub
+	( OperandA OperandB )
+	S2_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step2Key S2_Out Step2VerSpec )
+	Step2Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step3Key Step3Prob Step3Spec )
+	Step3Prep
+	TraUntractable
+	MathUIntMul
+	( OperandA OperandB )
+	S3_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step3Key S3_Out Step3VerSpec )
+	Step3Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step4Key Step4Prob Step4Spec )
+	Step4Prep
+	TraUntractable
+	MathUIntDiv
+	( OperandA OperandB )
+	S4_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step4Key S4_Out Step4VerSpec )
+	Step4Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step5Key Step5Prob Step5Spec )
+	Step5Prep
+	TraUntractable
+	MathUIntMod
+	( OperandA OperandB )
+	S5_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step5Key S5_Out Step5VerSpec )
+	Step5Ok
+	TraUntractable
+	DemoStageFinalize
+	( DemoId DemoTotalU )
+	DemoPassedSteps
+	TraUntractable
+}

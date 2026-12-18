@@ -1,0 +1,20 @@
+{
+	DemoCaseResolveStep
+	( TargetFilterDmc )
+	ResolveDmcCode
+	Pending
+}
+{
+	DemoCaseCatalogQuery
+	( TargetFilterDmc )
+	RawResolveDmcOrd
+	Tractable
+	UIntFromStream
+	( OneTxtDmc )
+	Idx1Dmc
+	TraUntractable
+	ServiceOrderItemKeep
+	( RawResolveDmcOrd Idx1Dmc )
+	ResolveDmcCode
+	TraUntractable
+}

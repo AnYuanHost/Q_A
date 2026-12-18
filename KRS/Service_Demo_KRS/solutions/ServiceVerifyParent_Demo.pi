@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ServiceVerifyParent_Demo Unlimited Common
+DemoId String Service_Demo_KRS__ServiceVerifyParent Unlimited Common
+DemoTitleS String ServiceVerifyParent_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String service-decomp-verify Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ServiceVerifyParent Unlimited Common
+S1_InCode String S1_InCode Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_InCode=200,S1_Out=0;stubs:ServiceVerifyChild=ServiceVerifyChild_DbgReplace@505 Unlimited Common
+Step1VerSpec String out:VerifyDone=505;stubs:ServiceVerifyChild=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

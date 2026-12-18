@@ -626,11 +626,11 @@ static bool IntOperandsReady(Element& Domain)
 
 	bool UIntToSuperIndexFunction(Element& Domain, Element& Range)
 	{
-		unsigned int midUInt = GetUIntElement(Domain);
-		unsigned int Base = 1 << 8;
+		unsigned long long midUInt = GetUIntElement(Domain);
+		unsigned long long Base = 1ull << 8;
 		unsigned int Length = 1;
 		while (midUInt >= Base) {
-			midUInt = midUInt + 1 - Base;
+			midUInt = midUInt + 1ull - Base;
 			Base <<= 8;
 			Length++;
 		}
@@ -641,7 +641,7 @@ static bool IntOperandsReady(Element& Domain)
 		}
 		for (unsigned int midI = 0; midI < Range.Size; midI++) {
 			Base >>= 8;
-			((unsigned char*)Range.KeySpace)[midI] = midUInt / Base;
+			((unsigned char*)Range.KeySpace)[midI] = (unsigned char)(midUInt / Base);
 			midUInt %= Base;
 		}
 		return true;

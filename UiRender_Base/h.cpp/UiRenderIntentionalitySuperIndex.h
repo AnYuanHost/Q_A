@@ -3,7 +3,7 @@ namespace Q_A {
 	namespace UiRenderIntentionalitySuperIndex {
 		// 界面渲染知识库私有超索引基址。
 		// 0x3D0000（3997696），接界面框架库 0x3C0000 段之后。
-		constexpr unsigned int ISIOffset = 0x3D0000;
+		constexpr unsigned int ISIOffset = 0;
 
 		// ===== 固定基础对象码（镜像内核 ISIMI/SIID 布局）=====
 		constexpr unsigned int ISIMI = 0;

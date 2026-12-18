@@ -1,0 +1,17 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ParadigmSyllogismCaseRun_Demo Unlimited Common
+DemoId String Paradigm_Demo_KRS__ParadigmSyllogismCaseRun Unlimited Common
+DemoTitleS String ParadigmSyllogismCaseRun_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String paradigm-decomp-caserun-inner Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ParadigmSyllogismCaseRun Unlimited Common
+S1_Index String S1_Index Unlimited Login
+S1_ExpectedValid String S1_ExpectedValid Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_Index=0,Index=0,S1_ExpectedValid=1,ExpectedValid=1,S1_Out=0;stubs:ParadigmSyllogismCaseGenerate=ParadigmSyllogismCaseGenerate_DbgReplace@1,ParadigmSyllogismRun=ParadigmSyllogismRun_DbgReplace@1,ParadigmSyllogismCaseCheck=ParadigmSyllogismCaseCheck_DbgReplace@1 Unlimited Common
+Step1VerSpec String out:Match=1;stubs:ParadigmSyllogismCaseGenerate=1,ParadigmSyllogismRun=1,ParadigmSyllogismCaseCheck=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

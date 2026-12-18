@@ -6,7 +6,7 @@ namespace Q_A {
 		// 往返实算验证通过（0 miss），零字节分布与已投产段同型；
 		// 仓库内 0x38xxxx 零引用（0x340000 有 3 处引用故不可用，
 		// 0x40000/0x50000 属编码缺陷段）。
-		constexpr unsigned int ISIOffset = 0x380000;
+		constexpr unsigned int ISIOffset = 0;
 
 		// ===== 固定基础对象码（镜像内核 ISIMI/SIID 布局）=====
 		constexpr unsigned int ISIMI = 0;			// 3670016 知识库管理者对象

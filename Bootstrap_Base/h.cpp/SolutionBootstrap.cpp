@@ -2887,7 +2887,10 @@ namespace Q_A {
 	static bool BsDeepCopyGuarded(Element& Src, Element& Dst);
 	static bool BsSlmDeepCopy(Element& Src, Element& Dst);
 	static bool BsIsSafeElementOrder(const Element& E, unsigned int MaxItems = 256);
-	static bool BsLookupEmbeddedSLMInBSDM(Element& EES, Element& SolutionSI, Element& OutSLM);
+	static bool BsLookupEmbeddedSLMInBSDM(Element& EES, Element& SolutionSI, Element& OutSLM,
+		const Element* PageKeySI = nullptr);
+	static void BsRecordBsdmPageContext(unsigned int PageKeyU, unsigned int ContextU);
+	static unsigned int BsLookupBsdmPageContext(unsigned int PageKeyU);
 	static Element* BsFetchInspireEESActive();
 	static void BsRememberInspireEES(Element& EES);
 	static void BsBranchNoteFilterApplied(unsigned int PageSI, bool HasPicked);
@@ -3967,6 +3970,43 @@ namespace Q_A {
 							(Base == QuestionNode_StateCode::QN_Success) ||
 							(Base == QuestionNode_StateCode::QN_Zero);
 						IsInspire = (RSt & QuestionNode_StateCode::QN_Inspire) != 0 && !Settled;
+						// 图内启发占位（如串行链中的多个 Untractable 问题节点）必须等其图内前驱全部完结
+						// 且无 0x200u（等待 SolutionReplace 重连子图 P 边界）后才允许被捕获启发，
+						// 防止串行中上一部分问题还在启发/执行时，下一部分的 Untractable 问题已被提前捕获展开。
+						if (IsInspire &&
+							ElementOrderSetTest(GetEleOrder(PendN,  AntecedentQuestionOrder), ElementOrderSet)) {
+							Element& AnteOrd = GetEleOrder(PendN,  AntecedentQuestionOrder);
+							for (unsigned int AI = 0; AI + 1 < GetEleOrderSize(AnteOrd); AI += 2) {
+								Element& AE = GetEleOrder(AnteOrd,  AI);
+								if (NullElementSetTest(AE, NullElementSet)) continue;
+								Element ANode;
+								Element APair;
+								NewOrderedPairFunction(EmptyElement, APair);
+								GetEleOrder(APair,  0) |= AE;
+								GetEleOrder(APair,  1) |= *QFMap;
+								try { ReadQuestionFlowMapFunction(APair, ANode); }
+								catch (...) { ANode.KeySpace = nullptr; ANode.Size = 0; }
+								ZeroElementFunction(EmptyElement, GetEleOrder(APair,  0));
+								ZeroElementFunction(EmptyElement, GetEleOrder(APair,  1));
+								ReleaseElementFunction(EmptyElement, APair);
+								if (ANode.KeySpace == nullptr || NullElementSetTest(ANode, NullElementSet)) {
+									ZeroElementFunction(EmptyElement, ANode);
+									continue;
+								}
+								unsigned int RawASt = QuestionNode_StateCode::QN_Zero;
+								try { RawASt = GetUIntElement(GetEleOrder(ANode,  MapActiveState)); }
+								catch (...) { RawASt = QuestionNode_StateCode::QN_Zero; }
+								ZeroElementFunction(EmptyElement, ANode);
+								unsigned int ABase = RawASt & 0x7;
+								if ((RawASt & 0x200u) != 0 ||
+									(ABase != QuestionNode_StateCode::QN_Processed &&
+									 ABase != QuestionNode_StateCode::QN_Success &&
+									 ABase != QuestionNode_StateCode::QN_Zero)) {
+									IsInspire = false;
+									break;
+								}
+							}
+						}
 					}
 					catch (...) { IsInspire = false; }
 				}
@@ -4255,13 +4295,84 @@ namespace Q_A {
 			return true;
 		}
 
-		// 0) 检查"自举构建分支候选与专属筛选方案"质性（0x28102，可选扩展）：
+		// 先从 BaseInfoObject 的 0x8100 跨库引用符号表中解析 <65595 (Bootstrap_KRS), 288/289> 的本库代理符号
+		unsigned int ContextUVal = 0;
+		if (SuperIndexToUIntFunction(GetEleOrder(Domain, BRID_ContextSuperIndex), UIntElement)) {
+			ContextUVal = GetUIntElement(UIntElement);
+		}
+		unsigned int InspireQualU = ISIOffset + BootstrapInspireSolution;
+		unsigned int BfQualU = ISIOffset + BootstrapInspireBranchFilter;
+		{
+			Element HookQSI, HookIdx;
+			NewUIntElementFunction(EmptyElement, HookIdx);
+			GetUIntElement(HookIdx) = UINT_MAX;
+			GetUIntElement(UIntElement) = IntentionalitySuperIndex::CoreKRSCrossSymbolHook;
+			UIntToSuperIndexFunction(UIntElement, HookQSI);
+			GetEleOrder(ParaPair, 0) |= HookQSI;
+			GetEleOrder(ParaPair, 1) |= BaseInfoObject;
+			try { SelectIntentionalityObjectFunction(ParaPair, HookIdx); }
+			catch (...) { GetUIntElement(HookIdx) = UINT_MAX; }
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+			if (GetUIntElement(HookIdx) != UINT_MAX) {
+				Element SymTabSI, SymTabObj;
+				GetEleOrder(ParaPair, 0) |= HookIdx;
+				GetEleOrder(ParaPair, 1) |= BaseInfoObject;
+				ReadIntentionalityObjectFunction(ParaPair, SymTabSI);
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaPair, 1));
+				GetEleOrder(ParaOrder, 1) |= SymTabSI;
+				try { ReadElementEnvironmentSearcherFunction(ParaOrder, SymTabObj); }
+				catch (...) { ZeroElementFunction(EmptyElement, SymTabObj); }
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+				if (SymTabObj.KeySpace != nullptr &&
+					ElementOrderSetTest(SymTabObj, ElementOrderSet) &&
+					GetEleOrderSize(SymTabObj) >= 1 &&
+					ElementOrderSetTest(GetEleOrder(SymTabObj, 0), ElementOrderSet)) {
+					Element& SymPairs = GetEleOrder(SymTabObj, 0);
+					for (unsigned int SI = 0; SI < GetEleOrderSize(SymPairs); ++SI) {
+						Element& SPr = GetEleOrder(SymPairs, SI);
+						if (GetEleOrderSize(SPr) < 2) continue;
+						Element& SM = GetEleOrder(SPr, 1);
+						if (SM.KeySpace != nullptr && SM.Size >= 10) {
+							unsigned int L1 = *(const unsigned int*)SM.KeySpace;
+							if (L1 >= 1 && L1 <= 4 && 8u + L1 <= SM.Size) {
+								unsigned int L2 = *(const unsigned int*)(SM.KeySpace + 4u + L1);
+								if (L2 >= 1 && L2 <= 4 && 8u + L1 + L2 == SM.Size) {
+									Element B1, B2;
+									GetUIntElement(UIntElement) = L1; ResizeElementFunction(UIntElement, B1);
+									memcpy(B1.KeySpace, SM.KeySpace + 4u, L1);
+									GetUIntElement(UIntElement) = L2; ResizeElementFunction(UIntElement, B2);
+									memcpy(B2.KeySpace, SM.KeySpace + 8u + L1, L2);
+									unsigned int KU = 0, OU = 0;
+									if (SuperIndexToUIntFunction(B1, UIntElement)) KU = GetUIntElement(UIntElement);
+									if (SuperIndexToUIntFunction(B2, UIntElement)) OU = GetUIntElement(UIntElement);
+									ReleaseElementFunction(EmptyElement, B2);
+									ReleaseElementFunction(EmptyElement, B1);
+									if (KU == 65595u &&
+										SuperIndexToUIntFunction(GetEleOrder(SPr, 0), UIntElement)) {
+										if (OU == BootstrapInspireSolution) InspireQualU = GetUIntElement(UIntElement);
+										else if (OU == BootstrapInspireBranchFilter) BfQualU = GetUIntElement(UIntElement);
+									}
+								}
+							}
+						}
+					}
+				}
+				ZeroElementFunction(EmptyElement, SymTabObj);
+				ZeroElementFunction(EmptyElement, SymTabSI);
+			}
+			ReleaseElementFunction(EmptyElement, HookQSI);
+			ReleaseElementFunction(EmptyElement, HookIdx);
+		}
+
+		// 0) 检查"自举构建分支候选与专属筛选方案"质性（289 或跨库代理符号，可选扩展）：
 		// 命中时读取对应意向性对象 CannedData 中的分支筛选 TSV 声明并自动建页登记进 BSDM。
 		{
 			Element BfQualitySI, BfSlotIdx;
 			NewUIntElementFunction(EmptyElement, BfSlotIdx);
 			GetUIntElement(BfSlotIdx) = UINT_MAX;
-			GetUIntElement(UIntElement) = ISIOffset + BootstrapInspireBranchFilter;
+			GetUIntElement(UIntElement) = BfQualU;
 			UIntToSuperIndexFunction(UIntElement, BfQualitySI);
 			GetEleOrder(ParaPair,  0) |= BfQualitySI;
 			GetEleOrder(ParaPair,  1) |= BaseInfoObject;
@@ -4284,7 +4395,8 @@ namespace Q_A {
 					NewUIntElementFunction(EmptyElement, BfCIdx);
 					GetUIntElement(BfCIdx) = UINT_MAX;
 					SuperIndexToUIntFunction(BfObjSI, UIntElement);
-					GetUIntElement(UIntElement) = (GetUIntElement(UIntElement) & 0xFFFF0000u) +
+					GetUIntElement(UIntElement) = (GetUIntElement(UIntElement) >= 0x10000u
+						? (GetUIntElement(UIntElement) & 0xFFFF0000u) : 0u) +
 						IntentionalitySuperIndex::CannedData;
 					UIntToSuperIndexFunction(UIntElement, BfCannedSI);
 					GetEleOrder(ParaPair,  0) |= BfCannedSI;
@@ -4319,9 +4431,9 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, BfSlotIdx);
 		}
 
-		// 检查"自举构建用解决方案"质性。
+		// 检查"自举构建用解决方案"质性（本库直读 288，或经对象 4 槽 0x8100 跨库符号表解析 <65595, 288>）。
 		Element QualitySuperIndex;
-		GetUIntElement(UIntElement) = ISIOffset + BootstrapInspireSolution;
+		GetUIntElement(UIntElement) = InspireQualU;
 		UIntToSuperIndexFunction(UIntElement, QualitySuperIndex);
 
 		GetEleOrder(ParaPair,  0) |= QualitySuperIndex;
@@ -4342,25 +4454,44 @@ namespace Q_A {
 		ZeroElementFunction(EmptyElement, BaseInfoObject);
 		ReleaseElementFunction(EmptyElement, QualitySuperIndex);
 
-		// 伴生专属调试库（*_Debug_KRS）归档的是 *_DbgReplace 子图替换模拟桩（图 1 与被测生产子任务同名同构），
-		// 仅供 DbgRoutes 按需局部挂载模拟，严禁注入全局生产 BSDM 启发字典遮蔽真实解决方案。
-		SuperIndexToUIntFunction(DictionariesObjectSI, UIntElement);
+		// 语境合并文件路径检查：伴生专属调试库（*_Debug_KRS）严禁注入全局生产 BSDM。
 		{
-			const char* ReadSegFolder = FilterSegFolderDynamic(GetUIntElement(UIntElement) & 0xFFFF0000u);
-			if (ReadSegFolder != nullptr && std::strstr(ReadSegFolder, "_Debug_KRS") != nullptr) {
-				ZeroElementFunction(EmptyElement, DictionariesObjectSI);
-				SvcDiagF("[BRID] skip debug stub lib %s%c", ReadSegFolder, 10); fflush(stderr);
-				return true;
+			Element MInfo;
+			if (ReadKRSMergedFileDictionariesFunction(
+				GetEleOrder(Domain, BRID_ContextSuperIndex), MInfo)) {
+				Element& FAddr = GetEleOrder(MInfo, 0);
+				bool IsDbgStub = (FAddr.KeySpace != nullptr && FAddr.Size > 0 &&
+					std::strstr(FAddr.KeySpace, "_Debug_KRS") != nullptr);
+				ZeroElementFunction(EmptyElement, GetEleOrder(MInfo, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(MInfo, 1));
+				ReleaseElementFunction(EmptyElement, MInfo);
+				if (IsDbgStub) {
+					ZeroElementFunction(EmptyElement, DictionariesObjectSI);
+					return true;
+				}
 			}
+		}
+
+		// 0基知识库下不同库的局部字典对象 SI 可能同号，故 BSDM 页键按唯一语境号编码。
+		unsigned int PageKeyU = (ContextUVal != 0) ? (0x900000u + ContextUVal) : 0u;
+		Element PageKeySI;
+		if (PageKeyU != 0) {
+			GetUIntElement(UIntElement) = PageKeyU;
+			UIntToSuperIndexFunction(UIntElement, PageKeySI);
+			BsRecordBsdmPageContext(PageKeyU, ContextUVal);
+		}
+		else {
+			CopyElementFunction(DictionariesObjectSI, PageKeySI);
 		}
 
 		// 已登录为页 → 跳过（幂等）。
 		Element Address;
 		NewUIntElementFunction(EmptyElement, Address);
-		GetEleOrder(ParaPair,  0) |= DictionariesObjectSI;
+		GetEleOrder(ParaPair,  0) |= PageKeySI;
 		GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  BRID_InspireDictionaries);
 		SelectBootstrapSolutionDictionariesManagerFunction(ParaPair, Address);
 		if (GetUIntElement(Address) != UINT_MAX) {
+			ReleaseElementFunction(EmptyElement, PageKeySI);
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
 			ReleaseElementFunction(EmptyElement, Address);
 			SvcDiagF("[BRID] bail L70%c", 10); fflush(stderr);
@@ -4374,12 +4505,14 @@ namespace Q_A {
 			ReadElementEnvironmentSearcherFunction(ParaOrder, DictionariesObject);
 		}
 		catch (Element&) {
+			ReleaseElementFunction(EmptyElement, PageKeySI);
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
 			ReleaseElementFunction(EmptyElement, Address);
 			SvcDiagF("[BRID] bail L82%c", 10); fflush(stderr);
 			return true;
 		}
 		if (NullElementSetTest(DictionariesObject, NullElementSet)) {
+			ReleaseElementFunction(EmptyElement, PageKeySI);
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
 			ReleaseElementFunction(EmptyElement, Address);
 			SvcDiagF("[BRID] bail L87%c", 10); fflush(stderr);
@@ -4388,7 +4521,8 @@ namespace Q_A {
 
 		Element CannedSuperIndex;
 		SuperIndexToUIntFunction(DictionariesObjectSI, UIntElement);
-		GetUIntElement(UIntElement) = (GetUIntElement(UIntElement) & 0xFFFF0000) +
+		unsigned int DictObjU = GetUIntElement(UIntElement);
+		GetUIntElement(UIntElement) = (DictObjU >= 0x10000u ? (DictObjU & 0xFFFF0000u) : 0u) +
 			IntentionalitySuperIndex::CannedData;
 		UIntToSuperIndexFunction(UIntElement, CannedSuperIndex);
 
@@ -4396,6 +4530,7 @@ namespace Q_A {
 		GetEleOrder(ParaPair,  1) |= DictionariesObject;
 		SelectIntentionalityObjectFunction(ParaPair, UIntElement);
 		if (GetUIntElement(UIntElement) == UINT_MAX) {
+			ReleaseElementFunction(EmptyElement, PageKeySI);
 			ReleaseElementFunction(EmptyElement, CannedSuperIndex);
 			ZeroElementFunction(EmptyElement, DictionariesObject);
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
@@ -4418,14 +4553,15 @@ namespace Q_A {
 		ZeroElementFunction(EmptyElement, DictionariesObject);
 		ReleaseElementFunction(EmptyElement, CannedSuperIndex);
 
-		// 登录为自举专用 BSDM 一页：页键 = 字典对象超索引。
-		LoginBootstrapSolutionDictionariesManagerFunction(DictionariesObjectSI,
+		// 登录为自举专用 BSDM 一页：页键 = 语境限定唯一 PageKeySI。
+		LoginBootstrapSolutionDictionariesManagerFunction(PageKeySI,
 			GetEleOrder(Domain,  BRID_InspireDictionaries));
 
 		// Login 不回写地址，重新 Select 取页地址。
-		GetEleOrder(ParaPair,  0) |= DictionariesObjectSI;
+		GetEleOrder(ParaPair,  0) |= PageKeySI;
 		GetEleOrder(ParaPair,  1) |= GetEleOrder(Domain,  BRID_InspireDictionaries);
 		SelectBootstrapSolutionDictionariesManagerFunction(ParaPair, Address);
+		ReleaseElementFunction(EmptyElement, PageKeySI);
 		if (GetUIntElement(Address) == UINT_MAX) {
 			ZeroElementFunction(EmptyElement, DictionariesObjectSI);
 			ReleaseElementFunction(EmptyElement, Address);
@@ -5187,6 +5323,127 @@ namespace Q_A {
 		return nullptr;
 	}
 
+	static std::map<unsigned int, unsigned int> s_BsdmPageCtxMap;
+	static std::recursive_mutex s_BsdmPageCtxMtx;
+
+	static void BsRecordBsdmPageContext(unsigned int PageKeyU, unsigned int ContextU)
+	{
+		if (PageKeyU == 0 || ContextU == 0) return;
+		std::lock_guard<std::recursive_mutex> L(s_BsdmPageCtxMtx);
+		s_BsdmPageCtxMap[PageKeyU] = ContextU;
+	}
+
+	static unsigned int BsLookupBsdmPageContext(unsigned int PageKeyU)
+	{
+		if (PageKeyU == 0) return 0;
+		std::lock_guard<std::recursive_mutex> L(s_BsdmPageCtxMtx);
+		auto It = s_BsdmPageCtxMap.find(PageKeyU);
+		return (It != s_BsdmPageCtxMap.end()) ? It->second : 0u;
+	}
+
+	// 按知识库唯一登记项超索引 ID（anchorUid / EntryU）直接定位文件夹名（0基寻址下不依赖段基址）。
+	static std::string BsResolveEntryDirName(Element& CoreKRSD, unsigned int EntryU)
+	{
+		if (EntryU == 65536u) return "KRS_Base";
+		if (!NullElementSetTest(CoreKRSD, NullElementSet) && EntryU != 0) {
+			Element U, ESI, Pair, RecView;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = EntryU;
+			UIntToSuperIndexFunction(U, ESI);
+			NewOrderedPairFunction(EmptyElement, Pair);
+			GetEleOrder(Pair, 0) |= ESI;
+			GetEleOrder(Pair, 1) |= CoreKRSD;
+			try { ReadCoreKRSDictionariesStartupInfoFunction(Pair, RecView); }
+			catch (...) { ZeroElementFunction(EmptyElement, RecView); }
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+			std::string RawFolder;
+			if (!NullElementSetTest(RecView, NullElementSet) &&
+				RecView.KeySpace != nullptr && RecView.Size > 8 &&
+				memcmp(RecView.KeySpace, "KRIR", 4) == 0) {
+				unsigned int Fields = *(const unsigned short*)(RecView.KeySpace + 6);
+				unsigned int Off = 8;
+				for (unsigned int F = 0; F < Fields && Off + 5 <= RecView.Size; ++F) {
+					unsigned char Tag = (unsigned char)RecView.KeySpace[Off];
+					unsigned int Len = *(const unsigned int*)(RecView.KeySpace + Off + 1);
+					Off += 5;
+					if (Off + Len > RecView.Size) break;
+					if (Tag == 0x02 && Len > 0) {
+						RawFolder.assign(RecView.KeySpace + Off, Len);
+						break;
+					}
+					Off += Len;
+				}
+			}
+			ZeroElementFunction(EmptyElement, RecView);
+			ReleaseElementFunction(EmptyElement, Pair);
+			ReleaseElementFunction(EmptyElement, ESI);
+			ReleaseElementFunction(EmptyElement, U);
+			while (!RawFolder.empty() && (RawFolder.back() == '\0' || RawFolder.back() == '\\' || RawFolder.back() == '/')) {
+				RawFolder.pop_back();
+			}
+			if (!RawFolder.empty()) {
+				size_t Sl = RawFolder.find_last_of("\\/");
+				return (Sl != std::string::npos) ? RawFolder.substr(Sl + 1) : RawFolder;
+			}
+		}
+		// Fallback: query kb_catalog.json by anchorUid
+		static std::map<unsigned int, std::string> s_UidDirCache;
+		static std::recursive_mutex s_UidDirMtx;
+		{
+			std::lock_guard<std::recursive_mutex> L(s_UidDirMtx);
+			auto It = s_UidDirCache.find(EntryU);
+			if (It != s_UidDirCache.end()) return It->second;
+			const char* CatPaths[2] = {
+				"..\\..\\KRS\\Data\\KB_Registry\\kb_catalog.json",
+				"KRS\\Data\\KB_Registry\\kb_catalog.json"
+			};
+			for (unsigned int R = 0; R < 2; ++R) {
+				FILE* Fp = nullptr;
+				if (fopen_s(&Fp, CatPaths[R], "rb") == 0 && Fp != nullptr) {
+					fseek(Fp, 0, SEEK_END);
+					long Sz = ftell(Fp);
+					fseek(Fp, 0, SEEK_SET);
+					if (Sz > 0) {
+						std::string Buf((size_t)Sz, '\0');
+						fread(&Buf[0], 1, (size_t)Sz, Fp);
+						fclose(Fp);
+						size_t Pos = 0;
+						while ((Pos = Buf.find("\"kbId\"", Pos)) != std::string::npos) {
+							size_t Q1 = Buf.find('"', Pos + 6);
+							size_t Q2 = (Q1 != std::string::npos) ? Buf.find('"', Q1 + 1) : std::string::npos;
+							size_t UPos = (Q2 != std::string::npos) ? Buf.find("\"anchorUid\"", Q2) : std::string::npos;
+							if (Q1 == std::string::npos || Q2 == std::string::npos || UPos == std::string::npos) break;
+							std::string Kid = Buf.substr(Q1 + 1, Q2 - Q1 - 1);
+							size_t Col = Buf.find(':', UPos + 11);
+							if (Col != std::string::npos) {
+								unsigned int Uid = (unsigned int)strtoul(Buf.c_str() + Col + 1, nullptr, 10);
+								if (Uid != 0 && !Kid.empty()) s_UidDirCache[Uid] = Kid;
+							}
+							Pos = Q2 + 1;
+						}
+					}
+					else {
+						fclose(Fp);
+					}
+					break;
+				}
+			}
+			auto It2 = s_UidDirCache.find(EntryU);
+			if (It2 != s_UidDirCache.end()) return It2->second;
+		}
+		switch (EntryU) {
+		case 65595u: return "Bootstrap_KRS";
+		case 65618u: return "Constant_KRS";
+		case 65623u: return "Service_KRS";
+		case 65628u: return "Context_KRS";
+		case 65633u: return "Workshop_KRS";
+		case 65638u: return "Assist_KRS";
+		case 66050u: return "Filter_KRS";
+		case 66055u: return "Math_KRS";
+		}
+		return std::string();
+	}
 	static std::map<unsigned int, std::string> s_FilterSegDynCache;
 	static std::recursive_mutex s_FilterSegDynMtx;
 
@@ -5346,10 +5603,10 @@ namespace Q_A {
 		} else {
 			AttachTrace("[FAT] s3 CoreKRSD ok\n"); fflush(stderr);
 		}
-		// 参数化：Domain[1] = 登记项 SI（UInt），Domain[2] = 库段基址（UInt）。
-		// 缺省回落 Filter_KRS（66050 / 0x250000），保持既有行为。
+		// 参数化：Domain[1] = 登记项 SI（UInt），Domain[2] = 库段基址（UInt，0基库恒为 0）。
+		// 缺省回落 Filter_KRS（66050 / 0）。
 		unsigned int EntryU = 66050;
-		unsigned int OffU = 0x250000;
+		unsigned int OffU = 0;
 		if (GetEleOrderSize(Domain) > 1 &&
 			GetEleOrder(Domain,  1).KeySpace != nullptr) {
 			EntryU = GetUIntElement(GetEleOrder(Domain,  1));
@@ -5365,14 +5622,19 @@ namespace Q_A {
 			EntryU, OffU);
 		GetUIntElement(UIntElement) = EntryU;
 		UIntToSuperIndexFunction(UIntElement, EntrySI);
-		GetUIntElement(UIntElement) = OffU + 0x8100;
+		// 0基寻址下 BSDM 页键统一使用知识库唯一登记项超索引 EntryU（避免各库局部偏移同号冲突）。
+		unsigned int BsdmPageKeyU = (EntryU != 0) ? EntryU : ((OffU & 0xFFFF0000u) + 0x8100u);
+		GetUIntElement(UIntElement) = BsdmPageKeyU;
 		UIntToSuperIndexFunction(UIntElement, DictObjSI);
 
-		unsigned int LibOffset;
-		SuperIndexToUIntFunction(DictObjSI, UIntElement);
-		LibOffset = GetUIntElement(UIntElement) & 0xFFFF0000u;
-		const bool DirectArchiveAttach = (OffU == 0x2A0000u);
-		const char* SegFolder = FilterSegFolderDynamic(LibOffset);
+		unsigned int LibOffset = (EntryU == 65536u) ? 0x10000u : (OffU & 0xFFFF0000u);
+		const bool DirectArchiveAttach = (EntryU == 66055u || OffU == 0x2A0000u);
+		std::string DirName = BsResolveEntryDirName(CoreKRSD, EntryU);
+		if (DirName.empty() && LibOffset != 0) {
+			const char* KnownSeg = FilterSegFolderDynamic(LibOffset);
+			if (KnownSeg != nullptr) DirName = KnownSeg;
+		}
+		const char* SegFolder = DirName.empty() ? nullptr : DirName.c_str();
 		if (SegFolder == nullptr || std::strstr(SegFolder, "_Debug_KRS") != nullptr) {
 			ZeroElementFunction(EmptyElement, CoreKRSD);
 			ReleaseElementFunction(EmptyElement, DictObjSI);
@@ -5381,7 +5643,13 @@ namespace Q_A {
 			ReleaseElementFunction(EmptyElement, UIntElement);
 			return true;
 		}
-		std::string Folder = std::string("..\\..\\KRS\\") + SegFolder + "\\";
+		std::string Folder = std::string("..\\..\\KRS\\") + DirName + "\\";
+		if (GetFileAttributesA(Folder.c_str()) == INVALID_FILE_ATTRIBUTES) {
+			std::string AltFolder = std::string("KRS\\") + DirName + "\\";
+			if (GetFileAttributesA(AltFolder.c_str()) != INVALID_FILE_ATTRIBUTES) {
+				Folder = AltFolder;
+			}
+		}
 
 		// 登记项 -> 语境/基础信息。
 		Element CtxSI, BaseInfoSI;
@@ -5588,11 +5856,13 @@ namespace Q_A {
 			}
 			return false;
 		};
-		const bool WideSlotScan = (OffU == 0x2A0000u || OffU == 0xC0000u ||
-			OffU == 0xD0000u || OffU == 0xE0000u || OffU == 0x340000u ||
-			FilterSegFolder(LibOffset) == nullptr);
-		const unsigned int SlotBegin = WideSlotScan ? 40u : 41u;
-		const unsigned int SlotEnd = WideSlotScan ? 1023u : 44u;
+		if (!NullElementSetTest(CtxSI, NullElementSet) &&
+			SuperIndexToUIntFunction(CtxSI, UIntElement)) {
+			BsRecordBsdmPageContext(BsdmPageKeyU, GetUIntElement(UIntElement));
+		}
+		const bool WideSlotScan = true;
+		const unsigned int SlotBegin = 5u;
+		const unsigned int SlotEnd = 4095u;
 		for (unsigned int Slot = SlotBegin; Slot <= SlotEnd; Slot++) {
 			unsigned int ArchSI = LibOffset + Slot;
 			if (!HasArchiveRoot(ArchSI)) continue;
@@ -5744,79 +6014,30 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			}
 		}
 
-		// 提交：写字典对象+基础信息序偶。
-		if (Attached != 0 &&
-			!NullElementSetTest(CtxSI, NullElementSet) &&
-			!NullElementSetTest(BaseInfoSI, NullElementSet)) {
-			Element AttachDom, NullR;
-			GetUIntElement(UIntElement) = 5;
-			UIntNewElementOrderFunction(UIntElement, AttachDom);
-			GetEleOrder(AttachDom,  0) |= CtxSI;
-			GetEleOrder(AttachDom,  1) |= BaseInfoSI;
-			GetEleOrder(AttachDom,  2) |= DictObjSI;
-			GetEleOrder(AttachDom,  3) |= SMIMD;
-			GetEleOrder(AttachDom,  4) |= EES;
-			ZeroElementFunction(EmptyElement, NullR);
-			fprintf(stderr, "[FAT] s6 attach begin attached=%u\n", Attached); fflush(stderr);
-			try {
-				BootstrapAttachInspireDictionariesFunction(AttachDom, NullR);
-			}
+		// 0基寻址下直接装入内存 BSDM，避免把全局页键 SI(EntryU) 写进本库 0基语境对象槽；
+		// 仅在 EntryU==66050（Filter_KRS）时补充 Inspire 语境项 2457857 -> "FilterSelect"（兼容 FilterSelectPost.pi）。
+		if (Attached != 0 && EntryU == 66050u) {
+			Element CtxFF, KeySI, KeyStream, PostDom, Str;
+			GetUIntElement(UIntElement) = 0xFF00u;
+			UIntToSuperIndexFunction(UIntElement, CtxFF);
+			GetUIntElement(UIntElement) = 2457857u;
+			UIntToSuperIndexFunction(UIntElement, KeySI);
+			NewStringFunction(EmptyElement, Str);
+			GetStringElement(Str) = "FilterSelect";
+			StringToStreamFunction(Str, KeyStream);
+			ReleaseStringFunction(EmptyElement, Str);
+			GetUIntElement(UIntElement) = 3;
+			UIntNewElementOrderFunction(UIntElement, PostDom);
+			GetEleOrder(PostDom, 0) |= CtxFF;
+			GetEleOrder(PostDom, 1) |= KeySI;
+			GetEleOrder(PostDom, 2) |= KeyStream;
+			try { PutElementEnvironmentSearcherFunction(PostDom, EES); }
 			catch (...) {}
-			fprintf(stderr, "[FAT] s6 attach end\n"); fflush(stderr);
-			ReleaseElementFunction(EmptyElement, AttachDom);
-
-			if (!DirectArchiveAttach) {
-			fprintf(stderr, "[FAT] s7 depend+key\n"); fflush(stderr);
-			// 依赖补登：本库 -> 自举构建知识库（入口 65595）。
-			Element BootSI;
-			GetUIntElement(UIntElement) = 65595;
-			UIntToSuperIndexFunction(UIntElement, BootSI);
-			try {
-				GetEleOrder(ParaPair,  0) |= EntrySI;
-				GetEleOrder(ParaPair,  1) |= BootSI;
-				LoginCoreKRSDependFunction(ParaPair, CoreKRSD);
-			}
-			catch (...) {}
-			fprintf(stderr, "[FAT] s7a depend done\n"); fflush(stderr);
-			ReleaseElementFunction(EmptyElement, BootSI);
-
-			// FilterSelect 键项：{SI(0xFF00), SI(DictObjSI+1), 流"FilterSelect"}。
-			{
-				Element CtxFF, KeySI, KeyStr, KeyStream, PostDom;
-				GetUIntElement(UIntElement) = 0xFF00;
-				UIntToSuperIndexFunction(UIntElement, CtxFF);
-				CopyElementFunction(DictObjSI, KeyStr);
-				Element KeyUInt;
-				NewUIntElementFunction(EmptyElement, KeyUInt);
-				SuperIndexToUIntFunction(KeyStr, KeyUInt);
-				GetUIntElement(KeyUInt) += 1;
-				UIntToSuperIndexFunction(KeyUInt, KeySI);
-				ReleaseElementFunction(EmptyElement, KeyUInt);
-				ReleaseElementFunction(EmptyElement, KeyStr);
-				{
-					Element Str;
-					NewStringFunction(EmptyElement, Str);
-					GetStringElement(Str) = "FilterSelect";
-					StringToStreamFunction(Str, KeyStream);
-					ReleaseStringFunction(EmptyElement, Str);
-				}
-				GetUIntElement(UIntElement) = 3;
-				UIntNewElementOrderFunction(UIntElement, PostDom);
-				GetEleOrder(PostDom,  0) |= CtxFF;
-				GetEleOrder(PostDom,  1) |= KeySI;
-				GetEleOrder(PostDom,  2) |= KeyStream;
-				fprintf(stderr, "[FAT] s7b key built\n"); fflush(stderr);
-				try {
-					PutElementEnvironmentSearcherFunction(PostDom, EES);
-				}
-				catch (...) {}
-				fprintf(stderr, "[FAT] s7c put-ees done\n"); fflush(stderr);
-				ZeroElementFunction(EmptyElement, GetEleOrder(PostDom,  2));
-				ReleaseElementFunction(EmptyElement, PostDom);
-				ReleaseElementFunction(EmptyElement, KeySI);
-				ReleaseElementFunction(EmptyElement, CtxFF);
-			}
-			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(PostDom, 2));
+			ReleaseElementFunction(EmptyElement, PostDom);
+			ReleaseElementFunction(EmptyElement, KeyStream);
+			ReleaseElementFunction(EmptyElement, KeySI);
+			ReleaseElementFunction(EmptyElement, CtxFF);
 		}
 				// Linear page-key scan: BSDM page order can violate the
 		// byte-lex invariant Select binary search relies on
@@ -6387,15 +6608,21 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		}
 		GetUIntElement(Range) = 0;
 		if (!ElementOrderSetTest(Domain, ElementOrderSet) ||
-			GetEleOrderSize(Domain) <= BsDetach_OffU) {
+			GetEleOrderSize(Domain) <= BsDetach_EntryU) {
 			return true;
 		}
+		unsigned int EntryU = 0;
+		if (GetEleOrder(Domain, BsDetach_EntryU).KeySpace != nullptr &&
+			GetEleOrder(Domain, BsDetach_EntryU).Size == sizeof(unsigned int)) {
+			EntryU = GetUIntElement(GetEleOrder(Domain, BsDetach_EntryU));
+		}
 		unsigned int OffU = 0;
-		if (GetEleOrder(Domain, BsDetach_OffU).KeySpace != nullptr &&
+		if (GetEleOrderSize(Domain) > BsDetach_OffU &&
+			GetEleOrder(Domain, BsDetach_OffU).KeySpace != nullptr &&
 			GetEleOrder(Domain, BsDetach_OffU).Size == sizeof(unsigned int)) {
 			OffU = GetUIntElement(GetEleOrder(Domain, BsDetach_OffU)) & 0xFFFF0000u;
 		}
-		if (OffU == 0) return true;
+		if (EntryU == 0 && OffU == 0) return true;
 
 		Element BSDMView;
 		ZeroElementFunction(EmptyElement, BSDMView);
@@ -6436,7 +6663,7 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 
 		Element UIntE, TargetKeySI, BP, BB;
 		NewUIntElementFunction(EmptyElement, UIntE);
-		GetUIntElement(UIntE) = OffU + 0x8100u;
+		GetUIntElement(UIntE) = (EntryU != 0) ? EntryU : (OffU + 0x8100u);
 		UIntToSuperIndexFunction(UIntE, TargetKeySI);
 		NewOrderedPairFunction(EmptyElement, BP);
 		NewBoolElementFunction(EmptyElement, BB);
@@ -6544,7 +6771,8 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		NewOrderedPairFunction(EmptyElement, ParaPair);
 
 		SuperIndexToUIntFunction(SolutionSI, UIntElement);
-		unsigned int KRSOffset = GetUIntElement(UIntElement) & 0xFFFF0000u;
+		unsigned int SolU = GetUIntElement(UIntElement);
+		unsigned int KRSOffset = (SolU >= 0x10000u) ? (SolU & 0xFFFF0000u) : 0u;
 
 		Element SuperIndexElement;
 		Element CannedDataSuperIndex;
@@ -7555,7 +7783,8 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 		Element& MatchPackage, Element& Engine, Element& QuestionFlowMap,
 		Element& SolutionManager, Element& AddressCreater, Element& EES,
 		bool ConstructAP, Element* SolutionOut = nullptr,
-		const std::string* WatchKey = nullptr)
+		const std::string* WatchKey = nullptr,
+		const Element* PageKeySI = nullptr)
 	{
 		using namespace KRSPollingDrivenZero_Struct;
 		using namespace SolutionFactory_Struct;
@@ -7596,9 +7825,22 @@ fprintf(stderr, "[FAT] s5r lvl-moved slot=%u\n", Slot); fflush(stderr);
 			Element ContextSI;
 			SvcDiagF("[BBI] slm-load path smrp=%d\n", (int)UseSMRP);
 			if (SvcDiagFOn()) { fprintf(stderr, "[BBS] t3-loadpath%c", 10); fflush(stderr); }
-			bool LoadedSLM = BsLookupEmbeddedSLMInBSDM(EES, SolutionSI, ExplainManager);
+			bool LoadedSLM = BsLookupEmbeddedSLMInBSDM(EES, SolutionSI, ExplainManager, PageKeySI);
 			if (!LoadedSLM) {
-				LoadedSLM = BootstrapProbeContextForSI(SolutionSI, EES, ContextSI) &&
+				bool HaveCtx = false;
+				if (PageKeySI != nullptr && !NullElementSetTest(const_cast<Element&>(*PageKeySI), NullElementSet) &&
+					SuperIndexToUIntFunction(const_cast<Element&>(*PageKeySI), UIntElement)) {
+					unsigned int MappedCtx = BsLookupBsdmPageContext(GetUIntElement(UIntElement));
+					if (MappedCtx != 0) {
+						GetUIntElement(UIntElement) = MappedCtx;
+						UIntToSuperIndexFunction(UIntElement, ContextSI);
+						HaveCtx = true;
+					}
+				}
+				if (!HaveCtx) {
+					HaveCtx = BootstrapProbeContextForSI(SolutionSI, EES, ContextSI);
+				}
+				LoadedSLM = HaveCtx &&
 					BootstrapLoadInspireSolutionSLM(ContextSI, SolutionSI, EES, ExplainManager);
 			}
 			if (!LoadedSLM) {
@@ -8043,7 +8285,8 @@ BootstrapFillInspireContextDictionaries(
 						GetEleOrder(BMIR,  BMIR_SolutionSuperIndex),
 						GetEleOrder(BMIR,  BMIR_MatchPackage),
 						Engine, QuestionFlowMap, SolutionManager, AddressCreater, EES,
-						true, nullptr, &WatchKey);
+						true, nullptr, &WatchKey,
+						&GetEleOrder(BMIR, BMIR_DictionariesSuperIndex));
 				}
 				catch (Element&) {
 					Built = false;
@@ -8153,7 +8396,7 @@ BootstrapFillInspireContextDictionaries(
 	static void BsSemLog(const char* Fmt, ...);
 	static unsigned int BsDbgQfmEnd(Element& QFM);
 	void BootstrapDbgScopeNoteBuild(Element& KeyEl, unsigned int Start, unsigned int End, Element& SLM, Element& QFM,
-		const std::vector<unsigned int>& Addrs);
+		const std::vector<unsigned int>& Addrs, unsigned int ReplaceAddr);
 	// SolView.Solution_AddNode -> 实际新增节点地址表（视图只读）。
 	static void BsDbgCollectAddedAddrs(Element& SolV,
 		std::vector<unsigned int>& Out)
@@ -9353,7 +9596,8 @@ BootstrapFillInspireContextDictionaries(
 					if (Built) {
 						BootstrapDbgScopeNoteBuild(
 							GetEleOrder(Node,  MapInformation), ScopeE0,
-							BsDbgQfmEnd(QuestionFlowMap), SLM, QuestionFlowMap, Added1);
+							BsDbgQfmEnd(QuestionFlowMap), SLM, QuestionFlowMap, Added1,
+							GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)));
 					}
 					// 构建成功：解法经 SLMView 共享 SLMCopy 子树——所有权移交，
 					// 只摘视图引用；失败才整体释放。
@@ -9590,7 +9834,8 @@ BootstrapFillInspireContextDictionaries(
 						if (Built) {
 							BootstrapDbgScopeNoteBuild(
 								GetEleOrder(Node,  MapInformation), ScopeE1,
-								BsDbgQfmEnd(QuestionFlowMap), DSLM, QuestionFlowMap, Added2);
+								BsDbgQfmEnd(QuestionFlowMap), DSLM, QuestionFlowMap, Added2,
+								GetUIntElement(GetEleOrder(Item,  BCR_NodeAddress)));
 						}
 						if (Built && !Added2.empty()) {
 							try {
@@ -9800,7 +10045,8 @@ BootstrapFillInspireContextDictionaries(
 								if (Built2) {
 									BootstrapDbgScopeNoteBuild(
 										GetEleOrder(SNode,  MapInformation), ScopeE2,
-										BsDbgQfmEnd(QuestionFlowMap), SSLM, QuestionFlowMap, Added3);
+										BsDbgQfmEnd(QuestionFlowMap), SSLM, QuestionFlowMap, Added3,
+										CurAddr);
 								}
 								SvcDiagF("[BK] heal-built a=%u ok=%d\n",
 									CurAddr, (int)Built2);
@@ -10061,11 +10307,25 @@ BootstrapFillInspireContextDictionaries(
 		}
 		else {
 			Element ContextSI;
+			Element& MatchPageKeySI = GetEleOrder(*BMIR, BMIR_DictionariesSuperIndex);
 			NewSolutionLanguageExplainManagerFunction(EmptyElement, SLM);
-			bool Loaded = BsLookupEmbeddedSLMInBSDM(EES, SolutionSI, SLM);
+			bool Loaded = BsLookupEmbeddedSLMInBSDM(EES, SolutionSI, SLM, &MatchPageKeySI);
 			if (!Loaded) {
 				try {
-					Loaded = BootstrapProbeContextForSI(SolutionSI, EES, ContextSI) &&
+					bool HaveCtx = false;
+					if (!NullElementSetTest(MatchPageKeySI, NullElementSet) &&
+						SuperIndexToUIntFunction(MatchPageKeySI, UIntElement)) {
+						unsigned int MappedCtx = BsLookupBsdmPageContext(GetUIntElement(UIntElement));
+						if (MappedCtx != 0) {
+							GetUIntElement(UIntElement) = MappedCtx;
+							UIntToSuperIndexFunction(UIntElement, ContextSI);
+							HaveCtx = true;
+						}
+					}
+					if (!HaveCtx) {
+						HaveCtx = BootstrapProbeContextForSI(SolutionSI, EES, ContextSI);
+					}
+					Loaded = HaveCtx &&
 						BootstrapLoadInspireSolutionSLM(ContextSI, SolutionSI, EES, SLM);
 				}
 				catch (Element&) {
@@ -10484,18 +10744,18 @@ BootstrapFillInspireContextDictionaries(
 			const char* LibFolder; unsigned int LibOffset; unsigned int PosterSI;
 			const char* PlanName; }
 			PosterTable[] = {
-			{ 164099, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20100u, "LoopPost" },
-			{ 164100, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20101u, "HeuristicAPost" },
-			{ 164101, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20102u, "HeuristicBPost" },
-			{ 164102, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20103u, "ContextConstructPost" },
-			{ 164103, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20104u, "ConstructPost" },
-			{ 164125, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20105u, "CleanupAPost" },
-			{ 164126, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20106u, "LogoutAPost" },
-			{ 164127, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20107u, "CleanupBPost" },
-			{ 164128, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0x20000u, 0x20108u, "LogoutBPost" },
-			{ 164104, nullptr, "..\\..\\KRS\\Context_KRS\\",   0x90000u, 0x90029u, "BuildPost" },
-			{ 164140, nullptr, "..\\..\\KRS\\Service_KRS\\",   0x80000u, 0x80100u, "SvcLoopPost" },
-			{ 0,      "assist.task", "..\\..\\KRS\\Assist_KRS\\", 0xB0000u, 0xB002Du, "AssistTaskPost" },
+			{ 164099, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0u, 226u, "LoopPost" },
+			{ 164100, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0u, 227u, "HeuristicAPost" },
+			{ 164101, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0u, 228u, "HeuristicBPost" },
+			{ 164102, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0u, 229u, "ContextConstructPost" },
+			{ 164103, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0u, 230u, "ConstructPost" },
+			{ 164125, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0u, 231u, "CleanupAPost" },
+			{ 164126, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0u, 232u, "LogoutAPost" },
+			{ 164127, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0u, 233u, "CleanupBPost" },
+			{ 164128, nullptr, "..\\..\\KRS\\Bootstrap_KRS\\", 0u, 234u, "LogoutBPost" },
+			{ 164104, nullptr, "..\\..\\KRS\\Context_KRS\\",   0u,   7u, "BuildPost" },
+			{ 164140, nullptr, "..\\..\\KRS\\Service_KRS\\",   0u, 149u, "SvcLoopPost" },
+			{ 0,      "assist.task", "..\\..\\KRS\\Assist_KRS\\", 0u, 34u, "AssistTaskPost" },
 		};
 		static std::map<unsigned int, Element> PosterSLMCache;
 
@@ -10538,7 +10798,7 @@ BootstrapFillInspireContextDictionaries(
 
 				std::lock_guard<std::recursive_mutex> CacheLock(PosterSLMMutex);
 				std::map<unsigned int, Element>::iterator CacheIt =
-					PosterSLMCache.find(PosterTable[midR].PosterSI);
+					PosterSLMCache.find(midR);
 				if (CacheIt != PosterSLMCache.end()) {
 					ChosenSLM = &CacheIt->second;
 					continue;
@@ -10576,7 +10836,7 @@ BootstrapFillInspireContextDictionaries(
 					}
 				}
 				if (Loaded) {
-					ChosenSLM = &PosterSLMCache[PosterTable[midR].PosterSI];
+					ChosenSLM = &PosterSLMCache[midR];
 					*ChosenSLM &= TrySLM;
 				}
 				else {
@@ -12097,7 +12357,7 @@ BootstrapFillInspireContextDictionaries(
 
 	void BootstrapDbgScopeNoteBuild(Element& KeyEl, unsigned int Start,
 		unsigned int End, Element& SLM, Element& QFM,
-		const std::vector<unsigned int>& Addrs)
+		const std::vector<unsigned int>& Addrs, unsigned int ReplaceAddr)
 	{
 		std::string Key = BsDbgScopeKeyOf(KeyEl);
 		if (Key.empty() || (End <= Start && Addrs.empty())) return;
@@ -12105,6 +12365,7 @@ BootstrapFillInspireContextDictionaries(
 		Rec.Key = Key;
 		Rec.Start = Start;
 		Rec.End = End;
+		Rec.ReplaceAddr = ReplaceAddr;
 		BsDbgScopeCollectParams(SLM, Rec.Params);
 		BsDbgScopeCollectVarRowsGuarded(SLM, Rec.Vars);
 		BsDbgScopeSnapNodesGuarded(QFM, Start, End,
@@ -13118,7 +13379,8 @@ BootstrapFillInspireContextDictionaries(
 		return &gBsActiveEESView;
 	}
 
-	static bool BsLookupEmbeddedSLMInBSDM(Element& EES, Element& SolutionSI, Element& OutSLM)
+	static bool BsLookupEmbeddedSLMInBSDM(Element& EES, Element& SolutionSI, Element& OutSLM,
+		const Element* PageKeySI)
 	{
 		using namespace BootstrapSolutionDictionariesManager_Struct;
 		using namespace SolutionMatchInformationManagerDictionaries_Struct;
@@ -13156,37 +13418,52 @@ BootstrapFillInspireContextDictionaries(
 		NewOrderedPairFunction(EmptyElement, Pair);
 		NewBoolElementFunction(EmptyElement, BoolE);
 		bool Found = false;
+		const bool HavePageFilter = (PageKeySI != nullptr && !NullElementSetTest(const_cast<Element&>(*PageKeySI), NullElementSet));
 		try {
 			unsigned int PgSize = GetUIntElement(GetEleOrder(GetEleOrder(BSDM, BSDM_Parameter), BSDM_PageSize));
 			unsigned int DEnd = GetUIntElement(GetEleOrder(GetEleOrder(BSDM, BSDM_Parameter), BSDM_End));
-			for (unsigned int D = 0; PgSize != 0 && D < DEnd && !Found; D++) {
-				Element& Dict = GetEleOrder(GetEleOrder(GetEleOrder(
-					BSDM, BSDM_Order), D / PgSize),
-					(D % PgSize) * BSDM_OrderSize + BSDM_Dictionaries);
-				if (NullElementSetTest(Dict, NullElementSet)) continue;
-				if (!SolutionMatchInformationManagerDictionariesTest(
-					Dict, SolutionMatchInformationManagerDictionaries)) continue;
-				unsigned int sPg = GetUIntElement(GetEleOrder(GetEleOrder(Dict, SMIMD_Parameter), SMIMD_PageSize));
-				unsigned int sEnd = GetUIntElement(GetEleOrder(GetEleOrder(Dict, SMIMD_Parameter), SMIMD_End));
-				for (unsigned int E = 0; sPg != 0 && E < sEnd && !Found; E++) {
-					Element& RowSI = GetEleOrder(GetEleOrder(GetEleOrder(
-						Dict, SMIMD_Order), E / sPg),
-						(E % sPg) * SMIMD_OrderSize + SMIMD_SuperIndex);
-					if (NullElementSetTest(RowSI, NullElementSet)) continue;
-					GetEleOrder(Pair, 0) |= RowSI;
-					GetEleOrder(Pair, 1) |= SolutionSI;
-					ElementEqualFunction(Pair, BoolE);
-					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
-					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
-					if (!GetBoolElement(BoolE)) continue;
-					Element& SMIM = GetEleOrder(GetEleOrder(GetEleOrder(
-						Dict, SMIMD_Order), E / sPg),
-						(E % sPg) * SMIMD_OrderSize + SMIMD_Manager);
-					if (!SolutionMatchInformationManagerTest(SMIM, SolutionMatchInformationManager)) continue;
-					Element& Emb = GetEleOrder(SMIM, SMIM_SolutionManager);
-					if (SolutionLanguageExplainManagerSetTest(Emb, SolutionLanguageExplainManager)) {
-						ReleaseElementFunction(EmptyElement, OutSLM);
-						Found = BsSlmDeepCopy(Emb, OutSLM);
+			for (unsigned int Pass = 0; Pass < (HavePageFilter ? 2u : 1u) && !Found; ++Pass) {
+				for (unsigned int D = 0; PgSize != 0 && D < DEnd && !Found; D++) {
+					if (HavePageFilter && Pass == 0) {
+						Element& PageK = GetEleOrder(GetEleOrder(GetEleOrder(
+							BSDM, BSDM_Order), D / PgSize),
+							(D % PgSize) * BSDM_OrderSize + BSDM_DictionariesSuperIndex);
+						if (NullElementSetTest(PageK, NullElementSet)) continue;
+						GetEleOrder(Pair, 0) |= PageK;
+						GetEleOrder(Pair, 1) |= const_cast<Element&>(*PageKeySI);
+						ElementEqualFunction(Pair, BoolE);
+						ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+						if (!GetBoolElement(BoolE)) continue;
+					}
+					Element& Dict = GetEleOrder(GetEleOrder(GetEleOrder(
+						BSDM, BSDM_Order), D / PgSize),
+						(D % PgSize) * BSDM_OrderSize + BSDM_Dictionaries);
+					if (NullElementSetTest(Dict, NullElementSet)) continue;
+					if (!SolutionMatchInformationManagerDictionariesTest(
+						Dict, SolutionMatchInformationManagerDictionaries)) continue;
+					unsigned int sPg = GetUIntElement(GetEleOrder(GetEleOrder(Dict, SMIMD_Parameter), SMIMD_PageSize));
+					unsigned int sEnd = GetUIntElement(GetEleOrder(GetEleOrder(Dict, SMIMD_Parameter), SMIMD_End));
+					for (unsigned int E = 0; sPg != 0 && E < sEnd && !Found; E++) {
+						Element& RowSI = GetEleOrder(GetEleOrder(GetEleOrder(
+							Dict, SMIMD_Order), E / sPg),
+							(E % sPg) * SMIMD_OrderSize + SMIMD_SuperIndex);
+						if (NullElementSetTest(RowSI, NullElementSet)) continue;
+						GetEleOrder(Pair, 0) |= RowSI;
+						GetEleOrder(Pair, 1) |= SolutionSI;
+						ElementEqualFunction(Pair, BoolE);
+						ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+						ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+						if (!GetBoolElement(BoolE)) continue;
+						Element& SMIM = GetEleOrder(GetEleOrder(GetEleOrder(
+							Dict, SMIMD_Order), E / sPg),
+							(E % sPg) * SMIMD_OrderSize + SMIMD_Manager);
+						if (!SolutionMatchInformationManagerTest(SMIM, SolutionMatchInformationManager)) continue;
+						Element& Emb = GetEleOrder(SMIM, SMIM_SolutionManager);
+						if (SolutionLanguageExplainManagerSetTest(Emb, SolutionLanguageExplainManager)) {
+							ReleaseElementFunction(EmptyElement, OutSLM);
+							Found = BsSlmDeepCopy(Emb, OutSLM);
+						}
 					}
 				}
 			}

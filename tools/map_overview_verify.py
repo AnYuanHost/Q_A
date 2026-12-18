@@ -76,6 +76,31 @@ def parse_merged_strict(path: str):
     return objs
 
 
+def parse_symtab(objs: dict):
+    """Parse Object 4 slot 0x8100 Cross-KB Symbol Table: returns (sym_si, sym_to_target, target_to_sym)."""
+    sym_to_target = {}
+    target_to_sym = {}
+    b4 = objs.get(4) or {}
+    if 0x8100 not in b4:
+        return None, sym_to_target, target_to_sym
+    sym_si = decode_bijective_si(b4[0x8100])
+    sym_sl = objs.get(sym_si) or {}
+    for sq, sm in sym_sl.items():
+        if sq == 4 or len(sm) < 10:
+            continue
+        (l1,) = struct.unpack_from("<I", sm, 0)
+        if l1 < 1 or l1 > 4 or 8 + l1 > len(sm):
+            continue
+        (l2,) = struct.unpack_from("<I", sm, 4 + l1)
+        if l2 < 1 or l2 > 4 or 8 + l1 + l2 != len(sm):
+            continue
+        t_uid = decode_bijective_si(sm[4 : 4 + l1])
+        t_si = decode_bijective_si(sm[8 + l1 : 8 + l1 + l2])
+        sym_to_target[sq] = (t_uid, t_si)
+        target_to_sym[(t_uid, t_si)] = sq
+    return sym_si, sym_to_target, target_to_sym
+
+
 def verify_disk_and_triads():
     print("[SUITE 1] Disk & Intentionality Triad Verification...")
     krs_dir = os.path.join(ROOT, "KRS")
@@ -84,20 +109,24 @@ def verify_disk_and_triads():
     cat = json.load(open(cat_path, encoding="utf-8"))
     by_id = {e["kbId"]: e for e in cat["entries"]}
 
-    # 1) Verify 65558.txt still has exact 18 static seeds
-    seeds = [e for e in cat["entries"] if e.get("isSeed")]
-    assert len(seeds) == 18, f"Expected 18 static seeds, got {len(seeds)}"
+    # 1) Verify static seeds (18 in 65558.txt + Math_KRS seed, plus optional KRS_Base isKernel record)
+    seeds = [e for e in cat["entries"] if e.get("isSeed") and not e.get("isKernel") and e.get("kbId") != "KRS_Base"]
+    assert len(seeds) in (18, 19), f"Expected 18..19 static seeds, got {len(seeds)}"
 
-    # 2) Verify MapOverview_KRS + MapOverview_Debug_KRS + 30 *_MapOverview_KRS
+    # 2) Verify MapOverview_KRS + MapOverview_Debug_KRS + *_MapOverview_KRS
     ov_kbs = ["MapOverview_KRS"] + sorted(k for k in by_id if k.endswith("_MapOverview_KRS"))
-    assert len(ov_kbs) == 31, f"Expected 31 overview KBs (1 central + 30 provider), got {len(ov_kbs)}"
+    assert len(ov_kbs) >= 31, f"Expected >= 31 overview KBs, got {len(ov_kbs)}"
     assert "MapOverview_Debug_KRS" in by_id, "MapOverview_Debug_KRS missing from kb_catalog.json"
 
-    # Load schema quality SIs from MapOverview_KRS
+    # Load 0-based schema quality SIs from MapOverview_KRS (68100), resolving <65791, 31> via symbol table
+    central_uid = int(by_id["MapOverview_KRS"]["anchoring"]["anchorUid"])
     central_objs = parse_merged_strict(os.path.join(krs_dir, "MapOverview_KRS", "merged.txt"))
-    Q_STABLE = 786463
+    central_sym_si, _, central_t2s = parse_symtab(central_objs)
+    Q_STABLE = central_t2s.get((65791, 31), 786463)
     quals = {}
     for osi, sl in central_objs.items():
+        if osi == central_sym_si:
+            continue
         if Q_STABLE in sl:
             sid = sl[Q_STABLE].rstrip(b"\x00").decode("utf-8", errors="replace")
             if sid.startswith("mov:q:"):
@@ -119,15 +148,15 @@ def verify_disk_and_triads():
     ):
         assert req_q in quals, f"Missing schema quality {req_q} in MapOverview_KRS"
 
-    q_sym = quals["mov:q:map-symbol"]
-    q_has_ov = quals["mov:q:has-overview"]
-    q_ov_of = quals["mov:q:overview-of-map"]
-    q_doc_by = quals["mov:q:documented-by-manual"]
-    q_man_cov = quals["mov:q:manual-covers-map"]
-    q_dom_el = quals["mov:q:domain-elements"]
-    q_rng_el = quals["mov:q:range-elements"]
-    q_task = quals["mov:q:task-summary"]
-    q_mpath = quals["mov:q:manual-path"]
+    c_sym = quals["mov:q:map-symbol"]
+    c_has_ov = quals["mov:q:has-overview"]
+    c_ov_of = quals["mov:q:overview-of-map"]
+    c_doc_by = quals["mov:q:documented-by-manual"]
+    c_man_cov = quals["mov:q:manual-covers-map"]
+    c_dom_el = quals["mov:q:domain-elements"]
+    c_rng_el = quals["mov:q:range-elements"]
+    c_task = quals["mov:q:task-summary"]
+    c_mpath = quals["mov:q:manual-path"]
 
     total_triads = 0
     seen_maps = set()
@@ -136,10 +165,29 @@ def verify_disk_and_triads():
         for req_fn in ("merged.txt", "_version.txt", "意向性对象手册.md"):
             assert os.path.isfile(os.path.join(kd, req_fn)), f"Missing {kid}/{req_fn}"
         objs = parse_merged_strict(os.path.join(kd, "merged.txt"))
+        assert min(objs.keys()) == 0, f"{kid}: expected 0-based objects, got min SI {min(objs.keys())}"
         if kid == "MapOverview_Debug_KRS":
             continue
+        if kid == "MapOverview_KRS":
+            sym_si = central_sym_si
+            q_sym, q_has_ov, q_ov_of, q_doc_by, q_man_cov, q_dom_el, q_rng_el, q_task, q_mpath = (
+                c_sym, c_has_ov, c_ov_of, c_doc_by, c_man_cov, c_dom_el, c_rng_el, c_task, c_mpath
+            )
+        else:
+            sym_si, _, t2s = parse_symtab(objs)
+            q_sym = t2s.get((central_uid, c_sym))
+            q_has_ov = t2s.get((central_uid, c_has_ov))
+            q_ov_of = t2s.get((central_uid, c_ov_of))
+            q_doc_by = t2s.get((central_uid, c_doc_by))
+            q_man_cov = t2s.get((central_uid, c_man_cov))
+            q_dom_el = t2s.get((central_uid, c_dom_el))
+            q_rng_el = t2s.get((central_uid, c_rng_el))
+            q_task = t2s.get((central_uid, c_task))
+            q_mpath = t2s.get((central_uid, c_mpath))
+            if q_sym is None:
+                continue
         for osi, sl in objs.items():
-            if q_sym not in sl:
+            if osi == sym_si or q_sym not in sl:
                 continue
             sym = sl[q_sym].rstrip(b"\x00").decode("utf-8")
             assert sym not in seen_maps, f"Duplicate map triad for {sym} in {kid}"

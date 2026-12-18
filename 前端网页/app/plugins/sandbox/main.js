@@ -530,9 +530,20 @@ function syncSolutionSources(repo, dir, force = false) {
             try { fs.cpSync(srcKb, dstKb, { recursive: true }); n++; continue; } catch { }
           }
         }
-        if (!/_Debug_KRS$/i.test(kbName)) continue;
         if (isJunctionOrSymlinkSync(dstKb)) continue;
-        const solSrc = path.join(repoKrs, kbName, 'solutions');
+        const bfSrc = path.join(srcKb, 'branch_filters.txt');
+        if (fs.existsSync(bfSrc)) {
+          try {
+            const bfDst = path.join(dstKb, 'branch_filters.txt');
+            const bfs = fs.statSync(bfSrc);
+            if (!fs.existsSync(bfDst) || fs.statSync(bfDst).size !== bfs.size ||
+                Math.abs(fs.statSync(bfDst).mtimeMs - bfs.mtimeMs) >= 1) {
+              fs.copyFileSync(bfSrc, bfDst);
+              n++;
+            }
+          } catch { /* ignore */ }
+        }
+        const solSrc = path.join(srcKb, 'solutions');
         if (fs.existsSync(solSrc)) {
           n += syncFlatScripts(solSrc, path.join(dstKb, 'solutions'));
         }
@@ -571,6 +582,7 @@ const DEBUG_KB_LIST = [
   { dir: 'MapOverview_Debug_KRS', name: '映射概述调试知识库', simMap: 'MapOverviewDebugSim', targetDirs: ['MapOverview_KRS'] },
   { dir: 'SolutionOverview_Debug_KRS', name: '解决方案概述调试知识库', simMap: 'SolutionOverviewDebugSim', targetDirs: ['SolutionOverview_KRS'] },
   { dir: 'DebugSuite_Debug_KRS', name: '调试方案群调试知识库', simMap: 'DebugSuiteDebugSim', targetDirs: ['DebugSuite_KRS'] },
+  { dir: 'DemoCase_Debug_KRS', name: '演示案例调试知识库', simMap: 'DemoCaseDebugSim', targetDirs: ['DemoCase_KRS'] },
 ];
 
 const LAN_STATES = new Set(['Tractable', 'Pending', 'Untractable', 'TraUntractable', 'Wait']);
@@ -733,6 +745,18 @@ function buildRepoSolutionCatalog(repo, appDir) {
   for (const kb of DEBUG_KB_LIST) {
     addDir(path.join(repo, 'KRS', kb.dir, 'solutions'), 'debug', kb.dir);
   }
+  const repoKrsAll = path.join(repo, 'KRS');
+  if (fs.existsSync(repoKrsAll)) {
+    try {
+      for (const kbDir of fs.readdirSync(repoKrsAll)) {
+        if (!/_KRS$/i.test(kbDir) || /_Debug_KRS$/i.test(kbDir)) continue;
+        const solSub = path.join(repoKrsAll, kbDir, 'solutions');
+        if (!fs.existsSync(solSub)) continue;
+        const kind = /_Demo_KRS$/i.test(kbDir) ? 'demo' : 'formal';
+        addDir(solSub, kind, kbDir);
+      }
+    } catch { /* ignore */ }
+  }
   addDir(path.join(repo, 'KRS', 'Data', 'KRS_Solution', 'cases'), 'case', 'KRS_Solution');
 
   let cases = [];
@@ -769,9 +793,14 @@ function collectMultiRefs(cat, rootLanTextOrStem, stubbedKeysSet, maxDepth = 6) 
       const hit = cat.solIndex.get(nm) || cat.solLower.get(nm.toLowerCase());
       if (!hit) continue;
       visited.add(nm);
-      out.push(hit.stem);
       let childLan = '';
       try { childLan = fs.readFileSync(hit.lanPath, 'utf8'); } catch { }
+      const [cb0] = splitLanTopBlocks(childLan);
+      const cNodes0 = tokenizeLanGraph(cb0);
+      // 图1 为空的源头抛问题脚本（如 RealCalc.lan）不是可应答子方案；
+      // 若将其加入 refs 登记到 DbgRoutes，会覆盖内核预置的多分支候选路由（RealCalc → RealCalcToIntAdd..Mod）。
+      if (cNodes0.length === 0) continue;
+      out.push(hit.stem);
       stepFromLan(childLan, hit.stem, depth + 1);
     }
   };
@@ -1288,6 +1317,10 @@ module.exports = {
           if (!fs.existsSync(exe)) return;
           const client = mkClient(dir);
           if (!client.daemonRunning()) {
+            const repo = repoRoot(appDir);
+            syncKernelBinary(repo, dir);
+            syncEntryRegistry(repo, dir);
+            syncSolutionSources(repo, dir, true);
             const pid = spawnDaemon(dir);
             try {
               fs.appendFileSync(logPath(dir),
@@ -1863,10 +1896,18 @@ module.exports = {
               debugSuites = JSON.parse(fs.readFileSync(dsPath, 'utf8'));
             }
           } catch { debugSuites = null; }
+          let demoCases = null;
+          try {
+            const dcPath = path.join(appDir, 'data', 'demo-cases.json');
+            if (fs.existsSync(dcPath)) {
+              demoCases = JSON.parse(fs.readFileSync(dcPath, 'utf8'));
+            }
+          } catch { demoCases = null; }
           return {
             ok: true,
             debugLibs,
             debugSuites,
+            demoCases,
             cases: cat.cases,
             stubsByTask: cat.stubsByTask,
             solutions,

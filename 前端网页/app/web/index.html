@@ -106,6 +106,9 @@
                 <button class="qa-fold-btn qa-fold-icon" id="kb-side-toggle" type="button" title="收起左侧知识库列表，扩大右侧画布/表格视野" aria-expanded="true">«</button>
               </span>
             </div>
+            <div class="kb-side-filter">
+              <input id="kb-list-q" class="filter-input kb-side-input" type="search" placeholder="筛选知识库名称 / ID…" autocomplete="off" spellcheck="false" />
+            </div>
             <div class="kb-side-list" id="kb-list"><p class="flow-note" style="padding:14px">加载中……</p></div>
           </aside>
 
@@ -253,6 +256,10 @@
                 <button class="ws-btn ws-btn-small sol-allview-btn" id="sol-allview-btn" type="button" title="全部解决方案视图演示">视图</button>
                 <button class="qa-fold-btn qa-fold-icon" id="sol-side-toggle" type="button" title="收起左侧方案目录栏" aria-expanded="true">«</button>
               </span>
+            </div>
+            <div class="kb-side-filter sol-side-filter">
+              <input id="sol-filter-q" class="filter-input kb-side-input" type="search" placeholder="检索方案 / 知识库…" autocomplete="off" spellcheck="false" />
+              <button class="qa-fold-btn" id="sol-fold-all" type="button" title="全部展开或全部收起">全展</button>
             </div>
             <div class="kb-side-list" id="sol-list"><p class="flow-note" style="padding:14px">加载中……</p></div>
           </aside>
@@ -448,8 +455,7 @@
     </div>
   </div>
 
-  <!-- 数据层：离线快照 → 数据源路由 → 脚本引擎 → 流图绘制 → 工作区骨架 → 应用逻辑（顺序不可变） -->
-  <script src="js/offline-data.js"></script>
+  <!-- 数据层：数据源路由（offline-data.js 仅在 file:// 或离线降级时按需懒加载，在线模式免除 11.8MB 同步阻塞） → 脚本引擎 → 流图绘制 → 工作区骨架 → 应用逻辑 -->
   <script src="js/data-source.js"></script>
   <script src="js/lan-toolkit.js"></script>
   <script src="js/flow-draw.js"></script>

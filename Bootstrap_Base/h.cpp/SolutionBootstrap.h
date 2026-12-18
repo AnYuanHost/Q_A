@@ -681,6 +681,7 @@ extern Map BootstrapSemRelease;
 		std::string Key;
 		unsigned int Start;
 		unsigned int End;
+		unsigned int ReplaceAddr = UINT_MAX;
 		std::vector<std::string> Params;
 		std::vector<BootstrapDbgScopeNodeSnap> Nodes;
 		std::vector<BootstrapDbgScopeVarRow> Vars;
@@ -697,7 +698,8 @@ extern Map BootstrapSemRelease;
 	void BootstrapDbgScopeAddKeyEl(Element& KeyEl);
 	void BootstrapDbgScopeNoteBuild(Element& KeyEl, unsigned int Start,
 		unsigned int End, Element& SLM, Element& QFM,
-		const std::vector<unsigned int>& Addrs);
+		const std::vector<unsigned int>& Addrs,
+		unsigned int ReplaceAddr = UINT_MAX);
 	void BootstrapDbgScopeSnapshot(std::vector<std::string>& Keys,
 		std::vector<BootstrapDbgScopeBuildRec>& Builds,
 		std::vector<BootstrapDbgScopePostRec>& Posts);

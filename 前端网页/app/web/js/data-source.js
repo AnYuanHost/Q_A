@@ -146,6 +146,27 @@ const DataSource = (() => {
   /** ---------- offline 模式：离线快照的字段映射 ---------- */
 
   const snap = () => window.QA_OFFLINE_DATA || null;
+  let offlineLoadPromise = null;
+
+  /** 按需懒加载 offline-data.js（11.8MB）：在线 live 模式完全跳过下载与语法解析，
+   *  仅在 file:// 直开或后端不可达降级 offline 时动态注入加载一次。 */
+  function ensureOfflineSnapshot() {
+    if (window.QA_OFFLINE_DATA) return Promise.resolve(window.QA_OFFLINE_DATA);
+    if (offlineLoadPromise) return offlineLoadPromise;
+    if (typeof document === 'undefined') return Promise.resolve(null);
+    offlineLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'js/offline-data.js';
+      s.async = true;
+      s.onload = () => resolve(window.QA_OFFLINE_DATA || null);
+      s.onerror = () => {
+        offlineLoadPromise = null;
+        reject(new Error('离线快照未加载（offline-data.js 缺失）'));
+      };
+      (document.head || document.documentElement).appendChild(s);
+    });
+    return offlineLoadPromise;
+  }
 
   const OFFLINE_GETTERS = {
     '/status': () => Object.assign({ mode: 'offline' }, snap().status),
@@ -165,6 +186,20 @@ const DataSource = (() => {
       return hit; // 快照不含文件头 HEX（需读盘），字段缺失由渲染层兼容
     },
     '/solutions': () => snap().solutions || [],
+    '/solutions/source': (query) => {
+      const q = new URLSearchParams(query || '');
+      const raw = String(q.get('stem') || q.get('name') || '').trim().replace(/\.(lan|pi)$/i, '').toLowerCase();
+      const all = snap().solutions || [];
+      let lan = null, pi = null;
+      for (const s of all) {
+        const fn = String(s.file || '');
+        const st = fn.replace(/\.(lan|pi)$/i, '').toLowerCase();
+        if (st !== raw) continue;
+        if (/\.lan$/i.test(fn)) lan = s.source != null ? s.source : null;
+        else if (/\.pi$/i.test(fn)) pi = s.source != null ? s.source : null;
+      }
+      return { stem: raw, lan, pi, hasLan: lan != null, hasPi: pi != null };
+    },
     '/solutions/graphs': () => snap().solutionGraphs || { items: [], edges: [] },
     '/solutions/owners': () => snap().solutionOwners || { total: 0, owned: 0, missing: [], conflictCount: 0, conflicts: [], orphanOwners: [], rows: [] },
     '/domains': () => snap().domains || [],
@@ -329,11 +364,14 @@ const DataSource = (() => {
     /** 初始化探测：决定 live / offline，返回最终模式 */
     async init() {
       if (location.protocol === 'file:') {
+        await ensureOfflineSnapshot().catch(() => null);
         setMode('offline');
         return mode;
       }
       // 探活用轻量 /health（不扫盘）：冷启动空窗期带退避重试，避免一次抖动锁死离线
-      setMode((await probeWithRetry()) ? 'live' : 'offline');
+      const ok = await probeWithRetry();
+      if (!ok) await ensureOfflineSnapshot().catch(() => null);
+      setMode(ok ? 'live' : 'offline');
       return mode;
     },
 
@@ -345,11 +383,13 @@ const DataSource = (() => {
         try { return await apiGet(pathname); }
         catch (e) {
           if (e.apiError) throw e;
+          await ensureOfflineSnapshot().catch(() => null);
           setMode('offline');
           throw new Error('后端连接中断，已降级为离线快照');
         }
       }
       maybeReprobe();
+      await ensureOfflineSnapshot().catch(() => null);
       return offlineGet(pathname);
     },
 

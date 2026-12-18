@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_KBEntryCatalogCheck_Demo Unlimited Common
+DemoId String KBEntry_Demo_KRS__KBEntryCatalogCheck Unlimited Common
+DemoTitleS String KBEntryCatalogCheck_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String kbentry_catalog_check_decomp Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String KBEntryCatalogCheckSource Unlimited Common
+S1_DummyIn String DummyVal_KBEntryCatalogCheckSource Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:KBEntryAuditStep=KBEntryAuditStep_DbgReplace@20 Unlimited Common
+Step1VerSpec String out:SrcOut=21;stubs:KBEntryAuditStep=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

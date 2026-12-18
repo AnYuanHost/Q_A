@@ -1,0 +1,40 @@
+{
+	DemoCase_SuiteDemo
+	( DemoSeedIn )
+	DemoPassedSteps
+	Pending
+}
+{
+	DemoStageBegin
+	( DemoId DemoTitleS DemoTotalU )
+	DemoStageSeq
+	Tractable
+	DemoThrowPrepare
+	( DemoId Step1Key Step1Prob Step1Spec )
+	Step1Prep
+	TraUntractable
+	DemoCaseCatalogInspectSource
+	( S1_DummyIn )
+	S1_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step1Key S1_Out Step1VerSpec )
+	Step1Ok
+	TraUntractable
+	DemoThrowPrepare
+	( DemoId Step2Key Step2Prob Step2Spec )
+	Step2Prep
+	TraUntractable
+	DemoCaseVerifyRunSource
+	( S2_DummyIn )
+	S2_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step2Key S2_Out Step2VerSpec )
+	Step2Ok
+	TraUntractable
+	DemoStageFinalize
+	( DemoId DemoTotalU )
+	DemoPassedSteps
+	TraUntractable
+}

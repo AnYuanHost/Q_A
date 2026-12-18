@@ -1,0 +1,28 @@
+{
+	SyllogismStage2_Demo
+	( DemoSeedIn )
+	DemoPassedSteps
+	Pending
+}
+{
+	DemoStageBegin
+	( DemoId DemoTitleS DemoTotalU )
+	DemoStageSeq
+	Tractable
+	DemoThrowPrepare
+	( DemoId Step1Key Step1Prob Step1Spec )
+	Step1Prep
+	TraUntractable
+	SyllogismStage2
+	( S1_DistMSum S1_Mid1Pos S1_Mid2Pos S1_Q1 S1_Q2 S1_Q3 S1_CoNeg1 S1_CoNeg2 S1_CoNeg3 )
+	S1_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step1Key S1_Out Step1VerSpec )
+	Step1Ok
+	TraUntractable
+	DemoStageFinalize
+	( DemoId DemoTotalU )
+	DemoPassedSteps
+	TraUntractable
+}

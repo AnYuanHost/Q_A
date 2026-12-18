@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_ParadigmInspire_Demo Unlimited Common
+DemoId String Paradigm_Demo_KRS__ParadigmInspire Unlimited Common
+DemoTitleS String ParadigmInspire_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String paradigm-decomp-inspire Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String ParadigmInspire Unlimited Common
+S1_StepCount String S1_StepCount Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_StepCount=5,StepCount=5,S1_Out=0;stubs:ParadigmEmptyTask=ParadigmEmptyTask_DbgReplace@5 Unlimited Common
+Step1VerSpec String out:Ready=1;stubs:ParadigmEmptyTask=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

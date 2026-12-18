@@ -1,0 +1,17 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_MathUIntSub_Demo Unlimited Common
+DemoId String Math_Demo_KRS__MathUIntSub Unlimited Common
+DemoTitleS String MathUIntSub_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String math-prim-sub Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String MathUIntSub Unlimited Common
+OperandA SuperIndex 2752560 Unlimited Login
+OperandB SuperIndex 2752561 Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String disp:OperandA=12,OperandB=5;siuint:2752560=12,2752561=5 Unlimited Common
+Step1VerSpec String out:OperandResult=7 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

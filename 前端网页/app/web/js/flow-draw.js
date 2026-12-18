@@ -102,7 +102,9 @@
    *  高两行（名 + 状态），已分配轮询机的节点加一行机况（三行卡） */
   function nodeSize(node) {
     if (!node) return { w: 148, h: 40 };
-    const w = Math.max(148, Math.min(346, textWidth(node.label, 7) + 66));
+    const lblW = textWidth(node.label, 7) + 66;
+    const subW = node.stateText ? (textWidth(node.stateText, 6.2) + 48) : 0;
+    const w = Math.max(148, Math.min(346, Math.max(lblW, subW)));
     return { w, h: node.machine ? 56 : 40 };
   }
 
@@ -219,29 +221,147 @@
         return -1;
       };
       const y0Of = new Array(g.graphs.length).fill(null);
-      let cursorX = 40;
-      g.graphs.forEach((gr, gi) => {
-        const row = anchorRow(gr);
-        const y0 = (row >= 0 && y0Of[gr.parent] != null)
-          ? y0Of[gr.parent] + row * gapY
-          : padY + depthOf[gi] * indent;
-        y0Of[gi] = y0;
-        let bandW = 0;
-        gr.layers.forEach((ids, li) => {
-          const y = y0 + li * gapY;
-          // 并行层横排：左对齐，卡宽自适应累计、相邻卡留 gapX 缝。
-          let x = cursorX;
+      if (g.stackRootChildren && g.graphs.length > 0 && g.graphs[0].layers) {
+        // 解决方案群多问题测试模式：graphs[0] 为左侧「群测试总控链」（逐行抛出各个案例问题），
+        // 每个被抛出的问题向右展开其匹配的被测父/分支方案链与 *_DbgReplace 替换桩子链；
+        // 不同问题的派生子树在右侧同一组列带内按纵向依次堆叠，互不重叠且避免横向无限阶梯漂移。
+        const rootGr = g.graphs[0];
+        let rootBandW = 140;
+        rootGr.layers.forEach((ids) => {
+          let lw = 0;
+          ids.forEach((id, idx) => {
+            if (!nodeById.has(id)) return;
+            lw += nodeSize(nodeById.get(id)).w + (idx > 0 ? gapX : 0);
+          });
+          rootBandW = Math.max(rootBandW, lw);
+        });
+
+        const kidsByParent = new Map();
+        for (let gi = 1; gi < g.graphs.length; gi++) {
+          const p = g.graphs[gi].parent;
+          const pk = (p != null && p >= 0) ? p : -1;
+          if (!kidsByParent.has(pk)) kidsByParent.set(pk, []);
+          kidsByParent.get(pk).push(gi);
+        }
+        const collectSubtree = (startGi, visited) => {
+          if (visited.has(startGi)) return [];
+          visited.add(startGi);
+          const arr = [startGi];
+          (kidsByParent.get(startGi) || []).forEach((chGi) => {
+            arr.push(...collectSubtree(chGi, visited));
+          });
+          return arr;
+        };
+
+        const placedGraphs = new Set([0]);
+        let curY = padY;
+        const rootX = 40;
+        const subStartX = rootX + rootBandW + 56;
+
+        rootGr.layers.forEach((ids) => {
+          let rowW = 0;
+          ids.forEach((id, idx) => {
+            if (!nodeById.has(id)) return;
+            rowW += nodeSize(nodeById.get(id)).w + (idx > 0 ? gapX : 0);
+          });
+          let x = rootX + Math.max(0, (rootBandW - rowW) / 2);
           ids.forEach((id) => {
-            if (!nodeById.has(id)) return;       // 缺失节点不参与布局
+            if (!nodeById.has(id)) return;
             const w = nodeSize(nodeById.get(id)).w;
             x += w / 2;
-            pos.set(id, { x, y });
+            pos.set(id, { x, y: curY });
             x += w / 2 + gapX;
           });
-          bandW = Math.max(bandW, x - gapX - cursorX);
+
+          const subGis = [];
+          const rootKids = kidsByParent.get(0) || [];
+          ids.forEach((anchorId) => {
+            rootKids.forEach((kGi) => {
+              if (!placedGraphs.has(kGi) && g.graphs[kGi].anchor === anchorId) {
+                subGis.push(...collectSubtree(kGi, placedGraphs));
+              }
+            });
+          });
+
+          if (subGis.length > 0) {
+            let subCursorX = subStartX;
+            let subMaxY = curY;
+            subGis.forEach((sGi) => {
+              const sGr = g.graphs[sGi];
+              let sy0 = curY;
+              if (sGr.parent != null && sGr.parent !== 0 && y0Of[sGr.parent] != null) {
+                const rIdx = anchorRow(sGr);
+                sy0 = rIdx >= 0 ? (y0Of[sGr.parent] + rIdx * gapY) : (y0Of[sGr.parent] + indent);
+              }
+              y0Of[sGi] = sy0;
+              let sBandW = 0;
+              (sGr.layers || []).forEach((sIds, sLi) => {
+                const sy = sy0 + sLi * gapY;
+                subMaxY = Math.max(subMaxY, sy);
+                let sx = subCursorX;
+                sIds.forEach((sId) => {
+                  if (!nodeById.has(sId)) return;
+                  const sw = nodeSize(nodeById.get(sId)).w;
+                  sx += sw / 2;
+                  pos.set(sId, { x: sx, y: sy });
+                  sx += sw / 2 + gapX;
+                });
+                sBandW = Math.max(sBandW, sx - gapX - subCursorX);
+              });
+              subCursorX += Math.max(sBandW, 110) + 44;
+            });
+            curY = Math.max(curY + gapY, subMaxY + gapY + 34);
+          } else {
+            curY += gapY;
+          }
         });
-        cursorX += Math.max(bandW, 110) + 40;
-      });
+
+        // 兜底放置任何未锚定到总控链的独立子图
+        let orphanX = subStartX;
+        for (let gi = 1; gi < g.graphs.length; gi++) {
+          if (placedGraphs.has(gi)) continue;
+          const gr = g.graphs[gi];
+          y0Of[gi] = curY;
+          let bandW = 0;
+          (gr.layers || []).forEach((ids, li) => {
+            const y = curY + li * gapY;
+            let x = orphanX;
+            ids.forEach((id) => {
+              if (!nodeById.has(id)) return;
+              const w = nodeSize(nodeById.get(id)).w;
+              x += w / 2;
+              pos.set(id, { x, y });
+              x += w / 2 + gapX;
+            });
+            bandW = Math.max(bandW, x - gapX - orphanX);
+          });
+          orphanX += Math.max(bandW, 110) + 40;
+        }
+      } else {
+        let cursorX = 40;
+        g.graphs.forEach((gr, gi) => {
+          const row = anchorRow(gr);
+          const y0 = (row >= 0 && y0Of[gr.parent] != null)
+            ? y0Of[gr.parent] + row * gapY
+            : padY + depthOf[gi] * indent;
+          y0Of[gi] = y0;
+          let bandW = 0;
+          gr.layers.forEach((ids, li) => {
+            const y = y0 + li * gapY;
+            // 并行层横排：左对齐，卡宽自适应累计、相邻卡留 gapX 缝。
+            let x = cursorX;
+            ids.forEach((id) => {
+              if (!nodeById.has(id)) return;       // 缺失节点不参与布局
+              const w = nodeSize(nodeById.get(id)).w;
+              x += w / 2;
+              pos.set(id, { x, y });
+              x += w / 2 + gapX;
+            });
+            bandW = Math.max(bandW, x - gapX - cursorX);
+          });
+          cursorX += Math.max(bandW, 110) + 40;
+        });
+      }
     } else {
       const padY = 30, gapY = 58, gapX = 40;
       let cursorY = padY;
@@ -281,15 +401,30 @@
     return { vw, vh };
   }
 
-  /** 适配全图：缩放使内容完整可见并居中 */
-  function fitView(canvas, view) {
+  /** 适配全图：缩放使内容完整可见并居中（可选传入预估全周期 fitBbox，或在单步初始左偏预留右侧派生空间） */
+  function fitView(canvas, view, opts) {
     const { vw, vh } = viewportOf(canvas);
-    const bw = Math.max(1, view.bbox.maxX - view.bbox.minX);
-    const bh = Math.max(1, view.bbox.maxY - view.bbox.minY);
+    const box = (opts && opts.fitBbox) || view.bbox;
+    const bw = Math.max(1, box.maxX - box.minX);
+    const bh = Math.max(1, box.maxY - box.minY);
     const s = Math.min(1, (vw - 16) / bw, (vh - 16) / bh);
     view.scale = s;
-    view.tx = (vw - bw * s) / 2 - view.bbox.minX * s;
-    view.ty = (vh - bh * s) / 2 - view.bbox.minY * s;
+    const reserveRight = !!(opts && opts.reserveRightForSpawn) && !(opts && opts.fitBbox) &&
+      view.tb && view.g && Array.isArray(view.g.graphs) && view.g.graphs.length <= 1 &&
+      (bw * s < vw - 120);
+    if (reserveRight) {
+      const leftMargin = Math.max(28, Math.min((vw - bw * s) * 0.16, 110));
+      view.tx = leftMargin - box.minX * s;
+    } else {
+      view.tx = (vw - bw * s) / 2 - box.minX * s;
+    }
+    view.ty = (vh - bh * s) / 2 - box.minY * s;
+    view.lastVw = vw;
+    view.lastVh = vh;
+    if (activeDrag && activeDrag.view === view) {
+      activeDrag.tx = view.tx;
+      activeDrag.ty = view.ty;
+    }
   }
 
   /** 重绘（世界坐标 -> 视口变换） */
@@ -617,8 +752,11 @@
     g.graphs.forEach((gr, i) => {
       const firstId = gr.layers[0] && gr.layers[0][0];
       const first = firstId ? pos.get(firstId) : null;
-      // 链式调试图带 key（任务键名）时优先显示；否则按序号
-      if (first) ctx.fillText(gr.label || `图 ${i + 1}`, first.x - 60, first.y - 34);
+      if (first) {
+        const fn = nodeById.get(firstId);
+        const halfW = fn ? Math.max(60, nodeSize(fn).w / 2) : 60;
+        ctx.fillText(gr.label || `图 ${i + 1}`, first.x - halfW, first.y - 34);
+      }
     });
   }
 
@@ -738,7 +876,8 @@
         render(canvas, view);
       }
     });
-    canvas.addEventListener('dblclick', () => {
+    canvas.addEventListener('dblclick', (e) => {
+      if (overviewBtnNodeAt(view, canvas, e.clientX, e.clientY) || nodeAt(view, canvas, e.clientX, e.clientY)) return;
       fitView(canvas, view);
       render(canvas, view);
     });
@@ -762,9 +901,12 @@
       // canvas 元素上——必须复位 bound，让 bind() 给新 canvas 重新挂监听。
       view = (opts && opts.view) || { scale: 1, tx: 0, ty: 0 };
       view.bound = false;
-      view.inited = !!(opts && opts.view);
+      view.inited = !!(opts && opts.view && opts.view.inited !== false);
       VIEWS.set(canvas, view);
     }
+    const prevPos = view.inited ? view.pos : null;
+    const doRefit = !view.inited || !!(opts && opts.refit);
+
     view.g = g;
     view.lr = lr;
     view.tb = tb;
@@ -782,12 +924,76 @@
     if (!canvas.style.width) canvas.style.width = '100%';
     if (!canvas.style.height) canvas.style.height = (opts && opts.height) || '480px';
     bind(canvas, view);
-    if (!view.inited || (opts && opts.refit)) {
-      fitView(canvas, view);
+    if (doRefit) {
+      fitView(canvas, view, opts);
       view.inited = true;
+    } else {
+      const { vw, vh } = viewportOf(canvas);
+      // 1) 容器折叠/展开导致视口宽高变化时，保持视口中心所关注的世界坐标原地不动，不触发强制全图重适配
+      if (view.lastVw > 0 && view.lastVh > 0 && (vw !== view.lastVw || vh !== view.lastVh)) {
+        const dvw = (vw - view.lastVw) / 2;
+        const dvh = (vh - view.lastVh) / 2;
+        view.tx += dvw;
+        view.ty += dvh;
+        if (activeDrag && activeDrag.view === view) {
+          activeDrag.tx += dvw;
+          activeDrag.ty += dvh;
+        }
+      }
+      view.lastVw = vw;
+      view.lastVh = vh;
+
+      // 2) 焦点锚定稳定化：当上方子树展开导致下方既有节点世界坐标顺移时，
+      //    锁定离当前视口中心最近的既有节点在屏幕上的像素位置不变，杜绝关注目标漂移出视野
+      if ((!opts || opts.stabilizeFocus !== false) && prevPos && prevPos.size > 0 && lay.pos.size > 0) {
+        const wcx = (vw / 2 - view.tx) / (view.scale || 1);
+        const wcy = (vh / 2 - view.ty) / (view.scale || 1);
+        let bestId = null;
+        let bestD2 = Infinity;
+        for (const [id, pOld] of prevPos) {
+          if (!lay.pos.has(id)) continue;
+          const dx = pOld.x - wcx;
+          const dy = pOld.y - wcy;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            bestId = id;
+          }
+        }
+        if (bestId != null) {
+          const pOld = prevPos.get(bestId);
+          const pNew = lay.pos.get(bestId);
+          const shiftX = (pNew.x - pOld.x) * view.scale;
+          const shiftY = (pNew.y - pOld.y) * view.scale;
+          if (Math.abs(shiftX) > 0.01 || Math.abs(shiftY) > 0.01) {
+            view.tx -= shiftX;
+            view.ty -= shiftY;
+            if (activeDrag && activeDrag.view === view) {
+              activeDrag.tx -= shiftX;
+              activeDrag.ty -= shiftY;
+            }
+          }
+        }
+      }
     }
     render(canvas, view);
     canvas.__flowView = view; // 供调用方持久化（重建 canvas 后传回 opts.view）
+  }
+
+  /** 计算给定流图的世界包围盒（供多帧演示首帧一次性预适配画幅，后续帧全程锁定用户视角） */
+  function computeBbox(g, dir) {
+    const tb = dir === 'tb';
+    const lr = dir === 'lr';
+    return layout(g, tb ? 'tb' : lr ? 'lr' : '').bbox;
+  }
+
+  /** 显式由用户手动触发的全图复位（按钮或双击空白处） */
+  function resetView(canvas) {
+    if (!canvas) return;
+    const view = VIEWS.get(canvas) || canvas.__flowView;
+    if (!view || !view.g) return;
+    fitView(canvas, view);
+    render(canvas, view);
   }
 
   /* ────────────────────────────────────────────
@@ -809,6 +1015,7 @@
   const kindColor = (k) => KIND_COLORS[k] || KIND_COLORS.unit;
 
   function forceGraph(canvas, g, opts) {
+    if (canvas.__fgCancel) { canvas.__fgCancel(); canvas.__fgCancel = null; }
     const ctx = canvas.getContext('2d');
     /* HiDPI 适配：backing store = CSS 尺寸 × devicePixelRatio。
      * 世界坐标始终用 CSS 像素；绘制时变换矩阵带 dpr 系数——
@@ -871,43 +1078,138 @@
       if (vn > 0) { n.vx -= (nx / nl) * vn; n.vy -= (ny / nl) * vn; }
     }
 
-    /** 防重叠：把过近的节点对沿连线推开到 半径和+PAD */
+    /** 防重叠：小图直接两两校验；大图（N > 220）走空间网格哈希，把 O(N²) 降为 O(N) */
+    const GRID_CELL = 36;
     function resolveOverlap() {
+      if (N <= 220) {
+        for (let i = 0; i < N; i++) {
+          const a = nodes[i];
+          for (let j = i + 1; j < N; j++) {
+            const b = nodes[j];
+            const need = nodeRadius(a) + nodeRadius(b) + PAD;
+            let dx = b.x - a.x, dy = b.y - a.y;
+            let d = Math.sqrt(dx * dx + dy * dy);
+            if (d >= need) continue;
+            if (d < 0.01) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.sqrt(dx * dx + dy * dy) || 1; }
+            const ux = dx / d, uy = dy / d, push = need - d;
+            if (a === pin) { b.x += ux * push; b.y += uy * push; }
+            else if (b === pin) { a.x -= ux * push; a.y -= uy * push; }
+            else {
+              const h = push / 2;
+              a.x -= ux * h; a.y -= uy * h;
+              b.x += ux * h; b.y += uy * h;
+            }
+          }
+        }
+        return;
+      }
+      const grid = new Map();
+      for (let i = 0; i < N; i++) {
+        const n = nodes[i];
+        const gx = Math.floor(n.x / GRID_CELL), gy = Math.floor(n.y / GRID_CELL);
+        const key = (gx << 16) ^ (gy & 0xffff);
+        let bucket = grid.get(key);
+        if (!bucket) { bucket = []; grid.set(key, bucket); }
+        bucket.push(i);
+      }
       for (let i = 0; i < N; i++) {
         const a = nodes[i];
-        for (let j = i + 1; j < N; j++) {
-          const b = nodes[j];
-          const need = nodeRadius(a) + nodeRadius(b) + PAD;
-          let dx = b.x - a.x, dy = b.y - a.y;
-          let d = Math.sqrt(dx * dx + dy * dy);
-          if (d >= need) continue;
-          if (d < 0.01) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.sqrt(dx * dx + dy * dy) || 1; }
-          const ux = dx / d, uy = dy / d, push = need - d;
-          if (a === pin) { b.x += ux * push; b.y += uy * push; }
-          else if (b === pin) { a.x -= ux * push; a.y -= uy * push; }
-          else {
-            const h = push / 2;
-            a.x -= ux * h; a.y -= uy * h;
-            b.x += ux * h; b.y += uy * h;
+        const gx = Math.floor(a.x / GRID_CELL), gy = Math.floor(a.y / GRID_CELL);
+        for (let ox = -1; ox <= 1; ox++) {
+          for (let oy = -1; oy <= 1; oy++) {
+            const bucket = grid.get(((gx + ox) << 16) ^ ((gy + oy) & 0xffff));
+            if (!bucket) continue;
+            for (let bi = 0; bi < bucket.length; bi++) {
+              const j = bucket[bi];
+              if (j <= i) continue;
+              const b = nodes[j];
+              const need = nodeRadius(a) + nodeRadius(b) + PAD;
+              let dx = b.x - a.x, dy = b.y - a.y;
+              if (Math.abs(dx) >= need || Math.abs(dy) >= need) continue;
+              let d = Math.sqrt(dx * dx + dy * dy);
+              if (d >= need) continue;
+              if (d < 0.01) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.sqrt(dx * dx + dy * dy) || 1; }
+              const ux = dx / d, uy = dy / d, push = need - d;
+              if (a === pin) { b.x += ux * push; b.y += uy * push; }
+              else if (b === pin) { a.x -= ux * push; a.y -= uy * push; }
+              else {
+                const h = push / 2;
+                a.x -= ux * h; a.y -= uy * h;
+                b.x += ux * h; b.y += uy * h;
+              }
+            }
           }
         }
       }
     }
 
+    const REP_CELL = 90;
+    let stridePhase = 0;
     function tickOnce(soft) {
       const k = soft ? 0.22 : 1;
       const damp = soft ? 0.55 : DAMP;
-      for (let i = 0; i < N; i++) {
-        const a = nodes[i];
-        for (let j = i + 1; j < N; j++) {
-          const b = nodes[j];
-          let dx = a.x - b.x, dy = a.y - b.y;
-          let d2 = dx * dx + dy * dy;
-          if (d2 < 16) { dx += (Math.random() - 0.5); dy += (Math.random() - 0.5); d2 = dx * dx + dy * dy || 16; }
-          const d = Math.sqrt(d2);
-          const f = (REP * k / d2) / d;
-          if (a !== pin) { a.vx += dx * f; a.vy += dy * f; }
-          if (b !== pin) { b.vx -= dx * f; b.vy -= dy * f; }
+      if (N <= 280) {
+        for (let i = 0; i < N; i++) {
+          const a = nodes[i];
+          for (let j = i + 1; j < N; j++) {
+            const b = nodes[j];
+            let dx = a.x - b.x, dy = a.y - b.y;
+            let d2 = dx * dx + dy * dy;
+            if (d2 < 16) { dx += (Math.random() - 0.5); dy += (Math.random() - 0.5); d2 = dx * dx + dy * dy || 16; }
+            const d = Math.sqrt(d2);
+            const f = (REP * k / d2) / d;
+            if (a !== pin) { a.vx += dx * f; a.vy += dy * f; }
+            if (b !== pin) { b.vx -= dx * f; b.vy -= dy * f; }
+          }
+        }
+      } else {
+        // 大图加速：近场走 3×3 空间网格精确斥力 + 远场确定性步进采样，单步耗时从数十毫秒压至 <1.5ms
+        const rgrid = new Map();
+        for (let i = 0; i < N; i++) {
+          const n = nodes[i];
+          const gx = Math.floor(n.x / REP_CELL), gy = Math.floor(n.y / REP_CELL);
+          const key = (gx << 16) ^ (gy & 0xffff);
+          let bucket = rgrid.get(key);
+          if (!bucket) { bucket = []; rgrid.set(key, bucket); }
+          bucket.push(i);
+        }
+        const SAMPLES = 18;
+        const step = Math.max(2, Math.floor(N / SAMPLES));
+        const farScale = Math.min(8, (N / SAMPLES) * 0.45);
+        stridePhase = (stridePhase + 7) % step;
+        for (let i = 0; i < N; i++) {
+          const a = nodes[i];
+          const gx = Math.floor(a.x / REP_CELL), gy = Math.floor(a.y / REP_CELL);
+          for (let ox = -1; ox <= 1; ox++) {
+            for (let oy = -1; oy <= 1; oy++) {
+              const bucket = rgrid.get(((gx + ox) << 16) ^ ((gy + oy) & 0xffff));
+              if (!bucket) continue;
+              for (let bi = 0; bi < bucket.length; bi++) {
+                const j = bucket[bi];
+                if (j <= i) continue;
+                const b = nodes[j];
+                let dx = a.x - b.x, dy = a.y - b.y;
+                let d2 = dx * dx + dy * dy;
+                if (d2 < 16) { dx += (Math.random() - 0.5); dy += (Math.random() - 0.5); d2 = dx * dx + dy * dy || 16; }
+                const d = Math.sqrt(d2);
+                const f = (REP * k / d2) / d;
+                if (a !== pin) { a.vx += dx * f; a.vy += dy * f; }
+                if (b !== pin) { b.vx -= dx * f; b.vy -= dy * f; }
+              }
+            }
+          }
+          if (a !== pin) {
+            for (let s = stridePhase; s < N; s += step) {
+              if (s === i) continue;
+              const b = nodes[s];
+              const dx = a.x - b.x, dy = a.y - b.y;
+              const d2 = dx * dx + dy * dy;
+              if (d2 < REP_CELL * REP_CELL) continue; // 近场已精确计入
+              const d = Math.sqrt(d2);
+              const f = ((REP * k * farScale) / d2) / d;
+              a.vx += dx * f; a.vy += dy * f;
+            }
+          }
         }
       }
       for (const e of edges) {
@@ -930,7 +1232,19 @@
       // 防重叠推挤可能把节点顶出椭圆——收尾再投影一次
       for (const n of nodes) bound(n);
     }
-    for (let t = 0; t < 280; t++) tickOnce(false); // 初始静态布局（全力度 + 无重叠）
+    // 首帧时间片预算（≤14ms）：小图一次性静态收敛，超大图（如 2000+ 节点）首帧立即出图后按 rAF 分帧平滑收敛，杜绝主线程卡死
+    const targetInitTicks = N > 800 ? 130 : (N > 300 ? 180 : 240);
+    const tStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    let doneInitTicks = 0;
+    while (doneInitTicks < targetInitTicks) {
+      tickOnce(false);
+      doneInitTicks++;
+      if (doneInitTicks >= 24) {
+        const elapsed = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - tStart;
+        if (elapsed >= 14) break;
+      }
+    }
+    let remainingHardTicks = Math.max(0, targetInitTicks - doneInitTicks);
 
     /* ── 视图变换与交互 ──
      * view: 世界坐标 → 屏幕坐标（screen = world * s + t）。
@@ -1036,17 +1350,33 @@
     let moved = false; // 区分"点击"与"拖拽"，拖拽抬起不触发 onSelect
 
     /* 实时模拟：拖节点期间每帧 tick，邻居被弹簧拉动跟随；
-     * 松手后再收敛 ~35 帧让布局重新稳定。 */
-    let raf = null, settle = 0;
+     * 松手后再收敛 ~35 帧让布局重新稳定；超大图首帧剩余的硬收敛步也在 rAF 分片完成。 */
+    let raf = null, settle = 0, disposed = false;
     const loop = () => {
-      tickOnce(true); // 拖拽/回稳全程软力度
+      if (disposed) { raf = null; return; }
+      if (remainingHardTicks > 0) {
+        const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        let batch = 0;
+        while (remainingHardTicks > 0 && batch < 18) {
+          tickOnce(false);
+          remainingHardTicks--;
+          batch++;
+          if (((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0) >= 8) break;
+        }
+      } else {
+        tickOnce(true); // 拖拽/回稳全程软力度
+      }
       drawAll();
-      if ((drag && drag.type === 'node') || settle-- > 0) raf = requestAnimationFrame(loop);
+      if (remainingHardTicks > 0 || (drag && drag.type === 'node') || settle-- > 0) raf = requestAnimationFrame(loop);
       else raf = null;
     };
     const kick = (frames) => {
       settle = Math.max(settle, frames);
-      if (!raf) raf = requestAnimationFrame(loop);
+      if (!raf && !disposed) raf = requestAnimationFrame(loop);
+    };
+    canvas.__fgCancel = () => {
+      disposed = true;
+      if (raf) { cancelAnimationFrame(raf); raf = null; }
     };
 
     canvas.onmousedown = (ev) => {
@@ -1117,7 +1447,8 @@
     };
 
     drawAll();
+    if (remainingHardTicks > 0) kick(0);
   }
 
-  window.FlowDraw = { draw, forceGraph, stateStyleSnapshot, stateKey };
+  window.FlowDraw = { draw, forceGraph, stateStyleSnapshot, stateKey, computeBbox, resetView };
 })();

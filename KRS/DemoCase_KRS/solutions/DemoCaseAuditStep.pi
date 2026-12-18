@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+AuditStemDmc String Slot_AuditStemDmc Unlimited Login
+ZeroTxtDmcA String 0 Unlimited Common
+RawDemoOvOrd String Slot_RawDemoOvOrd Unlimited Login
+Idx0DmcA UInt 7110 Unlimited Login
+DemoAuditCode UInt 7111 Unlimited Login

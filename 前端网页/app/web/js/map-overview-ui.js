@@ -937,8 +937,8 @@
   }
 
   async function showForNode(node, ev, ctx) {
-    if (!node || !node.label) return;
-    const label = String(node.label).trim();
+    if (!node || (!node.label && !node.overviewTarget)) return;
+    const label = String(node.overviewTarget || node.label).trim();
     if (!label || label === '—') return;
     ensureRoot();
     navHistory = [];

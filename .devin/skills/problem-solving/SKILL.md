@@ -5776,8 +5776,148 @@ node "前端网页/app/tools/check-all.js"                                      
 
 - 在 `tools/package-show.ps1` 中仅当 `$d -eq 'data'` 时才向 `/XD` 追加 `'sandbox'`，并在打包末尾门禁中强制校验 `plugins\sandbox\main.js`、`plugins\sandbox\plugin.json` 的 MD5 一致性及 `webapp\app\plugins` 子目录总数（`24 == 24`）；同时在 `plugins/sandbox/main.js` 的 `copyLayoutAsync` 中补齐沙盒副本 `Doc` 目录联接与随附 VC++ 运行库拷贝。
 
+## 案例：解决方案群「运行本群」多问题抛出与子图替换求解的同画布堆叠流图编排（2026-12-18）
 
+### 问题与布局要点
 
+- 原先点击「运行本群」走后台静默批处理，结束时仅在画布展示最后一条案例终态；若直接把 $K$ 个案例派生的 $2K+1$ 条链塞入 `FlowDraw` 默认 `dir='tb'`，链带会沿 X 轴无界递增成 11+ 列超宽阶梯图，缩放后难以辨认，且总控节点名（如 `抛问题 #1: RealCalc → RealCalcToIntAdd`）点击时无法直接命中概述字典。
+- **修复配方**：
+  1. **`stackRootChildren` 纵向子树堆叠布局（`flow-draw.js`）**：保持 `graphs[0]`（「群测试总控链」）居中排布在第 0 列，将每个 `抛问题 #m` 锚点派生的完整子树（被测父/分支方案链 → `*_DbgReplace` 替换桩子链）在右侧固定列带内纵向依次堆叠（`curY = Math.max(curY + gapY, subMaxY + gapY + 34)`），兼顾多桩扇出锚点对齐与紧凑视口比例。
+  2. **三阶段因果流图实况帧编排（`sys-debug.js`）**：点击 `▶ 运行本群` 自动收起上方导航面板将主视野交给 `#sysdbg-canvas`，依次生成并播放「① 抛出问题（点亮 `untractable` 星标节点）→ ② 匹配父/分支方案与子图替换求解（`noCloneHead` 横向紫色派生边 + `suppressJoin` 抑制未完成回流）→ ③ 问题收敛回流（挂上青色 `join` 汇聚边触发下一问题）」全景帧序列，支持随时暂停、拖动时间轴或一键重播全群过程，并在节点上携带 `overviewTarget`（`map-overview-ui.js` 优先解析）保证总控抛问题节点点击直达对应方案概述。
 
+## 案例：演示案例知识库体系（`DemoCase_KRS` + 29 个绑定 `<Domain>_Demo_KRS`）构建与演示职能迁移踩坑（2026-12-18）
+
+### 症状
+
+1. **演示解决方案 `.pi` 将多个步骤的 `Login` 参数声明为数值字面量（如 `S1_A UInt 0 Unlimited Login`、`S1_B UInt 1 Unlimited Login`）后，子方案（如 `SyllogismStage2`、`ParadigmCaseAnnounce`）常量 `Zero UInt 0` / `One UInt 1` 被动态改写，导致断言失真**。
+2. **4 字节 `UInt` 运算结果恰落在 `48..57`（如 `6 * 8 = 48`、`51`）时，`DemoSolveVerify` 读出 `0` / `3` 而误判失败**。
+3. **`UiAppRun_Demo` / `UiFrame_SuiteDemo` 在沙盒内核执行到 `ImGuiEnd -> RunWinEnd` 时报 `[MF] bad-free kind=FOREIGN` 并停滞在 `wait` 态**。
+4. **独立沙盒验证 `90/90 PASS`，但在 Web 工作台存量 `sandbox/dbg` 物理沙盒中运行 `RealCalc_Demo` 却仅跑 18 轮（`6 链`、`0/5 PASS`），且单步横幅的 `[👣 步进一轮]` 按钮在步进返回后一直处于 `disabled` 状态**。
+
+### 根因
+
+1. **`.pi` 键即值自指语义碰撞**：`Unlimited` 参数以第 3 列 `BaseInformation` 作为 `0xFF00` 共享语境检索键；将可写 `Login` 参数写成 `UInt 0` / `UInt 1` 会与子方案只读 `Common` 常量共享同一底层元素。
+2. **`SvcReadElemAsUInt` 的 `Asc3` 分支误判二进制小整数**：4 字节小端 `UInt 48`（`0x30 0x00 0x00 0x00`）首字节恰为 ASCII `'0'`、后 3 字节为 `\0`，旧 `Asc3` 分支仅检查“首字节是数字且末尾含 `\0`”，把 `48..57` 误当作单字符字符串 `"0".."9"` 解析成了 `0..9`。
+3. **跨 DLL CRT 堆释放冲突**：`UiAppRun.pi` 中 `RunWinEnd` 初始为 14 字节自名 `String` 占位槽；`SvcUmsFwd_ImGuiEnd` 原直接把 `Service_Base` 堆分配的 `Range` 转发给 `ImGuiCore_Base.dll`，后者 `PutBool` 发现 `Size != 1` 时跨 DLL 调用 `ReleaseElementFunction` 触发异堆释放保护失败。
+4. **存量物理沙盒漏同步 `branch_filters.txt` + `collectMultiRefs` 误收空前图源头脚本 + `doStep` 渲染时序反置**：
+   - 存量 `前端网页/app/data/sandbox/dbg/KRS/Calc_KRS` 为早期物理拷贝目录，`syncSolutionSources` 未增量同步后补的 `branch_filters.txt`，导致 `BootstrapBranchFilterScanAllKRS` 未登记 `RealCalc` 多分支筛选路由；同时 `collectMultiRefs` 若把图 1 为空的源头脚本 `RealCalc.lan` 加入 `refs`，也会覆盖 `RealCalc -> RealCalcToIntAdd..Mod` 候选集；
+   - `sys-debug.js` 的 `doStep()` 在 `try` 块末尾 `st.stepping === true` 时调用 `renderAll()`，随后在 `finally` 中才将 `st.stepping = false` 且未重绘横幅，导致横幅按钮永久残留 `disabled`。
+
+### 修复
+
+1. **自名 `String Login` 槽位 + `DemoThrowPrepare` 原语动态播种**：所有 `<GroupStem>_Demo.pi` / `<Domain>_SuiteDemo.pi` 的可写步骤槽统一声明为全局唯一自名 `String` 槽（`S{k}_{Param} String S{k}_{Param} Unlimited Login`），由 `DemoThrowPrepare` 在每步抛问题前按 `args:` / `siuint:` / `sistr:` / `stubs:` 动态写入 EES 并自动重排索引；同时在 `InDemoSession` 期间跳过中途 `DefragmentQuestionFlowMapFunction` 防止活跃节点重编号。
+2. **收紧 `Asc3` 判据与跨 DLL `Bool` 槽预归一化**：`SvcReadElemAsUInt` 要求 `Asc3` 必须为“连续 3 位 ASCII 数字 + 末尾 `\0`”，并兼容 `2 * sizeof(Element)` 复合 `EmptySlot`；在 `SvcUmsFwd_ImGuiDestroy/IsValid/NewFrame/Render/Begin/End` 入口统一调用 `SvcEnsureLocalBoolRange(R)` 在 `Service_Base` 本地堆预归一化为 1 字节 `Bool`。
+3. **补齐沙盒增量同步与前端真实流图直连重构**：
+   - 构建基础 `DemoCase_KRS`（`0xA40000`）、`DemoCase_Debug_KRS`（`0xA50000`）、`DemoCase_MapOverview_KRS`（`0xA60000`）及 **29 个绑定 `<Domain>_Demo_KRS`（`0xA70000..0xC30000`，共 90 套真实归档演示解决方案、126 步抛问题）**；
+   - 彻底移除前端 `buildGroupCompositeQFlow` 虚拟拼图，完全交由各知识库绑定的 `<Domain>_Demo_KRS` 在内核执行并回放真实 `qflow` 与 `demoTrace`；
+   - 在 `sandbox/main.js` 中补齐存量物理沙盒 `branch_filters.txt` 与全库 `solutions/` 增量同步，并在 `collectMultiRefs` 中跳过图 1 为空的源头脚本；在 `sys-debug.js` 中清空非当前演示方案自带的静态桩并在 `renderAll()` 前复位 `st.stepping = false`。
+
+### 验证
+
+```powershell
+python -X utf8 tools\demo_case_tool.py build-all
+python -X utf8 tools\demo_case_tool.py verify-run                                      # 90/90 Demo Solutions PASS across 29 <Domain>_Demo_KRS
+python -X utf8 tools\map_overview_tool.py audit                                        # 1025/1025 maps covered
+python -X utf8 tools\solution_overview_tool.py audit                                   # 548/548 solutions covered
+python -X utf8 tools\dbg_case_run.py --case tools\dbg_cases.all.json --batch-size 12   # 79/79 PASS
+node "前端网页/app/tools/check-all.js"                                                 # 11 PASS / 0 FAIL
+```
+
+## 案例：演示与单步抛节点过程中问答流图强制刷新居中的视口保持与焦点锚定修复（2026-12-18）
+
+### 症状
+
+- 在系统调试（演示回放、单步演示、时间轴拖动）或脚本调试步进过程中，用户平移并放大画布关注某一局部节点后，随着后续轮次不断抛出新问题节点与派生子链，画布每轮均强制缩小并重新居中，导致用户被迫反复手动重新定位；此外，折叠/展开侧栏或上方子树纵向展开时，下方被关注的节点也会发生屏幕位置跳变。
+
+### 根因
+
+1. **`sys-debug.js` 按节点/链/替换边计数变化强制触发 `refit`**：`draw()` 中 `const refit = !!st._refit || sig !== st._flowSig` 将 `graphs.length`、`nodes.length`、`repN` 编入签名，每抛出一个新节点或派生链即触发 `FlowDraw` 的 `fitView` 覆盖 `view.scale / tx / ty`；且 `autoStack`（`stackRootChildren`）原先在 `links.length >= 2` 时才从 `false` 翻转为 `true`，导致主链中途切换排版公式。
+2. **上方子树展开推挤世界坐标 + 侧栏折叠触发 `st._refit = true` + `ide-panels.js` 波次越界强拉回中**：`stackRootChildren` 模式下上方问题派生多层子树会令下方既有节点的 `y` 世界坐标顺移；侧栏折叠回调显式置 `st._refit = true`；脚本调试 `renderDbgFlow` 在当前波次离开局部放大视口时强行覆写 `view.tx / ty`。
+
+### 修复
+
+1. **移除拓扑增长自动 `refit` 并统一 `isDemoRootChain` 首帧布局**：仅在切换全新演示/调试目标的首帧（快跑模式按末帧 `FlowDraw.computeBbox` 一次性预适配画幅，单步模式首帧左偏预留右侧派生空间）或用户显式点击 **`🎯 复位视角`**（`FlowDraw.resetView`）/ 双击画布空白处时执行 `fitView`。
+2. **焦点锚定稳定化与容器尺寸增量补偿（`flow-draw.js`）**：非 `refit` 重绘时，若视口宽高变化则按 `(Δvw/2, Δvh/2)` 平移保持视口中心不动；同时查找离当前视口中心最近的持久既有节点（`prevPos ∩ lay.pos`），按其世界坐标位移 `(pNew - pOld) * scale` 反向补偿 `view.tx / ty`（同步修正 `activeDrag`），并移除 `ide-panels.js` 的波次强拉回中与 `app.js` 内核快照持续刷新时的 `<canvas>` 销毁重建。
+
+## 案例：系统调试串行链中上方问题尚在启发、下方节点已显示完成/子链错挂首节点的四重根因与修复（2026-12-18）
+
+### 症状
+
+- 在系统调试工作区演示 `计算调试知识库`（`Calc_Debug_KRS` ↔ `Calc_Demo_KRS` 的 `Calc_SuiteDemo`、`RealCalc_Demo`、`CalcCompute_Demo` 等串行方案）时，流图中出现“串行链上一部分的问题还在启发（`★需启发`），下面的节点却已经显示执行完成（`已完成`）”以及后续步骤派生的活跃子链反复挂到顶部第 1 步问题上的现象。
+
+### 根因（非并行任务被误渲染为串行，而是快照存活体检、捕获门控与跨链归属四处缺陷叠加）
+
+1. **`InspectQFlowNodeTouch` 误将 16B/32B 字符串槽位当作 `ElementOrder` 解引用触发 AV（主因，`Service_Base/h.cpp/Service.cpp`）**：
+   - x64 下 `sizeof(Element) == 16`。`QuestionNode` 的 `MapInformation`（槽 2）是裸 `char[]` 字符串而非 `ElementOrder`。
+   - `InspectQFlowNodeTouch` 原对所有 `Sub.Size % sizeof(Element) == 0` 的槽位按 `Element*` 数组解引用 `SSub.KeySpace[0]`；当节点映射名恰为 `16*k - 1` 个字符（含 `'\0'` 共 `16*k` 字节，如 **15 字符**的 `DemoSolveVerify`、`CalcResultError`、`CalcPostKeyedIf`、`CalculatorStart` 等全库 63 个标识符）时，ASCII 字节被当成指针解引用触发 AV 并返回 `false`，导致 `NodeAt(S.Addr)` 返回 `nullptr`、外层走 `PackDone(...)` 将明明处于 `tra-untractable`（待前驱）或 `untractable`（★需启发）的存活节点从第 1 轮起直接渲染为 `done`（已完成）。
+2. **启发捕获器缺少完整前驱完结与 `0x200u`（`AwaitReplace`）门控（`SolutionBootstrap.cpp` / `ServiceEngine.cpp`）**：
+   - 自举循环 `BootstrapCatchInspireFunction` 扫描图内 `Untractable`（`0x104`）节点时未校验 `AntecedentQuestionOrder`，在 `attach=1` 自举模式下会提前并发捕获后继尚未轮到的 `Untractable` 问题；
+   - 调试循环 `DbgCatchScanCore` 与 `DbgNodeAntecedentsReady` 漏判前驱的 `0x200u`（已打 `0x101` 墓碑但尚未经 `SolutionReplace` 将后继前驱重连至子图 P 边界）标志位，且 `DbgNodeAntecedentsReady` 未拦截 `Tractable`/`Pending`/`Wait` 态前驱。
+3. **QFM 槽位复用污染已完成节点的启发位（`DbgLiveNodeState`，`ServiceEngine.cpp`）**：上方已回收节点的槽位被后续子图 `0x104` 节点复用后，`DbgLiveNodeState` 未校验槽位归属与 `MapInformation` 一致性，把新节点的 `0x100` 启发位回填到旧节点快照 `Flags`。
+4. **同方案串行多次抛出同名问题时跨链 `replace` 边未消费去重（`Service.cpp` / `SolutionBootstrap.cpp`）**：`Builds[pj].Snaps` 配对未记录每次构建真实替换的父占位地址 `ReplaceAddr` 且未标记 `S.Replaced`，导致 `RealCalc_Demo` 的 5 次 `RealCalc` 与 `Calc_SuiteDemo` 的 5 次 `CalcResultForm` 子链全部挂到顶部首个同名节点上。
+
+### 修复
+
+1. **`InspectQFlowNodeTouch` 仅对 `AntecedentQuestionOrder` 与 `PostQuestionOrder` 遍历子 `Element`**：其余槽位仅触碰顶层 `Sub.KeySpace[0]` 与 `Sub.KeySpace[Sub.Size - 1]`，彻底消除 16B/32B 映射名节点的假死 `done` 误判。
+2. **统一自举与调试捕获器的前驱 + `0x200u` 门控**：在 `BootstrapCatchInspireFunction`、`DbgCatchScanCore`、`DbgNodeAntecedentsReady` 中统一要求所有图内前驱处于 `Processed/Success/Zero` 且无 `0x200u` 待替换位后才放行捕获。
+3. **槽位归属校验与跨链一对一替换锚定**：`FillSandboxQMap` 仅在 `BuildOwnerOf(Addr) == bi` 且实时节点 `MapInformation == ExpectedMI` 时回读实时状态；`BootstrapDbgScopeNoteBuild` 记录精确被替换槽位 `ReplaceAddr` 并传入 `ServiceSandboxChainFlowFunction`，按 `ReplaceAddr` + `S.Replaced` 一对一消费绑定父占位，同时对前置筛选辅助投递标记 `suppressJoin=1`。
+
+## 案例：前端查看知识库与解决方案加载缓慢的六重瓶颈与按需渐进加载优化（2026-12-18）
+
+### 症状
+
+- 打开前端查看「02 知识库」（含单库图谱/单元表、依赖关系视图、范畴、生命周期）、「03 解决方案」（含 1088 份 `.lan/.pi` 侧栏、全部解决方案视图、映射/方案概述卡片）以及「05 工作区 -> 知识库」时，首屏等待与切换响应缓慢。
+
+### 根因（实测基线定位）
+
+1. **首屏同步阻塞加载 11.8MB 离线包与 2s 伪引导动画**：`index.html` 无条件同步 `<script src="js/offline-data.js">`（`11,754.8 KB` 未压缩 JS），即使在在线 `http://localhost:3789` 模式下也阻塞浏览器下载与语法解析；`runBoot()` 硬编码 ~2.0s 逐行延时后才展示 `#shell`。
+2. **单知识库查询被全量 191 库 `kbSnapshot()` 与 1.9MB 全库词表拖垮**：`GET /api/v1/kbases/:id`（以及单对象查询 `getKBaseObject`）强依赖 `await kbSnapshot()`，首次或每 60s TTL 过期时串行向 `Service_Exchange` 发起 191 次 `kbase.objects` IPC（冷启动实测 `9,368.5 ms`，繁忙时 `27.5 s`），并在每个单库响应中重复内嵌全仓 35,968 条 `names` 与 `descs`（单次响应 `1,906.6 KB`）。
+3. **后台每 60s 自动触发 35,968 对象逐个文件 IPC 轮询风暴**：`kernel-adapter.js` 底部定时器每 60s 串联 `kbSnapshot()` 与 `semantic-snapshot.ensureBuild()`，后者对全仓 35,968 个对象逐批发送 `kbase.object` 文件 IPC 请求，长期挤占单线程 `ServiceDaemon` 交换队列。
+4. **概述接口无条件走 IPC 排队 + HTTP JSON 无 Gzip 压缩**：`getSolutionOverview` / `getMapOverview` 在内存快照已命中时仍每次发起 `solution.overview.get` / `map.overview.get` IPC（`433~594 ms`，超时阈值 90s）并全表扫描 `listSolutions()`；`server.js` `sendJSON` 未启用 Gzip，`/solutions/graphs`（`1,134.6 KB`）、`/solutions`（`413.7 KB`）等大载荷裸传。
+5. **前端全量 DOM 重建与 `O(N²)` 同步力导向阻塞主线程**：`#sol-list` 默认全展开 ~90 个知识库分组（635 个 DOM 节点 + 逐节点监听）且每次点选方案都整表 `innerHTML` 重建；`#kb-table` 对 2000+ 对象一次性创建全部 `<tr>`；`FlowDraw.forceGraph` 同步执行 280 轮 `O(N²)` 斥力与防重叠（2000+ 节点库卡顿数秒）。
+6. **工作区跨库超索引逐语境盲扫**：`workspace-browse.js` 的 `resolveSiObject` 对未知跨库 SI 顺序遍历最多 177 个挂载语境调用 `kbase.object` IPC，且每次点选对象都清空 `mtCache` 重查质料类型。
+
+### 修复与量化效果
+
+1. **后端按需单库加载 + 零 IPC 磁盘超索引元数据表 + Gzip 传输（`kernel-adapter.js` / `semantic-snapshot.js` / `server.js`）**：
+   - 新增按 `merged.txt` `mtime` 增量缓存的异步磁盘超索引表 `ensureDiskSiIndex()`，`getSingleKbDetailService(id)` 并行发起当前单库 **1 次** `kbase.objects` IPC 并仅裁剪携带本库条目及出向引用 `refs` 所需的 `names/descs`；移除后台 60s IPC 轮询定时器，`semantic-snapshot` 改为按需直接从磁盘 TLV 构建。
+   - 新增 `GET /api/v1/solutions/source?stem=...`（内存缓存合并直出 `.lan+.pi`，`0.9 ms`）与 `GET /api/v1/kbases/locate?si=...`（`O(1)` 定位跨库对象归属语境）；`getMapOverview` / `getSolutionOverview` 在静态快照命中且未发生运行期库变更时零 IPC 直出；`server.js` 对 JSON（≥1KB）与静态文本资源（≥2KB）开启 Gzip。
+2. **前端离线快照懒加载 + 渐进式 DOM 与空间网格力导向（`index.html` / `data-source.js` / `app.js` / `flow-draw.js` / `workspace-browse.js`）**：
+   - `data-source.js` 仅在 `file://` 或探活离线降级时动态注入 `js/offline-data.js`（在线首屏免除 `11.8 MB` JS）；`runBoot` 深链/二次访问 0ms 直入。
+   - `#kb-list` 与 `#sol-list` 增加即时检索框、单容器事件委托、`O(1)` 选中态切换与悬停预取；`#sol-list` 默认仅展开当前组（其余组展开时懒渲染 DOM，配一键「全展/全收」）；`#kb-table` 改为 160 行分块滚动续载；`FlowDraw.forceGraph` 大图启用空间网格哈希 + 14ms 首帧时间片与 `requestAnimationFrame` 分帧平滑收敛。
+3. **实测对比（`bench_load.js` 同一环境）**：
+   - 首屏冷启动 `/kbases` + 首个库 `/kbases/2`：`9,622.6 ms / 1,944.2 KB` → **`483.9 ms / 11.4 KB`**（提速 **20×**，传输缩小 **170×**；热切换单库 **`2.8 ms`**，次库冷切换 `56.6 ms / 1.8 KB`）。
+   - `/solutions` 清单冷加载：`132.3 ms / 413.7 KB` → **`8.2 ms / 24.5 KB`**；单方案双源码 `/solutions/source`：**`0.9 ms / 0.4 KB`**。
+   - `/solutions/graphs` 全局流图传输：`1,134.6 KB` → **`82.8 KB`**（热响应 `19.1 ms`）；`/solutions/overview` 与 `/maps/overview`：`594.0 ms / 433.1 ms` → **`16.8 ms / 1.9 ms`**（热响应 `2.3 ms / 1.9 ms`）。
+
+## 案例：全仓 177 个非内核知识库零基（0 起始）紧凑重编与跨库意向性符号表机制（2026-12-18）
+
+### 背景与目标
+
+- 各非内核知识库自身的超索引语境（`SuperIndexSubEES`）原本相互独立，历史按 `0x20000, 0x70000, 0x80000, ...` 分配全局段仅用于规避跨库 SI 碰撞。将全部 `177` 个非内核知识库的内部意向性对象超索引起始地址统一调整为 `0`（紧凑布局 `[0..N-1]`），系统内核知识库 `KRS_Base` 保持 `0x10000`（`65536`）起始地址并登记固定 `KRS_SuperIndex = 65536`，同时同步重写所有存在依赖关系的跨库意向性质性/质料索引，确保零依赖关系丢失。
+
+### 核心设计与踩坑根因
+
+1. **跨库引用代理符号区间 `[0x01800000, 0x01820000)` 的四重正交性（`Intentionality_SuperIndex.h` / `krs_rebase_zero.py`）**：
+   - 每个 0 基知识库在固定头对象 `4`（`BaseInformation`）上以保留质性 `0x8100`（`CoreKRSCrossSymbolHook`）挂接本库「跨知识库意向性引用符号表」对象 `SymTabSI`（位于紧凑末尾 `N-1`），内部每条序偶为 `<SI(LocalSymSI)> -> <[u32 len1][SI(KRS_SuperIndex)][u32 len2][SI(IntentionalityObject_KRS)]>`。
+   - **区间选型坑**：双射 base-256 编码下，`0x4000` 与 2 字节 C 字符串 `"@\0"`（`0x40FF`）碰撞；`[0x02000000, 0x03000000)` 与 4 字节小端 `UInt(1)` `01 00 00 00`（解码为 `0x020100FD`）碰撞；`0x018FE000+` 与 4 字节 Unix 时间戳碰撞。选定 **`[0x01800000, 0x01820000)`**（4 字节编码首二字节 `0x00, 0x7E..0x80`）后，与 `0..65535` 局部对象、`0x10000` 内核段、小端 `UInt`、时间戳及 UTF-8/GBK 文本彻底正交（全仓 `195,204` 条序偶实测 `0` 误判）。
+2. **结构性固定相对质性码与 3 字节含 `\t/\n` 超索引误判（`krs_rebase_zero.py`）**：
+   - 内核与归档加载器在 `BaseInformation`（`38/75/76/77/78`）及方案归档对象组（`5..39`）上直接按相对槽号寻址，重编器必须识别结构槽并保持其相对码不被紧凑映射偏移。
+   - 3 字节双射超索引如 `8063486`（`0x7B09FE` → `b'z\t\x00'`）末尾恰为 `0x00` 且前两字节含 `0x09`（`\t`）/ `0x0A`（`\n`），短文本启发式判别必须仅放行 `0x20..0x7E` 可见 ASCII，禁止将 `\t/\n/\r` 归入 `<=4` 字节 C 字符串，否则漏转 `SolutionOverview_KRS` / `UiFrame_KRS` 内部引用。
+3. **`65558.txt` v2 头标志位 `0x80000000u` 与 `SI(0)` 跨语境反向表碰撞（`CoreKRS_Manager.cpp` / `Dictionaries_CMD.cpp`）**：
+   - `DataToCoreKRSDictionariesFunction` 依赖首字 `EntryNumber | 0x80000000u` 置位 `WithInfo = true`；漏置高位会把每条 `KRIR` 记录当成独立 `EntrySuperIndex` 解析导致种子库挂载错位。
+   - `CoreKRSRecordDictionariesContext` 全局 `SI -> Context` 表在多库共享 `0` 基 `dictSI = 3` / `ISIMI = 0` 时不得覆盖既有语境映射，所有 `SI < 0x10000` 查询必须携带调用方 `context` 或 `entry` 作用域（C++ `BSDM` 页键、Node `getSingleKbDetailService` / `locateSuperIndex` / `semantic-snapshot` 同理）。
+4. **`UIntToSuperIndexFunction` 4 字节超索引 `Base <<= 8` 32 位溢出死循环与 `IntentionalityObjectSetTest` 双序偶误判（`Math_Base.cpp` / `Dictionaries_CMD.cpp` / `SolutionBootstrap.cpp`）**：
+   - `Math/h.cpp/Math_Base.cpp` 中 `UIntToSuperIndexFunction` 原用 32 位 `unsigned int Base = 1 << 8`，对任何 `>= 16,843,008`（`0x01010100`，即 4 字节双射超索引，如跨库代理符号 `0x01800000`）在第 3 轮左移时 `0x01000000 << 8` 溢出为 `0`，导致 `while (midUInt >= Base)` 死循环。将 `midUInt` 与 `Base` 升级为 `unsigned long long` 后彻底消除。
+   - `IntentionalityObjectSetTest` 历史实现错对 `Ele[0]`（序偶表本体）做 `OrderedPairTest` 并在 `midI == 0` 处直接 `return`，导致凡序偶条数 `!= 2` 的意向性对象（如对象 `4` 与跨库符号表对象 `N-1`）均被误判为 `false`；校验意向性对象结构应统一用 `ElementOrderSetTest(E) && GetEleOrderSize(E) >= 1 && ElementOrderSetTest(GetEleOrder(E, 0))`。
+
+### 验证配方
+
+```powershell
+python -X utf8 tools\krs_rebase_zero.py --verify
+python -X utf8 tools\map_overview_verify.py
+python -X utf8 tools\solution_overview_verify.py
+node "前端网页\app\tools\check-all.js"
+```
 
 

@@ -1281,8 +1281,25 @@ namespace Q_A {
 								CoreKRSMergedDictISID(MRecs2, EInfo.DictSI, DictDictionaries)) {
 								ChainResolved = true;
 								if (GetEleOrderSize(GetEleOrder(DictDictionaries, ISID_Order)) >= 3) {
-									if (CoreKRSProbeContext(Domain,
-										GetEleOrder(GetEleOrder(DictDictionaries, ISID_Order), 1), Context)) {
+									Element& ProbeSI = GetEleOrder(GetEleOrder(DictDictionaries, ISID_Order), 1);
+									Element ProbeU;
+									NewUIntElementFunction(EmptyElement, ProbeU);
+									unsigned int ProbeVal = 0;
+									if (SuperIndexToUIntFunction(ProbeSI, ProbeU)) {
+										ProbeVal = GetUIntElement(ProbeU);
+									}
+									ReleaseElementFunction(EmptyElement, ProbeU);
+									// 0基知识库全部以 SI(0) 为首对象，禁止跨全体 SubEES 盲探 SI(0)
+									// （否则会把未装载库误记到首个已装载的 0基库语境）；已装载库的语境
+									// 由 CoreKRSEnsureKRSContext 显式写入，此处仅保留已有槽或非 0 遗留段探测。
+									Element ExistingCtx;
+									GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+									GetEleOrder(ParaPair, 1) |= Dictionaries;
+									ReadCoreKRSDictionariesContextFunction(ParaPair, ExistingCtx);
+									bool AlreadyHasCtx = !NullElementSetTest(ExistingCtx, NullElementSet);
+									ZeroElementFunction(EmptyElement, ExistingCtx);
+									if (!AlreadyHasCtx && ProbeVal != 0 &&
+										CoreKRSProbeContext(Domain, ProbeSI, Context)) {
 										GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
 										GetEleOrder(ParaPair, 1) &= Context;
 										PutCoreKRSDictionariesContextFunction(ParaPair, Dictionaries);
@@ -1306,9 +1323,22 @@ namespace Q_A {
 								ChainResolved = true;
 
 								if (GetEleOrderSize(GetEleOrder(DictDictionaries, ISID_Order)) >= 3) {
-									// 以 ISID 首区间首超索引为探针，逐语境探测挂载位置。
-									if (CoreKRSProbeContext(Domain,
-										GetEleOrder(GetEleOrder(DictDictionaries, ISID_Order), 1), Context)) {
+									Element& ProbeSI = GetEleOrder(GetEleOrder(DictDictionaries, ISID_Order), 1);
+									Element ProbeU;
+									NewUIntElementFunction(EmptyElement, ProbeU);
+									unsigned int ProbeVal = 0;
+									if (SuperIndexToUIntFunction(ProbeSI, ProbeU)) {
+										ProbeVal = GetUIntElement(ProbeU);
+									}
+									ReleaseElementFunction(EmptyElement, ProbeU);
+									Element ExistingCtx;
+									GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
+									GetEleOrder(ParaPair, 1) |= Dictionaries;
+									ReadCoreKRSDictionariesContextFunction(ParaPair, ExistingCtx);
+									bool AlreadyHasCtx = !NullElementSetTest(ExistingCtx, NullElementSet);
+									ZeroElementFunction(EmptyElement, ExistingCtx);
+									if (!AlreadyHasCtx && ProbeVal != 0 &&
+										CoreKRSProbeContext(Domain, ProbeSI, Context)) {
 										GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
 										GetEleOrder(ParaPair, 1) &= Context;
 										PutCoreKRSDictionariesContextFunction(ParaPair, Dictionaries);
@@ -3089,6 +3119,40 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 
 		ReleaseElementFunction(EmptyElement, Cursor);
 		ReleaseElementFunction(EmptyElement, SectionEnd);
+	}
+
+	// 0基知识库兜底：固定头槽 KRSOffset+ShowStream (SI=4) 兼作知识库基础信息与跨库符号表挂接载体。
+	{
+		Element FallbackSI, FallbackObj, ParaOrder;
+		GetUIntElement(UIntElement) = KRSOffset + ShowStream;
+		UIntToSuperIndexFunction(UIntElement, FallbackSI);
+		GetUIntElement(UIntElement) = 3;
+		UIntNewElementOrderFunction(UIntElement, ParaOrder);
+		GetEleOrder(ParaOrder, 0) |= ContextSI;
+		GetEleOrder(ParaOrder, 1) |= FallbackSI;
+		GetEleOrder(ParaOrder, 2) |= GetEleOrder(Domain, Environment::EES);
+		try {
+			ReadElementEnvironmentSearcherFunction(ParaOrder, FallbackObj);
+		}
+		catch (...) {
+			ZeroElementFunction(EmptyElement, FallbackObj);
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 1));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParaOrder, 2));
+		ReleaseElementFunction(EmptyElement, ParaOrder);
+		if (!NullElementSetTest(FallbackObj, NullElementSet)) {
+			ZeroElementFunction(EmptyElement, FallbackObj);
+			Element PutPair;
+			NewOrderedPairFunction(EmptyElement, PutPair);
+			GetEleOrder(PutPair, 0) |= EntrySuperIndex;
+			GetEleOrder(PutPair, 1) &= FallbackSI;
+			PutCoreKRSDictionariesBaseInformationFunction(PutPair, Dictionaries);
+			ReleaseElementFunction(EmptyElement, PutPair);
+		}
+		else {
+			ReleaseElementFunction(EmptyElement, FallbackSI);
+		}
 	}
 
 	ReleaseElementFunction(EmptyElement, BelongQuality);
@@ -6208,188 +6272,385 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 	// 语义：目标库在当前库 DependOrder 中定位依赖序索引（缺失则登记依赖并
 	// 持久化）；引用以目标对象的全局超索引直接落盘——同一远端对象永远只有
 	// 唯一引用形态（真实 SI），不再分配本库符号占位对象，天然去重。
-	bool CoreKRSQualityXrefServiceFunction(Element& Domain, Element& Range)
+	namespace {
+		static bool CoreKRSDecodeCrossSymbolBlob(const char* Data, unsigned int Size,
+			unsigned int& OutKRSU, unsigned int& OutObjU)
+		{
+			if (Data == nullptr || Size < 10) return false;
+			unsigned int L1 = *(const unsigned int*)Data;
+			if (L1 == 0 || L1 > 4 || 4u + L1 + 4u > Size) return false;
+			unsigned int L2 = *(const unsigned int*)(Data + 4u + L1);
+			if (L2 == 0 || L2 > 4 || 8u + L1 + L2 != Size) return false;
+			Element B1, B2, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = L1;
+			ResizeElementFunction(U, B1);
+			memcpy(B1.KeySpace, Data + 4u, L1);
+			GetUIntElement(U) = L2;
+			ResizeElementFunction(U, B2);
+			memcpy(B2.KeySpace, Data + 8u + L1, L2);
+			bool Ok = SuperIndexToUIntFunction(B1, U);
+			if (Ok) OutKRSU = GetUIntElement(U);
+			if (Ok) Ok = SuperIndexToUIntFunction(B2, U);
+			if (Ok) OutObjU = GetUIntElement(U);
+			ReleaseElementFunction(EmptyElement, B2);
+			ReleaseElementFunction(EmptyElement, B1);
+			ReleaseElementFunction(EmptyElement, U);
+			return Ok;
+		}
+
+		static void CoreKRSEncodeCrossSymbolBlob(unsigned int TargetKRSU, unsigned int TargetObjU,
+			Element& OutBlob)
+		{
+			Element U, S1, S2;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = TargetKRSU;
+			UIntToSuperIndexFunction(U, S1);
+			GetUIntElement(U) = TargetObjU;
+			UIntToSuperIndexFunction(U, S2);
+			unsigned int Total = 8u + S1.Size + S2.Size;
+			GetUIntElement(U) = Total;
+			ResizeElementFunction(U, OutBlob);
+			*(unsigned int*)OutBlob.KeySpace = S1.Size;
+			memcpy(OutBlob.KeySpace + 4u, S1.KeySpace, S1.Size);
+			*(unsigned int*)(OutBlob.KeySpace + 4u + S1.Size) = S2.Size;
+			memcpy(OutBlob.KeySpace + 8u + S1.Size, S2.KeySpace, S2.Size);
+			ReleaseElementFunction(EmptyElement, S2);
+			ReleaseElementFunction(EmptyElement, S1);
+			ReleaseElementFunction(EmptyElement, U);
+		}
+
+		static bool CoreKRSReadContextSymbolTableView(Element& EES, unsigned int ContextU,
+			unsigned int& OutSymTabU, Element& OutSymTabView)
+		{
+			ZeroElementFunction(EmptyElement, OutSymTabView);
+			OutSymTabU = 0;
+			if (ContextU == 0 || NullElementSetTest(EES, NullElementSet)) return false;
+
+			Element U, CtxSI, Obj4SI, HookQSI, Para3, Pair, Idx, Obj4;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = ContextU;
+			UIntToSuperIndexFunction(U, CtxSI);
+			GetUIntElement(U) = IntentionalitySuperIndex::ShowStream; // 0-based slot 4
+			UIntToSuperIndexFunction(U, Obj4SI);
+			GetUIntElement(U) = IntentionalitySuperIndex::CoreKRSCrossSymbolHook; // 0x8100
+			UIntToSuperIndexFunction(U, HookQSI);
+
+			GetUIntElement(U) = 3;
+			UIntNewElementOrderFunction(U, Para3);
+			GetEleOrder(Para3, 0) |= CtxSI;
+			GetEleOrder(Para3, 1) |= Obj4SI;
+			GetEleOrder(Para3, 2) |= EES;
+			try { ReadElementEnvironmentSearcherFunction(Para3, Obj4); }
+			catch (...) { ZeroElementFunction(EmptyElement, Obj4); }
+			ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 1));
+
+			auto IsIntentObjShape = [](Element& E) -> bool {
+				return E.KeySpace != nullptr &&
+					ElementOrderSetTest(E, ElementOrderSet) &&
+					GetEleOrderSize(E) >= 1 &&
+					ElementOrderSetTest(GetEleOrder(E, 0), ElementOrderSet);
+			};
+
+			bool Found = false;
+			if (IsIntentObjShape(Obj4)) {
+				NewOrderedPairFunction(EmptyElement, Pair);
+				NewUIntElementFunction(EmptyElement, Idx);
+				GetEleOrder(Pair, 0) |= HookQSI;
+				GetEleOrder(Pair, 1) |= Obj4;
+				SelectIntentionalityObjectFunction(Pair, Idx);
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+				if (GetUIntElement(Idx) != UINT_MAX) {
+					Element SymTabSIView;
+					GetEleOrder(Pair, 0) |= Idx;
+					ReadIntentionalityObjectFunction(Pair, SymTabSIView);
+					ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+					if (SymTabSIView.KeySpace != nullptr && SymTabSIView.Size >= 1 && SymTabSIView.Size <= 4 &&
+						SuperIndexToUIntFunction(SymTabSIView, U)) {
+						OutSymTabU = GetUIntElement(U);
+						GetEleOrder(Para3, 1) |= SymTabSIView;
+						try { ReadElementEnvironmentSearcherFunction(Para3, OutSymTabView); }
+						catch (...) { ZeroElementFunction(EmptyElement, OutSymTabView); }
+						ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 1));
+						Found = IsIntentObjShape(OutSymTabView);
+						if (!Found) ZeroElementFunction(EmptyElement, OutSymTabView);
+					}
+					ZeroElementFunction(EmptyElement, SymTabSIView);
+				}
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+				ReleaseElementFunction(EmptyElement, Idx);
+				ReleaseElementFunction(EmptyElement, Pair);
+			}
+			ZeroElementFunction(EmptyElement, Obj4);
+			ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Para3, 2));
+			ReleaseElementFunction(EmptyElement, Para3);
+			ReleaseElementFunction(EmptyElement, HookQSI);
+			ReleaseElementFunction(EmptyElement, Obj4SI);
+			ReleaseElementFunction(EmptyElement, CtxSI);
+			ReleaseElementFunction(EmptyElement, U);
+			return Found;
+		}
+	}
+
+	bool CoreKRSResolveCrossSymbolInContext(Element& EES, unsigned int ContextU,
+		unsigned int LocalSymU, unsigned int& OutTargetKRSU, unsigned int& OutTargetObjU)
 	{
-		using namespace IntentionalitySuperIndex;
-		using namespace IntentionalitySuperIndexDictionaries_Struct;
+		OutTargetKRSU = 0;
+		OutTargetObjU = 0;
 		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
-		if (GetEleOrderSize(Range) < 3) return false;
-		try {
-
-		Element UIntElement;
-		NewUIntElementFunction(EmptyElement, UIntElement);
-		unsigned int EntryU = GetUIntElement(GetEleOrder(Range, 0));
-		unsigned int Tok1U = GetUIntElement(GetEleOrder(Range, 1));
-		unsigned int TargetObjU = GetUIntElement(GetEleOrder(Range, 2));
-		Element EntrySuperIndex, Tok1SI;
-		GetUIntElement(UIntElement) = EntryU;
-		UIntToSuperIndexFunction(UIntElement, EntrySuperIndex);
-		GetUIntElement(UIntElement) = Tok1U;
-		UIntToSuperIndexFunction(UIntElement, Tok1SI);
-
-		CoreKRSMountTrace("[MNT] pre-ctx\n"); fflush(stderr);
-		Element ContextSI;
-		bool Ok = CoreKRSEntryContextSI(Domain, EntrySuperIndex, ContextSI);
-		CoreKRSMountTrace("[MNT] ctx=%d\n", Ok?1:0); fflush(stderr);
-		Element ISID, FolderAddress;
-		ZeroElementFunction(EmptyElement, ISID);
-		ZeroElementFunction(EmptyElement, FolderAddress);
-		if (Ok) {
-			NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
-			CoreKRSMountTrace("[MNT] pre-resolve\n"); fflush(stderr);
-			try { Ok = CoreKRSResolveKRSFile(Domain, EntrySuperIndex, ISID, FolderAddress); }
-			catch (Element&) { Ok = false; }
-		}
-		if (!Ok) { ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID); ReleaseElementFunction(EmptyElement, FolderAddress); ReleaseElementFunction(EmptyElement, UIntElement); return false; }
-
-		CoreKRSMountTrace("[MNT] s-base\n"); fflush(stderr);
-		// 本库域基址切换：本库对象的质性槽属本库超索引域，
-		// KRSIntentionalityISIOffset 临时切到 ISID 首区间起点（函数返回自动还原）。
-		unsigned int SavedISIOff = KRSIntentionalityISIOffset;
-		struct ISIOffGuard {
-			unsigned int S;
-			~ISIOffGuard() { KRSIntentionalityISIOffset = S; }
-		} ISIOffG{ SavedISIOff };
-		{
-			Element& Order0 = GetEleOrder(ISID, ISID_Order);
-			if (GetEleOrderSize(Order0) >= 2) {
-				Element U0;
-				NewUIntElementFunction(EmptyElement, U0);
-				SuperIndexToUIntFunction(GetEleOrder(Order0, 1), U0);
-				KRSIntentionalityISIOffset = GetUIntElement(U0);
-				ReleaseElementFunction(EmptyElement, U0);
-			}
-		}
-		CoreKRSMountTrace("[MNT] pre-locate\n"); fflush(stderr);
-		CoreKRSMountTrace("[MNT] s-locate\n"); fflush(stderr);
-		// 目标库登记项定位：Tok1 即登记项 SI 或其 ISID 基段 SI。
-		Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
-		Element TargetEntrySI;
-		ZeroElementFunction(EmptyElement, TargetEntrySI);
-		{
-			Element& Manager = GetEleOrder(Domain, Environment::CoreKRSManager);
-			using namespace CoreKRSManager_Struct;
-			Element UE; NewUIntElementFunction(EmptyElement, UE);
-			unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(
-				Manager, CoreKRSM_Parameter), CoreKRSM_End));
-			unsigned int Pg = GetUIntElement(GetEleOrder(GetEleOrder(
-				Manager, CoreKRSM_Parameter), CoreKRSM_PageSize));
-			for (unsigned int I = 0; I < End && NullElementSetTest(TargetEntrySI, NullElementSet); I++) {
-				Element& Slot = GetEleOrder(GetEleOrder(GetEleOrder(
-					Manager, CoreKRSM_Order), I / Pg),
-					(I % Pg) * CoreKRSM_OrderSize + CoreKRSM_SuperIndex);
-				if (NullElementSetTest(Slot, NullElementSet)) continue;
-				SuperIndexToUIntFunction(Slot, UE);
-				unsigned int EU = GetUIntElement(UE);
-				if (EU == Tok1U) { TargetEntrySI |= Slot; break; }
-				// 按基段比对：该项 ISID 首 SI >>16 == Tok1>>16
-				Element ES, EISID, EFolder;
-				GetUIntElement(UE) = EU; UIntToSuperIndexFunction(UE, ES);
-				NewIntentionalitySuperIndexDictionariesFunction(EmptyElement, EISID);
-				ZeroElementFunction(EmptyElement, EFolder);
-				bool Rv = false;
-				try { Rv = CoreKRSResolveKRSFile(Domain, ES, EISID, EFolder); } catch (Element&) {}
-				if (Rv && GetEleOrderSize(GetEleOrder(EISID, ISID_Order)) >= 2) {
-					SuperIndexToUIntFunction(GetEleOrder(GetEleOrder(EISID, ISID_Order), 1), UE);
-					if ((GetUIntElement(UE) >> 16) == (Tok1U >> 16)) TargetEntrySI |= Slot;
-				}
-				ReleaseElementFunction(EmptyElement, ES);
-				ReleaseElementFunction(EmptyElement, EISID);
-				ReleaseElementFunction(EmptyElement, EFolder);
-			}
-			ReleaseElementFunction(EmptyElement, UE);
-		}
-		if (NullElementSetTest(TargetEntrySI, NullElementSet)) {
-			ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID); ReleaseElementFunction(EmptyElement, FolderAddress);
-			ZeroElementFunction(EmptyElement, ContextSI); ReleaseElementFunction(EmptyElement, UIntElement); return false;
-		}
-
-		CoreKRSMountTrace("[MNT] s-depend\n"); fflush(stderr);
-		// 依赖序定位：当前库 DependOrder 中比对目标登记项，未命中则 LoginCoreKRSDepend
-		// 补登并把新序索引作为依赖索引，同时持久化到启动信息依赖实例。
-		Element ParaPair;
-		NewOrderedPairFunction(EmptyElement, ParaPair);
-		unsigned int DepIdx = UINT_MAX;
-		bool NeedLogin = true;
-		{
-			Element DependOrder;
-			GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
-			GetEleOrder(ParaPair, 1) |= Dictionaries;
-			ReadCoreKRSDictionariesDependFunction(ParaPair, DependOrder);
-			Element BoolE;
-			NewBoolElementFunction(EmptyElement, BoolE);
-			for (unsigned int midI = 0;
-				!NullElementSetTest(DependOrder, NullElementSet) &&
-				midI < GetEleOrderSize(DependOrder); midI++) {
-				GetEleOrder(ParaPair, 0) |= TargetEntrySI;
-				GetEleOrder(ParaPair, 1) |= GetEleOrder(DependOrder, midI);
-				ElementEqualFunction(ParaPair, BoolE);
-				if (GetBoolElement(BoolE)) { DepIdx = midI; NeedLogin = false; break; }
-			}
-			ReleaseElementFunction(EmptyElement, BoolE);
-			if (NeedLogin) DepIdx = NullElementSetTest(DependOrder, NullElementSet) ?
-				0 : GetEleOrderSize(DependOrder);
-			ZeroElementFunction(EmptyElement, DependOrder);
-		}
-		if (NeedLogin) {
-			try {
-				GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
-				GetEleOrder(ParaPair, 1) |= TargetEntrySI;
-				LoginCoreKRSDependFunction(ParaPair, Dictionaries);
-				Element DependOrder2;
-				GetEleOrder(ParaPair, 0) |= EntrySuperIndex;
-				GetEleOrder(ParaPair, 1) |= Dictionaries;
-				ReadCoreKRSDictionariesDependFunction(ParaPair, DependOrder2);
-				Element KernelFolder;
-				{
-					Element Str;
-					NewStringFunction(EmptyElement, Str);
-					GetStringElement(Str) = "..\\..\\KRS\\KRS_Base\\";
-					StringToStreamFunction(Str, KernelFolder);
-					ReleaseStringFunction(EmptyElement, Str);
-				}
-				CoreKRSPersistDependOrderSvc(Domain, KernelFolder, EntrySuperIndex, DependOrder2);
-				ReleaseElementFunction(EmptyElement, KernelFolder);
-				ZeroElementFunction(EmptyElement, DependOrder2);
-			}
-			catch (Element&) { DepIdx = UINT_MAX; }
-			catch (...) { DepIdx = UINT_MAX; }
-		}
-		if (DepIdx == UINT_MAX) {
-			ReleaseElementFunction(EmptyElement, ParaPair);
-			ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID); ReleaseElementFunction(EmptyElement, FolderAddress);
-			ZeroElementFunction(EmptyElement, TargetEntrySI); ZeroElementFunction(EmptyElement, ContextSI); ReleaseElementFunction(EmptyElement, UIntElement);
+		unsigned int SymTabU = 0;
+		Element SymTabView;
+		if (!CoreKRSReadContextSymbolTableView(EES, ContextU, SymTabU, SymTabView)) {
 			return false;
 		}
-		try {
-		// 目标对象 SI（跨域可及校验留给装载转译，不在此强制）。
-		Element TargetSI;
-		GetUIntElement(UIntElement) = TargetObjU;
-		UIntToSuperIndexFunction(UIntElement, TargetSI);
+		Element U, KeySI, Pair, Idx;
+		NewUIntElementFunction(EmptyElement, U);
+		GetUIntElement(U) = LocalSymU;
+		UIntToSuperIndexFunction(U, KeySI);
+		NewOrderedPairFunction(EmptyElement, Pair);
+		NewUIntElementFunction(EmptyElement, Idx);
+		GetEleOrder(Pair, 0) |= KeySI;
+		GetEleOrder(Pair, 1) |= SymTabView;
+		SelectIntentionalityObjectFunction(Pair, Idx);
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+		bool Ok = false;
+		if (GetUIntElement(Idx) != UINT_MAX) {
+			Element MatView;
+			GetEleOrder(Pair, 0) |= Idx;
+			ReadIntentionalityObjectFunction(Pair, MatView);
+			Ok = CoreKRSDecodeCrossSymbolBlob(MatView.KeySpace, MatView.Size, OutTargetKRSU, OutTargetObjU);
+			ZeroElementFunction(EmptyElement, MatView);
+		}
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+		ZeroElementFunction(EmptyElement, SymTabView);
+		ReleaseElementFunction(EmptyElement, Idx);
+		ReleaseElementFunction(EmptyElement, Pair);
+		ReleaseElementFunction(EmptyElement, KeySI);
+		ReleaseElementFunction(EmptyElement, U);
+		return Ok;
+	}
 
-		// 跨库质性引用直接以目标对象真实全局超索引作答——同一对象在任意
-		// 知识库中都是同一个 SI 值，不会随引用次数产生多个不同引用。
+	bool CoreKRSFindLocalSymbolForTargetInContext(Element& EES, unsigned int ContextU,
+		unsigned int TargetKRSU, unsigned int TargetObjU, unsigned int& OutLocalSymU)
+	{
+		OutLocalSymU = 0;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		unsigned int SymTabU = 0;
+		Element SymTabView;
+		if (!CoreKRSReadContextSymbolTableView(EES, ContextU, SymTabU, SymTabView)) {
+			return false;
+		}
+		bool Found = false;
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		Element& Pairs = GetEleOrder(SymTabView, 0);
+		for (unsigned int I = 0; I < GetEleOrderSize(Pairs); ++I) {
+			Element& Pr = GetEleOrder(Pairs, I);
+			if (GetEleOrderSize(Pr) < 2) continue;
+			Element& PQ = GetEleOrder(Pr, 0);
+			Element& PM = GetEleOrder(Pr, 1);
+			unsigned int KU = 0, OU = 0;
+			if (CoreKRSDecodeCrossSymbolBlob(PM.KeySpace, PM.Size, KU, OU) &&
+				KU == TargetKRSU && OU == TargetObjU &&
+				SuperIndexToUIntFunction(PQ, U)) {
+				OutLocalSymU = GetUIntElement(U);
+				Found = true;
+				break;
+			}
+		}
+		ReleaseElementFunction(EmptyElement, U);
+		ZeroElementFunction(EmptyElement, SymTabView);
+		return Found;
+	}
+
+	bool CoreKRSResolveKRSContextUInt(Element& Domain, unsigned int TargetKRSU,
+		unsigned int& OutContextU)
+	{
+		OutContextU = 0;
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		Element U;
+		NewUIntElementFunction(EmptyElement, U);
+		if (TargetKRSU == IntentionalitySuperIndex::CoreKRSBaseAnchorUid) {
+			Element& CoreCtx = GetEleOrder(Domain, Environment::CoreKRSSuperIndex);
+			if (SuperIndexSetTest(CoreCtx, SuperIndexSet) && SuperIndexToUIntFunction(CoreCtx, U)) {
+				OutContextU = GetUIntElement(U);
+			}
+			ReleaseElementFunction(EmptyElement, U);
+			return OutContextU != 0;
+		}
+		Element EntrySI, Pair, CtxView;
+		GetUIntElement(U) = TargetKRSU;
+		UIntToSuperIndexFunction(U, EntrySI);
+		NewOrderedPairFunction(EmptyElement, Pair);
+		GetEleOrder(Pair, 0) |= EntrySI;
+		GetEleOrder(Pair, 1) |= GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+		try { ReadCoreKRSDictionariesContextFunction(Pair, CtxView); }
+		catch (...) { ZeroElementFunction(EmptyElement, CtxView); }
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+		if (!NullElementSetTest(CtxView, NullElementSet) &&
+			SuperIndexSetTest(CtxView, SuperIndexSet) &&
+			SuperIndexToUIntFunction(CtxView, U)) {
+			OutContextU = GetUIntElement(U);
+		}
+		ZeroElementFunction(EmptyElement, CtxView);
+		ReleaseElementFunction(EmptyElement, Pair);
+		ReleaseElementFunction(EmptyElement, EntrySI);
+		ReleaseElementFunction(EmptyElement, U);
+		return OutContextU != 0;
+	}
+
+	bool CoreKRSInternCrossSymbolInEntry(Element& Domain, unsigned int EntryU,
+		unsigned int TargetKRSU, unsigned int TargetObjU, unsigned int& OutLocalSymU)
+	{
+		OutLocalSymU = 0;
+		if (EntryU == 0 || TargetKRSU == 0) return false;
+		if (EntryU == TargetKRSU) {
+			OutLocalSymU = TargetObjU;
+			return true;
+		}
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		unsigned int CtxU = 0;
+		if (!CoreKRSResolveKRSContextUInt(Domain, EntryU, CtxU) || CtxU == 0) {
+			return false;
+		}
+		Element& EES = GetEleOrder(Domain, Environment::EES);
+		if (CoreKRSFindLocalSymbolForTargetInContext(EES, CtxU, TargetKRSU, TargetObjU, OutLocalSymU)) {
+			return true;
+		}
+
+		// Ensure Symbol Table local object exists (hooked on Object 4 slot 0x8100)
+		unsigned int SymTabU = 0;
+		unsigned int MaxSymU = IntentionalitySuperIndex::CoreKRSCrossSymbolBase - 1u;
 		{
+			Element SymTabView;
+			if (CoreKRSReadContextSymbolTableView(EES, CtxU, SymTabU, SymTabView)) {
+				Element U;
+				NewUIntElementFunction(EmptyElement, U);
+				Element& Pairs = GetEleOrder(SymTabView, 0);
+				for (unsigned int I = 0; I < GetEleOrderSize(Pairs); ++I) {
+					Element& PQ = GetEleOrder(GetEleOrder(Pairs, I), 0);
+					if (SuperIndexToUIntFunction(PQ, U)) {
+						unsigned int V = GetUIntElement(U);
+						if (V >= IntentionalitySuperIndex::CoreKRSCrossSymbolBase &&
+							V < IntentionalitySuperIndex::CoreKRSCrossSymbolEnd &&
+							V > MaxSymU) {
+							MaxSymU = V;
+						}
+					}
+				}
+				ReleaseElementFunction(EmptyElement, U);
+				ZeroElementFunction(EmptyElement, SymTabView);
+			}
+		}
+
+		if (SymTabU == 0) {
+			// Create Symbol Table object via CoreKRSObjectOpServiceFunction(Op=1)
+			Element P, U;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = 6;
+			UIntNewElementOrderFunction(U, P);
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P, 0)); GetUIntElement(GetEleOrder(P, 0)) = 1u;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P, 1)); GetUIntElement(GetEleOrder(P, 1)) = EntryU;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P, 2)); GetUIntElement(GetEleOrder(P, 2)) = 0u;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P, 3)); GetUIntElement(GetEleOrder(P, 3)) = 0u;
+			const char* Nm = "CrossSymbolTable";
+			GetUIntElement(U) = (unsigned int)strlen(Nm) + 1u;
+			ResizeElementFunction(U, GetEleOrder(P, 4));
+			memcpy(GetEleOrder(P, 4).KeySpace, Nm, strlen(Nm) + 1u);
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P, 5)); GetUIntElement(GetEleOrder(P, 5)) = 0u;
+			bool Created = CoreKRSObjectOpServiceFunction(Domain, P);
+			SymTabU = GetUIntElement(GetEleOrder(P, 5));
+			for (unsigned int I = 0; I < 6; ++I) ReleaseElementFunction(EmptyElement, GetEleOrder(P, I));
+			ReleaseElementFunction(EmptyElement, P);
+			ReleaseElementFunction(EmptyElement, U);
+			if (!Created || SymTabU == 0) return false;
+
+			// Hook 0x8100 -> SI(SymTabU) on Object 4 via Op=3 (Mode=2 SI)
+			Element P2, U2;
+			NewUIntElementFunction(EmptyElement, U2);
+			GetUIntElement(U2) = 7;
+			UIntNewElementOrderFunction(U2, P2);
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P2, 0)); GetUIntElement(GetEleOrder(P2, 0)) = 3u;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P2, 1)); GetUIntElement(GetEleOrder(P2, 1)) = EntryU;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P2, 2)); GetUIntElement(GetEleOrder(P2, 2)) = IntentionalitySuperIndex::ShowStream;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P2, 3)); GetUIntElement(GetEleOrder(P2, 3)) = IntentionalitySuperIndex::CoreKRSCrossSymbolHook;
+			GetUIntElement(U2) = 1; ResizeElementFunction(U2, GetEleOrder(P2, 4)); GetEleOrder(P2, 4).KeySpace[0] = 0;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P2, 5)); GetUIntElement(GetEleOrder(P2, 5)) = 2u;
+			NewUIntElementFunction(EmptyElement, GetEleOrder(P2, 6)); GetUIntElement(GetEleOrder(P2, 6)) = SymTabU;
+			CoreKRSObjectOpServiceFunction(Domain, P2);
+			for (unsigned int I = 0; I < 7; ++I) ReleaseElementFunction(EmptyElement, GetEleOrder(P2, I));
+			ReleaseElementFunction(EmptyElement, P2);
+			ReleaseElementFunction(EmptyElement, U2);
+		}
+
+		unsigned int NewSymU = MaxSymU + 1u;
+		Element Blob, P3, U3;
+		CoreKRSEncodeCrossSymbolBlob(TargetKRSU, TargetObjU, Blob);
+		NewUIntElementFunction(EmptyElement, U3);
+		GetUIntElement(U3) = 7;
+		UIntNewElementOrderFunction(U3, P3);
+		NewUIntElementFunction(EmptyElement, GetEleOrder(P3, 0)); GetUIntElement(GetEleOrder(P3, 0)) = 3u;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(P3, 1)); GetUIntElement(GetEleOrder(P3, 1)) = EntryU;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(P3, 2)); GetUIntElement(GetEleOrder(P3, 2)) = SymTabU;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(P3, 3)); GetUIntElement(GetEleOrder(P3, 3)) = NewSymU;
+		GetEleOrder(P3, 4) &= Blob;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(P3, 5)); GetUIntElement(GetEleOrder(P3, 5)) = 0u;
+		NewUIntElementFunction(EmptyElement, GetEleOrder(P3, 6)); GetUIntElement(GetEleOrder(P3, 6)) = 0u;
+		bool PutOk = CoreKRSObjectOpServiceFunction(Domain, P3);
+		for (unsigned int I = 0; I < 7; ++I) ReleaseElementFunction(EmptyElement, GetEleOrder(P3, I));
+		ReleaseElementFunction(EmptyElement, P3);
+		ReleaseElementFunction(EmptyElement, U3);
+		if (!PutOk) return false;
+
+		OutLocalSymU = NewSymU;
+		return true;
+	}
+
+	bool CoreKRSQualityXrefServiceFunction(Element& Domain, Element& Range)
+	{
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		if (GetEleOrderSize(Range) < 3) return false;
+		unsigned int EntryU = GetUIntElement(GetEleOrder(Range, 0));
+		unsigned int TargetEntryU = GetUIntElement(GetEleOrder(Range, 1));
+		unsigned int TargetObjU = GetUIntElement(GetEleOrder(Range, 2));
+		if (EntryU == 0 || TargetEntryU == 0) return false;
+
+		// Ensure dependency recorded if TargetEntryU is a non-kernel plugin KB
+		if (TargetEntryU != EntryU && TargetEntryU != IntentionalitySuperIndex::CoreKRSBaseAnchorUid) {
+			Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+			Element U, EntrySI, TargetSI, Pair;
+			NewUIntElementFunction(EmptyElement, U);
+			GetUIntElement(U) = EntryU; UIntToSuperIndexFunction(U, EntrySI);
+			GetUIntElement(U) = TargetEntryU; UIntToSuperIndexFunction(U, TargetSI);
+			NewOrderedPairFunction(EmptyElement, Pair);
+			GetEleOrder(Pair, 0) |= EntrySI;
+			GetEleOrder(Pair, 1) |= TargetSI;
+			try { LoginCoreKRSDependFunction(Pair, Dictionaries); }
+			catch (...) {}
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(Pair, 1));
+			ReleaseElementFunction(EmptyElement, Pair);
+			ReleaseElementFunction(EmptyElement, TargetSI);
+			ReleaseElementFunction(EmptyElement, EntrySI);
+			ReleaseElementFunction(EmptyElement, U);
+		}
+
+		unsigned int LocalSymU = 0;
+		if (!CoreKRSInternCrossSymbolInEntry(Domain, EntryU, TargetEntryU, TargetObjU, LocalSymU)) {
+			return false;
+		}
+		if (GetEleOrderSize(Range) > 3) {
 			Element SU;
 			NewUIntElementFunction(EmptyElement, SU);
-			SuperIndexToUIntFunction(TargetSI, SU);
-			if (GetEleOrderSize(Range) > 3) GetEleOrder(Range, 3) &= SU;
-			ReleaseElementFunction(EmptyElement, SU);
+			GetUIntElement(SU) = LocalSymU;
+			ReleaseElementFunction(EmptyElement, GetEleOrder(Range, 3));
+			GetEleOrder(Range, 3) &= SU;
 		}
-		ReleaseElementFunction(EmptyElement, TargetSI);
-		ZeroElementFunction(EmptyElement, TargetEntrySI);
-		ReleaseElementFunction(EmptyElement, Tok1SI);
-		ReleaseElementFunction(EmptyElement, ParaPair);
-		ZeroElementFunction(EmptyElement, ContextSI);
-		ReleaseIntentionalitySuperIndexDictionariesFunction(EmptyElement, ISID);
-		ReleaseElementFunction(EmptyElement, FolderAddress);
-		ReleaseElementFunction(EmptyElement, EntrySuperIndex);
-		ReleaseElementFunction(EmptyElement, UIntElement);
-		} catch (Element&) { return false; } catch (...) { return false; }
 		return true;
-		} catch (Element&) { return false; }
-		catch (unsigned int) { return false; }
-		catch (...) { return false; }
 	}
 
 	// ===== 质料类型查询（质料类型知识库标注） =====
@@ -6489,9 +6750,26 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			return ok;
 		};
 
-		// 质性对象定位：本库语境直读，失败则符号→依赖DFS。
+		// 质性对象定位：本库语境直读，失败则经统一跨库符号表 <LocalSym> -> <TargetKRS, TargetObj> 定位目标库语境读取（并兼容遗留符号表）。
 		Element Obj;
+		unsigned int HostCtxU = 0;
+		if (SuperIndexToUIntFunction(ContextSI, UIntElement)) HostCtxU = GetUIntElement(UIntElement);
+		unsigned int ObjOwnerCtxU = HostCtxU;
 		CoreKRSContextReadObject(Domain, ContextSI, QSIEle, Obj);
+		if (NullElementSetTest(Obj, NullElementSet) && HostCtxU != 0) {
+			unsigned int TargetKRSU = 0, TargetObjU = 0, TargetCtxU = 0;
+			if (CoreKRSResolveCrossSymbolInContext(GetEleOrder(Domain, Environment::EES),
+				HostCtxU, QU, TargetKRSU, TargetObjU) &&
+				CoreKRSResolveKRSContextUInt(Domain, TargetKRSU, TargetCtxU)) {
+				Element TCtxSI, TObjSI;
+				GetUIntElement(UIntElement) = TargetCtxU; UIntToSuperIndexFunction(UIntElement, TCtxSI);
+				GetUIntElement(UIntElement) = TargetObjU; UIntToSuperIndexFunction(UIntElement, TObjSI);
+				CoreKRSContextReadObject(Domain, TCtxSI, TObjSI, Obj);
+				ObjOwnerCtxU = TargetCtxU;
+				ReleaseElementFunction(EmptyElement, TObjSI);
+				ReleaseElementFunction(EmptyElement, TCtxSI);
+			}
+		}
 		if (NullElementSetTest(Obj, NullElementSet)) {
 			unsigned int Dep0 = 0; Element Tgt0;
 			if (LookupSym(QSIEle, Dep0, Tgt0)) {
@@ -6516,9 +6794,27 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				Element& PQ = GetEleOrder(Pr, 0);
 				Element& PM = GetEleOrder(Pr, 1);
 				bool Annot = false;
-				GetEleOrder(ParaPair, 0) |= PQ; GetEleOrder(ParaPair, 1) |= MatTypeSI;
-				ElementEqualFunction(ParaPair, BoolE);
-				Annot = GetBoolElement(BoolE);
+				unsigned int PQU = 0;
+				if (SuperIndexToUIntFunction(PQ, UIntElement)) PQU = GetUIntElement(UIntElement);
+				if (TypeEntryU == EntryU || ObjOwnerCtxU == 0) {
+					GetEleOrder(ParaPair, 0) |= PQ; GetEleOrder(ParaPair, 1) |= MatTypeSI;
+					ElementEqualFunction(ParaPair, BoolE);
+					Annot = GetBoolElement(BoolE);
+				}
+				if (!Annot && ObjOwnerCtxU != 0) {
+					unsigned int K1 = 0, O1 = 0;
+					if (CoreKRSResolveCrossSymbolInContext(GetEleOrder(Domain, Environment::EES),
+						ObjOwnerCtxU, PQU, K1, O1)) {
+						if ((TypeEntryU == 0 || K1 == TypeEntryU) && O1 == MatTypeU) Annot = true;
+					}
+					else if (PQU == MatTypeU) {
+						unsigned int TypeCtxU = 0;
+						if (TypeEntryU != 0 && CoreKRSResolveKRSContextUInt(Domain, TypeEntryU, TypeCtxU) &&
+							TypeCtxU == ObjOwnerCtxU) {
+							Annot = true;
+						}
+					}
+				}
 				if (!Annot) {
 					unsigned int D1 = 0; Element T1;
 					if (LookupSym(PQ, D1, T1)) {
@@ -6529,7 +6825,21 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 					}
 				}
 				if (!Annot || PM.KeySpace == nullptr) continue;
-				// 命中标注槽——质料即类型对象（同域SI / 符号SI / UInt 编码）。
+				// 命中标注槽——质料即类型对象（同库直读 / 统一跨库符号表解析 / 遗留符号表 / UInt 编码）。
+				unsigned int PMU = 0;
+				bool PMIsSI = (PM.Size >= 1 && PM.Size <= 4 && SuperIndexToUIntFunction(PM, UIntElement));
+				if (PMIsSI) PMU = GetUIntElement(UIntElement);
+				if (PMIsSI && ObjOwnerCtxU != 0) {
+					unsigned int K2 = 0, O2 = 0;
+					if (CoreKRSResolveCrossSymbolInContext(GetEleOrder(Domain, Environment::EES),
+						ObjOwnerCtxU, PMU, K2, O2)) {
+						if (TypeEntryU == 0 || K2 == TypeEntryU) {
+							for (unsigned int k = 0; k < 4 && !TypeU; k++) {
+								if (O2 == TypeUs[k]) { TypeU = k + 1; TypeSIU = TypeUs[k]; break; }
+							}
+						}
+					}
+				}
 				for (unsigned int k = 0; k < 4 && !TypeU; k++) {
 					GetEleOrder(ParaPair, 0) |= PM; GetEleOrder(ParaPair, 1) |= TypeSIs[k];
 					ElementEqualFunction(ParaPair, BoolE);
@@ -8571,7 +8881,9 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			bool AutoMount = JsonReadBoolField(Content, P, ObjEnd, "autoMount", true);
 			bool IsLocalized = JsonReadBoolField(Content, P, ObjEnd, "isLocalized", true);
 			unsigned int AnchorUid = JsonReadUIntField(Content, P, ObjEnd, "anchorUid", 0);
-			if (AnchorUid != 0 && IsLocalized && !CoreKRSIsEntrySeed(AnchorUid)) {
+			if (AnchorUid != 0 &&
+				AnchorUid != IntentionalitySuperIndex::CoreKRSBaseAnchorUid &&
+				IsLocalized && !CoreKRSIsEntrySeed(AnchorUid)) {
 				std::string Name = JsonReadStrField(Content, P, ObjEnd, "name");
 				if (Name.empty()) Name = JsonReadStrField(Content, P, ObjEnd, "kbId");
 				std::string Folder = JsonReadStrField(Content, P, ObjEnd, "localFolder");

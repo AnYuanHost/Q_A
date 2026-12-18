@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_KBSyncPullKB_Demo Unlimited Common
+DemoId String KBSync_Demo_KRS__KBSyncPullKB Unlimited Common
+DemoTitleS String KBSyncPullKB_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String kbsync_pull_kb_decomp Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String KBSyncPullKBSource Unlimited Common
+S1_DummyIn String DummyVal_KBSyncPullKBSource Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:KBSyncPullKBPrimary=KBSyncPullKBPrimary_DbgReplace@0,KBSyncPullKBRetry=KBSyncPullKBRetry_DbgReplace@0 Unlimited Common
+Step1VerSpec String out:SyncSrcOut=500;stubs:KBSyncPullKBPrimary=1,KBSyncPullKBRetry=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

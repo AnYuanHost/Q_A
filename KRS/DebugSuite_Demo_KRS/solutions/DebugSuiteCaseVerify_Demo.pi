@@ -1,0 +1,16 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_DebugSuiteCaseVerify_Demo Unlimited Common
+DemoId String DebugSuite_Demo_KRS__DebugSuiteCaseVerify Unlimited Common
+DemoTitleS String DebugSuiteCaseVerify_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String dbgsuite_case_verify_split Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String DebugSuiteCaseVerifySource Unlimited Common
+S1_DummyIn String DummyVal_DebugSuiteCaseVerifySource Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String stubs:DebugSuiteAuditStep=DebugSuiteAuditStep_DbgReplace@25 Unlimited Common
+Step1VerSpec String out:SuiteVerifyOut=25;stubs:DebugSuiteAuditStep=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

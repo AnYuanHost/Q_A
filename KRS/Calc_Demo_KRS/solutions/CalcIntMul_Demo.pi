@@ -1,0 +1,17 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_CalcIntMul_Demo Unlimited Common
+DemoId String Calc_Demo_KRS__CalcIntMul Unlimited Common
+DemoTitleS String CalcIntMul_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String calc-decomp-mul Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String CalcIntMul Unlimited Common
+S1_OperandA String S1_OperandA Unlimited Login
+S1_OperandB String S1_OperandB Unlimited Login
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_OperandA=6,OperandA=6,S1_OperandB=7,OperandB=7;stubs:CalcResultForm=CalcResultForm_DbgReplace Unlimited Common
+Step1VerSpec String out:OperandResult=42;stubs:CalcResultForm=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

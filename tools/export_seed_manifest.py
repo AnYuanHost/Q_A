@@ -72,7 +72,12 @@ def main():
 
     cat_path = os.path.join(src_krs, "Data", "KB_Registry", "kb_catalog.json")
     cat = json.load(open(cat_path, "r", encoding="utf-8"))
-    seed_entries = [json.loads(json.dumps(e)) for e in cat.get("entries", []) if e.get("isSeed")]
+    kernel_entries = [json.loads(json.dumps(e)) for e in cat.get("entries", []) if e.get("kbId") == "KRS_Base" or e.get("isKernel")]
+    seed_entries = [
+        json.loads(json.dumps(e))
+        for e in cat.get("entries", [])
+        if e.get("isSeed") and not e.get("isKernel") and e.get("kbId") != "KRS_Base"
+    ]
     seed_ids = [e["kbId"] for e in seed_entries]
 
     # 1. Copy KRS_Base + 19 Seed KBs
@@ -129,7 +134,7 @@ def main():
     seed_catalog = {
         "schemaVersion": 1,
         "packageMode": "pure-seed",
-        "entries": seed_entries,
+        "entries": kernel_entries + seed_entries,
     }
     pub.write_utf8_nobom(
         os.path.join(dst_reg_dir, "kb_catalog.json"),

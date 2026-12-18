@@ -1,0 +1,17 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+DemoSeedIn String Seed_CategoryBoundaryAdjudicate_Demo Unlimited Common
+DemoId String CategoryService_Demo_KRS__CategoryBoundaryAdjudicate Unlimited Common
+DemoTitleS String CategoryBoundaryAdjudicate_Demo Unlimited Common
+DemoTotalU UInt 1 Unlimited Common
+DemoStageSeq String DemoStageSeq Unlimited Login
+DemoPassedSteps String DemoPassedSteps Unlimited Login
+Step1Key String cat_boundary_adjudicate_decomp Unlimited Common
+Step1Prep String Step1Prep Unlimited Login
+Step1Prob String CategoryBoundaryAdjudicate Unlimited Common
+S1_TargetEntry String S1_TargetEntry Unlimited Login
+S1_QuerySymbol String ServicePack Unlimited Common
+S1_Out String S1_Out Unlimited Login
+Step1Spec String args:S1_TargetEntry=65623,TargetEntry=65623,S1_Out=0;stubs:CategoryCheckDispatch=CategoryCheckDispatch_DbgReplace@2 Unlimited Common
+Step1VerSpec String out:VerdictCode=2;slots:AdjProbeOk=1,ChildVerdict=2;stubs:CategoryCheckDispatch=1 Unlimited Common
+Step1Ok String Step1Ok Unlimited Login

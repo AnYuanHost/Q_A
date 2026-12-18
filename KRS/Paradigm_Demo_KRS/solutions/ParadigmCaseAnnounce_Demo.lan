@@ -1,0 +1,28 @@
+{
+	ParadigmCaseAnnounce_Demo
+	( DemoSeedIn )
+	DemoPassedSteps
+	Pending
+}
+{
+	DemoStageBegin
+	( DemoId DemoTitleS DemoTotalU )
+	DemoStageSeq
+	Tractable
+	DemoThrowPrepare
+	( DemoId Step1Key Step1Prob Step1Spec )
+	Step1Prep
+	TraUntractable
+	ParadigmCaseAnnounce
+	( S1_CaseNo S1_Expected )
+	S1_Out
+	Untractable
+	DemoSolveVerify
+	( DemoId Step1Key S1_Out Step1VerSpec )
+	Step1Ok
+	TraUntractable
+	DemoStageFinalize
+	( DemoId DemoTotalU )
+	DemoPassedSteps
+	TraUntractable
+}
