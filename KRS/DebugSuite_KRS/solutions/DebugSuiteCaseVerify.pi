@@ -1,0 +1,4 @@
+EmptyElement EmptyElement Null Unlimited Common
+ScopeInDbs String Slot_ScopeInDbs_DbsCaseVer Unlimited Login
+ScopeCopyDbs String Slot_ScopeCopyDbs_DbsCaseVer Unlimited Login
+VerifyResDbs String Slot_VerifyResDbs_DbsCaseVer Unlimited Login

@@ -1,0 +1,14 @@
+{
+  "kbId": "GitHubNetLeft_KRS",
+  "name": "GitHub网络左翼推演知识库",
+  "layer": "L2-Left",
+  "offset": "0x9F0000",
+  "semver": "1.3.0",
+  "solution": "GitHubNetLeftCompute",
+  "constVal": 300,
+  "dependKBIds": [
+    "Bootstrap_KRS",
+    "Constant_KRS",
+    "GitHubNetHub_KRS"
+  ]
+}

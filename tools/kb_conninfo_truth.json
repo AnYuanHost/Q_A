@@ -735,6 +735,31 @@
   "has_script": false
  },
  {
+  "lib": "GitHub远端同步演示知识库",
+  "has_intent": false,
+  "has_script": true
+ },
+ {
+  "lib": "GitHub网络中枢枢纽知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "GitHub网络左翼推演知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "GitHub网络右翼校验知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "GitHub网络顶层编排知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
   "lib": "映射概述知识库",
   "has_intent": true,
   "has_script": true
@@ -905,8 +930,13 @@
   "has_script": true
  },
  {
-  "lib": "GitHub远端同步演示知识库",
-  "has_intent": false,
+  "lib": "调试方案群知识库",
+  "has_intent": true,
+  "has_script": true
+ },
+ {
+  "lib": "调试方案群调试知识库",
+  "has_intent": true,
   "has_script": true
  }
 ]

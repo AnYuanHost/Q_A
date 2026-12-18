@@ -1,0 +1,14 @@
+{
+  "kbId": "GitHubNetHub_KRS",
+  "name": "GitHub网络中枢枢纽知识库",
+  "layer": "L1",
+  "offset": "0x9E0000",
+  "semver": "1.3.0",
+  "solution": "GitHubNetHubCompute",
+  "constVal": 20,
+  "dependKBIds": [
+    "Bootstrap_KRS",
+    "Constant_KRS",
+    "GitHubSyncDemo_KRS"
+  ]
+}

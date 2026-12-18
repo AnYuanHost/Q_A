@@ -1,0 +1,18 @@
+{
+  "kbId": "GitHubNetTop_KRS",
+  "name": "GitHub网络顶层编排知识库",
+  "depends": [
+    65595,
+    65618
+  ],
+  "dependKBIds": [
+    "Bootstrap_KRS",
+    "Constant_KRS",
+    "GitHubNetLeft_KRS",
+    "GitHubNetRight_KRS",
+    "GitHubNetHub_KRS"
+  ],
+  "domain": "dom.github.net.top",
+  "summary": "GitHub网络顶层编排知识库（L3-Top，v1.3.0）：5库4层菱形+跨层跳边依赖网络节点，归档方案 GitHubNetTopSolve，上游依赖 ['Bootstrap_KRS', 'Constant_KRS', 'GitHubNetLeft_KRS', 'GitHubNetRight_KRS', 'GitHubNetHub_KRS']。",
+  "keywordsText": "GitHubNetTop_KRS GitHub网络顶层编排知识库 GitHubNetTopSolve L3-Top GitHub Release 复杂依赖网络 拓扑加载 级联卸载"
+}

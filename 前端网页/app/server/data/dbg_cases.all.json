@@ -1599,7 +1599,51 @@
         "SolutionOverviewAuditStep"
       ],
       "note": "检验解决方案概述知识库 SolutionOverviewMaintain 拆分为 SolutionOverviewAuditStep 全量解决方案概述与脚本手册完备性审计子任务并收敛。"
+    },
+    {
+      "id": "dbgsuite_group_inspect_split",
+      "owner": "DebugSuite_Debug_KRS",
+      "targetKb": "DebugSuite_KRS",
+      "name": "DebugSuiteGroupInspectSource",
+      "stem": "DebugSuiteGroupInspectSource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "DebugSuiteResolveGroupStep": {
+          "stem": "DebugSuiteResolveGroupStep_DbgReplace",
+          "out": 15
+        }
+      },
+      "expect": {
+        "SuiteGroupOut": 16
+      },
+      "expectStubs": [
+        "DebugSuiteResolveGroupStep"
+      ],
+      "note": "检验调试方案群知识库 DebugSuiteGroupInspect 枚举全部 DbgReplace 替换桩名录后拆分为 DebugSuiteResolveGroupStep 父方案契约联查子任务并汇聚（1+15=16）。"
+    },
+    {
+      "id": "dbgsuite_case_verify_split",
+      "owner": "DebugSuite_Debug_KRS",
+      "targetKb": "DebugSuite_KRS",
+      "name": "DebugSuiteCaseVerifySource",
+      "stem": "DebugSuiteCaseVerifySource",
+      "rounds": 160,
+      "args": {},
+      "stubs": {
+        "DebugSuiteAuditStep": {
+          "stem": "DebugSuiteAuditStep_DbgReplace",
+          "out": 25
+        }
+      },
+      "expect": {
+        "SuiteVerifyOut": 25
+      },
+      "expectStubs": [
+        "DebugSuiteAuditStep"
+      ],
+      "note": "检验调试方案群知识库 DebugSuiteCaseVerify 拆分为 DebugSuiteAuditStep 解决方案群与手册完备性审计子任务并收敛。"
     }
   ],
-  "count": 75
+  "count": 77
 }

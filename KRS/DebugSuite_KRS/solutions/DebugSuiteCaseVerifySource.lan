@@ -1,0 +1,16 @@
+{
+	DebugSuiteCaseVerifySource
+	( DummyIn )
+	SuiteVerifyOut
+	Pending
+}
+{
+	CopyElement
+	VerifyScopeDbs
+	CopyScopeDbsSrc
+	Tractable
+	DebugSuiteCaseVerify
+	( CopyScopeDbsSrc )
+	SuiteVerifyOut
+	Untractable
+}

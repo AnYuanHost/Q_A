@@ -151,7 +151,10 @@ namespace Q_A {
 	// ===== 外部条目字典配置（kb_catalog.json）与内核 65558 种子解耦接口 =====
 	void CoreKRSMarkEntryAsSeed(unsigned int EntryU, bool IsSeed);
 	bool CoreKRSIsEntrySeed(unsigned int EntryU);
+	void CoreKRSSetDeferNonSeedCatalogMount(bool Defer);
 	unsigned int CoreKRSMountAutoCatalogEntries(Element& Domain);
+	unsigned int CoreKRSMountDeferredCatalogEntries(Element& Domain,
+		const volatile bool* AbortFlag = nullptr, unsigned int YieldEveryN = 2);
 	bool CoreKRSCatalogEnsureInMemoryEntry(Element& Domain, unsigned int EntryU,
 		const std::string& NameUtf8, const std::string& Folder,
 		const std::string& Relative, unsigned int DictSIU,

@@ -286,15 +286,17 @@
         "dependKBIds": []
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "e8851009da8fb210a764920f834fca5cb5c8215efd9b0a7ce8f09ac0f2f825e9",
-        "packageSha256": "b8b330216fd0d46106a9b038092859cd256ab02adf493ddd0fa4d93674792f50",
-        "releaseTag": "kb-Epi_Schema_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Schema_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Schema_KRS-v1.0.0-r1/Epi_Schema_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "85fe46a44a2084ac710018768520ced9786342ecbfd41b641200647c85176d65",
+        "packageSha256": "3713d6cb60ba218c24337969a495d25a9729147f559b2c3ee383680036824dce",
+        "releaseTag": "kb-Epi_Schema_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Schema_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Schema_KRS-v1.1.0-r2/Epi_Schema_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Schema_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Schema_KRS/objects/objects.json",
+        "docsPath": "src/Epi_Schema_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -332,15 +334,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "90c371d050c60348efca19fd46188ca2e3e8bdb01a2741fead07e299ed4cbf82",
-        "packageSha256": "bf0406dd2834adaed73f123334d3377ac20eace903db52b244b01dc07dd1c90e",
-        "releaseTag": "kb-Epi_Sources_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Sources_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Sources_KRS-v1.0.0-r1/Epi_Sources_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "70786e70bd793b73d8a0c4d18cf10b76f828943133ead2a83e3bea81392283d4",
+        "releaseTag": "kb-Epi_Sources_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Sources_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Sources_KRS-v1.1.0-r2/Epi_Sources_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Sources_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Sources_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -380,15 +383,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "baa1d49684739da2768a65d24094a072a23a9c7a878471e61de312966b03b644",
-        "packageSha256": "d96ce3c5ab4937d0c7d0ab4946ed673715d1ca5e56473e9fe950eda0ce1ea5e3",
-        "releaseTag": "kb-Epi_Arguments_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Arguments_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Arguments_KRS-v1.0.0-r1/Epi_Arguments_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "61865ed40103b1660cc14d781b4fec029acc136ba8a76502e2e65c4eda2ba007",
+        "releaseTag": "kb-Epi_Arguments_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Arguments_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Arguments_KRS-v1.1.0-r2/Epi_Arguments_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Arguments_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Arguments_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -426,15 +430,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "a1bd12498a3544dd871245374d45177f179fb589073670b4df49326f83749918",
-        "packageSha256": "ab509fe945a3b259e62dbcb33ffd1d45679a9804106b401268b7076549227b87",
-        "releaseTag": "kb-Epi_Concepts_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Concepts_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Concepts_KRS-v1.0.0-r1/Epi_Concepts_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "65956b769982e02093749b604bc06d7e3e678db071568084f54fb94b246ac0fd",
+        "releaseTag": "kb-Epi_Concepts_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Concepts_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Concepts_KRS-v1.1.0-r2/Epi_Concepts_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Concepts_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Concepts_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -478,15 +483,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "70d77f688499c164165efff96e67a117df28889af8a6eab6e7bdb0ff4840aca5",
-        "packageSha256": "be8a901df6e57ecc6e8aa8db6e9aa2df3c1c664d427fb56c42d720689343ef5b",
-        "releaseTag": "kb-Epi_Rationalism_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Rationalism_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Rationalism_KRS-v1.0.0-r1/Epi_Rationalism_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "fe04089bfa63298489bcb2347895684575d5ed1513cebc1ba1f89e75818e1b82",
+        "releaseTag": "kb-Epi_Rationalism_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Rationalism_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Rationalism_KRS-v1.1.0-r2/Epi_Rationalism_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Rationalism_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Rationalism_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -528,15 +534,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "b9c4073129a28d069b6dc913ec7740f1d3bff2f82e9be2820d10a0b8eea63d4d",
-        "packageSha256": "4213c8ac32786a40fac5eea9d8604155d27c107f1c8f5d75e475a239e467de19",
-        "releaseTag": "kb-Epi_Empiricism_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Empiricism_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Empiricism_KRS-v1.0.0-r1/Epi_Empiricism_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "03a4b26f53d39f081e54f219dc9db56548067b3e0243ab1a70db46c00dd79de7",
+        "releaseTag": "kb-Epi_Empiricism_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Empiricism_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Empiricism_KRS-v1.1.0-r2/Epi_Empiricism_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Empiricism_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Empiricism_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -576,15 +583,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "ac74bc6f23c8706f40f897e26a41f464eb650eef8d77fb666785c7975d161e64",
-        "packageSha256": "79c2407f03834cf16ae259d5fbd2f57a09f22a57991de7cda2051fd19b9c61f1",
-        "releaseTag": "kb-Epi_Kant_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Kant_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Kant_KRS-v1.0.0-r1/Epi_Kant_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "40fc0f33da851997c381616a43b0dd32ba0bc804ce5a60f100d55e6e5f192841",
+        "releaseTag": "kb-Epi_Kant_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Kant_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Kant_KRS-v1.1.0-r2/Epi_Kant_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Kant_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Kant_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -624,15 +632,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "43ef4f64290fba44112ff0a00b168ae0cf7e865e356277795e40d4e051d83582",
-        "packageSha256": "2fb5ce6f7da8f94c70e7d20074b7ce2dc2f6453d806f5dd511dc586ec8cf4c4e",
-        "releaseTag": "kb-Epi_ChineseClassical_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_ChineseClassical_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_ChineseClassical_KRS-v1.0.0-r1/Epi_ChineseClassical_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "806aaae544ec561d188ecaf856bcb848ea75d3aa03158e4d3b5ed7ab5f248d9e",
+        "releaseTag": "kb-Epi_ChineseClassical_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_ChineseClassical_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_ChineseClassical_KRS-v1.1.0-r2/Epi_ChineseClassical_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_ChineseClassical_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_ChineseClassical_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -676,15 +685,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "d5b8b67e99f8589e9e0f3437edd4449f9175d49d5a4d07ef82cdd888ff4a03a7",
-        "packageSha256": "822fabdaec2a712c829fc8ee71a6eaa5079b8a4af5271e228cc678fe602109b5",
-        "releaseTag": "kb-Epi_Nyaya_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Nyaya_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Nyaya_KRS-v1.0.0-r1/Epi_Nyaya_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "5caebdd60024c3e0610391e55ba9b977c97bb7ea21b5514e7b09d2c54f51cf48",
+        "releaseTag": "kb-Epi_Nyaya_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Nyaya_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Nyaya_KRS-v1.1.0-r2/Epi_Nyaya_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Nyaya_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Nyaya_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -724,15 +734,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "27362866c0bafad0c77aa474e2432ed9690e0629c0546f64580ff9e98f012973",
-        "packageSha256": "42ca9fda74f6ff1777ff3c2fd496b6a2580d3039338492137f62c86914c26a7d",
-        "releaseTag": "kb-Epi_Buddhist_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Buddhist_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Buddhist_KRS-v1.0.0-r1/Epi_Buddhist_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "c8f31028d0e15e467fe509698f098d247fc9ce59592e4298dd0bde587c1a10a0",
+        "releaseTag": "kb-Epi_Buddhist_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Buddhist_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Buddhist_KRS-v1.1.0-r2/Epi_Buddhist_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Buddhist_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Buddhist_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -777,15 +788,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "3f3822bbd40ce1c716e207873af2c21031301ef65cd947dbdbeab2423fb2eb92",
-        "packageSha256": "6f110973812c055038bb8f8fe593c56eadf67925caca459afd9c36cb6a26faab",
-        "releaseTag": "kb-Epi_Knowledge_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Knowledge_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Knowledge_KRS-v1.0.0-r1/Epi_Knowledge_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "1411849af7496fe41a293ec1afad7b119a10bb17909e55797294053e7d3b93b8",
+        "releaseTag": "kb-Epi_Knowledge_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Knowledge_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Knowledge_KRS-v1.1.0-r2/Epi_Knowledge_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Knowledge_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Knowledge_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -830,15 +842,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "35a0ceeaba8fea4825bd89ca5d6d94774f88d144cd802deaeace991c15cf7c72",
-        "packageSha256": "d4e76feae0ca740d2b52e1e81a01ce5acad23d07cff7c8ebf63f52a71ddff428",
-        "releaseTag": "kb-Epi_Justification_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Justification_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Justification_KRS-v1.0.0-r1/Epi_Justification_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "676d64af0737f8f931ef61214ae6c947d77efb890d1c77162c3675e8bafcbdb1",
+        "releaseTag": "kb-Epi_Justification_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Justification_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Justification_KRS-v1.1.0-r2/Epi_Justification_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Justification_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Justification_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -881,15 +894,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "a9b2e0a34085f4f467e2647e1643759af83c800432728bddac6eb91e12f51915",
-        "packageSha256": "268da36d7a3131c1468c10c5f30fd67cd88b73401929fc487965a55a8cf4b2ee",
-        "releaseTag": "kb-Epi_SourcesOfKnowing_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_SourcesOfKnowing_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_SourcesOfKnowing_KRS-v1.0.0-r1/Epi_SourcesOfKnowing_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "5c7d1b4c319c4cf0aa15a6d5321f639a1b1e24fbd90f839780847607e63d1ac8",
+        "releaseTag": "kb-Epi_SourcesOfKnowing_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_SourcesOfKnowing_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_SourcesOfKnowing_KRS-v1.1.0-r2/Epi_SourcesOfKnowing_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_SourcesOfKnowing_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_SourcesOfKnowing_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -932,15 +946,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "ae9fb0689b7741a65facf2bf2d25384bdd9ddcd0b2e3435cb94537fabbb0e24b",
-        "packageSha256": "c8579bf27024b00ae8277b7c776b40c546254c52b638746ef00275eb63f4780c",
-        "releaseTag": "kb-Epi_Naturalized_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Naturalized_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Naturalized_KRS-v1.0.0-r1/Epi_Naturalized_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "6d74f844452dd7db213919b42c8bdc9a45e1902859826e0796098c3248f05c55",
+        "releaseTag": "kb-Epi_Naturalized_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Naturalized_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Naturalized_KRS-v1.1.0-r2/Epi_Naturalized_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Naturalized_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Naturalized_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -988,15 +1003,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "8faf7453d84d09af9ce2685bb9e28dbed82db46028462e02bf8c0b00cfc09e8f",
-        "packageSha256": "9065687e992949019261b50b5e50772cb9ae1e6391e7586499eb3602f6d464f8",
-        "releaseTag": "kb-Epi_CompareJustification_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_CompareJustification_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_CompareJustification_KRS-v1.0.0-r1/Epi_CompareJustification_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "31b77052aa52526a071d1d8208030a311a018f870e6dcd649cc67993b42956a8",
+        "releaseTag": "kb-Epi_CompareJustification_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_CompareJustification_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_CompareJustification_KRS-v1.1.0-r2/Epi_CompareJustification_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_CompareJustification_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_CompareJustification_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1044,15 +1060,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "d121ba58947c9492d5c70d4c2df88388545d2f69cdcf93a8d1f6b4a802bcca54",
-        "packageSha256": "a54b45d567d89c5e27cf80c190da8ad80ef1dae31c17ba225ef22669496a5d22",
-        "releaseTag": "kb-Epi_CompareSources_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_CompareSources_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_CompareSources_KRS-v1.0.0-r1/Epi_CompareSources_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "33d8c9d3e4eedf2b18411de8660b20794e09ed0bde91910918b485ebc3b3eac2",
+        "releaseTag": "kb-Epi_CompareSources_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_CompareSources_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_CompareSources_KRS-v1.1.0-r2/Epi_CompareSources_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_CompareSources_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_CompareSources_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1093,15 +1110,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "0e5b3cf75f32cd45ddb4a555bc26e857376d51cff885b84521c4bff213cbde3e",
-        "packageSha256": "1b2d713b8e4b38586970026450add82fbe78d544f3410dce9e19799985249fe9",
-        "releaseTag": "kb-Epi_Explorer_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Explorer_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Explorer_KRS-v1.0.0-r1/Epi_Explorer_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "376addd14db694cbf3f502547b6f73ecb81670e1895910317a9b043f8f16cc65",
+        "releaseTag": "kb-Epi_Explorer_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Explorer_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Explorer_KRS-v1.1.0-r2/Epi_Explorer_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Explorer_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Explorer_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1139,15 +1157,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "93953bd21a4148e49c29378cf6a62ddf4fc1aa90fdd5ce025c1430de2579fe82",
-        "packageSha256": "1ca73d9adb1e4e0186179eeab18d53874cd71fc759aa28378cff7b63e640f462",
-        "releaseTag": "kb-Epi_Questions_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_Questions_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Questions_KRS-v1.0.0-r1/Epi_Questions_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "6893cb8cc1de9316a4d59ab7d3409b54c840447b71515a23150c2112bc835aea",
+        "releaseTag": "kb-Epi_Questions_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_Questions_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_Questions_KRS-v1.1.0-r2/Epi_Questions_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_Questions_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_Questions_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1187,15 +1206,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "de173fb3366abeac2e1de721c2182a07b3f26946034f59a9cf2c53cf20ad690c",
-        "packageSha256": "03c5db7e752d5e859f0ce5e1957fd2e46d56060b9fffda46102989949eb81d09",
-        "releaseTag": "kb-Epi_IntentionalSchema_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_IntentionalSchema_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_IntentionalSchema_KRS-v1.0.0-r1/Epi_IntentionalSchema_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "62a0b24287d271d12ad602ab3d6ed00fbf0576e82a88230631ca10d8d1d639c2",
+        "packageSha256": "3c437867fb3a476c45648b87791efa5e6dcb2689b84503286339e56b373ccc96",
+        "releaseTag": "kb-Epi_IntentionalSchema_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_IntentionalSchema_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_IntentionalSchema_KRS-v1.1.0-r2/Epi_IntentionalSchema_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_IntentionalSchema_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_IntentionalSchema_KRS/objects/objects.json",
+        "docsPath": "src/Epi_IntentionalSchema_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1237,15 +1258,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "fc488001a7dfa94b755b739c7d33974af64d768b53b6d639290109b4f4d39d97",
-        "packageSha256": "c06c55a6d171c2c1f08ef773f500966f2af409e3363576f3faaf70a450b59bb5",
-        "releaseTag": "kb-Epi_CognitiveActs_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_CognitiveActs_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_CognitiveActs_KRS-v1.0.0-r1/Epi_CognitiveActs_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "e8b43f9fbaccb851452198041e2223ce3c0c991be4b5068053fc3b9b80e268c5",
+        "releaseTag": "kb-Epi_CognitiveActs_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_CognitiveActs_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_CognitiveActs_KRS-v1.1.0-r2/Epi_CognitiveActs_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_CognitiveActs_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_CognitiveActs_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1289,15 +1311,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "e84b668baa3292b96c74d39b56d9de8d352e01bec995bc1b9eb9596f6174fd1e",
-        "packageSha256": "e0f55107ddec30d806f2bc076fec2faebbd66a170a4339838fdbd0b2b959488e",
-        "releaseTag": "kb-Epi_EvidenceJudgment_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_EvidenceJudgment_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_EvidenceJudgment_KRS-v1.0.0-r1/Epi_EvidenceJudgment_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "7440239dd893b834d746c7b3e27a12d00e4a1386f5001e7789cb1778aa23d4ee",
+        "releaseTag": "kb-Epi_EvidenceJudgment_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_EvidenceJudgment_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_EvidenceJudgment_KRS-v1.1.0-r2/Epi_EvidenceJudgment_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_EvidenceJudgment_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_EvidenceJudgment_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1341,15 +1364,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "9c5a697eabfbcd8e88139599e0fb9cb802166da3ae21ddc81eee947fb568bbea",
-        "packageSha256": "997ef9f3969fe66335dd4cbd491c40e0b47b383b28920379e954e24312e27277",
-        "releaseTag": "kb-Epi_BeliefRevision_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_BeliefRevision_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_BeliefRevision_KRS-v1.0.0-r1/Epi_BeliefRevision_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "2f4c25fce7284ced177d0631d5bc957ad5d389b48313f897166eda7838d41ab3",
+        "releaseTag": "kb-Epi_BeliefRevision_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_BeliefRevision_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_BeliefRevision_KRS-v1.1.0-r2/Epi_BeliefRevision_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_BeliefRevision_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_BeliefRevision_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1393,15 +1417,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "17562449d8582d116c175e2e8bb7f1b19579408b332985790d1d029cb7e6a7ad",
-        "packageSha256": "ed33b8f2ff97f7ff0d37d7fb0a0d97e1aad7ef937bb46ea9c22f4ff8e4f146b2",
-        "releaseTag": "kb-Epi_InquiryMethods_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_InquiryMethods_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_InquiryMethods_KRS-v1.0.0-r1/Epi_InquiryMethods_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "4b489034d15450da63574b7991338bd840600bb6613eedf347b0a06d1f351696",
+        "releaseTag": "kb-Epi_InquiryMethods_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_InquiryMethods_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_InquiryMethods_KRS-v1.1.0-r2/Epi_InquiryMethods_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_InquiryMethods_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_InquiryMethods_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1447,15 +1472,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "2b54efc4a4225de064a983ad0da969e69933996f6c9fd8ac2764fb95efb18fa9",
-        "packageSha256": "f6dfe02675d520ae60a59c34f1441c0350a004590c192609d8f8fcc93c75b43f",
-        "releaseTag": "kb-Epi_InquiryCases_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_InquiryCases_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_InquiryCases_KRS-v1.0.0-r1/Epi_InquiryCases_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "3349e31150bba02547e08c5fd4fab56dda724de31f5f5f8e29b64bc3d26bc4ef",
+        "releaseTag": "kb-Epi_InquiryCases_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_InquiryCases_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_InquiryCases_KRS-v1.1.0-r2/Epi_InquiryCases_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_InquiryCases_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_InquiryCases_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1497,15 +1523,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "53fef9f18dd0534046aaeb894c37422530e07ba3a548409af89f3ba99924c858",
-        "packageSha256": "ee3d259e47f97ca5550d0a4c55738c07287fad7437ff9b3cf2f1504d12e9535c",
-        "releaseTag": "kb-Epi_CompareIntentionality_KRS-v1.0.0-r1",
-        "releaseAssetName": "Epi_CompareIntentionality_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_CompareIntentionality_KRS-v1.0.0-r1/Epi_CompareIntentionality_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "75b912da13c1f483d4adcf628d3de3a94752f6455f2f7a05f554f577a34656be",
+        "releaseTag": "kb-Epi_CompareIntentionality_KRS-v1.1.0-r2",
+        "releaseAssetName": "Epi_CompareIntentionality_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Epi_CompareIntentionality_KRS-v1.1.0-r2/Epi_CompareIntentionality_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Epi_CompareIntentionality_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Epi_CompareIntentionality_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.epistemology",
@@ -1553,7 +1580,7 @@
     {
       "kbId": "Math_KRS",
       "name": "数学知识库",
-      "isSeed": false,
+      "isSeed": true,
       "autoMount": true,
       "anchoring": {
         "anchorUid": 66055,
@@ -1579,13 +1606,7 @@
         "rev": 1,
         "semver": "1.0.0",
         "manifestSha256": "af42496da8d9ec82eba9fc1483d948f9d446d1f1e5edab9c0548aee49c8cac0f",
-        "packageSha256": "050ef7d567a03af8e5cd711812b6504deeb339ca6962de4bfdb251c2af62949f",
-        "releaseTag": "kb-Math_KRS-v1.0.0-r1",
-        "releaseAssetName": "Math_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Math_KRS-v1.0.0-r1/Math_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Math_KRS",
-        "originChannel": "local",
-        "cppSourcePath": "src/Math_KRS/h.cpp"
+        "originChannel": "seed"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -1623,15 +1644,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "6e023bb05e2ef7d7bf6e94bf79f4739fd03b418c3007cb4de841c140eb2f73e9",
-        "packageSha256": "ed4be8b7f5d42bc10bbc601bf9cb0ec10b7c3d2f48e2597efa0d0143739c8c97",
-        "releaseTag": "kb-SetTheory_KRS-v1.0.0-r1",
-        "releaseAssetName": "SetTheory_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SetTheory_KRS-v1.0.0-r1/SetTheory_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "c571e7f470f3617828a37a34510a7d9e778f3fe4aef91a8625c6b0bb749eb318",
+        "releaseTag": "kb-SetTheory_KRS-v1.1.0-r2",
+        "releaseAssetName": "SetTheory_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SetTheory_KRS-v1.1.0-r2/SetTheory_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/SetTheory_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/SetTheory_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -1669,15 +1691,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "d7558edd4980d022cf68cc15e28672efb2d1f23898c3ffbd665c3a611fa40349",
-        "packageSha256": "46bef48a8ec45e808b79a6da9a88d945e29dced2b8003645e83a88301e0ea441",
-        "releaseTag": "kb-MiscSetTheory_KRS-v1.0.0-r1",
-        "releaseAssetName": "MiscSetTheory_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-MiscSetTheory_KRS-v1.0.0-r1/MiscSetTheory_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "7ecf505b510c380eae59c6c121f79db354372f0abe4c0659e3f3458d1c1e6941",
+        "releaseTag": "kb-MiscSetTheory_KRS-v1.1.0-r2",
+        "releaseAssetName": "MiscSetTheory_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-MiscSetTheory_KRS-v1.1.0-r2/MiscSetTheory_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/MiscSetTheory_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/MiscSetTheory_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -1715,15 +1738,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "4521c42c5683e4cd74f96e5661a26766cd995d83f1d2b23074dc8fef4702fa37",
-        "packageSha256": "88341154b4d397d706b7af1d5e307ecd678f5a4e11b7ca5003e585ee9fd19979",
-        "releaseTag": "kb-DocManage_KRS-v1.0.0-r1",
-        "releaseAssetName": "DocManage_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocManage_KRS-v1.0.0-r1/DocManage_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "fb6bfdd8cfdbfdce2d2868e18f14425e49a8d608761b0ae4248d7c92692f05d9",
+        "releaseTag": "kb-DocManage_KRS-v1.1.0-r2",
+        "releaseAssetName": "DocManage_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocManage_KRS-v1.1.0-r2/DocManage_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/DocManage_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/DocManage_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -1761,15 +1785,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "ef86d54b78dcb007f2972fb338cad05d38731b5bdddb222d505476fc05930ee7",
-        "packageSha256": "be3448f6170a28db323cf9d05bd324ed0291066af4dbe45af4286ac6d9aa3e0b",
-        "releaseTag": "kb-DocKernel_KRS-v1.0.0-r1",
-        "releaseAssetName": "DocKernel_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocKernel_KRS-v1.0.0-r1/DocKernel_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "06f2e6a09a31dec8a5a061cbcb295529f598c4f16e00fbbab1a1b139d3106f6d",
+        "packageSha256": "d9623bb8d06c633de39b47513069bd6d0f4f9fa833153e3da7d41d8fbc00e26b",
+        "releaseTag": "kb-DocKernel_KRS-v1.1.0-r2",
+        "releaseAssetName": "DocKernel_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocKernel_KRS-v1.1.0-r2/DocKernel_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/DocKernel_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/DocKernel_KRS/objects/objects.json",
+        "docsPath": "src/DocKernel_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -1807,15 +1833,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "cf05e715d0543244dea214deca5280a46a02a0fe6c5bce4c0e83ffd0e46379cc",
-        "packageSha256": "07e6f4180dba4fcac75554928527871c5e98df4d1a00f28f8e5710707610ee49",
-        "releaseTag": "kb-DocManual_KRS-v1.0.0-r1",
-        "releaseAssetName": "DocManual_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocManual_KRS-v1.0.0-r1/DocManual_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "9dad7956192067b7c800a0835d123cb11659bfe20aa267bc7806714a1c2426b0",
+        "releaseTag": "kb-DocManual_KRS-v1.1.0-r2",
+        "releaseAssetName": "DocManual_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocManual_KRS-v1.1.0-r2/DocManual_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/DocManual_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/DocManual_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -1853,15 +1880,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "29c43d8a1e909d3adf18bd1899349da02e0a16766be244874934137aba52d1da",
-        "packageSha256": "d744c7964ab888c5fc9c4f1ff545beaf4f71d9724f07f7a0449803a144eb0446",
-        "releaseTag": "kb-DocNotes_KRS-v1.0.0-r1",
-        "releaseAssetName": "DocNotes_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocNotes_KRS-v1.0.0-r1/DocNotes_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "fcfcb7d9a246231f2df382b4ab52fd35c4fd7916c94453efe0f1f20b6b8ba2fc",
+        "releaseTag": "kb-DocNotes_KRS-v1.1.0-r2",
+        "releaseAssetName": "DocNotes_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocNotes_KRS-v1.1.0-r2/DocNotes_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/DocNotes_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/DocNotes_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -1899,15 +1927,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "e637f1ff699769fb0f7ed2b98f4581814befeff5d8eb552b29032c013b273e96",
-        "packageSha256": "4b5a59bc8f1a479c902f2828561983d399b1adde2ff017205cd09a5d4f24774c",
-        "releaseTag": "kb-DocApp_KRS-v1.0.0-r1",
-        "releaseAssetName": "DocApp_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocApp_KRS-v1.0.0-r1/DocApp_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "7ce922f6b1b9d467091491bcd552fb12cd42cde21ed6b5931c9d1a4ec91efc91",
+        "releaseTag": "kb-DocApp_KRS-v1.1.0-r2",
+        "releaseAssetName": "DocApp_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocApp_KRS-v1.1.0-r2/DocApp_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/DocApp_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/DocApp_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -1945,15 +1974,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "3991edb6be06337770a21aa2a6272dc631ceb1040487e2a44f444a94057ce0f6",
-        "packageSha256": "8b571a3602ac407811dbfe7b55a0b681d2e370ef4e58134e02429e2785ebaaaa",
-        "releaseTag": "kb-DocProject_KRS-v1.0.0-r1",
-        "releaseAssetName": "DocProject_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocProject_KRS-v1.0.0-r1/DocProject_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "2f902c81674abf4df02ca2162cfc6204dcec278c984087b95cfc8a2d448e01b2",
+        "releaseTag": "kb-DocProject_KRS-v1.1.0-r2",
+        "releaseAssetName": "DocProject_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocProject_KRS-v1.1.0-r2/DocProject_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/DocProject_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/DocProject_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -1991,15 +2021,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "12317c8c587211f90645f5466f85a0f05c0b3a53e7de2815cfb9d7913958ea34",
-        "packageSha256": "a2ac8daed190368bfcca6c4d075bb20eab0af7e12c2a1ac5883eb46b4e229891",
-        "releaseTag": "kb-DocEntries_KRS-v1.0.0-r1",
-        "releaseAssetName": "DocEntries_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocEntries_KRS-v1.0.0-r1/DocEntries_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "0b9bc84672f0bdee2ab90529f69742cae5146250cfb0327b264d65c9209209a2",
+        "releaseTag": "kb-DocEntries_KRS-v1.1.0-r2",
+        "releaseAssetName": "DocEntries_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DocEntries_KRS-v1.1.0-r2/DocEntries_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/DocEntries_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/DocEntries_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -2033,15 +2064,16 @@
         "dependKBIds": []
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "299b976640d33f68116ad730cff542fcc4e00ff52b78983dad9b67c71375e1bb",
-        "packageSha256": "ccd5a3f9133e3a5b41e6782c531a1b7ab38833090f994761fb642aa9519f942c",
-        "releaseTag": "kb-Form_KRS-v1.0.0-r1",
-        "releaseAssetName": "Form_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Form_KRS-v1.0.0-r1/Form_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "3d558914bdfd0f03f82c646b1f280cf305da7e2bdd594782b1baf3de6a83a9e8",
+        "releaseTag": "kb-Form_KRS-v1.1.0-r2",
+        "releaseAssetName": "Form_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Form_KRS-v1.1.0-r2/Form_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Form_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Form_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -2075,15 +2107,16 @@
         "dependKBIds": []
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "24a5626c21e29a651b481bc87639e2e78ec78e77cf426f94480dc3463496ee14",
-        "packageSha256": "48c37f52ffb8dae4930aa6aa7c03cf50fec905ee20aba6a836f1c7390f0c05af",
-        "releaseTag": "kb-MathInit_KRS-v1.0.0-r1",
-        "releaseAssetName": "MathInit_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-MathInit_KRS-v1.0.0-r1/MathInit_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "42674e7e42724831afb884495739c35f434d962f762f59882c7d641e93298f66",
+        "releaseTag": "kb-MathInit_KRS-v1.1.0-r2",
+        "releaseAssetName": "MathInit_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-MathInit_KRS-v1.1.0-r2/MathInit_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/MathInit_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/MathInit_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -2117,15 +2150,16 @@
         "dependKBIds": []
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "9b5ef1372349d6f4b9396d0ed871ede79a98d3cef9b13ea19a23947e7e696498",
-        "packageSha256": "d6a5091ad6150c0d5597d3c967decc459144e962d8ed936c77d4db77189d80f8",
-        "releaseTag": "kb-Calc_KRS-v1.0.0-r1",
-        "releaseAssetName": "Calc_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Calc_KRS-v1.0.0-r1/Calc_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "76eff7018a07b942c155c757b68183f0e9aa5279bc4597dfa535dfc6aa983c2c",
+        "releaseTag": "kb-Calc_KRS-v1.1.0-r2",
+        "releaseAssetName": "Calc_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Calc_KRS-v1.1.0-r2/Calc_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Calc_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Calc_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -2165,15 +2199,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "aca6590ccdf464dd1078c38d7876aa4cad934ec55a3376221489a33587eca6a5",
-        "packageSha256": "163b72e9bd06f7d3c4c5f2c79501512ed386f2bb1b5b58a32083475d77908995",
-        "releaseTag": "kb-Logic_Term_KRS-v1.0.0-r1",
-        "releaseAssetName": "Logic_Term_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Logic_Term_KRS-v1.0.0-r1/Logic_Term_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "e935e4ed89c8d4bc7a5eb9ac27752af31afee693871b16c38f1754ec61a7db65",
+        "releaseTag": "kb-Logic_Term_KRS-v1.1.0-r2",
+        "releaseAssetName": "Logic_Term_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Logic_Term_KRS-v1.1.0-r2/Logic_Term_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Logic_Term_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Logic_Term_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -2213,15 +2248,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "3ad3a8f362bc24b51b62290894fe544ce2d16dce9d1c454f7a66b72d997174f3",
-        "packageSha256": "fad1057aa412ff9ca3bd061bf8d7dbd9a835dd728e47f32fe32a7707703cc6fc",
-        "releaseTag": "kb-Logic_Categorical_KRS-v1.0.0-r1",
-        "releaseAssetName": "Logic_Categorical_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Logic_Categorical_KRS-v1.0.0-r1/Logic_Categorical_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "1d255935c64781abc72149c8095dc517465d8a34f7ee53eb6f1109f07a28dfba",
+        "releaseTag": "kb-Logic_Categorical_KRS-v1.1.0-r2",
+        "releaseAssetName": "Logic_Categorical_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Logic_Categorical_KRS-v1.1.0-r2/Logic_Categorical_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Logic_Categorical_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Logic_Categorical_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -2263,15 +2299,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "3c36a523ff19ff61f24081ace591e394bbb86859041ee5ca2e7b6db68e7508a0",
-        "packageSha256": "164b92dbeca506b81c2a12826b143319f52394cbb59dd85e69d9f09d98a09fc6",
-        "releaseTag": "kb-Logic_Syllogism_KRS-v1.0.0-r1",
-        "releaseAssetName": "Logic_Syllogism_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Logic_Syllogism_KRS-v1.0.0-r1/Logic_Syllogism_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "93049981ee6f809c90a7e00fc5104415c8b382a5d4f1f77263d00d99d5e5f3d8",
+        "releaseTag": "kb-Logic_Syllogism_KRS-v1.1.0-r2",
+        "releaseAssetName": "Logic_Syllogism_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Logic_Syllogism_KRS-v1.1.0-r2/Logic_Syllogism_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Logic_Syllogism_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Logic_Syllogism_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -2313,15 +2350,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "62dbdc32c0879ec567b48f1bf77a12ffa267f2724805be257d77b14342d84c54",
-        "packageSha256": "5168141a18c6db932780d0611e698a7a20d52afe37c9896fbd80dc3eea44854a",
-        "releaseTag": "kb-Logic_Deduction_KRS-v1.0.0-r1",
-        "releaseAssetName": "Logic_Deduction_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Logic_Deduction_KRS-v1.0.0-r1/Logic_Deduction_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "239505ef83202428b1f93154c0d78d36d38784f063fe4547bba978fd248e7ad6",
+        "releaseTag": "kb-Logic_Deduction_KRS-v1.1.0-r2",
+        "releaseAssetName": "Logic_Deduction_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Logic_Deduction_KRS-v1.1.0-r2/Logic_Deduction_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Logic_Deduction_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Logic_Deduction_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -2361,15 +2399,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "b51e04ba1b9d45b6210221b6c4661782700101d4fb4cd06dd5a4f365ae4cbbf3",
-        "packageSha256": "657cc6791438419f001534c99da4740585f50495b9a4ffc5f00ca44de50a925d",
-        "releaseTag": "kb-Calc_Service_KRS-v1.0.0-r1",
-        "releaseAssetName": "Calc_Service_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Calc_Service_KRS-v1.0.0-r1/Calc_Service_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "e2b9b66eb069ef4477064fc1ec77732cabf7aeb424f85c0aa4de279f67a2ea5c",
+        "releaseTag": "kb-Calc_Service_KRS-v1.1.0-r2",
+        "releaseAssetName": "Calc_Service_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Calc_Service_KRS-v1.1.0-r2/Calc_Service_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Calc_Service_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Calc_Service_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.formal",
@@ -2409,16 +2448,18 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "4669a6b36b5981670880d6c3cee98c22d17b14e358117b844d753b31f3a14653",
-        "packageSha256": "71be5bbd9543b4733f6bea688b0ddac3d987b9d16b9017464f829e66ac11afe6",
-        "releaseTag": "kb-ImGuiCore_KRS-v1.0.0-r1",
-        "releaseAssetName": "ImGuiCore_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiCore_KRS-v1.0.0-r1/ImGuiCore_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "c1cec086b74f204738c1ec3a0ff329914446e7b06b003e32badcec9e0e6116b0",
+        "packageSha256": "fad94a3392472e2838a457bbfbacb539c66b1139ebd99dda272b793c9db87b03",
+        "releaseTag": "kb-ImGuiCore_KRS-v1.1.0-r2",
+        "releaseAssetName": "ImGuiCore_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiCore_KRS-v1.1.0-r2/ImGuiCore_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/ImGuiCore_KRS",
         "originChannel": "local",
-        "cppSourcePath": "src/ImGuiCore_KRS/h.cpp"
+        "cppSourcePath": "src/ImGuiCore_KRS/h.cpp",
+        "objectsSourcePath": "src/ImGuiCore_KRS/objects/objects.json",
+        "docsPath": "src/ImGuiCore_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.ui",
@@ -2458,16 +2499,18 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "0d0d6f93de2af71a720dbd0b484b70b707dfefae5f930f27deff4f2c4a3420f7",
-        "packageSha256": "d456e1995fbf0a00e40af2f054be4d8a2477714871cb31cd7a6f2aca70e1a13a",
-        "releaseTag": "kb-ImGuiWidget_KRS-v1.0.0-r1",
-        "releaseAssetName": "ImGuiWidget_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiWidget_KRS-v1.0.0-r1/ImGuiWidget_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "9e8e3d8187ef1981924acbd80f664051536365158605519b9a0337168a8ad1c0",
+        "packageSha256": "5c0f2cd8940f348c2ccaca08d46d3acf5ccc2e5ce4831a9007412c43b6b06600",
+        "releaseTag": "kb-ImGuiWidget_KRS-v1.1.0-r2",
+        "releaseAssetName": "ImGuiWidget_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiWidget_KRS-v1.1.0-r2/ImGuiWidget_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/ImGuiWidget_KRS",
         "originChannel": "local",
-        "cppSourcePath": "src/ImGuiWidget_KRS/h.cpp"
+        "cppSourcePath": "src/ImGuiWidget_KRS/h.cpp",
+        "objectsSourcePath": "src/ImGuiWidget_KRS/objects/objects.json",
+        "docsPath": "src/ImGuiWidget_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.ui",
@@ -2509,16 +2552,18 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "4d8dac5303e5ff51bba3c09522780c6601f4dda49d80a478de36ee3b684b1cc7",
-        "packageSha256": "6d54e956b08ee3d3f732aa40888cd4c5d641dd40f3686368b33e5bb1901c5c83",
-        "releaseTag": "kb-ImGuiTheme_KRS-v1.0.0-r1",
-        "releaseAssetName": "ImGuiTheme_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiTheme_KRS-v1.0.0-r1/ImGuiTheme_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "0320797946ea1fd2b1d68291d0fe7f8df4b2da694043e1be7b92367b792cf97a",
+        "packageSha256": "380bab489a7987fc731c83edf8bff358a4b6c1d6e1fdd7eff44703fae2e3498f",
+        "releaseTag": "kb-ImGuiTheme_KRS-v1.1.0-r2",
+        "releaseAssetName": "ImGuiTheme_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiTheme_KRS-v1.1.0-r2/ImGuiTheme_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/ImGuiTheme_KRS",
         "originChannel": "local",
-        "cppSourcePath": "src/ImGuiTheme_KRS/h.cpp"
+        "cppSourcePath": "src/ImGuiTheme_KRS/h.cpp",
+        "objectsSourcePath": "src/ImGuiTheme_KRS/objects/objects.json",
+        "docsPath": "src/ImGuiTheme_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.ui",
@@ -2556,16 +2601,18 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "5b0f4e93d65ac406e0aa95e8db21c61b36ac0c7edc44e3d95d28e588a773917f",
-        "packageSha256": "ce4fab963ef979f26dca8d23410e6817548fe16541e09bb5e0f5fdbe19987cb4",
-        "releaseTag": "kb-ZeroPolling_KRS-v1.0.0-r1",
-        "releaseAssetName": "ZeroPolling_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ZeroPolling_KRS-v1.0.0-r1/ZeroPolling_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "349187024612e5086402efd133a289d06262785c39a8d11aef51fd2c587165cd",
+        "packageSha256": "a8dc77baccf3d984e8881a34a8eccc34526299c029bb2ec7362e347fd9b5db2f",
+        "releaseTag": "kb-ZeroPolling_KRS-v1.1.0-r2",
+        "releaseAssetName": "ZeroPolling_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ZeroPolling_KRS-v1.1.0-r2/ZeroPolling_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/ZeroPolling_KRS",
         "originChannel": "local",
-        "cppSourcePath": "src/ZeroPolling_KRS/h.cpp"
+        "cppSourcePath": "src/ZeroPolling_KRS/h.cpp",
+        "objectsSourcePath": "src/ZeroPolling_KRS/objects/objects.json",
+        "docsPath": "src/ZeroPolling_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.engine",
@@ -2605,16 +2652,18 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "52739c7b043b35904be0ac7dfd9e5b6bebf5bcdec480d101dcf2b1ebb6f54baf",
-        "packageSha256": "0ea09f6f3e2cb02411010ce32062dd803d67da21c4dda1e82b0f39fc517ba693",
-        "releaseTag": "kb-ZeroPollingRun_KRS-v1.0.0-r1",
-        "releaseAssetName": "ZeroPollingRun_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ZeroPollingRun_KRS-v1.0.0-r1/ZeroPollingRun_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "7cd8f44ddf741576a2318a5b9f85b75640c6f84ff7b4353108e1a317a66d4781",
+        "packageSha256": "c709f4dfef6a4bf78a21ba3496c6b4d1e0fdf437bea44c7f5d515c71e0638649",
+        "releaseTag": "kb-ZeroPollingRun_KRS-v1.1.0-r2",
+        "releaseAssetName": "ZeroPollingRun_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ZeroPollingRun_KRS-v1.1.0-r2/ZeroPollingRun_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/ZeroPollingRun_KRS",
         "originChannel": "local",
-        "cppSourcePath": "src/ZeroPollingRun_KRS/h.cpp"
+        "cppSourcePath": "src/ZeroPollingRun_KRS/h.cpp",
+        "objectsSourcePath": "src/ZeroPollingRun_KRS/objects/objects.json",
+        "docsPath": "src/ZeroPollingRun_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.engine",
@@ -2656,16 +2705,18 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "f67536b38c7285f22e11b1c0b54f2236ba2223a6278073f8ff48457b595d3b25",
-        "packageSha256": "31bf80f52b5986ef1a224a3e4f62037744838cf9c6b0fd4d7192c050b0b34f5a",
-        "releaseTag": "kb-SubAgent_KRS-v1.0.0-r1",
-        "releaseAssetName": "SubAgent_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SubAgent_KRS-v1.0.0-r1/SubAgent_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "bcfbf50092f5197209444cf7467949c393f5d935906cff3cd54104ba779f9062",
+        "packageSha256": "c92fddcd00ac701c7f0a021a6a6d0f93f1e85cc58c1a0927d2586b2d9582489f",
+        "releaseTag": "kb-SubAgent_KRS-v1.1.0-r2",
+        "releaseAssetName": "SubAgent_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SubAgent_KRS-v1.1.0-r2/SubAgent_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/SubAgent_KRS",
         "originChannel": "local",
-        "cppSourcePath": "src/SubAgent_KRS/h.cpp"
+        "cppSourcePath": "src/SubAgent_KRS/h.cpp",
+        "objectsSourcePath": "src/SubAgent_KRS/objects/objects.json",
+        "docsPath": "src/SubAgent_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.agent_monitor",
@@ -2707,16 +2758,18 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "36d8c81100626b03253c7dbfd23e91fb9b1be5d18091a598423fa88f37e74000",
-        "packageSha256": "7b07e05eec37c6fbeb03fe438a4094fc3bce2884c304f9ac4eddd33f1007e475",
-        "releaseTag": "kb-Monitor_KRS-v1.0.0-r1",
-        "releaseAssetName": "Monitor_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Monitor_KRS-v1.0.0-r1/Monitor_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "6c1f9c73dda248de6539a044974a0e1209b1675dd0256079273ccb44453ae059",
+        "packageSha256": "1b92edaca58a37466b91055efb834eeaf53ef3617c70a8ea8122d6d569fa085d",
+        "releaseTag": "kb-Monitor_KRS-v1.1.0-r2",
+        "releaseAssetName": "Monitor_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Monitor_KRS-v1.1.0-r2/Monitor_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Monitor_KRS",
         "originChannel": "local",
-        "cppSourcePath": "src/Monitor_KRS/h.cpp"
+        "cppSourcePath": "src/Monitor_KRS/h.cpp",
+        "objectsSourcePath": "src/Monitor_KRS/objects/objects.json",
+        "docsPath": "src/Monitor_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.agent_monitor",
@@ -2756,16 +2809,18 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "5c50b4b2bcb43bef75e3f8da658b0717dfc01cbbd560d3b86a4a6f00dbdbca26",
-        "packageSha256": "f54d27da68bba10f75c83acfb2238c1dbce39ff688331edb3ae501c78b511639",
-        "releaseTag": "kb-UiFrame_KRS-v1.0.0-r1",
-        "releaseAssetName": "UiFrame_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-UiFrame_KRS-v1.0.0-r1/UiFrame_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "2c4163f80986a6ba42d8ad72bad986c7412450f5142c17903550e493f43aedbb",
+        "packageSha256": "bd5e1861426d2fba0da5c4e716763e730d5b83b24d015389b028a15b5e1ec2a4",
+        "releaseTag": "kb-UiFrame_KRS-v1.1.0-r2",
+        "releaseAssetName": "UiFrame_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-UiFrame_KRS-v1.1.0-r2/UiFrame_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/UiFrame_KRS",
         "originChannel": "local",
-        "cppSourcePath": "src/UiFrame_KRS/h.cpp"
+        "cppSourcePath": "src/UiFrame_KRS/h.cpp",
+        "objectsSourcePath": "src/UiFrame_KRS/objects/objects.json",
+        "docsPath": "src/UiFrame_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.ui",
@@ -2805,16 +2860,18 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "38f1d0816935bedce342b7de5e8107ffa7eebf85732086bbf51ea3d2e24832f1",
-        "packageSha256": "58cff77537d0064786f36d0ad01b1a44b8e05a8653cd263d0aa56e33eb9c804f",
-        "releaseTag": "kb-UiRender_KRS-v1.0.0-r1",
-        "releaseAssetName": "UiRender_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-UiRender_KRS-v1.0.0-r1/UiRender_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "cf66f31fb75ed3adea9d16d40a1d8d392a6f2c3ce8193ce040f4a60d27d19ef3",
+        "packageSha256": "d500e78a2f6d0973641631353a62139a62ba785dcec711ccf5bac008f706f0ce",
+        "releaseTag": "kb-UiRender_KRS-v1.1.0-r2",
+        "releaseAssetName": "UiRender_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-UiRender_KRS-v1.1.0-r2/UiRender_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/UiRender_KRS",
         "originChannel": "local",
-        "cppSourcePath": "src/UiRender_KRS/h.cpp"
+        "cppSourcePath": "src/UiRender_KRS/h.cpp",
+        "objectsSourcePath": "src/UiRender_KRS/objects/objects.json",
+        "docsPath": "src/UiRender_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.ui",
@@ -2852,15 +2909,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "07cc2397c16bdf09553789952300484017d4b83d1c7a3ae721ae774135aeed45",
-        "packageSha256": "6115fbf1c4f77d9470aff8736df8b9d8f1c1288002783d4b925f9f4f81750dbd",
-        "releaseTag": "kb-Paradigm_Core_KRS-v1.0.0-r1",
-        "releaseAssetName": "Paradigm_Core_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Core_KRS-v1.0.0-r1/Paradigm_Core_KRS-v1.0.0-r1.krs.zip",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "e921fc9258127b49a63966c14fa0144faeec4a3eac7d535bd7035d3c753d21c7",
+        "packageSha256": "0539c799c2b02c2c8141f04707313d80f76788034722044c23a89da4833b882c",
+        "releaseTag": "kb-Paradigm_Core_KRS-v1.1.0-r2",
+        "releaseAssetName": "Paradigm_Core_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Core_KRS-v1.1.0-r2/Paradigm_Core_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Paradigm_Core_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Paradigm_Core_KRS/objects/objects.json",
+        "docsPath": "src/Paradigm_Core_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -2900,15 +2959,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "aee444401ed6b4ce50277548c7d1d6f6fb1bd25c83b9e885db74e8fe673118af",
-        "packageSha256": "84f43f146e750c2e29b98f8a9b5c6c9f8758fb650fba76b4a427fad044876916",
-        "releaseTag": "kb-Paradigm_Registry_KRS-v1.0.0-r1",
-        "releaseAssetName": "Paradigm_Registry_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Registry_KRS-v1.0.0-r1/Paradigm_Registry_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "b52c241306a9c0e9131acc3d4661e1a1c3fdf54f9b958a77aa1c860abc32ee06",
+        "releaseTag": "kb-Paradigm_Registry_KRS-v1.1.0-r2",
+        "releaseAssetName": "Paradigm_Registry_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Registry_KRS-v1.1.0-r2/Paradigm_Registry_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Paradigm_Registry_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Paradigm_Registry_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -2952,15 +3012,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "d68aa287bfa725a71abb0433098d847bd3525d354c98a032587618c6e1f596df",
-        "packageSha256": "fdc84e5f2cb527f077ced7be02c88041c3a488e47bd978008c3c9581c7b6cc16",
-        "releaseTag": "kb-Paradigm_Dispatch_KRS-v1.0.0-r1",
-        "releaseAssetName": "Paradigm_Dispatch_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Dispatch_KRS-v1.0.0-r1/Paradigm_Dispatch_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "a88b8cb793ceca3f8c4d37edd25df9f5b289ed7bc646f900e587824b4bde8190",
+        "releaseTag": "kb-Paradigm_Dispatch_KRS-v1.1.0-r2",
+        "releaseAssetName": "Paradigm_Dispatch_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Dispatch_KRS-v1.1.0-r2/Paradigm_Dispatch_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Paradigm_Dispatch_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Paradigm_Dispatch_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -3006,15 +3067,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "e12e87f1433f5288d78b4866f7490922999f3c22c56b11838d935fdea837d85b",
-        "packageSha256": "5a7faac14b5f8ddc130ad5f33d4c09c4d0eace986dc38006abb0e2777a21e490",
-        "releaseTag": "kb-Paradigm_Syllogism_KRS-v1.0.0-r1",
-        "releaseAssetName": "Paradigm_Syllogism_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Syllogism_KRS-v1.0.0-r1/Paradigm_Syllogism_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "33a0029f028eea2f89f40bafa6f95c29e00d69e4f279aa5d095d09c03bb75d2f",
+        "releaseTag": "kb-Paradigm_Syllogism_KRS-v1.1.0-r2",
+        "releaseAssetName": "Paradigm_Syllogism_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Syllogism_KRS-v1.1.0-r2/Paradigm_Syllogism_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Paradigm_Syllogism_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Paradigm_Syllogism_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -3058,15 +3120,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "994cb92b5da663d681132c372e00ae63ea67e135965d196e288f75732ec2b406",
-        "packageSha256": "6efd4884b0c4c47188c3d640183145629abaa17dc905e96f49a471acd6daf167",
-        "releaseTag": "kb-Paradigm_Conclusion_KRS-v1.0.0-r1",
-        "releaseAssetName": "Paradigm_Conclusion_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Conclusion_KRS-v1.0.0-r1/Paradigm_Conclusion_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "d642e44ddca6e0acdf89d9d4d98a1af2ce34b7bdab37ae38ec4896b1109370fd",
+        "releaseTag": "kb-Paradigm_Conclusion_KRS-v1.1.0-r2",
+        "releaseAssetName": "Paradigm_Conclusion_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Conclusion_KRS-v1.1.0-r2/Paradigm_Conclusion_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Paradigm_Conclusion_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Paradigm_Conclusion_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -3112,15 +3175,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "253d15e6016bd34c171d947e682173e152fb03a1b9b6ae01fb0f0f346b1a25cf",
-        "packageSha256": "57909d2bb3acff41c354af043a7d3c9e9f006e55bdecd5c8d997636cfb352125",
-        "releaseTag": "kb-Paradigm_SyllogismCase_KRS-v1.0.0-r1",
-        "releaseAssetName": "Paradigm_SyllogismCase_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_SyllogismCase_KRS-v1.0.0-r1/Paradigm_SyllogismCase_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "447d9c0c582dafaad86da5cf93fe13703c9f752306776410aa25a453eab89977",
+        "releaseTag": "kb-Paradigm_SyllogismCase_KRS-v1.1.0-r2",
+        "releaseAssetName": "Paradigm_SyllogismCase_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_SyllogismCase_KRS-v1.1.0-r2/Paradigm_SyllogismCase_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Paradigm_SyllogismCase_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Paradigm_SyllogismCase_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -3166,15 +3230,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "47f1e977eaf0e3d12e0fdcee2542d8950e3e289ef5bdb2f12b3ed705f0816a72",
-        "packageSha256": "33fab15d3b7c3dacb51489c34b4f00a8f28ef2ff98a7c24fb5816fd7b66f5b99",
-        "releaseTag": "kb-Paradigm_SyllogismView_KRS-v1.0.0-r1",
-        "releaseAssetName": "Paradigm_SyllogismView_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_SyllogismView_KRS-v1.0.0-r1/Paradigm_SyllogismView_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "9552dd95123371605592078f550612b1d394f371a90ecf56786e865d9e631f35",
+        "releaseTag": "kb-Paradigm_SyllogismView_KRS-v1.1.0-r2",
+        "releaseAssetName": "Paradigm_SyllogismView_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_SyllogismView_KRS-v1.1.0-r2/Paradigm_SyllogismView_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Paradigm_SyllogismView_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Paradigm_SyllogismView_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -3257,15 +3322,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "d7137ea5b170730eae5fa761e3f2f11a9245858a8ed28ee5a4590405b16d0287",
-        "packageSha256": "2fceaf80aedcf87ca378ad3b1e0cee355c4510464777698b267f9662b30caf08",
-        "releaseTag": "kb-CaseFixture_KRS-v1.0.0-r1",
-        "releaseAssetName": "CaseFixture_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-CaseFixture_KRS-v1.0.0-r1/CaseFixture_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "69d8f0e7e28f808d395fef78f3ed4af54ca7310196cfd9b55c9103ee254b1137",
+        "releaseTag": "kb-CaseFixture_KRS-v1.1.0-r2",
+        "releaseAssetName": "CaseFixture_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-CaseFixture_KRS-v1.1.0-r2/CaseFixture_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/CaseFixture_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/CaseFixture_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.paradigm_doc",
@@ -3299,15 +3365,16 @@
         "dependKBIds": []
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "95072cd5a2c424b2afdf3ff0ca2df268bfa06365b6ce8b0629b053049c412ef5",
-        "packageSha256": "f5f5f0b0c4c43d92ff04529eeeb65bf0e0007ae22cab097b3516092a7e0ce938",
-        "releaseTag": "kb-SandboxDebug_KRS-v1.0.0-r1",
-        "releaseAssetName": "SandboxDebug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SandboxDebug_KRS-v1.0.0-r1/SandboxDebug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "ba8e0454d2c42848d7ff6fcbeadeeb926719e1485a6da4aa243dfad1153a1916",
+        "releaseTag": "kb-SandboxDebug_KRS-v1.1.0-r2",
+        "releaseAssetName": "SandboxDebug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SandboxDebug_KRS-v1.1.0-r2/SandboxDebug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/SandboxDebug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/SandboxDebug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3349,15 +3416,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "7d1f3e047b9f23faf3004a80412638ac0e14c7f78f7149d56aa59091d875c964",
-        "packageSha256": "1c43093bc1042a644913c17b942b1973b9eed35237a9a6d7a266c534e763ec34",
-        "releaseTag": "kb-Calc_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "Calc_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Calc_Debug_KRS-v1.0.0-r1/Calc_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "9dcf9f2dd2faf0fc6d8482f5bdad4bb7742a4c5d248b6f3464a56693864a06cf",
+        "releaseTag": "kb-Calc_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "Calc_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Calc_Debug_KRS-v1.1.0-r2/Calc_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Calc_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Calc_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3399,15 +3467,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "8f2d53dcac450318a2eed28f75580181f43056ac65989b24b62f89e0eceb8f4e",
-        "packageSha256": "4f3955c47e25438ba0b47cccc660c63c0a4456fb93b028baa636681aa7d096f6",
-        "releaseTag": "kb-Math_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "Math_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Math_Debug_KRS-v1.0.0-r1/Math_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "e0b1854711f9cfda585503734364d84b9dbd21736e25d6092b34f0f092e2683e",
+        "releaseTag": "kb-Math_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "Math_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Math_Debug_KRS-v1.1.0-r2/Math_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Math_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Math_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3453,15 +3522,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "6a0b965e2c1ba02da04eb004a1142b1064a65d438225621fa821724378f24984",
-        "packageSha256": "9af958cede6a0aa1b4c1c84e2100b68ed73d8a03ef1c52b68e60487f34c50fa8",
-        "releaseTag": "kb-LogicSyllogism_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "LogicSyllogism_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-LogicSyllogism_Debug_KRS-v1.0.0-r1/LogicSyllogism_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "4be3a40017ef9eae55444a45ada3320144b8aec19a8d9284dad6c7df50de4d5b",
+        "releaseTag": "kb-LogicSyllogism_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "LogicSyllogism_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-LogicSyllogism_Debug_KRS-v1.1.0-r2/LogicSyllogism_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/LogicSyllogism_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/LogicSyllogism_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3515,15 +3585,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "88e9b1c977574b772cf80352bcc4187b22356181d286abbbb4ea543b9660b9b7",
-        "packageSha256": "87e049d1fbb36095edd1d5d6a36adb2f548090fd2e0c13af3cdbb3875bca6f7e",
-        "releaseTag": "kb-Paradigm_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "Paradigm_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Debug_KRS-v1.0.0-r1/Paradigm_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "61d82ee62acea2315605bdec83b059e806de035f6bbc94110ced1a1ca40eba45",
+        "releaseTag": "kb-Paradigm_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "Paradigm_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Paradigm_Debug_KRS-v1.1.0-r2/Paradigm_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Paradigm_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Paradigm_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3565,15 +3636,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "796625b10d18ca75680c746d89957d0115f5d1d6328ab5dda6b8ea1aa36034f2",
-        "packageSha256": "1405c70cec572bbc3efe58d46a404d7da5ff569f513a97497b1fa989cdd623e3",
-        "releaseTag": "kb-SubAgent_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "SubAgent_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SubAgent_Debug_KRS-v1.0.0-r1/SubAgent_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "563aa9c84089f0795fc45b70e0339121c7b7c9da0ebad7002b7e211121b51433",
+        "releaseTag": "kb-SubAgent_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "SubAgent_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SubAgent_Debug_KRS-v1.1.0-r2/SubAgent_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/SubAgent_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/SubAgent_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3617,15 +3689,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "59c65dec06c85560cfdd9dc28e763accfedde897eb49b9142eeccc87f18e8583",
-        "packageSha256": "4e875a33608ed8dabc2d13d11dbc5c7621a8fbefac4f1625e9339ee1bc365bf8",
-        "releaseTag": "kb-ImGui_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "ImGui_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGui_Debug_KRS-v1.0.0-r1/ImGui_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "24129a124b18ec8fb9dbf7f6e19babeeb70ffe55b0ac20db9de5b94f2ebe7331",
+        "releaseTag": "kb-ImGui_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "ImGui_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGui_Debug_KRS-v1.1.0-r2/ImGui_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/ImGui_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/ImGui_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3669,15 +3742,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "8867a49501dc68e108bee5a3292684fe1daece596bbd7788b3d63de21358dcce",
-        "packageSha256": "a0ae537097ea9e70c1f52a15779b3d2e461e71abffae705e1ec98b0a9a55a0c7",
-        "releaseTag": "kb-UiFrame_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "UiFrame_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-UiFrame_Debug_KRS-v1.0.0-r1/UiFrame_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "8fac6fb7f0353a90bee04b88821f548b8ca9c8e755350ac1ac107bcc4b21ee2f",
+        "releaseTag": "kb-UiFrame_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "UiFrame_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-UiFrame_Debug_KRS-v1.1.0-r2/UiFrame_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/UiFrame_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/UiFrame_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3717,15 +3791,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "1aacbbfb1cafa6e381a4bfa126253e651835c124630f6dec94b112316044c2e7",
-        "packageSha256": "2364cf9bac14201f19952e4e0d61105f8ae268db77928d027e4ae4a5148218bc",
-        "releaseTag": "kb-Monitor_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "Monitor_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Monitor_Debug_KRS-v1.0.0-r1/Monitor_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "37f9d5cd93a6afac2e84a01317b6aef14f39138043b4d982635a12a455cb9b3b",
+        "releaseTag": "kb-Monitor_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "Monitor_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Monitor_Debug_KRS-v1.1.0-r2/Monitor_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Monitor_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Monitor_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3765,15 +3840,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "0ea2b616ebc364deb51be655eb498cc17ac04e96ddb642453035c06126019664",
-        "packageSha256": "9a03c49089a06d1f982acc811fa0608c3380f60a9a430cce775f1c113d400c97",
-        "releaseTag": "kb-Context_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "Context_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Context_Debug_KRS-v1.0.0-r1/Context_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "f4a85cb25ff847bd6e8f6cc4af183485eb8b3db8e6ee1891eb7a77a7f0e6fd1c",
+        "releaseTag": "kb-Context_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "Context_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Context_Debug_KRS-v1.1.0-r2/Context_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Context_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Context_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3813,15 +3889,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "98358912ff806d34c44129c1f08342a26320c731db464886eea84e42515d4e2c",
-        "packageSha256": "9000a04725bdc60e5218a7b7a58cc6e8214e8ab6d85a7c49ade17dade991033b",
-        "releaseTag": "kb-Filter_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "Filter_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Filter_Debug_KRS-v1.0.0-r1/Filter_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "0176b9ae1f81b54e96a5da8b10b5b61f4434f1729df82d7a94f80664abfa2272",
+        "releaseTag": "kb-Filter_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "Filter_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Filter_Debug_KRS-v1.1.0-r2/Filter_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Filter_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Filter_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3861,15 +3938,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "499b6e682e1990dc64bdf0a53eca3d2ce6dbce8ffee473a70be07c6be9d08ef5",
-        "packageSha256": "504e7967bdf082afd001761b0c67061a791ac1aec04866e8d8a8e2826b9b17c3",
-        "releaseTag": "kb-Assist_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "Assist_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Assist_Debug_KRS-v1.0.0-r1/Assist_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "da52288fe96473cf3f9e86bbd792ea607ed020236ac00fce0bda87b8894d7fe3",
+        "releaseTag": "kb-Assist_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "Assist_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Assist_Debug_KRS-v1.1.0-r2/Assist_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Assist_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Assist_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3909,15 +3987,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "07374f77633b355ff1f9a71a171a4c06e88162daabc05ec6bebd02e41192671f",
-        "packageSha256": "85af66e3cd90cb51f6486dc8b26a7fa34687a2cebce8a83372020f5f96a48cc8",
-        "releaseTag": "kb-Workshop_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "Workshop_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Workshop_Debug_KRS-v1.0.0-r1/Workshop_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "ca9a65768157720d1cb744484fa34d14198002801ede1a866a24e37d89b66a66",
+        "releaseTag": "kb-Workshop_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "Workshop_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Workshop_Debug_KRS-v1.1.0-r2/Workshop_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Workshop_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Workshop_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -3957,15 +4036,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "498de40e7177e4d9991101f3574d871732531b5a024d357a769ec25a26b0f170",
-        "packageSha256": "48a4f8ef1c10645f6ffda14735c5f483f80527e24fefc75837ab2c9e9c93542c",
-        "releaseTag": "kb-Service_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "Service_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Service_Debug_KRS-v1.0.0-r1/Service_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "a3d26b6558bf97e90fdf0fcc162d99dcc9edb4fcd73efadcf9fb5d28d6ee110d",
+        "releaseTag": "kb-Service_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "Service_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Service_Debug_KRS-v1.1.0-r2/Service_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Service_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Service_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4007,15 +4087,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "a9ea966d87ded1538a87c0faf3eb5b379c41b56b828cffc1e354806d4ee94301",
-        "packageSha256": "35a1a61d38c3e5b9584d0f4c331af010f8b4fca5426fee25ecc6377bbefd19e6",
-        "releaseTag": "kb-ZeroPolling_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "ZeroPolling_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ZeroPolling_Debug_KRS-v1.0.0-r1/ZeroPolling_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "15871a544720e4d2c0e43df94dc977acea3da738d722fe34b7b9aed2909c9ab4",
+        "releaseTag": "kb-ZeroPolling_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "ZeroPolling_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ZeroPolling_Debug_KRS-v1.1.0-r2/ZeroPolling_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/ZeroPolling_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/ZeroPolling_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4055,15 +4136,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "79c3e36c5d808c0da44c248ed4797ec083b1fa48b2689e27f778e2e9030a2018",
-        "packageSha256": "a903634f4ced1523e0943535f610568e546b879b72ab7dc4b5fbd0b438992aaf",
-        "releaseTag": "kb-QuestionFlowMaintain_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "QuestionFlowMaintain_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-QuestionFlowMaintain_Debug_KRS-v1.0.0-r1/QuestionFlowMaintain_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "ff0934aca6924fccedea385323aa4fb058fdbb1f701aaac1b33d292909c8e44c",
+        "releaseTag": "kb-QuestionFlowMaintain_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "QuestionFlowMaintain_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-QuestionFlowMaintain_Debug_KRS-v1.1.0-r2/QuestionFlowMaintain_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/QuestionFlowMaintain_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/QuestionFlowMaintain_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4103,15 +4185,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "f0f4a8082e87cadf61862cc55db69b90da3b115ca4015896eaf3c22035e23432",
-        "packageSha256": "c21f20bf7596ff5159645911f1d25ea282f95210d86e8774e3b2d4de5209e9de",
-        "releaseTag": "kb-Constant_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "Constant_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Constant_Debug_KRS-v1.0.0-r1/Constant_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "5f5f5cd2fa55e93c75d7fac8cecc2485e663646f0048cf3c64c25acf0442b2c7",
+        "releaseTag": "kb-Constant_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "Constant_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Constant_Debug_KRS-v1.1.0-r2/Constant_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/Constant_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/Constant_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4196,15 +4279,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "1ce747d9c39206811b8a4a8422e6c251261050b5eb98b77533cf0fcbc18c5baf",
-        "packageSha256": "686d22e6d4ca8f8f830a86128fdb54d9364980e2428e674017f08210c708063f",
-        "releaseTag": "kb-CategoryService_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "CategoryService_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-CategoryService_Debug_KRS-v1.0.0-r1/CategoryService_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "2500b7bad8bc46e77085160ab1ee9deab565cb5e1e0e31e4c55bbbb422fe1a6f",
+        "releaseTag": "kb-CategoryService_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "CategoryService_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-CategoryService_Debug_KRS-v1.1.0-r2/CategoryService_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/CategoryService_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/CategoryService_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4664,15 +4748,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "4b2f4a5c8cf84abb85bea9e933f042a5c8bcaa934117b86329375c50a0f8b58e",
-        "packageSha256": "51ffc7dc4480a8766946cc8d06b59829a01c4e9d7159ef0de0fabf0c91fcfe59",
-        "releaseTag": "kb-KBEntry_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBEntry_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBEntry_Debug_KRS-v1.0.0-r1/KBEntry_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "67acf50fd3595fc0c99e5d7c8d68be20917d2c550de64245f36fbfa273e1351e",
+        "releaseTag": "kb-KBEntry_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBEntry_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBEntry_Debug_KRS-v1.1.0-r2/KBEntry_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/KBEntry_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/KBEntry_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4712,15 +4797,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "1e06d65463652cf8808e5ed6276a06e94aac207e7b92211c26b9781617229d1f",
-        "packageSha256": "181a1a8b0763f8a5d764b533b3b51025b8e6d6bc0fc6a7169820f5089b6ef8b5",
-        "releaseTag": "kb-KBComm_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBComm_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBComm_Debug_KRS-v1.0.0-r1/KBComm_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "ff68546db622599fa762cbb92d76633c21dc28309401966895b5afe893cca80f",
+        "releaseTag": "kb-KBComm_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBComm_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBComm_Debug_KRS-v1.1.0-r2/KBComm_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/KBComm_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/KBComm_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4760,15 +4846,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "60c0dff31b32d6042b01b7e2179c86e21f6f17750fd855be0f40e1d6acc9cf41",
-        "packageSha256": "bb091753730036b65322f4ee3fffb4802dec2a5086a5a8d22a2aedf185abd855",
-        "releaseTag": "kb-KBSync_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBSync_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBSync_Debug_KRS-v1.0.0-r1/KBSync_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "afd5fe2f63c1bd670b16cb7d0ff46948f8e8afd13a125b60441d95a807a513e6",
+        "releaseTag": "kb-KBSync_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBSync_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBSync_Debug_KRS-v1.1.0-r2/KBSync_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/KBSync_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/KBSync_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4808,15 +4895,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "89d28989d1e6634de1ff50e2977bbc4adb57e8fa426ab80abee7df197ffd4125",
-        "packageSha256": "9994db741f1b6899f124f463a2b0006b5978606230a7f7f93155c6a6ab1d9b3c",
-        "releaseTag": "kb-KBDepend_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBDepend_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBDepend_Debug_KRS-v1.0.0-r1/KBDepend_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "73d611ae29c24ca5c76fe93e31343be92bbadf1e9ad2d0507102484e5a573275",
+        "releaseTag": "kb-KBDepend_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBDepend_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBDepend_Debug_KRS-v1.1.0-r2/KBDepend_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/KBDepend_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/KBDepend_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4856,15 +4944,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "d92e4bdc574eeda1a78328fbdcdf7d18c8b6bb4abbd917bff0d34a19cc540d98",
-        "packageSha256": "497b884196c5e3fcafe138e7676aa9791c421975a49d12be5defa1263d25424a",
-        "releaseTag": "kb-KBLoadFlow_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBLoadFlow_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBLoadFlow_Debug_KRS-v1.0.0-r1/KBLoadFlow_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "374293bd2c3a5f0f156732a0015fd5a34e53a3b558a0d321098d93693b679ab4",
+        "releaseTag": "kb-KBLoadFlow_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBLoadFlow_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBLoadFlow_Debug_KRS-v1.1.0-r2/KBLoadFlow_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/KBLoadFlow_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/KBLoadFlow_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4904,15 +4993,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "2118d555d7d57c17db17c727dc37d0450986e9a8deee6d4334560cca8ea6d5d8",
-        "packageSha256": "0d85f3b48e5952df2b2da171d7b828f1cc78807a30c2145f4b4e2c11be02590b",
-        "releaseTag": "kb-KBUnloadFlow_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBUnloadFlow_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBUnloadFlow_Debug_KRS-v1.0.0-r1/KBUnloadFlow_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "43bbbb7f94967ee1e0089b970fe560c9dc2376bc6f2595073c94e9cf00e506a7",
+        "releaseTag": "kb-KBUnloadFlow_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBUnloadFlow_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBUnloadFlow_Debug_KRS-v1.1.0-r2/KBUnloadFlow_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/KBUnloadFlow_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/KBUnloadFlow_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -4952,15 +5042,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "a0b3e26f0df40044175e266a3364dd859563b12d1c12e569572b18abf8e0f2c9",
-        "packageSha256": "2de4e849df79bcc64912f986dacb51c2c03f0ae4b319159115521511fdd8fff3",
-        "releaseTag": "kb-KBVersion_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBVersion_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBVersion_Debug_KRS-v1.0.0-r1/KBVersion_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "ca42d350c2018e6b62b9a41b1a45182904b966b589231a6dbefa11167c6531b2",
+        "releaseTag": "kb-KBVersion_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBVersion_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBVersion_Debug_KRS-v1.1.0-r2/KBVersion_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/KBVersion_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/KBVersion_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -5000,20 +5091,69 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "29eafddd7ea95f9ddcf2e75e6445c875bc3975a76c7f8f083e05207138ca50cc",
-        "packageSha256": "0e062f4e7282003186a860f19083ce22c99277c2ae15602e76d20e6213660109",
-        "releaseTag": "kb-KBPublish_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBPublish_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBPublish_Debug_KRS-v1.0.0-r1/KBPublish_Debug_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "f6f34044f59f1a8a3c862e24df16b94514f1e4e1b592bd61c8bacf85b953abd8",
+        "releaseTag": "kb-KBPublish_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBPublish_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBPublish_Debug_KRS-v1.1.0-r2/KBPublish_Debug_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/KBPublish_Debug_KRS",
-        "originChannel": "local"
+        "originChannel": "local",
+        "objectsSourcePath": "src/KBPublish_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
         "summary": "发布调试知识库：针对 KBPublish_KRS 提供子图替换模拟原语 KBPublishDebugSim 与拆分检验案例。",
         "keywordsText": "KBPublish_Debug_KRS 发布调试知识库 dom.debug KBPublishDebugSim"
+      }
+    },
+    {
+      "kbId": "GitHubSyncDemo_KRS",
+      "name": "GitHub远端同步演示知识库",
+      "isSeed": false,
+      "autoMount": false,
+      "anchoring": {
+        "anchorUid": 68000,
+        "isiOffset": "0x790000",
+        "dictSI": 7929859
+      },
+      "artifact": {
+        "storageKind": "merged",
+        "localFolder": "..\\..\\KRS\\GitHubSyncDemo_KRS",
+        "relativeEntry": "merged.txt",
+        "hasDll": false,
+        "dllPath": "",
+        "hasSolutions": true,
+        "hasBranchFilters": false,
+        "isLocalized": true,
+        "loadProfile": "SolutionLib"
+      },
+      "dependencies": {
+        "depends": [
+          65595,
+          65618
+        ],
+        "dependKBIds": [
+          "Bootstrap_KRS",
+          "Constant_KRS"
+        ]
+      },
+      "versionInfo": {
+        "rev": 13,
+        "semver": "1.4.0",
+        "manifestSha256": "259497b3b08ec70d5873762b4d6e16a64b87c1e63cee112c96e4015d98b185c9",
+        "packageSha256": "0da47f4294fb408b0bddb5aed3d8e136060ffab6ffd8dc75b71bad9c703c9459",
+        "releaseTag": "kb-GitHubSyncDemo_KRS-v1.4.0-r13",
+        "releaseAssetName": "GitHubSyncDemo_KRS-v1.4.0-r13.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-GitHubSyncDemo_KRS-v1.4.0-r13/GitHubSyncDemo_KRS-v1.4.0-r13.krs.zip",
+        "sourcePath": "src/GitHubSyncDemo_KRS",
+        "originChannel": "github"
+      },
+      "evalProfile": {
+        "domain": "dom.github.sync.demo",
+        "summary": "GitHub远端同步演示知识库（L0，v1.3.0）：5库4层菱形+跨层跳边依赖网络节点，归档方案 GitHubDemoCompute，上游依赖 ['Bootstrap_KRS', 'Constant_KRS']。",
+        "keywordsText": "GitHubSyncDemo_KRS GitHub远端同步演示知识库 GitHubDemoCompute L0 GitHub Release 复杂依赖网络 拓扑加载 级联卸载"
       }
     },
     {
@@ -5030,12 +5170,12 @@
         "storageKind": "merged",
         "localFolder": "..\\..\\KRS\\MapOverview_KRS",
         "relativeEntry": "merged.txt",
-        "hasDll": false,
-        "dllPath": "",
+        "hasDll": true,
+        "dllPath": "..\\..\\x64\\Debug\\MapOverview_Base.dll",
         "hasSolutions": true,
         "hasBranchFilters": false,
         "isLocalized": true,
-        "loadProfile": "SolutionLib"
+        "loadProfile": "FullFeatured"
       },
       "dependencies": {
         "depends": [
@@ -5056,16 +5196,18 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "9d64d5a01ef0e49c5157d9f0a75b4b5ce0972cc13fa876db99d0b9aeadc7c045",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "48227f14e66bd045dd2c1498bff6b7c41623fa72e1b3062dffdebc3ac7a6d6b8",
         "originChannel": "local",
-        "packageSha256": "e2cb1a5030d75f0c23c20612a65cf09aafb12998713cffb6156189fbb4d6a103",
-        "releaseTag": "kb-MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-MapOverview_KRS-v1.0.0-r1/MapOverview_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "6b4087060280c876694727dafc4605fbaa5cd95bf0c639e72cd67a715c86cced",
+        "releaseTag": "kb-MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-MapOverview_KRS-v1.1.0-r2/MapOverview_KRS-v1.1.0-r2.krs.zip",
         "sourcePath": "src/MapOverview_KRS",
-        "cppSourcePath": "src/MapOverview_KRS/h.cpp"
+        "cppSourcePath": "src/MapOverview_KRS/h.cpp",
+        "objectsSourcePath": "src/MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.service",
@@ -5105,15 +5247,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "0481fdcddba55f79a8c74de65231912dc3e0b79eb7d7eee64e4fdaac5d495cbc",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "bdfbe315b4039c1a12cfe6b94539fb95a98a41211bc8b7d301b3d6d12711788c",
         "originChannel": "local",
-        "packageSha256": "8cbb36604cab93122ee0d981c808a711bd3fba2f7df8719cb01a649a8006610b",
-        "releaseTag": "kb-MapOverview_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "MapOverview_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-MapOverview_Debug_KRS-v1.0.0-r1/MapOverview_Debug_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/MapOverview_Debug_KRS"
+        "packageSha256": "4102e5f615a69d3e5c15bed311e896b642a2f24a230c08ede7cfe32b45eae458",
+        "releaseTag": "kb-MapOverview_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "MapOverview_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-MapOverview_Debug_KRS-v1.1.0-r2/MapOverview_Debug_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/MapOverview_Debug_KRS",
+        "objectsSourcePath": "src/MapOverview_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -5151,15 +5294,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "4671725ed23386316d9e4c2ad4fac580a7d6695b5184015df516c20726e0c3b7",
         "originChannel": "local",
-        "packageSha256": "c2f236b359fde3c042716c82d61503099ad700e0efe5994d2cb19c876a380535",
-        "releaseTag": "kb-KRS_Base_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "KRS_Base_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KRS_Base_MapOverview_KRS-v1.0.0-r1/KRS_Base_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/KRS_Base_MapOverview_KRS"
+        "packageSha256": "0122220aa94c83b1181ee04e224b783dff12d24f704e83fb4bcb4f3361b1ebf6",
+        "releaseTag": "kb-KRS_Base_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "KRS_Base_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KRS_Base_MapOverview_KRS-v1.1.0-r2/KRS_Base_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/KRS_Base_MapOverview_KRS",
+        "objectsSourcePath": "src/KRS_Base_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/KRS_Base_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5199,15 +5344,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "15f9985e13e1153ab39d2a9713a435dab1ebc090f209b705904cc646620058bd",
         "originChannel": "local",
-        "packageSha256": "9b3f353a9f03fe783da77aee0f3715da2090ccf75d50179a2f18f64169e25804",
-        "releaseTag": "kb-Bootstrap_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Bootstrap_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Bootstrap_MapOverview_KRS-v1.0.0-r1/Bootstrap_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Bootstrap_MapOverview_KRS"
+        "packageSha256": "102d1dbff2f4e3db6d378750cfdadbc74c7acd94eeb9009bc17fe19f95929caa",
+        "releaseTag": "kb-Bootstrap_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Bootstrap_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Bootstrap_MapOverview_KRS-v1.1.0-r2/Bootstrap_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Bootstrap_MapOverview_KRS",
+        "objectsSourcePath": "src/Bootstrap_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Bootstrap_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5247,15 +5394,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "2680ee9f1dd2e20c5655c9e5c6e356ec9edb59eb7008ae7df76d90ca6b7a63ad",
         "originChannel": "local",
-        "packageSha256": "7080cb7118e3e4cd716a2f9984d5a7f09f0f9907442e3fbc725c840709c7aff0",
-        "releaseTag": "kb-Constant_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Constant_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Constant_MapOverview_KRS-v1.0.0-r1/Constant_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Constant_MapOverview_KRS"
+        "packageSha256": "df8d9e6e44135fdd46542c3bdf075666bce4e3ba29c50025aae073fc8210cd1f",
+        "releaseTag": "kb-Constant_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Constant_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Constant_MapOverview_KRS-v1.1.0-r2/Constant_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Constant_MapOverview_KRS",
+        "objectsSourcePath": "src/Constant_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Constant_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5295,15 +5444,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "74bc7279e34b295ede53015ee40840e93f7fe82dcf29b4f52cf8a6dbb20d8c28",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "e92669634113d180eef86ed934d05f6e88a21c1413a4a5bd022020d019c175ce",
         "originChannel": "local",
-        "packageSha256": "d9cc5e115d40d804664d0e081e4026f32ca349708b0ed6dcdd52dd884444907a",
-        "releaseTag": "kb-Service_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Service_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Service_MapOverview_KRS-v1.0.0-r1/Service_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Service_MapOverview_KRS"
+        "packageSha256": "40d7f6b0e82d2d077f27c24c5a300e4f09474373f1b42b64e302fbb4a7f17e57",
+        "releaseTag": "kb-Service_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Service_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Service_MapOverview_KRS-v1.1.0-r2/Service_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Service_MapOverview_KRS",
+        "objectsSourcePath": "src/Service_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Service_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5343,15 +5494,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "d43e02919c2956f1538f9c6cc1fbf481603d6aafd3ee9aac6e8765c43d41903d",
         "originChannel": "local",
-        "packageSha256": "cdc0410832e6f3689c562d5d3dceb1fa55e20a6b76e6ec3813b9316c012f7064",
-        "releaseTag": "kb-Context_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Context_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Context_MapOverview_KRS-v1.0.0-r1/Context_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Context_MapOverview_KRS"
+        "packageSha256": "9ed91bbd758dbd99dfd1c866b2649f2ece93220ecc694a4f14b6f58a484c7caf",
+        "releaseTag": "kb-Context_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Context_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Context_MapOverview_KRS-v1.1.0-r2/Context_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Context_MapOverview_KRS",
+        "objectsSourcePath": "src/Context_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Context_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5391,15 +5544,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "6200eac00f38f6cf9ecd1b23dc08449cb126d7199608d4cb560b51f74bf533fd",
         "originChannel": "local",
-        "packageSha256": "d5bb583e235ad06a4b9eb48de8e24276283258a090a26dc843c9c8f3eb7936c2",
-        "releaseTag": "kb-Workshop_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Workshop_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Workshop_MapOverview_KRS-v1.0.0-r1/Workshop_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Workshop_MapOverview_KRS"
+        "packageSha256": "d699272a5e958f20772e0cf269bdf21c72bf49e0b124c37cb5591df066ed3d66",
+        "releaseTag": "kb-Workshop_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Workshop_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Workshop_MapOverview_KRS-v1.1.0-r2/Workshop_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Workshop_MapOverview_KRS",
+        "objectsSourcePath": "src/Workshop_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Workshop_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5439,15 +5594,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "bb395c051d85f85484cf41de1f38a2915ebf386c279bf429066df0e1e996bea8",
         "originChannel": "local",
-        "packageSha256": "e92cb57bcd2082860790c47a4e42d1817dc1010281828f4899791ed398c20e46",
-        "releaseTag": "kb-Assist_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Assist_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Assist_MapOverview_KRS-v1.0.0-r1/Assist_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Assist_MapOverview_KRS"
+        "packageSha256": "453bff956b549009fe04b33f804a9603cc554f50bffec4f1d237d7a99db4af2c",
+        "releaseTag": "kb-Assist_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Assist_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Assist_MapOverview_KRS-v1.1.0-r2/Assist_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Assist_MapOverview_KRS",
+        "objectsSourcePath": "src/Assist_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Assist_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5487,15 +5644,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "f4c9d3af7120d3d0dd7d303b658d920c001b4f347575d1478c47e3fb92bbf5f8",
         "originChannel": "local",
-        "packageSha256": "4c76155e02966916cd436337fd47f17263a3159ede0f39d015321717dc941d8b",
-        "releaseTag": "kb-Filter_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Filter_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Filter_MapOverview_KRS-v1.0.0-r1/Filter_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Filter_MapOverview_KRS"
+        "packageSha256": "bc63d5c37a6ac05b27e3d10520477589c4378cfad7dece06c9af8876f1290a69",
+        "releaseTag": "kb-Filter_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Filter_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Filter_MapOverview_KRS-v1.1.0-r2/Filter_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Filter_MapOverview_KRS",
+        "objectsSourcePath": "src/Filter_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Filter_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5535,15 +5694,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "9c073315b40d62ce9bd9372811ebf4612e8025de1d5ec5d076056a9faea6ad8e",
         "originChannel": "local",
-        "packageSha256": "eff4548dad465c11fb63af99a000eb43f87fcd2f49fe992d6dec151fa240d4f5",
-        "releaseTag": "kb-QuestionFlowMaintain_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "QuestionFlowMaintain_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-QuestionFlowMaintain_MapOverview_KRS-v1.0.0-r1/QuestionFlowMaintain_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/QuestionFlowMaintain_MapOverview_KRS"
+        "packageSha256": "144d1871371f9452e777d878508790dcdfb03f86ac97bf062033fe1df23f3b94",
+        "releaseTag": "kb-QuestionFlowMaintain_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "QuestionFlowMaintain_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-QuestionFlowMaintain_MapOverview_KRS-v1.1.0-r2/QuestionFlowMaintain_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/QuestionFlowMaintain_MapOverview_KRS",
+        "objectsSourcePath": "src/QuestionFlowMaintain_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/QuestionFlowMaintain_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5583,15 +5744,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "ae221d480ca9a4830dc9885518d2f1accfdb8a249ab5235ed5c8211ca0272008",
         "originChannel": "local",
-        "packageSha256": "3cac725f0dbe378f1add91a0c3c699a499960900f3412dd634b65cabcc389cea",
-        "releaseTag": "kb-CategoryService_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "CategoryService_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-CategoryService_MapOverview_KRS-v1.0.0-r1/CategoryService_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/CategoryService_MapOverview_KRS"
+        "packageSha256": "829305fa2cdbc228f5f23eeca6d94e46c88d891767bcbefc98456812cecedac3",
+        "releaseTag": "kb-CategoryService_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "CategoryService_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-CategoryService_MapOverview_KRS-v1.1.0-r2/CategoryService_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/CategoryService_MapOverview_KRS",
+        "objectsSourcePath": "src/CategoryService_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/CategoryService_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5631,15 +5794,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "fc4f33da731f74e0306e29d98ac982ca49bb4ddc4a190cd63f7c6228924ff90b",
         "originChannel": "local",
-        "packageSha256": "48ec5a436160005635ae7d8fb16be9be164fd9bc9b390e9cc8374c5e31e7af9c",
-        "releaseTag": "kb-KBEntry_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBEntry_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBEntry_MapOverview_KRS-v1.0.0-r1/KBEntry_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/KBEntry_MapOverview_KRS"
+        "packageSha256": "11f953fbc0cbb7f4d4741ba75eea0b221a745315d760a5a4db355f9be889095b",
+        "releaseTag": "kb-KBEntry_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBEntry_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBEntry_MapOverview_KRS-v1.1.0-r2/KBEntry_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/KBEntry_MapOverview_KRS",
+        "objectsSourcePath": "src/KBEntry_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/KBEntry_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5679,15 +5844,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "df7593c020f6140becfeefcddc70d003c96d6ca25d6b6d35ea47c06dbfdde581",
         "originChannel": "local",
-        "packageSha256": "1feec74438c3354d8b9f99dca5abb141d50c77a855a890dba4d0c34853c515b4",
-        "releaseTag": "kb-KBLoadFlow_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBLoadFlow_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBLoadFlow_MapOverview_KRS-v1.0.0-r1/KBLoadFlow_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/KBLoadFlow_MapOverview_KRS"
+        "packageSha256": "ebac13b06cfb7069298feb420285748bcee295b4b6d41dcd39ad62e14bb196fb",
+        "releaseTag": "kb-KBLoadFlow_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBLoadFlow_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBLoadFlow_MapOverview_KRS-v1.1.0-r2/KBLoadFlow_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/KBLoadFlow_MapOverview_KRS",
+        "objectsSourcePath": "src/KBLoadFlow_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/KBLoadFlow_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5727,15 +5894,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "342d1ac961c02e21808c7b836051734f39e3d545b68af43de620e2e98d1f6419",
         "originChannel": "local",
-        "packageSha256": "9a489309ed0c63c713dce9d763a3cd5ec5a82ac3feaaf723058a209a7317ee43",
-        "releaseTag": "kb-KBDepend_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBDepend_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBDepend_MapOverview_KRS-v1.0.0-r1/KBDepend_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/KBDepend_MapOverview_KRS"
+        "packageSha256": "72029006c0256b6514d44148534666933694e0b2e1c2bc4e49b3c7c14f67842a",
+        "releaseTag": "kb-KBDepend_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBDepend_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBDepend_MapOverview_KRS-v1.1.0-r2/KBDepend_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/KBDepend_MapOverview_KRS",
+        "objectsSourcePath": "src/KBDepend_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/KBDepend_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5775,15 +5944,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "2d9b01000ba828c36a6994013b96a0564f62badbc1b11360485c2f1016cf93a3",
         "originChannel": "local",
-        "packageSha256": "960425c7156fa1c8044eecf9b533fb276f2dd0e4d1c03e562328c50e47236433",
-        "releaseTag": "kb-KBComm_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBComm_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBComm_MapOverview_KRS-v1.0.0-r1/KBComm_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/KBComm_MapOverview_KRS"
+        "packageSha256": "eefe13638228e2ce591a429b561561a7d841e7ae7c6ea7d2027242704dadd467",
+        "releaseTag": "kb-KBComm_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBComm_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBComm_MapOverview_KRS-v1.1.0-r2/KBComm_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/KBComm_MapOverview_KRS",
+        "objectsSourcePath": "src/KBComm_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/KBComm_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5823,15 +5994,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "ac1981ad0a4f43addb594cd191cd3024b3346c643990c81590882d934e769c93",
         "originChannel": "local",
-        "packageSha256": "b22cec50b1c813edb26476ac93c117f46c2a41d7b5183d1461bcd3949fb048f3",
-        "releaseTag": "kb-KBSync_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBSync_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBSync_MapOverview_KRS-v1.0.0-r1/KBSync_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/KBSync_MapOverview_KRS"
+        "packageSha256": "886cb6ec72a8fcf2ed9c4c523a69cd80520eddd664c6f62d1679f5c41a8c7b40",
+        "releaseTag": "kb-KBSync_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBSync_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBSync_MapOverview_KRS-v1.1.0-r2/KBSync_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/KBSync_MapOverview_KRS",
+        "objectsSourcePath": "src/KBSync_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/KBSync_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5871,15 +6044,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "fdc751b85d4a7cad09af264847bdbebc6b0dfa2a4dbd234aa48c4f2e3576b874",
         "originChannel": "local",
-        "packageSha256": "075c1013958466dbfbc65130c21d42c1fb5cccf94b16c8faa652195831c0bcf9",
-        "releaseTag": "kb-KBVersion_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBVersion_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBVersion_MapOverview_KRS-v1.0.0-r1/KBVersion_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/KBVersion_MapOverview_KRS"
+        "packageSha256": "6d6a10a33a09e39d3b6daa8425e627b332e38abb3c7085bbb7ebdbccecf591a3",
+        "releaseTag": "kb-KBVersion_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBVersion_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBVersion_MapOverview_KRS-v1.1.0-r2/KBVersion_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/KBVersion_MapOverview_KRS",
+        "objectsSourcePath": "src/KBVersion_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/KBVersion_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5919,15 +6094,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "d1bd5a887f1f62318d22019ecdef6c865be1a47b205ef8280d4daddce0a3552f",
         "originChannel": "local",
-        "packageSha256": "0accdc47e898d1c5b025e51cffe796db8c3c57c0b3916807f02aaee5215bcbaf",
-        "releaseTag": "kb-KBPublish_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBPublish_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBPublish_MapOverview_KRS-v1.0.0-r1/KBPublish_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/KBPublish_MapOverview_KRS"
+        "packageSha256": "e7c3b99b83d6973347b4ab7771e07df1c6c22a38f0ff173a3239ccd188ae4e32",
+        "releaseTag": "kb-KBPublish_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBPublish_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBPublish_MapOverview_KRS-v1.1.0-r2/KBPublish_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/KBPublish_MapOverview_KRS",
+        "objectsSourcePath": "src/KBPublish_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/KBPublish_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -5967,15 +6144,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "6ace870455ebd7f6e43a0f768fa0c1b150b8d6a8a70c1666edc5dac90252770d",
         "originChannel": "local",
-        "packageSha256": "e75140d5edafdaa1d8f2e4a3055d2260f1a32f081c1bea3b26cf06a0612ed4cb",
-        "releaseTag": "kb-KBUnloadFlow_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "KBUnloadFlow_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBUnloadFlow_MapOverview_KRS-v1.0.0-r1/KBUnloadFlow_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/KBUnloadFlow_MapOverview_KRS"
+        "packageSha256": "c45dc224e3c23caba7bc3fef5d1fbc2cb85b464ba787a1244703bb2f208b9b9f",
+        "releaseTag": "kb-KBUnloadFlow_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "KBUnloadFlow_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-KBUnloadFlow_MapOverview_KRS-v1.1.0-r2/KBUnloadFlow_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/KBUnloadFlow_MapOverview_KRS",
+        "objectsSourcePath": "src/KBUnloadFlow_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/KBUnloadFlow_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6015,15 +6194,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "a7f28295da11e663e2ba619bba0c3ab4eece60941c21c76369d857b00c89bf74",
         "originChannel": "local",
-        "packageSha256": "4d9a56640e2723decd2d98fe195f76634fbdecf12d4aaf3ba6783cf47afe2fde",
-        "releaseTag": "kb-Math_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Math_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Math_MapOverview_KRS-v1.0.0-r1/Math_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Math_MapOverview_KRS"
+        "packageSha256": "6853b8f55777770913d18941be5a10b3d6cc0d0e66ac55d20295d9155035cf5e",
+        "releaseTag": "kb-Math_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Math_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Math_MapOverview_KRS-v1.1.0-r2/Math_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Math_MapOverview_KRS",
+        "objectsSourcePath": "src/Math_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Math_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6063,15 +6244,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "fc81b6fb2f9152252952364388843bc246fdbceb21bda827dd9033fb5531e585",
         "originChannel": "local",
-        "packageSha256": "b899d765497b7a1b15204fad6517c8b78ca110031aa8d00e7dc9909d9c484e60",
-        "releaseTag": "kb-Calc_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Calc_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Calc_MapOverview_KRS-v1.0.0-r1/Calc_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Calc_MapOverview_KRS"
+        "packageSha256": "a2db4f262918c4f86bcdfa44195fafc0541ea0a5e27bf6cb86d8d9fb24e1649b",
+        "releaseTag": "kb-Calc_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Calc_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Calc_MapOverview_KRS-v1.1.0-r2/Calc_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Calc_MapOverview_KRS",
+        "objectsSourcePath": "src/Calc_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Calc_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6111,15 +6294,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "2e24ac8f26a8fbb6ea41f790bca8b59654467b00dbc62328ef0aff9581cb8227",
         "originChannel": "local",
-        "packageSha256": "8a6eae65baf5c9d1360e42f0b78246d3c1abef3ccae26cb46435f9d6ec7951d9",
-        "releaseTag": "kb-Calc_Service_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Calc_Service_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Calc_Service_MapOverview_KRS-v1.0.0-r1/Calc_Service_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Calc_Service_MapOverview_KRS"
+        "packageSha256": "4ddece26c4d6a4ce6756f081c931985e383397399290e0590d2e57735692a677",
+        "releaseTag": "kb-Calc_Service_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Calc_Service_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Calc_Service_MapOverview_KRS-v1.1.0-r2/Calc_Service_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Calc_Service_MapOverview_KRS",
+        "objectsSourcePath": "src/Calc_Service_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Calc_Service_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6159,15 +6344,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "e7d175ae8caf8c62f82d24bbee3629a38352f793c887a9dcac8d839ef7ea7248",
         "originChannel": "local",
-        "packageSha256": "ced3310cb2711e920f8687b255fed23454393acdfc28c36536a5d6ad8e382efc",
-        "releaseTag": "kb-ImGuiCore_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "ImGuiCore_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiCore_MapOverview_KRS-v1.0.0-r1/ImGuiCore_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/ImGuiCore_MapOverview_KRS"
+        "packageSha256": "d74467a0a75ce6722ebf9b286337f238b9db7507b97780e0e66a68c9de342dda",
+        "releaseTag": "kb-ImGuiCore_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "ImGuiCore_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiCore_MapOverview_KRS-v1.1.0-r2/ImGuiCore_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/ImGuiCore_MapOverview_KRS",
+        "objectsSourcePath": "src/ImGuiCore_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/ImGuiCore_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6207,15 +6394,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "90e1633fad17e2f788201a3e44d0cbfac0a11d48a58ec1b5c5b1c9091bd47f63",
         "originChannel": "local",
-        "packageSha256": "672184e8353905d7325cc745df3c56cdf2c2fbe8deb78e3bdd92170189620d66",
-        "releaseTag": "kb-ImGuiWidget_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "ImGuiWidget_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiWidget_MapOverview_KRS-v1.0.0-r1/ImGuiWidget_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/ImGuiWidget_MapOverview_KRS"
+        "packageSha256": "5fbdea67a95613657b06772eb0b954a58083f09c23fea67f57bdfed6a6d05512",
+        "releaseTag": "kb-ImGuiWidget_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "ImGuiWidget_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiWidget_MapOverview_KRS-v1.1.0-r2/ImGuiWidget_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/ImGuiWidget_MapOverview_KRS",
+        "objectsSourcePath": "src/ImGuiWidget_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/ImGuiWidget_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6255,15 +6444,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "4231cec076b91e42e771da2251b876ddbf6225476c2cd6e3d1677667e1f7dc40",
         "originChannel": "local",
-        "packageSha256": "4088cbcc5fd7aa4dd4a9d3ecff786789461670bbe54405819b3a9504aff5d10c",
-        "releaseTag": "kb-ImGuiTheme_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "ImGuiTheme_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiTheme_MapOverview_KRS-v1.0.0-r1/ImGuiTheme_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/ImGuiTheme_MapOverview_KRS"
+        "packageSha256": "143c2824ea763d55821f766f61621f502aa99e2ac7d8a9047f3e4d0f605af22b",
+        "releaseTag": "kb-ImGuiTheme_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "ImGuiTheme_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ImGuiTheme_MapOverview_KRS-v1.1.0-r2/ImGuiTheme_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/ImGuiTheme_MapOverview_KRS",
+        "objectsSourcePath": "src/ImGuiTheme_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/ImGuiTheme_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6303,15 +6494,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "8e97e417a45f08d678394f10aafbba3d037a0c1f6f613f3885aefdebd4d69d3c",
         "originChannel": "local",
-        "packageSha256": "abd6157ea72de5dade3012420a60550081e3aa9d839d0e48a0269c2b2e0fb828",
-        "releaseTag": "kb-ZeroPollingRun_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "ZeroPollingRun_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ZeroPollingRun_MapOverview_KRS-v1.0.0-r1/ZeroPollingRun_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/ZeroPollingRun_MapOverview_KRS"
+        "packageSha256": "4ab0fe888ff91529aac800d82ebaa328ee57d7c88af341703944dbb853ab2c45",
+        "releaseTag": "kb-ZeroPollingRun_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "ZeroPollingRun_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-ZeroPollingRun_MapOverview_KRS-v1.1.0-r2/ZeroPollingRun_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/ZeroPollingRun_MapOverview_KRS",
+        "objectsSourcePath": "src/ZeroPollingRun_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/ZeroPollingRun_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6351,15 +6544,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "c908d1fcdd0773ffa062424342f11bccf8b30ce94d9e3d0539b58b8b8ead424f",
         "originChannel": "local",
-        "packageSha256": "28ee6ea702e0f27f9b3b735907cb739dfc659b2f89a44179da941910cedf7c28",
-        "releaseTag": "kb-SubAgent_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "SubAgent_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SubAgent_MapOverview_KRS-v1.0.0-r1/SubAgent_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/SubAgent_MapOverview_KRS"
+        "packageSha256": "bcdcaa70e67956d8c52aeeb2b55cb75cfb30546f55c4a17a928915dc11b6f941",
+        "releaseTag": "kb-SubAgent_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "SubAgent_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SubAgent_MapOverview_KRS-v1.1.0-r2/SubAgent_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/SubAgent_MapOverview_KRS",
+        "objectsSourcePath": "src/SubAgent_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/SubAgent_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6399,15 +6594,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "9f97cc7d077aa326bb4ce8fdf258b59e935d0fee32f0c997232769f591a1bcd7",
         "originChannel": "local",
-        "packageSha256": "923c07cbc97b2ceb8a73413baafbc6f921db1f59b9833d7329934a22510710e9",
-        "releaseTag": "kb-Monitor_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "Monitor_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Monitor_MapOverview_KRS-v1.0.0-r1/Monitor_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/Monitor_MapOverview_KRS"
+        "packageSha256": "f3134109a0c8e54d2a18558df99e65af114447d475cb14baa56bce1daf7e2809",
+        "releaseTag": "kb-Monitor_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "Monitor_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-Monitor_MapOverview_KRS-v1.1.0-r2/Monitor_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/Monitor_MapOverview_KRS",
+        "objectsSourcePath": "src/Monitor_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/Monitor_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6447,15 +6644,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "12970773fa76eed2978a6b14aa3d2cf93740cbd86adac2fd5bd19d025e29d0eb",
         "originChannel": "local",
-        "packageSha256": "6e969c87002e3fde1aeb590f515d2daadee481dc83c4aa23131e57c651da93d0",
-        "releaseTag": "kb-UiFrame_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "UiFrame_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-UiFrame_MapOverview_KRS-v1.0.0-r1/UiFrame_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/UiFrame_MapOverview_KRS"
+        "packageSha256": "3a89397f02be9dd50c7727598a3c9eff8c73deefe4e1e0e13aa9362c161b5134",
+        "releaseTag": "kb-UiFrame_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "UiFrame_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-UiFrame_MapOverview_KRS-v1.1.0-r2/UiFrame_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/UiFrame_MapOverview_KRS",
+        "objectsSourcePath": "src/UiFrame_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/UiFrame_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6495,15 +6694,17 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
+        "rev": 2,
+        "semver": "1.1.0",
         "manifestSha256": "00c318c6530a507416a0a3298b0604759e3c6121c5ae97c7a45dd3d0d322b4d6",
         "originChannel": "local",
-        "packageSha256": "a1496f5f8b701beae75d0f0ca0f51ab5a7c459448e4f04fcbfcd3690bb3c24de",
-        "releaseTag": "kb-UiRender_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "UiRender_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-UiRender_MapOverview_KRS-v1.0.0-r1/UiRender_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/UiRender_MapOverview_KRS"
+        "packageSha256": "7ecc407284831675b46ec7f5dc0a105519bf1b2ec51822d3f455dd50d8856757",
+        "releaseTag": "kb-UiRender_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "UiRender_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-UiRender_MapOverview_KRS-v1.1.0-r2/UiRender_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/UiRender_MapOverview_KRS",
+        "objectsSourcePath": "src/UiRender_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/UiRender_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
@@ -6543,20 +6744,22 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "3bd673ee68c509e349ba54ce8288f3665a14d5a3bc29212ccae939d3f83bbc69",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "278641abd7082dfe772cb89b9547702ed29e58c4289649125d69190f3cf1a446",
         "originChannel": "local",
-        "packageSha256": "5a0c577b0bea4c9217bdc80072101507c378da0fa5e825e76afe498d7d16ec25",
-        "releaseTag": "kb-SandboxDebug_MapOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "SandboxDebug_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SandboxDebug_MapOverview_KRS-v1.0.0-r1/SandboxDebug_MapOverview_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/SandboxDebug_MapOverview_KRS"
+        "packageSha256": "88e4431873fa0ce2d79e4289d9900b66357d78f043b418524d594681fa00cea8",
+        "releaseTag": "kb-SandboxDebug_MapOverview_KRS-v1.1.0-r2",
+        "releaseAssetName": "SandboxDebug_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SandboxDebug_MapOverview_KRS-v1.1.0-r2/SandboxDebug_MapOverview_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/SandboxDebug_MapOverview_KRS",
+        "objectsSourcePath": "src/SandboxDebug_MapOverview_KRS/objects/objects.json",
+        "docsPath": "src/SandboxDebug_MapOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.map_overview",
-        "summary": "沙盒调试映射概述知识库：通过意向性网络维护 沙盒调试知识库（SandboxDebug_KRS）全部 27 个映射的作用元素契约、任务概述与文档手册关联。",
-        "keywordsText": "SandboxDebug_MapOverview_KRS 沙盒调试映射概述知识库 SandboxDebug_KRS 沙盒调试知识库 映射概述 AssistDebugSim CalcDebugSim CategoryDebugSim ConstantDebugSim ContextDebugSim FilterDebugSim ImGuiDebugSim KBCommDebugSim KBDependDebugSim KBEntryDebugSim KBLoadFlowDebugSim KBPublishDebugSim KBSyncDebugSim KBUnloadFlowDebugSim KBVersionDebugSim LogicDebugSim MapOverviewDebugSim MathDebugSim"
+        "summary": "沙盒调试映射概述知识库：通过意向性网络维护 沙盒调试知识库（SandboxDebug_KRS）全部 28 个映射的作用元素契约、任务概述与文档手册关联。",
+        "keywordsText": "SandboxDebug_MapOverview_KRS 沙盒调试映射概述知识库 SandboxDebug_KRS 沙盒调试知识库 映射概述 AssistDebugSim CalcDebugSim CategoryDebugSim ConstantDebugSim ContextDebugSim DebugSuiteDebugSim FilterDebugSim ImGuiDebugSim KBCommDebugSim KBDependDebugSim KBEntryDebugSim KBLoadFlowDebugSim KBPublishDebugSim KBSyncDebugSim KBUnloadFlowDebugSim KBVersionDebugSim LogicDebugSim MapOverviewDebugSim"
       }
     },
     {
@@ -6573,12 +6776,12 @@
         "storageKind": "merged",
         "localFolder": "..\\..\\KRS\\SolutionOverview_KRS",
         "relativeEntry": "merged.txt",
-        "hasDll": false,
-        "dllPath": "",
+        "hasDll": true,
+        "dllPath": "..\\..\\x64\\Debug\\SolutionOverview_Base.dll",
         "hasSolutions": true,
         "hasBranchFilters": false,
         "isLocalized": true,
-        "loadProfile": "SolutionLib"
+        "loadProfile": "FullFeatured"
       },
       "dependencies": {
         "depends": [
@@ -6601,20 +6804,22 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "7dbe821724a61653b5babfd6a3186560a25a5730a11acc9fe8e22f76fead13d5",
+        "rev": 3,
+        "semver": "1.2.0",
+        "manifestSha256": "7b700587c090cb237a1528b28cf148c3bdaae279f8fa01d26203b50cc7b556e2",
         "originChannel": "local",
-        "packageSha256": "6b217006b99164b27032471e3e76c5d275e00fffacb6e56204813296727344d0",
-        "releaseTag": "kb-SolutionOverview_KRS-v1.0.0-r1",
-        "releaseAssetName": "SolutionOverview_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SolutionOverview_KRS-v1.0.0-r1/SolutionOverview_KRS-v1.0.0-r1.krs.zip",
+        "packageSha256": "aba3c99693bee9e2801277839890ecc8ddcb49e81c4171022ba635a9b476c205",
+        "releaseTag": "kb-SolutionOverview_KRS-v1.2.0-r3",
+        "releaseAssetName": "SolutionOverview_KRS-v1.2.0-r3.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SolutionOverview_KRS-v1.2.0-r3/SolutionOverview_KRS-v1.2.0-r3.krs.zip",
         "sourcePath": "src/SolutionOverview_KRS",
-        "cppSourcePath": "src/SolutionOverview_KRS/h.cpp"
+        "cppSourcePath": "src/SolutionOverview_KRS/h.cpp",
+        "objectsSourcePath": "src/SolutionOverview_KRS/objects/objects.json",
+        "docsPath": "src/SolutionOverview_KRS/docs"
       },
       "evalProfile": {
         "domain": "dom.service",
-        "summary": "解决方案概述知识库：构建全平台 438 套解决方案的『方案实体-方案概述-脚本手册』意向性元网络及全覆盖审计解决方案。",
+        "summary": "解决方案概述知识库：构建全平台 450 套解决方案的『方案实体-方案概述-脚本手册』意向性元网络及全覆盖审计解决方案。",
         "keywordsText": "SolutionOverview_KRS 解决方案概述知识库 SolutionCatalogEnum SolutionOverviewQuery SolutionOverviewSync SolutionOverviewAudit 解决方案概述 方案概述 子任务拆分"
       }
     },
@@ -6650,15 +6855,16 @@
         ]
       },
       "versionInfo": {
-        "rev": 1,
-        "semver": "1.0.0",
-        "manifestSha256": "0aab5c11bdebd410681028f3d68870474cb68df1b31cbbaaa553ae44deca7ac9",
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "b4572713207fe65c89f2f208a2696e3c2feb7573d74aa0ae8a978454a8bde251",
         "originChannel": "local",
-        "packageSha256": "7b81db0752e7155d2bb373ea15f06a6fc7737ee5c265f78ab2536cc83be548de",
-        "releaseTag": "kb-SolutionOverview_Debug_KRS-v1.0.0-r1",
-        "releaseAssetName": "SolutionOverview_Debug_KRS-v1.0.0-r1.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SolutionOverview_Debug_KRS-v1.0.0-r1/SolutionOverview_Debug_KRS-v1.0.0-r1.krs.zip",
-        "sourcePath": "src/SolutionOverview_Debug_KRS"
+        "packageSha256": "0b367ad5651731a629cb7d2c04214f02934dd1c69c331eae4ddfb604bacb0f23",
+        "releaseTag": "kb-SolutionOverview_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "SolutionOverview_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-SolutionOverview_Debug_KRS-v1.1.0-r2/SolutionOverview_Debug_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/SolutionOverview_Debug_KRS",
+        "objectsSourcePath": "src/SolutionOverview_Debug_KRS/objects/objects.json"
       },
       "evalProfile": {
         "domain": "dom.debug",
@@ -6667,18 +6873,18 @@
       }
     },
     {
-      "kbId": "GitHubSyncDemo_KRS",
-      "name": "GitHub远端同步演示知识库",
+      "kbId": "GitHubNetHub_KRS",
+      "name": "GitHub网络中枢枢纽知识库",
       "isSeed": false,
       "autoMount": false,
       "anchoring": {
-        "anchorUid": 68000,
-        "isiOffset": "0x790000",
-        "dictSI": 7929859
+        "anchorUid": 68134,
+        "isiOffset": "0x9E0000",
+        "dictSI": 10354691
       },
       "artifact": {
         "storageKind": "merged",
-        "localFolder": "..\\..\\KRS\\GitHubSyncDemo_KRS",
+        "localFolder": "..\\..\\KRS\\GitHubNetHub_KRS",
         "relativeEntry": "merged.txt",
         "hasDll": false,
         "dllPath": "",
@@ -6690,28 +6896,297 @@
       "dependencies": {
         "depends": [
           65595,
-          65618
+          65618,
+          68000
         ],
         "dependKBIds": [
           "Bootstrap_KRS",
-          "Constant_KRS"
+          "Constant_KRS",
+          "GitHubSyncDemo_KRS"
         ]
       },
       "versionInfo": {
-        "rev": 10,
-        "semver": "1.1.0",
-        "manifestSha256": "e0f78db3266e6b174401faf2acd8d4c497bac592c315aee8ed86c36e561fa8f7",
-        "packageSha256": "ef8321980c94c4c5e1b7ec53b82823d85abc1762b1a83c35b513d5c15437445e",
-        "releaseTag": "kb-GitHubSyncDemo_KRS-v1.1.0-r10",
-        "releaseAssetName": "GitHubSyncDemo_KRS-v1.1.0-r10.krs.zip",
-        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-GitHubSyncDemo_KRS-v1.1.0-r10/GitHubSyncDemo_KRS-v1.1.0-r10.krs.zip",
-        "sourcePath": "src/GitHubSyncDemo_KRS",
+        "rev": 1,
+        "semver": "1.3.0",
+        "manifestSha256": "aa1d8193efe4c70d15f89ede438cea065fcf61e98ae40d9ce89d0a7e92461345",
+        "packageSha256": "d6c24c7cc65b1155a4fa9d374587328e91687251bffded533733f3b56717a3ab",
+        "releaseTag": "kb-GitHubNetHub_KRS-v1.3.0-r1",
+        "releaseAssetName": "GitHubNetHub_KRS-v1.3.0-r1.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-GitHubNetHub_KRS-v1.3.0-r1/GitHubNetHub_KRS-v1.3.0-r1.krs.zip",
+        "sourcePath": "src/GitHubNetHub_KRS",
         "originChannel": "github"
       },
       "evalProfile": {
-        "domain": "dom.github.sync.demo",
-        "summary": "GitHub远端同步演示知识库（v1.0.0）：验证从快速建库、方案归档、GitHub 源码与 Release 包双轨发布到远端拉取加载及在线热更新的完整闭环。",
-        "keywordsText": "GitHubSyncDemo_KRS GitHub远端同步演示知识库 GitHubDemoCompute GitHub Release 远端同步 热更新 演示测试知识库"
+        "domain": "dom.github.net.hub",
+        "summary": "GitHub网络中枢枢纽知识库（L1，v1.3.0）：5库4层菱形+跨层跳边依赖网络节点，归档方案 GitHubNetHubCompute，上游依赖 ['Bootstrap_KRS', 'Constant_KRS', 'GitHubSyncDemo_KRS']。",
+        "keywordsText": "GitHubNetHub_KRS GitHub网络中枢枢纽知识库 GitHubNetHubCompute L1 GitHub Release 复杂依赖网络 拓扑加载 级联卸载"
+      }
+    },
+    {
+      "kbId": "GitHubNetLeft_KRS",
+      "name": "GitHub网络左翼推演知识库",
+      "isSeed": false,
+      "autoMount": false,
+      "anchoring": {
+        "anchorUid": 68135,
+        "isiOffset": "0x9F0000",
+        "dictSI": 10420227
+      },
+      "artifact": {
+        "storageKind": "merged",
+        "localFolder": "..\\..\\KRS\\GitHubNetLeft_KRS",
+        "relativeEntry": "merged.txt",
+        "hasDll": false,
+        "dllPath": "",
+        "hasSolutions": true,
+        "hasBranchFilters": false,
+        "isLocalized": true,
+        "loadProfile": "SolutionLib"
+      },
+      "dependencies": {
+        "depends": [
+          65595,
+          65618,
+          68134
+        ],
+        "dependKBIds": [
+          "Bootstrap_KRS",
+          "Constant_KRS",
+          "GitHubNetHub_KRS"
+        ]
+      },
+      "versionInfo": {
+        "rev": 1,
+        "semver": "1.3.0",
+        "manifestSha256": "d6596c74418973ea4e81553a55e05dd4fe24800c4458f49edf623d55aeeb69ef",
+        "packageSha256": "23fe17bf9fdcbf5ac9443480da491cbd82b0cd5ae3d2efc3f70e1b2a3723db4c",
+        "releaseTag": "kb-GitHubNetLeft_KRS-v1.3.0-r1",
+        "releaseAssetName": "GitHubNetLeft_KRS-v1.3.0-r1.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-GitHubNetLeft_KRS-v1.3.0-r1/GitHubNetLeft_KRS-v1.3.0-r1.krs.zip",
+        "sourcePath": "src/GitHubNetLeft_KRS",
+        "originChannel": "github"
+      },
+      "evalProfile": {
+        "domain": "dom.github.net.left",
+        "summary": "GitHub网络左翼推演知识库（L2-Left，v1.3.0）：5库4层菱形+跨层跳边依赖网络节点，归档方案 GitHubNetLeftCompute，上游依赖 ['Bootstrap_KRS', 'Constant_KRS', 'GitHubNetHub_KRS']。",
+        "keywordsText": "GitHubNetLeft_KRS GitHub网络左翼推演知识库 GitHubNetLeftCompute L2-Left GitHub Release 复杂依赖网络 拓扑加载 级联卸载"
+      }
+    },
+    {
+      "kbId": "GitHubNetRight_KRS",
+      "name": "GitHub网络右翼校验知识库",
+      "isSeed": false,
+      "autoMount": false,
+      "anchoring": {
+        "anchorUid": 68136,
+        "isiOffset": "0xA00000",
+        "dictSI": 10485763
+      },
+      "artifact": {
+        "storageKind": "merged",
+        "localFolder": "..\\..\\KRS\\GitHubNetRight_KRS",
+        "relativeEntry": "merged.txt",
+        "hasDll": false,
+        "dllPath": "",
+        "hasSolutions": true,
+        "hasBranchFilters": false,
+        "isLocalized": true,
+        "loadProfile": "SolutionLib"
+      },
+      "dependencies": {
+        "depends": [
+          65595,
+          65618,
+          68134,
+          68000
+        ],
+        "dependKBIds": [
+          "Bootstrap_KRS",
+          "Constant_KRS",
+          "GitHubNetHub_KRS",
+          "GitHubSyncDemo_KRS"
+        ]
+      },
+      "versionInfo": {
+        "rev": 1,
+        "semver": "1.3.0",
+        "manifestSha256": "501f4d7b7f6a35cf1d4cb86eb29039fc63f71b9c745f0bf8892a167e6659befa",
+        "packageSha256": "5f5d37b5298e7180b46e78526ea14197cc2b238bc28810c3677ffc90f6a6e553",
+        "releaseTag": "kb-GitHubNetRight_KRS-v1.3.0-r1",
+        "releaseAssetName": "GitHubNetRight_KRS-v1.3.0-r1.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-GitHubNetRight_KRS-v1.3.0-r1/GitHubNetRight_KRS-v1.3.0-r1.krs.zip",
+        "sourcePath": "src/GitHubNetRight_KRS",
+        "originChannel": "github"
+      },
+      "evalProfile": {
+        "domain": "dom.github.net.right",
+        "summary": "GitHub网络右翼校验知识库（L2-Right，v1.3.0）：5库4层菱形+跨层跳边依赖网络节点，归档方案 GitHubNetRightCompute，上游依赖 ['Bootstrap_KRS', 'Constant_KRS', 'GitHubNetHub_KRS', 'GitHubSyncDemo_KRS']。",
+        "keywordsText": "GitHubNetRight_KRS GitHub网络右翼校验知识库 GitHubNetRightCompute L2-Right GitHub Release 复杂依赖网络 拓扑加载 级联卸载"
+      }
+    },
+    {
+      "kbId": "GitHubNetTop_KRS",
+      "name": "GitHub网络顶层编排知识库",
+      "isSeed": false,
+      "autoMount": false,
+      "anchoring": {
+        "anchorUid": 68137,
+        "isiOffset": "0xA10000",
+        "dictSI": 10551299
+      },
+      "artifact": {
+        "storageKind": "merged",
+        "localFolder": "..\\..\\KRS\\GitHubNetTop_KRS",
+        "relativeEntry": "merged.txt",
+        "hasDll": false,
+        "dllPath": "",
+        "hasSolutions": true,
+        "hasBranchFilters": false,
+        "isLocalized": true,
+        "loadProfile": "SolutionLib"
+      },
+      "dependencies": {
+        "depends": [
+          65595,
+          65618,
+          68135,
+          68136,
+          68134
+        ],
+        "dependKBIds": [
+          "Bootstrap_KRS",
+          "Constant_KRS",
+          "GitHubNetLeft_KRS",
+          "GitHubNetRight_KRS",
+          "GitHubNetHub_KRS"
+        ]
+      },
+      "versionInfo": {
+        "rev": 1,
+        "semver": "1.3.0",
+        "manifestSha256": "42e429d2b36fd557b859495d9e19e8a33dd058f7dba0f987813fc4f63e979805",
+        "packageSha256": "179bb91a5d9e4942522212d2cc2525af7395a49594ac7c86f07ca5af704c7ddd",
+        "releaseTag": "kb-GitHubNetTop_KRS-v1.3.0-r1",
+        "releaseAssetName": "GitHubNetTop_KRS-v1.3.0-r1.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-GitHubNetTop_KRS-v1.3.0-r1/GitHubNetTop_KRS-v1.3.0-r1.krs.zip",
+        "sourcePath": "src/GitHubNetTop_KRS",
+        "originChannel": "github"
+      },
+      "evalProfile": {
+        "domain": "dom.github.net.top",
+        "summary": "GitHub网络顶层编排知识库（L3-Top，v1.3.0）：5库4层菱形+跨层跳边依赖网络节点，归档方案 GitHubNetTopSolve，上游依赖 ['Bootstrap_KRS', 'Constant_KRS', 'GitHubNetLeft_KRS', 'GitHubNetRight_KRS', 'GitHubNetHub_KRS']。",
+        "keywordsText": "GitHubNetTop_KRS GitHub网络顶层编排知识库 GitHubNetTopSolve L3-Top GitHub Release 复杂依赖网络 拓扑加载 级联卸载"
+      }
+    },
+    {
+      "kbId": "DebugSuite_KRS",
+      "name": "调试方案群知识库",
+      "isSeed": false,
+      "autoMount": true,
+      "anchoring": {
+        "anchorUid": 68138,
+        "isiOffset": "0xA20000",
+        "dictSI": 10616835
+      },
+      "artifact": {
+        "storageKind": "merged",
+        "localFolder": "..\\..\\KRS\\DebugSuite_KRS",
+        "relativeEntry": "merged.txt",
+        "hasDll": false,
+        "dllPath": "",
+        "hasSolutions": true,
+        "hasBranchFilters": false,
+        "isLocalized": true,
+        "loadProfile": "SolutionLib"
+      },
+      "dependencies": {
+        "depends": [
+          65595,
+          65618,
+          65623,
+          65638,
+          65633,
+          66231,
+          66206,
+          68132
+        ],
+        "dependKBIds": [
+          "Bootstrap_KRS",
+          "Constant_KRS",
+          "Service_KRS",
+          "Assist_KRS",
+          "Workshop_KRS",
+          "CategoryService_KRS",
+          "SandboxDebug_KRS",
+          "SolutionOverview_KRS"
+        ]
+      },
+      "versionInfo": {
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "e2aa3801c8a0e4aedb05a9c53adb6e6aae6e6d3dd3294efb92f73704d9fa9f54",
+        "originChannel": "local",
+        "packageSha256": "73fc1b7724b9ca7a0ec763a053e2e327d005b5c207dc007e44203e389791c31f",
+        "releaseTag": "kb-DebugSuite_KRS-v1.1.0-r2",
+        "releaseAssetName": "DebugSuite_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DebugSuite_KRS-v1.1.0-r2/DebugSuite_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/DebugSuite_KRS",
+        "objectsSourcePath": "src/DebugSuite_KRS/objects/objects.json",
+        "docsPath": "src/DebugSuite_KRS/docs"
+      },
+      "evalProfile": {
+        "domain": "dom.service",
+        "summary": "调试方案群知识库：构建全平台 28 个专属调试知识库的『调试库-76个解决方案群-77条检验案例』意向性元网络。",
+        "keywordsText": "DebugSuite_KRS 调试方案群知识库 DebugSuiteGroupInspect DebugSuiteCaseVerify 调试方案群 子图替换 系统调试"
+      }
+    },
+    {
+      "kbId": "DebugSuite_Debug_KRS",
+      "name": "调试方案群调试知识库",
+      "isSeed": false,
+      "autoMount": true,
+      "anchoring": {
+        "anchorUid": 68139,
+        "isiOffset": "0xA30000",
+        "dictSI": 10682371
+      },
+      "artifact": {
+        "storageKind": "merged",
+        "localFolder": "..\\..\\KRS\\DebugSuite_Debug_KRS",
+        "relativeEntry": "merged.txt",
+        "hasDll": false,
+        "dllPath": "",
+        "hasSolutions": true,
+        "hasBranchFilters": false,
+        "isLocalized": true,
+        "loadProfile": "SolutionLib"
+      },
+      "dependencies": {
+        "depends": [
+          68138,
+          66206
+        ],
+        "dependKBIds": [
+          "DebugSuite_KRS",
+          "SandboxDebug_KRS"
+        ]
+      },
+      "versionInfo": {
+        "rev": 2,
+        "semver": "1.1.0",
+        "manifestSha256": "389dba9835541222d376612bdc2dc81073be2f7c5198b133099aa538cb776da7",
+        "originChannel": "local",
+        "packageSha256": "42d09eb132b6dced1e5da93b47b4d4c3cef95792930072a7d0cf802272940dcb",
+        "releaseTag": "kb-DebugSuite_Debug_KRS-v1.1.0-r2",
+        "releaseAssetName": "DebugSuite_Debug_KRS-v1.1.0-r2.krs.zip",
+        "releaseAssetUrl": "https://github.com/AnYuanHost/Q_A_KRS/releases/download/kb-DebugSuite_Debug_KRS-v1.1.0-r2/DebugSuite_Debug_KRS-v1.1.0-r2.krs.zip",
+        "sourcePath": "src/DebugSuite_Debug_KRS",
+        "objectsSourcePath": "src/DebugSuite_Debug_KRS/objects/objects.json"
+      },
+      "evalProfile": {
+        "domain": "dom.debug",
+        "summary": "调试方案群调试知识库：提供 DebugSuiteDebugSim 与子图替换方案检验调试方案群知识库父子拆分流程。",
+        "keywordsText": "DebugSuite_Debug_KRS 调试方案群调试知识库 DebugSuiteDebugSim 调试 替换"
       }
     }
   ]

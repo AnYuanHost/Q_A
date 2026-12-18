@@ -2529,6 +2529,9 @@ namespace {
 				ReleaseElementFunction(EmptyElement, UIntElement);
 				return false;
 			}
+			struct RawRecSlot { unsigned int Size; char* KeySpace; };
+			std::vector<RawRecSlot> RecVec;
+			RecVec.reserve(128);
 			while (GetFstreamElement(FS).good() &&
 				GetFstreamElement(FS).peek() != std::char_traits<char>::eof()) {
 				Element Rec;
@@ -2542,10 +2545,24 @@ namespace {
 					ReleaseElementFunction(EmptyElement, Rec);
 					break;
 				}
-				PushElementOrderFunction(Rec, Records);
+				RawRecSlot Slot = { Rec.Size, Rec.KeySpace };
+				Rec.Size = 0;
+				Rec.KeySpace = nullptr;
+				RecVec.push_back(Slot);
 			}
 			CloseFstreamFunction(EmptyElement, FS);
 			ReleaseFstreamFunction(EmptyElement, FS);
+			if (!RecVec.empty()) {
+				ReleaseElementFunction(EmptyElement, Records);
+				GetUIntElement(UIntElement) = (unsigned int)RecVec.size();
+				UIntNewElementOrderFunction(UIntElement, Records);
+				for (size_t i = 0; i < RecVec.size(); ++i) {
+					Element& Dst = GetEleOrder(Records, (unsigned int)i);
+					Dst.Size = RecVec[i].Size;
+					Dst.KeySpace = RecVec[i].KeySpace;
+				}
+			}
+			ReleaseElementFunction(EmptyElement, UIntElement);
 			return GetEleOrderSize(Records) != 0;
 		}
 
@@ -2655,8 +2672,6 @@ namespace {
 				catch (...) {
 				}
 			}
-			SortElementEnvironmentSearcherFunction(EmptyElement,
-				GetEleOrder(Domain, Environment::EES));
 			ReleaseElementFunction(EmptyElement, ParaOrder);
 			ReleaseElementFunction(EmptyElement, UIntElement);
 		}
@@ -8492,8 +8507,36 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		return Ok;
 	}
 
+	namespace {
+		struct DeferredCatalogEntrySpec {
+			unsigned int AnchorUid = 0;
+			std::string Name;
+			std::string Folder;
+			std::string Relative;
+			unsigned int DictSI = 0;
+			std::string DllPath;
+			std::vector<unsigned int> Depends;
+		};
+		std::mutex gDeferredCatalogMtx;
+		bool gDeferNonSeedCatalogMount = false;
+		std::vector<DeferredCatalogEntrySpec> gDeferredCatalogSpecs;
+	}
+
+	void CoreKRSSetDeferNonSeedCatalogMount(bool Defer)
+	{
+		std::lock_guard<std::mutex> L(gDeferredCatalogMtx);
+		gDeferNonSeedCatalogMount = Defer;
+	}
+
 	unsigned int CoreKRSMountAutoCatalogEntries(Element& Domain)
 	{
+		bool DeferNonSeed = false;
+		{
+			std::lock_guard<std::mutex> L(gDeferredCatalogMtx);
+			DeferNonSeed = gDeferNonSeedCatalogMount;
+			gDeferredCatalogSpecs.clear();
+		}
+
 		const char* Paths[2] = {
 			"..\\..\\KRS\\Data\\KB_Registry\\kb_catalog.json",
 			"KRS\\Data\\KB_Registry\\kb_catalog.json"
@@ -8515,6 +8558,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 		}
 
 		std::vector<unsigned int> AutoEntries;
+		std::vector<DeferredCatalogEntrySpec> DeferredSpecs;
 		size_t P = EntriesPos + 1;
 		while (P < Content.size()) {
 			P = JsonSkipWs(Content, P);
@@ -8527,7 +8571,7 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			bool AutoMount = JsonReadBoolField(Content, P, ObjEnd, "autoMount", true);
 			bool IsLocalized = JsonReadBoolField(Content, P, ObjEnd, "isLocalized", true);
 			unsigned int AnchorUid = JsonReadUIntField(Content, P, ObjEnd, "anchorUid", 0);
-			if (!IsSeed && AnchorUid != 0 && IsLocalized) {
+			if (AnchorUid != 0 && IsLocalized && !CoreKRSIsEntrySeed(AnchorUid)) {
 				std::string Name = JsonReadStrField(Content, P, ObjEnd, "name");
 				if (Name.empty()) Name = JsonReadStrField(Content, P, ObjEnd, "kbId");
 				std::string Folder = JsonReadStrField(Content, P, ObjEnd, "localFolder");
@@ -8537,12 +8581,35 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 				std::vector<unsigned int> Depends;
 				JsonReadUIntArrayField(Content, P, ObjEnd, "depends", Depends);
 
-				if (CoreKRSCatalogEnsureInMemoryEntry(Domain, AnchorUid, Name, Folder,
-					Relative, DictSI, DllPath, Depends) && AutoMount) {
-					AutoEntries.push_back(AnchorUid);
+				if (!IsSeed && DeferNonSeed) {
+					if (AutoMount) {
+						DeferredCatalogEntrySpec Spec;
+						Spec.AnchorUid = AnchorUid;
+						Spec.Name = std::move(Name);
+						Spec.Folder = std::move(Folder);
+						Spec.Relative = std::move(Relative);
+						Spec.DictSI = DictSI;
+						Spec.DllPath = std::move(DllPath);
+						Spec.Depends = std::move(Depends);
+						DeferredSpecs.push_back(std::move(Spec));
+					}
+				}
+				else if (CoreKRSCatalogEnsureInMemoryEntry(Domain, AnchorUid, Name, Folder,
+					Relative, DictSI, DllPath, Depends)) {
+					if (IsSeed) {
+						CoreKRSMarkEntryAsSeed(AnchorUid, true);
+					}
+					if (IsSeed || AutoMount) {
+						AutoEntries.push_back(AnchorUid);
+					}
 				}
 			}
 			P = ObjEnd + 1;
+		}
+
+		if (!DeferredSpecs.empty()) {
+			std::lock_guard<std::mutex> L(gDeferredCatalogMtx);
+			gDeferredCatalogSpecs = std::move(DeferredSpecs);
 		}
 
 		if (AutoEntries.empty()) return 0;
@@ -8561,6 +8628,62 @@ static void CoreKRSScanBaseInformation(Element& Domain, Element& EntrySuperIndex
 			CoreKRSEnsureKRSContextDependFirst(Domain, EntrySI, Dictionaries, VisitedOrder);
 			ReleaseElementFunction(EmptyElement, EntrySI);
 			MountedCount++;
+		}
+		for (unsigned int midI = 0; midI < GetEleOrderSize(VisitedOrder); midI++) {
+			ReleaseElementFunction(EmptyElement, GetEleOrder(VisitedOrder, midI));
+		}
+		ReleaseElementFunction(EmptyElement, VisitedOrder);
+		ReleaseElementFunction(EmptyElement, UIntE);
+		return MountedCount;
+	}
+
+	unsigned int CoreKRSMountDeferredCatalogEntries(Element& Domain,
+		const volatile bool* AbortFlag, unsigned int YieldEveryN)
+	{
+		std::vector<DeferredCatalogEntrySpec> Specs;
+		{
+			std::lock_guard<std::mutex> L(gDeferredCatalogMtx);
+			Specs.swap(gDeferredCatalogSpecs);
+		}
+		if (Specs.empty()) return 0;
+
+		std::vector<unsigned int> MountIds;
+		MountIds.reserve(Specs.size());
+		{
+			std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+			for (size_t I = 0; I < Specs.size(); ++I) {
+				if (AbortFlag != nullptr && *AbortFlag) break;
+				const DeferredCatalogEntrySpec& S = Specs[I];
+				if (!CoreKRSIsEntrySeed(S.AnchorUid) &&
+					CoreKRSCatalogEnsureInMemoryEntry(Domain, S.AnchorUid, S.Name, S.Folder,
+						S.Relative, S.DictSI, S.DllPath, S.Depends)) {
+					MountIds.push_back(S.AnchorUid);
+				}
+			}
+		}
+		if (MountIds.empty()) return 0;
+
+		Element UIntE, VisitedOrder;
+		NewUIntElementFunction(EmptyElement, UIntE);
+		GetUIntElement(UIntE) = 0;
+		UIntNewElementOrderFunction(UIntE, VisitedOrder);
+
+		unsigned int MountedCount = 0;
+		for (size_t I = 0; I < MountIds.size(); ++I) {
+			if (AbortFlag != nullptr && *AbortFlag) break;
+			{
+				std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+				Element& Dictionaries = GetEleOrder(Domain, Environment::CoreKRSDictionaries);
+				Element EntrySI;
+				GetUIntElement(UIntE) = MountIds[I];
+				UIntToSuperIndexFunction(UIntE, EntrySI);
+				CoreKRSEnsureKRSContextDependFirst(Domain, EntrySI, Dictionaries, VisitedOrder);
+				ReleaseElementFunction(EmptyElement, EntrySI);
+			}
+			MountedCount++;
+			if (YieldEveryN > 0 && (MountedCount % YieldEveryN) == 0) {
+				SwitchToThread();
+			}
 		}
 		for (unsigned int midI = 0; midI < GetEleOrderSize(VisitedOrder); midI++) {
 			ReleaseElementFunction(EmptyElement, GetEleOrder(VisitedOrder, midI));

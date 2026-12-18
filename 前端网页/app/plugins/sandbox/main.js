@@ -480,11 +480,39 @@ function syncSolutionSources(repo, dir, force = false) {
     n += syncFlatScripts(
       path.join(repo, 'KRS', 'ImGui_KRS', 'examples'),
       path.join(dir, 'KRS', 'ImGui_KRS', 'examples'));
+    // 增量同步 KB_Registry 名录（不含 kb_sync_route.json 以保护沙盒路由）及新增知识库目录
+    try {
+      const srcCat = path.join(repo, 'KRS', 'Data', 'KB_Registry', 'kb_catalog.json');
+      const dstCat = path.join(dir, 'KRS', 'Data', 'KB_Registry', 'kb_catalog.json');
+      if (fs.existsSync(srcCat)) {
+        const ss = fs.statSync(srcCat);
+        const needCat = !fs.existsSync(dstCat) || fs.statSync(dstCat).size !== ss.size;
+        if (needCat) {
+          fs.mkdirSync(path.dirname(dstCat), { recursive: true });
+          fs.copyFileSync(srcCat, dstCat);
+          n++;
+        }
+      }
+    } catch { /* ignore */ }
     const repoKrs = path.join(repo, 'KRS');
     if (fs.existsSync(repoKrs)) {
       for (const kbName of fs.readdirSync(repoKrs)) {
-        if (!/_Debug_KRS$/i.test(kbName)) continue;
+        if (KRS_EXCLUDE.has(kbName) || kbName === 'Data' || kbName === 'Service_Exchange') continue;
+        const srcKb = path.join(repoKrs, kbName);
         const dstKb = path.join(dstKrs, kbName);
+        let isDir = false;
+        try { isDir = fs.statSync(srcKb).isDirectory(); } catch { isDir = false; }
+        if (!isDir) continue;
+        if (!fs.existsSync(dstKb)) {
+          try {
+            fs.symlinkSync(path.resolve(srcKb), path.resolve(dstKb), 'junction');
+            n++;
+            continue;
+          } catch {
+            try { fs.cpSync(srcKb, dstKb, { recursive: true }); n++; continue; } catch { }
+          }
+        }
+        if (!/_Debug_KRS$/i.test(kbName)) continue;
         if (isJunctionOrSymlinkSync(dstKb)) continue;
         const solSrc = path.join(repoKrs, kbName, 'solutions');
         if (fs.existsSync(solSrc)) {
@@ -524,6 +552,7 @@ const DEBUG_KB_LIST = [
   { dir: 'KBUnloadFlow_Debug_KRS', name: '卸载流程调试知识库', simMap: 'KBUnloadFlowDebugSim', targetDirs: ['KBUnloadFlow_KRS'] },
   { dir: 'MapOverview_Debug_KRS', name: '映射概述调试知识库', simMap: 'MapOverviewDebugSim', targetDirs: ['MapOverview_KRS'] },
   { dir: 'SolutionOverview_Debug_KRS', name: '解决方案概述调试知识库', simMap: 'SolutionOverviewDebugSim', targetDirs: ['SolutionOverview_KRS'] },
+  { dir: 'DebugSuite_Debug_KRS', name: '调试方案群调试知识库', simMap: 'DebugSuiteDebugSim', targetDirs: ['DebugSuite_KRS'] },
 ];
 
 const LAN_STATES = new Set(['Tractable', 'Pending', 'Untractable', 'TraUntractable', 'Wait']);
@@ -1278,8 +1307,10 @@ module.exports = {
         _warmRunning = false;
       }
     };
-    setTimeout(() => { warmAll().catch(() => { }); }, 400).unref();
-    setInterval(() => { warmAll().catch(() => { }); }, 10000).unref();
+    // Defer initial background sandbox prewarm (layout copy + 2 sandbox daemons) until after
+    // main kernel & web verify-conn startup finishes; explicit sandbox actions call ensureSandboxRunning() immediately.
+    setTimeout(() => { warmAll().catch(() => { }); }, 6500).unref();
+    setInterval(() => { warmAll().catch(() => { }); }, 12000).unref();
     setTimeout(async () => {
       try {
         const root = sandboxesDir(appDir);
@@ -1683,8 +1714,8 @@ module.exports = {
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
-        /** 案例闭环断言：调用内核 sandbox.dbg.case 执行「布防→布桩→登记→绑参→投递→泵进→断言」一体闭环 */
-        async dbgCase({ id, lan, pi, name, stem, rounds, attach, stopOnExpect, args, expect, stubs, expectStubs } = {}) {
+        /** 案例闭环断言：调用内核 sandbox.dbg.case 执行「布防→布桩→登记→绑参→投递→泵进→断言」一体闭环（支持 captureFrames 逐轮流图快照与未打桩 refs 路由） */
+        async dbgCase({ id, lan, pi, name, stem, rounds, attach, stopOnExpect, captureFrames, args, expect, stubs, expectStubs, refs } = {}) {
           const sid = String(id || 'dbg');
           markUserEngaged(sid);
           bumpRefEpoch(sid);
@@ -1722,12 +1753,16 @@ module.exports = {
             }
           }
 
+          const stubKeys = new Set(stubs && typeof stubs === 'object' ? Object.keys(stubs) : []);
+          const effRefs = Array.isArray(refs) ? refs : collectMultiRefs(cat, effStem, stubKeys);
+
           const params = {
             name: effName,
             stem: effStem,
             rounds: Number(rounds) > 0 ? Number(rounds) : 32,
             attach: (attach === undefined || attach === null) ? 0 : Number(attach),
             stopOnExpect: stopOnExpect === undefined ? 1 : Number(stopOnExpect),
+            captureFrames: captureFrames ? 1 : 0,
           };
           if (args && typeof args === 'object' && Object.keys(args).length) {
             const cleanArgs = {};
@@ -1751,9 +1786,21 @@ module.exports = {
           if (Array.isArray(expectStubs) && expectStubs.length) {
             params.expectStubs = expectStubs.map(String);
           }
+          if (Array.isArray(effRefs) && effRefs.length) {
+            params.refs = effRefs;
+          }
 
           const client = svcFor(sid);
           const r = await client.call('sandbox.dbg.case', params, { timeoutMs: 180000 });
+          if (r && r.payload && typeof r.payload === 'object') {
+            const p = r.payload;
+            const qfEmpty = !p.qflow || ((!Array.isArray(p.qflow.chains) || !p.qflow.chains.length) &&
+              (!Array.isArray(p.qflow.nodes) || !p.qflow.nodes.length));
+            if (qfEmpty && Array.isArray(p.frames) && p.frames.length) {
+              const lastF = p.frames[p.frames.length - 1];
+              if (lastF && lastF.qflow) p.qflow = lastF.qflow;
+            }
+          }
           return { ok: r.ok, payload: r.payload, err: r.err };
         },
 
@@ -1791,9 +1838,17 @@ module.exports = {
               ownerDir: e.ownerDir,
             }))
             .sort((a, b) => a.stem.localeCompare(b.stem, 'en'));
+          let debugSuites = null;
+          try {
+            const dsPath = path.join(appDir, 'data', 'debug-suites.json');
+            if (fs.existsSync(dsPath)) {
+              debugSuites = JSON.parse(fs.readFileSync(dsPath, 'utf8'));
+            }
+          } catch { debugSuites = null; }
           return {
             ok: true,
             debugLibs,
+            debugSuites,
             cases: cat.cases,
             stubsByTask: cat.stubsByTask,
             solutions,

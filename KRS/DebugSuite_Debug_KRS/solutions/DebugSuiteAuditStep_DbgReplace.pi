@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+ScopeCopyDbs String Slot_ScopeCopyDbs_DbsAud_DbgReplace Unlimited Login
+SuiteAuditOkOut String Slot_SuiteAuditOkOut_DbsAud_DbgReplace Unlimited Login
+SimKeyDbsA String DebugSuiteAuditStep Unlimited Common
+SimDefaultOutDbsA UInt 25 Unlimited Common

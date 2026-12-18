@@ -2003,6 +2003,9 @@ unsigned int LEESF_0 = __LINE__ + 1;
 
 		GetEleOrder(GetEleOrder(*PageOrder, PageEnd), End << 1) &= SuperIndex;
 
+		unsigned int InsertedIdx = PageEnd * PageSize + End;
+		unsigned int LazySize = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISLazySize));
+
 		End++;
 		if (End == PageSize) {
 			End = 0;
@@ -2010,18 +2013,19 @@ unsigned int LEESF_0 = __LINE__ + 1;
 			if (PageEnd == PageOrderEnd) {
 				unsigned int Step = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter), SISParameter), SISRetainSize));
 				Element midEle;
-				Element midUIntElement;
-				NewUIntElementFunction(EmptyElement, midUIntElement);
-				GetUIntElement(midUIntElement) = Step + PageEnd;
-				UIntNewElementOrderFunction(midUIntElement, midEle);
+				Element midUIntElement2;
+				NewUIntElementFunction(EmptyElement, midUIntElement2);
+				GetUIntElement(midUIntElement2) = Step + PageEnd;
+				UIntNewElementOrderFunction(midUIntElement2, midEle);
 
 				for (midI = 0; midI < PageEnd; midI++) {
 					GetEleOrder(midEle, midI) &= GetEleOrder(*PageOrder, midI);
 				}
-				GetUIntElement(midUIntElement) = PageSize << 1;
+				GetUIntElement(midUIntElement2) = PageSize << 1;
 				for (midI; midI < PageEnd + Step; midI++) {
-					UIntNewElementOrderFunction(midUIntElement, GetEleOrder(midEle, midI));
+					UIntNewElementOrderFunction(midUIntElement2, GetEleOrder(midEle, midI));
 				}
+				ReleaseElementFunction(EmptyElement, midUIntElement2);
 
 				ReleaseElementFunction(EmptyElement, GetEleOrder(GetEleOrder(Domain, 1), SISOrder));
 				GetEleOrder(GetEleOrder(Domain, 1), SISOrder) &= midEle;
@@ -2031,7 +2035,36 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter),SISParameter), SISPageEnd)) = PageEnd;
 		GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(GetEleOrder(Domain, 1), EESParameter),SISParameter), SISEnd)) = End;
 
-		SortEES_SISFunction(EmptyElement, GetEleOrder(Domain, 1));
+		// Fast path: NextEES_SIS issues monotonically increasing SuperIndexes; when LazySize == 0
+		// and PrevSI < CurSI, [0 .. InsertedIdx] is already strictly sorted in O(1), avoiding
+		// the O(N) full-table bubble pass per object (~5.4e8 comparisons across 140 KBs).
+		bool AlreadySorted = (InsertedIdx == 0 && LazySize == 0);
+		if (!AlreadySorted && LazySize == 0 && InsertedIdx > 0) {
+			Element& CurPages = GetEleOrder(GetEleOrder(Domain, 1), SISOrder);
+			unsigned int PrevIdx = InsertedIdx - 1;
+			Element& PrevSI = GetEleOrder(GetEleOrder(CurPages, PrevIdx / PageSize), (PrevIdx % PageSize) << 1);
+			Element& CurSI = GetEleOrder(GetEleOrder(CurPages, InsertedIdx / PageSize), (InsertedIdx % PageSize) << 1);
+			if (!NullElementSetTest(PrevSI, NullElementSet) && !NullElementSetTest(CurSI, NullElementSet)) {
+				Element BoolE;
+				NewBoolElementFunction(EmptyElement, BoolE);
+				GetEleOrder(ParameterPair, 0) |= PrevSI;
+				GetEleOrder(ParameterPair, 1) |= CurSI;
+				SuperIndexLessFunction(ParameterPair, BoolE);
+				AlreadySorted = GetBoolElement(BoolE);
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParameterPair, 0));
+				ZeroElementFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
+				ReleaseElementFunction(EmptyElement, BoolE);
+			}
+		}
+
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParameterPair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ParameterPair, 1));
+		ReleaseElementFunction(EmptyElement, ParameterPair);
+		ReleaseElementFunction(EmptyElement, midUIntElement);
+
+		if (!AlreadySorted) {
+			SortEES_SISFunction(EmptyElement, GetEleOrder(Domain, 1));
+		}
 
 		return true;
 	}
@@ -2119,6 +2152,9 @@ unsigned int LEESF_0 = __LINE__ + 1;
 		PageEnd = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISPageEnd));
 		End = GetUIntElement(GetEleOrder(GetEleOrder(GetEleOrder(Range, EESParameter), SISParameter), SISEnd));
 		IndexEnd = PageEnd * PageSize + End;
+		if (IndexEnd <= 1) {
+			return true;
+		}
 
 		Element ComparePair;
 		NewOrderedPairFunction(EmptyElement, ComparePair);

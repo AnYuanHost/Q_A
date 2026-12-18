@@ -156,21 +156,24 @@ function Stop-QAProcess([int]$procId, [string]$why, [switch]$Quiet) {
 # The web server's sandbox keepalive respawns Service_Base every ~10s, so a
 # one-shot kill is not enough: sweep until the process set stays empty for a
 # full quiet window, then decide.
-function Stop-QAKernel([int]$DeadlineSec = 12, [switch]$Quiet) {
+function Stop-QAKernel([int]$DeadlineSec = 12, [switch]$Quiet, [switch]$WaitRespawn) {
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $quietSince = $null
+    $sawAny = $false
     while ($sw.Elapsed.TotalSeconds -lt $DeadlineSec) {
         $alive = @(Get-Process -Name Service_Base -ErrorAction SilentlyContinue)
         if ($alive.Count -eq 0) {
+            if (-not $sawAny -and -not $WaitRespawn) { return $true }
             if ($null -eq $quietSince) { $quietSince = $sw.Elapsed.TotalSeconds }
             # two full seconds with nothing alive = no keepalive respawn pending
             if (($sw.Elapsed.TotalSeconds - $quietSince) -ge 2.0) { return $true }
-            Start-Sleep -Milliseconds 250
+            Start-Sleep -Milliseconds 150
             continue
         }
+        $sawAny = $true
         $quietSince = $null
         foreach ($p in $alive) { Stop-QAProcess ([int]$p.Id) 'kernel daemon' -Quiet:$Quiet | Out-Null }
-        Start-Sleep -Milliseconds 400
+        Start-Sleep -Milliseconds 250
     }
     return ((@(Get-Process -Name Service_Base -ErrorAction SilentlyContinue)).Count -eq 0)
 }
@@ -374,19 +377,19 @@ function Test-QAConnection {
     while ($sw.Elapsed.TotalSeconds -lt $TimeoutSec) {
         if (-not (Test-QAPortListening $Port)) {
             $lastWhy = "no listener on port $Port"
-            Start-Sleep -Milliseconds 500
+            Start-Sleep -Milliseconds 150
             continue
         }
         $health = Invoke-QAHttpGet "http://127.0.0.1:$Port/api/v1/health" 8
         if (-not $health.Ok) {
             $lastWhy = "GET /api/v1/health -> $($health.Status) $($health.Error)"
-            Start-Sleep -Milliseconds 700
+            Start-Sleep -Milliseconds 200
             continue
         }
         $hd = Get-QAData $health.Body
         if ($null -eq $hd) {
             $lastWhy = 'GET /api/v1/health returned no JSON (is another program on this port?)'
-            Start-Sleep -Milliseconds 700
+            Start-Sleep -Milliseconds 200
             continue
         }
         $status = Invoke-QAHttpGet "http://127.0.0.1:$Port/api/v1/status" 15
@@ -401,7 +404,7 @@ function Test-QAConnection {
             $lastWhy = "GET /api/v1/status -> $($status.Status) $($status.Error)"
             & $Say $lastWhy
         }
-        Start-Sleep -Milliseconds 800
+        Start-Sleep -Milliseconds 300
     }
 
     $result = [pscustomobject]@{

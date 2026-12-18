@@ -1,7 +1,5 @@
 ﻿#include"Service.h"
 #include"KBLifecycle_Base.h"
-#include"MapOverview_Base.h"
-#include"SolutionOverview_Base.h"
 #include <set>
 #include <map>
 #include <deque>
@@ -1800,6 +1798,7 @@ static bool UiDataFetchFunction(Element& Domain, Element& Range)
 	static bool KBUnloadFlowDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("KBUnloadFlow_Debug_KRS", D, R); }
 	static bool MapOverviewDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("MapOverview_Debug_KRS", D, R); }
 	static bool SolutionOverviewDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("SolutionOverview_Debug_KRS", D, R); }
+	static bool DebugSuiteDebugSimFunction(Element& D, Element& R) { return SvcDebugSimExecute("DebugSuite_Debug_KRS", D, R); }
 
 	enum SvcCategorySlotIndex : unsigned int {
 		CatSlot_0 = 0,
@@ -2038,6 +2037,8 @@ extern "C" {
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::MapOverviewDebugSimFunction);
 	__declspec(dllexport) Q_A::Map SolutionOverviewDebugSim(
 		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::SolutionOverviewDebugSimFunction);
+	__declspec(dllexport) Q_A::Map DebugSuiteDebugSim(
+		&Q_A::UniversalSet, &Q_A::UniversalSet, Q_A::DebugSuiteDebugSimFunction);
 	__declspec(dllexport) Q_A::Map CategoryProbe(
 		&Q_A::UniversalSet, &Q_A::ElementOrderSet, Q_A::CategoryProbeFunction);
 	__declspec(dllexport) Q_A::Map CategoryBoundaryCheck(
@@ -2212,18 +2213,10 @@ namespace Q_A {
 		{ "KBUnloadFlowEvalCandidate", &KBUnloadFlowEvalCandidate },
 		{ "KBUnloadFirstDependent", &KBUnloadFirstDependent },
 		{ "KBUnloadDrainRemainingDeps", &KBUnloadDrainRemainingDeps },
-		// MapOverview_KRS & MapOverview_Debug_KRS primitives
+		// MapOverview_Debug_KRS & SolutionOverview_Debug_KRS simulation primitives (real primitives load from MapOverview_Base.dll & SolutionOverview_Base.dll)
 		{ "MapOverviewDebugSim", &MapOverviewDebugSim },
-		{ "MapSearcherEnum", &MapSearcherEnum },
-		{ "MapOverviewQuery", &MapOverviewQuery },
-		{ "MapOverviewSync", &MapOverviewSync },
-		{ "MapOverviewAudit", &MapOverviewAudit },
-		// SolutionOverview_KRS & SolutionOverview_Debug_KRS primitives
 		{ "SolutionOverviewDebugSim", &SolutionOverviewDebugSim },
-		{ "SolutionCatalogEnum", &SolutionCatalogEnum },
-		{ "SolutionOverviewQuery", &SolutionOverviewQuery },
-		{ "SolutionOverviewSync", &SolutionOverviewSync },
-		{ "SolutionOverviewAudit", &SolutionOverviewAudit },
+		{ "DebugSuiteDebugSim", &DebugSuiteDebugSim },
 	};
 
 	// ── 问答流图维护原语（QuestionFlowMaintain 知识库的落地算子）──────────
@@ -2878,6 +2871,16 @@ QA_SVC_UMS_FWD_DEF(SubZpdList)
 QA_SVC_UMS_FWD_DEF(SubZpdListContexts)
 // Assist KB UMS op
 QA_SVC_UMS_FWD_DEF(AssistKBOpCall)
+// MapOverview_Base.dll (dynamically localized & loaded via MapOverview_KRS)
+QA_SVC_UMS_FWD_DEF(MapSearcherEnum)
+QA_SVC_UMS_FWD_DEF(MapOverviewQuery)
+QA_SVC_UMS_FWD_DEF(MapOverviewSync)
+QA_SVC_UMS_FWD_DEF(MapOverviewAudit)
+// SolutionOverview_Base.dll (dynamically localized & loaded via SolutionOverview_KRS)
+QA_SVC_UMS_FWD_DEF(SolutionCatalogEnum)
+QA_SVC_UMS_FWD_DEF(SolutionOverviewQuery)
+QA_SVC_UMS_FWD_DEF(SolutionOverviewSync)
+QA_SVC_UMS_FWD_DEF(SolutionOverviewAudit)
 
 #undef QA_SVC_UMS_FWD_DEF
 
@@ -3025,6 +3028,14 @@ static SvcUmsFwdEntry SvcUmsFwdTable[] = {
 { "SubZpdList", &SvcUmsFwdMap_SubZpdList },
 { "SubZpdListContexts", &SvcUmsFwdMap_SubZpdListContexts },
 { "AssistKBOpCall", &SvcUmsFwdMap_AssistKBOpCall },
+{ "MapSearcherEnum", &SvcUmsFwdMap_MapSearcherEnum },
+{ "MapOverviewQuery", &SvcUmsFwdMap_MapOverviewQuery },
+{ "MapOverviewSync", &SvcUmsFwdMap_MapOverviewSync },
+{ "MapOverviewAudit", &SvcUmsFwdMap_MapOverviewAudit },
+{ "SolutionCatalogEnum", &SvcUmsFwdMap_SolutionCatalogEnum },
+{ "SolutionOverviewQuery", &SvcUmsFwdMap_SolutionOverviewQuery },
+{ "SolutionOverviewSync", &SvcUmsFwdMap_SolutionOverviewSync },
+{ "SolutionOverviewAudit", &SvcUmsFwdMap_SolutionOverviewAudit },
 };
 
 	static Map* SvcUmsFwdLookup(Element& Domain, Element& ParaPair, Element& BoolElement)

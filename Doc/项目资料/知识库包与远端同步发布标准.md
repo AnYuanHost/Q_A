@@ -1,172 +1,91 @@
-# Q_A 知识库包与 GitHub / 服务器端同步发布标准（v1.1）
+# Q_A 知识库包与 GitHub / 服务器端同步发布标准（v2.0）
 
-> 适用范围：Q_A 平台动态知识库加载与生命周期管理体系（`KBEntry_KRS` / `KBComm_KRS` / `KBSync_KRS` / `KBDepend_KRS` / `KBLoadFlow_KRS` / `KBUnloadFlow_KRS` / `KBVersion_KRS` / `KBPublish_KRS`），以及远端知识库注册中心仓库 `https://github.com/AnYuanHost/Q_A_KRS` 与知识库服务器端交换源。
+> 适用范围：Q_A 平台内核种子库（19 个 `isSeed=true` 静态种子库 + `KRS_Base`）与动态知识库加载生命周期体系（`KBEntry_KRS` / `KBComm_KRS` / `KBSync_KRS` / `KBDepend_KRS` / `KBLoadFlow_KRS` / `KBUnloadFlow_KRS` / `KBVersion_KRS` / `KBPublish_KRS`），以及远端动态知识库权威源码与包注册中心 `https://github.com/AnYuanHost/Q_A_KRS`。
 
 ---
 
 ## 1. 设计目标与职责分离原则
 
-为保证知识库在 **GitHub 远端仓库**、**知识库服务器（KB Server）** 与 **本地内核运行环境** 三端之间实现确定性、零污染、可校验的同步，知识库发布载体严格实行 **「源码进仓、编译包进 Release、名录统一索引」** 的双载体分离标准：
+为支持将所有可动态加载知识库的**源码、无损意向性对象定义、C++ 插件工程、映射手册/设计文档及解决方案脚本**完整独立托管于 `Q_A_KRS` 仓库，同时允许 `Q_A` 主仓以 **「纯净 19 种子库内核包」** 分发并在运行期按需在线拉取本地化与热加载（包括 `MapOverview_KRS` / `MapOverview_Base.dll` 与 `SolutionOverview_KRS` / `SolutionOverview_Base.dll`），平台实行以下三层规范：
 
-1. **源码直接发布至 Git 仓库主干（`src/<KBId>/`）**：
-   - 承载人类可读、可审计、可二次编译的知识库源代码：其中定义存储**元素、集合、映射**的 DLL 库 C++ 源码（`*.h` / `*.cpp`）直接存储于对应知识库文件夹下的 **`src/<KBId>/h.cpp/`** 目录中由 Git 统一管理；同时包含 `.lan` / `.pi` 解决方案脚本、`branch_filters.txt`、声明式规范 `spec/`、`意向性对象手册.md` 及 `kb_source.json` 源码清单。
-   - **禁止**向 `src/<KBId>/` 混入二进制构建产物（`merged.txt`、散存 `<SI>.txt`、`*.dll`、`*.obj`、`*.pdb`）。
-2. **每个知识库独立维护最新版本的 GitHub Release 包（`kb-<KBId>-v<semver>-r<rev>`）**：
-   - 严禁将多个知识库混装进单一聚合包；**每一个动态知识库均单独打一个最新版本的 Release**（Tag 为 `kb-<KBId>-v<semver>-r<rev>`，挂载唯一最新资产 `<KBId>-v<semver>-r<rev>.krs.zip`）。当某知识库发布新版本时，自动淘汰并清理该知识库已被取代的旧版 Release 与旧 Tag，确保 Release 列表始终与名录中的每库最新版本一一对应。
-   - `.krs.zip` 承载合并态单文件意向性网络（`merged.txt`）、方案归档对象、配套运行期脚本、可选插件动态链接库（`bin/x64/Debug/<Plugin>.dll`）与 `kb_package.json`，由包级 `packageSha256` 与运行目录级 `manifestSha256` 双重校验。
-3. **远端主名录统一索引（`kb_catalog.remote.json`）**：
-   - 驻留 Git 仓库根目录（以及服务器端同步根目录），记录所有可动态加载知识库的锚定信息、依赖 DAG、线性版本戳 `{rev, semver}`、Release 下载地址 `releaseAssetUrl`、双重 SHA-256 摘要以及供人/AI 检索指明的 `evalProfile`。
+1. **内核种子库与动态扩展库严格分层**：
+   - **内核种子库（`Q_A` 主仓固有，`isSeed=true`，共 19 个 + `KRS_Base`）**：`Bootstrap_KRS`、`Constant_KRS`、`Service_KRS`、`Context_KRS`、`Workshop_KRS`、`Assist_KRS`、`MaterialType_KRS`、`Filter_KRS`、`QuestionFlowMaintain_KRS`、`CategoryService_KRS`、`Math_KRS`（内核底层静态算术基础库）以及 8 个知识库生命周期种子库（`KBEntry_KRS`、`KBComm_KRS`、`KBSync_KRS`、`KBDepend_KRS`、`KBLoadFlow_KRS`、`KBUnloadFlow_KRS`、`KBVersion_KRS`、`KBPublish_KRS`）。
+   - **动态扩展知识库（`Q_A_KRS` 托管，`isSeed=false`，共 120 个）**：全部领域知识库、UI/监控/子智能体/零轮询插件库、`MapOverview_KRS`（含独立 `MapOverview_Base.dll`）、`SolutionOverview_KRS`（含独立 `SolutionOverview_Base.dll`）、31 个专属 `*_MapOverview_KRS` 与配套 `*_Debug_KRS`。
+2. **源码、无损对象定义与全量文档直接由 `Q_A_KRS` Git 统一管理（`src/<KBId>/` + `sdk/` + `tools/`）**：
+   - **C++ 元素·集合·映射源码（`src/<KBId>/h.cpp/`）**：直接存储 `.h` / `.cpp` 源码及独立构建描述（`<Proj>_Base.vcxproj`、`CMakeLists.txt`），配合仓库顶层 `sdk/`（内核插件公共头文件与第三方 vendored 依赖）可独立构建。
+   - **无损意向性网络文本源（`src/<KBId>/objects/objects.json`）**：以确定性 JSON 记录库内全部意向性对象与双射超索引序偶，可通过 `Q_A_KRS/tools/krs_source_compiler.py` 100% 逐字节无损编译还原 `merged.txt`，确保 Git 仓库不混入二进制 TLV 产物的同时具备完整自举重建能力。
+   - **全量随库文档（`意向性对象手册.md` + `src/<KBId>/docs/`）**：收纳归属该库的逐映射 Markdown 手册（`docs/maps/`）、专题设计文档（`docs/design/`）与示例（`docs/examples/`），并随 `.krs.zip` 同步打包至 `krs/docs/`，本地化后落盘于 `KRS/<KBId>/docs/`。
+3. **每知识库独立维护最新版本 GitHub Release 包（`kb-<KBId>-v<semver>-r<rev>`）**：
+   - 每个动态知识库均单独维护唯一最新版本的 Release（挂载 `<KBId>-v<semver>-r<rev>.krs.zip`），版本推进（`rev` 递增）时自动清理被取代的旧版 Release 与旧 Tag。
 
 ---
 
-## 2. 远端 GitHub 仓库布局标准（`Q_A_KRS`）
+## 2. 远端 GitHub 仓库布局标准（`Q_A_KRS` v2.0）
 
 ```text
 Q_A_KRS/ (branch: main)
-├── README.md                          # 远端知识库中心总览、名录统计与同步说明
-├── KB_PACKAGE_STANDARD.md             # 知识库包与双端同步标准规范（本文档同步副本）
-├── kb_catalog.remote.json             # 远端主名录（全部可动态加载知识库的元数据与 Release 索引）
-└── src/                               # 各动态知识库直接发布的源代码树
+├── README.md                          # 远端知识库中心总览、名录统计与独立构建说明
+├── KB_PACKAGE_STANDARD.md             # 知识库包与双端同步标准规范（v2.0）
+├── kb_catalog.remote.json             # 远端主名录（120 个可动态加载知识库的元数据与 Release 索引）
+├── sdk/                               # 内核插件编译 SDK（从 Q_A 导出的公共头文件与 vendored 依赖）
+│   ├── sdk_manifest.json
+│   ├── include/<CoreModule>/h.cpp/*.h
+│   └── third_party/imgui/*
+├── tools/                             # Q_A_KRS 自包含建库编译器与打包发布工具链
+│   ├── krs_source_compiler.py         # objects/objects.json <-> merged.txt 确定性无损编译器与单库打包器
+│   └── kb_github_publisher.py         # 全量/单库同步与 GitHub Release 发布管理器
+└── src/                               # 各动态知识库完整源代码与文档树
     └── <KBId>/
-        ├── kb_source.json             # 源码级构建与归属清单（锚定段位、依赖、归属方案、C++ 工程映射）
+        ├── kb_source.json             # 源码级构建与归属清单（sourceFormatVersion: 3）
         ├── 意向性对象手册.md           # UTF-8 知识库意向性对象结构与质性/质料说明手册
+        ├── objects/
+        │   └── objects.json           # 无损人类可读意向性对象源（可 100% 字节级编译还原 merged.txt）
+        ├── docs/                      # [可选] 归属本知识库的完整文档集
+        │   ├── maps/                  # 归属本库的逐映射 API / 机制 Markdown 手册
+        │   ├── design/                # 归属本库的架构设计文档
+        │   └── examples/              # 归属本库的示例脚本或说明
         ├── branch_filters.txt         # [可选] 0x28102 自定义分支筛选器绑定声明
-        ├── solutions/                 # [可选] 归属本知识库的解决方案脚本源码（UTF-8 无 BOM）
-        │   ├── <Stem>.lan
-        │   ├── <Stem>.pi
-        │   └── cases/                 # [可选] 归属本知识库的调试/测试案例脚本
-        ├── spec/                      # [可选] 声明式意向性建库规范（*.spec.json）与构建器脚本
-        └── h.cpp/                     # [可选，含 C++ 元素/集合/映射实现时必含] 直接由 Git 统一管理的 DLL 库 C++ 头文件与源文件
+        ├── solutions/                 # [可选] 归属本库的全部 .lan / .pi 脚本（含 branch_filters 关联方案及 cases/）
+        ├── spec/                      # [可选] 声明式建库规范（*.spec.json）与生成器脚本（无数量截断）
+        └── h.cpp/                     # [含 C++ 元素/集合/映射实现时必含] 直接由 Git 管理的 DLL 源码与工程配置
             ├── *.h
-            └── *.cpp
+            ├── *.cpp
+            ├── <Proj>_Base.vcxproj
+            └── CMakeLists.txt
 ```
 
 ---
 
 ## 3. 编译态知识库包标准（`.krs.zip` Release Asset）
 
-### 3.1 包文件命名规范
+### 3.1 包文件与 Release Tag 规范
 
-```text
-<KBId>-v<semver>-r<rev>.krs.zip
-```
-
-- `<KBId>`：知识库唯一标识符（如 `Calc_Service_KRS`、`ImGuiCore_KRS`、`GitHubSyncDemo_KRS`）。
-- `<semver>`：三位语义化版本号（如 `1.0.0`、`1.1.0`）。
-- `<rev>`：单调递增正整数线性修订戳（`1, 2, 3, ...`），由 `KBPublish_KRS` 统一核发并由 `KBVersion_KRS` 按 $O(1)$ 整数序判定新旧。
-- **GitHub Release Tag 约定（每库独立最新版本模式 `per-kb-latest`）**：
-  - 每一个知识库对应一个独立的最新版本 Release：`kb-<KBId>-v<semver>-r<rev>`，仅挂载该知识库当前最新版本的 `<KBId>-v<semver>-r<rev>.krs.zip`；
-  - 版本迭代推进（`rev` 递增）时，发布器创建新版 `kb-<KBId>-v<new_semver>-r<new_rev>` 并自动清理该库旧版 Release 与旧 Tag，具体下载地址以 `kb_catalog.remote.json` 中该条目的 `releaseAssetUrl` 为唯一权威指针。
+- 包文件名：`<KBId>-v<semver>-r<rev>.krs.zip`
+- 每库独立最新版本 Release Tag：`kb-<KBId>-v<semver>-r<rev>`（升级时自动淘汰该库旧版 Release 与旧 Tag）。
 
 ### 3.2 包内部目录拓扑规范
-
-ZIP 归档统一采用正斜杠（`/`）UTF-8 相对路径、固定确定性时间戳与 `DEFLATE` 压缩：
 
 ```text
 <KBId>-v<semver>-r<rev>.krs.zip
 ├── kb_package.json                    # 自描述包清单（格式版本、锚定、依赖、双重哈希与文件清单）
 ├── krs/                               # 核心运行期目录 —— 原子提交至本地 KRS/<KBId>/
-│   ├── merged.txt                     # 单文件合并态 GBK+TLV 意向性对象与方案归档根存储（必含，严禁混入冗余 <SI>.txt 散文件）
+│   ├── merged.txt                     # 单文件合并态 GBK+TLV 意向性对象与方案归档根存储
 │   ├── _version.txt                   # [可选] 库版本戳附加文本
-│   ├── 意向性对象手册.md               # 意向性对象手册（供内核工作区与前端对象面板直读）
+│   ├── 意向性对象手册.md               # 意向性对象手册
+│   ├── docs/                          # [可选] 随包本地化的映射手册（docs/maps/*.md）与设计资料
 │   ├── branch_filters.txt             # [可选] 0x28102 自定义分支筛选规则表
 │   └── solutions/                     # [可选] 库内私有随附 .lan / .pi 脚本（UTF-8 无 BOM）
-│       └── <Stem>.{lan,pi}
 ├── krs_solutions/                     # [可选] 归属本库且需投递至本地全局 KRS/Data/KRS_Solution/ 的脚本
 │   ├── <Stem>.{lan,pi}
-│   └── cases/
-│       └── <CaseStem>.{lan,pi}
+│   └── cases/<CaseStem>.{lan,pi}
 └── bin/                               # [可选，hasDll=true 时必含] 插件动态链接库二进制载荷
-    └── x64/
-        └── Debug/
-            └── <PluginProj>_Base.dll  # 对应 artifact.dllPath（..\..\x64\Debug\<PluginProj>_Base.dll）
+    └── x64/Debug/<PluginProj>_Base.dll
 ```
 
-### 3.3 `kb_package.json` 自描述清单 Schema
+### 3.3 按需自动本地化与纯净内核包（`Q_A_Service` Pure-Seed Mode）协同约定
 
-```json
-{
-  "packageFormatVersion": 1,
-  "kbId": "Calc_Service_KRS",
-  "name": "计算器前后端服务知识库",
-  "anchoring": {
-    "anchorUid": 66168,
-    "isiOffset": "0x340000",
-    "dictSI": 3407875
-  },
-  "artifact": {
-    "storageKind": "merged",
-    "relativeEntry": "merged.txt",
-    "hasDll": false,
-    "dllPath": "",
-    "hasSolutions": true,
-    "hasBranchFilters": false,
-    "loadProfile": "SolutionLib"
-  },
-  "dependencies": {
-    "depends": [65623, 66139],
-    "dependKBIds": ["Service_KRS", "Calc_KRS"]
-  },
-  "versionInfo": {
-    "rev": 1,
-    "semver": "1.0.0",
-    "manifestSha256": "<64-hex: krs/ 目录规范化清单 SHA-256>"
-  },
-  "evalProfile": {
-    "domain": "dom.calc.service",
-    "summary": "计算器前后端服务知识库...",
-    "keywordsText": "..."
-  },
-  "ownedSolutions": ["CalculatorStart", "CalcResultForm", "CalcResultError"],
-  "files": [
-    {
-      "path": "krs/merged.txt",
-      "size": 18420,
-      "sha256": "<64-hex>"
-    }
-  ]
-}
-```
-
-### 3.4 双重确定性 SHA-256 校验规范
-
-1. **`packageSha256`（传输层包校验）**：
-   - 对整个 `<KBId>-v<semver>-r<rev>.krs.zip` 二进制字节流计算 FIPS 180-4 SHA-256（小写十六进制 64 字符）。
-   - `KBComm_KRS` 下载资产后在解压前首先核验 `packageSha256`，防止半包、代理截断或损坏归档进入暂存区。
-2. **`manifestSha256`（运行期目录清单校验）**：
-   - 对 `krs/`（即本地化后的 `KRS/<KBId>/`）递归枚举相对路径（正斜杠 `/` 分隔，跳过 `.git`；当目录下存在 `merged.txt` 时，自动忽略顶层纯数字 `<SI>.txt` 散存临时文件以消除开发期中间态漂移），按字典序升序排列后逐行拼接：
-     ```text
-     <rel_posix_path>:<file_sha256_lower_hex>\n
-     ```
-     再对该拼接字节流计算 SHA-256。
-   - 解压后由 `KBCommPackVerify` 核验 `manifestSha256`，落盘后写入本地 `kb_catalog.json` 并供 `KBVersionCompareTarget` 做运行期一致性审计。
-
----
-
-## 4. `kb_catalog.remote.json` 与本地 `kb_catalog.json` 同步字段映射
-
-远端 `kb_catalog.remote.json` 与本地 `KRS/Data/KB_Registry/kb_catalog.json` 共享同一条目结构，在 `versionInfo` 中扩展远端包定位四元组（完全向后兼容 `schemaVersion: 1`）：
-
-| 字段路径 | 类型 | 语义说明 |
-|---|---|---|
-| `versionInfo.rev` | `uint` | 单调递增线性修订号（`1, 2, ...`），`Remote.rev > Local.rev` 判定需更新 |
-| `versionInfo.semver` | `string` | 语义化版本标签（如 `"1.0.0"`） |
-| `versionInfo.manifestSha256` | `string` | `krs/` 运行目录规范化清单 SHA-256 |
-| `versionInfo.packageSha256` | `string` | `.krs.zip` Release 资产文件 SHA-256 |
-| `versionInfo.releaseTag` | `string` | GitHub Release Tag（如 `"kb-bundle-v1.0.0"`） |
-| `versionInfo.releaseAssetName` | `string` | Release 资产文件名（如 `"Calc_Service_KRS-v1.0.0-r1.krs.zip"`） |
-| `versionInfo.releaseAssetUrl` | `string` | GitHub Release 资产直连下载 URL（`https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>`） |
-| `versionInfo.sourcePath` | `string` | 仓库内源码相对路径（如 `"src/Calc_Service_KRS"`） |
-
----
-
-## 5. GitHub 与知识库服务器端（KB Server）双源同步协议
-
-| 同步动作 | GitHub 通道（`KBGit*`） | 知识库服务器通道（`KBServer*`） |
-|---|---|---|
-| **连通性探测（Ping）** | `git ls-remote <gitRepoUrl> HEAD` | 探测 `<serverEndpoint>` 目录或 HTTP `/health` 可达性 |
-| **拉取远端名录（Roster Pull）** | `git clone --depth 1 --filter=blob:none --no-checkout` 稀疏检出 `/kb_catalog.remote.json` | 拉取 `<serverEndpoint>/kb_catalog.remote.json` |
-| **名录合并（Commit Roster）** | 新库以 `isLocalized=false, autoMount=false` 写入本地 `kb_catalog.json`；已存在库刷新远端 `release*` / `packageSha256` 下载指针，保留已本地化库的本地 `rev` 以供 `KBVersion_KRS` 检测新版本 | 与 GitHub 通道完全一致 |
-| **拉取单库包（Single KB Pull）** | 依据名录 `releaseAssetUrl` 通过 HTTPS（自动继承系统 `HTTP_PROXY` / `HTTPS_PROXY`）下载 `.krs.zip` Release 包 → 校验 `packageSha256` → 解压至暂存区 → `KBCommPackVerify` 校验 `manifestSha256`（对无 Release 的本地测试裸仓自动回退 `packages/<KBId>` 稀疏检出） | 优先拉取 `<serverEndpoint>/releases/<releaseAssetName>`（与 GitHub Release 同构 `.krs.zip` 包并校验双重哈希），兼容回退 `<serverEndpoint>/packages/<KBId>/` 目录镜像 |
-| **原子提交（Atomic Commit）** | 备份旧 `KRS/<KBId>/` → 原子替换 `krs/` 至 `KRS/<KBId>/` → 同步随附 `krs_solutions/` 至 `KRS/Data/KRS_Solution/` 及 `bin/x64/Debug/*.dll` 至 `x64/Debug/` → 失败自动回滚备份 | 与 GitHub 通道完全一致 |
-| **发布导出（Publish Export）** | `KBPublish_KRS` 校验本地 `merged.txt` → 分配锚定或递增 `rev` → 构建 `.krs.zip` 包并提取源码至 `src/<KBId>/` → 推送源码与 `kb_catalog.remote.json` 至 GitHub → 创建/上传 GitHub Release `.krs.zip` 资产 | 同步将 `.krs.zip` 与更新后的 `kb_catalog.remote.json` 镜像至 `<serverEndpoint>/releases/` |
+1. **纯净内核分发包（`Q_A_Service`）**：
+   - 默认仅预置 `KRS_Base` 与 **19 个内核种子库**（`isSeed=true`）及其核心运行程序/DLL/种子脚本，不预装动态扩展知识库与动态插件 DLL（含 `MapOverview_Base.dll` / `SolutionOverview_Base.dll`）。
+2. **首次请求自动拉取名录与按需本地化热加载**：
+   - 当内核收到 `kb.lifecycle.load` 或 `map.overview.*` / `solution.overview.*` 请求且目标动态库不在本地名录中时，自动通过 `KBSync` 从 `https://github.com/AnYuanHost/Q_A_KRS.git` 稀疏拉取 `kb_catalog.remote.json` 合并入本地名录；
+   - 随后自动下载目标库（及其拓扑依赖库）对应的最新 `.krs.zip` Release 包，完成 `packageSha256` 与 `manifestSha256` 双重校验、落盘 `KRS/<KBId>/`（含 `docs/maps/`）与 `x64/Debug/<Plugin>.dll`、挂载 EES 语境并通过 `CoreKRSBridgeKRSMaps` 动态装入插件 DLL 后立即提供服务。

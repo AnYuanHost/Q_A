@@ -62,6 +62,8 @@ namespace Q_A {
 		};
 		static std::map<unsigned int, KBTopoPlanState> gLcTopoPlans;
 		static unsigned int gLcNextPlanId = 1;
+		static std::map<std::string, std::vector<std::string>> gLcLastCascadeDependents;
+		static std::map<std::string, std::vector<std::string>> gLcPendingHotRestoreDependents;
 
 		struct KBLifecycleQueueItem {
 			std::string ReqKind;
@@ -446,7 +448,7 @@ namespace Q_A {
 			if (H == INVALID_HANDLE_VALUE) return;
 			do {
 				std::wstring NameW(FD.cFileName);
-				if (NameW == L"." || NameW == L".." || NameW == L".git") continue;
+				if (NameW == L"." || NameW == L".." || NameW == L".git" || NameW == L"h.cpp") continue;
 				std::string NameUtf8 = LcWideToUtf8(NameW);
 				if (SkipTopNumericTxt && RelPrefixW.empty() &&
 					(FD.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
@@ -2000,12 +2002,32 @@ namespace Q_A {
 		return true;
 	}
 
+	static bool LcHostMountSingleKB(const std::string& KBId);
+	static void LcReleaseKnownOrder(Element& Ord);
+
 	bool KBDependReleasePlanFunction(Element& Domain, Element& Range)
 	{
 		unsigned int PlanId = LcReadUInt(LcArgAt(Domain, LcSlot_0), 0);
+		std::vector<std::string> HotRestoreReverse;
 		{
 			std::lock_guard<std::recursive_mutex> L(gLcCatalogMtx);
-			gLcTopoPlans.erase(PlanId);
+			auto It = gLcTopoPlans.find(PlanId);
+			if (It != gLcTopoPlans.end()) {
+				std::string RootKB = It->second.RootKBId;
+				gLcTopoPlans.erase(It);
+				auto HIt = gLcPendingHotRestoreDependents.find(RootKB);
+				if (HIt != gLcPendingHotRestoreDependents.end()) {
+					HotRestoreReverse = std::move(HIt->second);
+					gLcPendingHotRestoreDependents.erase(HIt);
+				}
+			}
+		}
+		// If this KBLoadRequest was the reload tail of a hot update on a lower-layer KB,
+		// re-mount all cascade-unloaded upper dependents in forward topological order (reverse of leaf-first unload).
+		for (auto RIt = HotRestoreReverse.rbegin(); RIt != HotRestoreReverse.rend(); ++RIt) {
+			if (!RIt->empty()) {
+				LcHostMountSingleKB(*RIt);
+			}
 		}
 		LcMakeUInt(1u, Range);
 		return true;
@@ -2031,26 +2053,30 @@ namespace Q_A {
 		unsigned int Drained = 0;
 		for (size_t I = 0; I < Prereqs.size(); ++I) {
 			const std::string& DepId = Prereqs[I];
-			bool NeedMount = false, HasDll = false, HasSol = false;
-			{
-				std::lock_guard<std::recursive_mutex> L(gLcCatalogMtx);
-				LcEnsureCatalogLoadedLocked(false);
-				int Idx = LcFindEntryIndexLocked(DepId);
-				if (Idx >= 0) {
-					const KBCatalogEntryView& E = gLcCatalogEntries[(size_t)Idx];
-					if (E.IsLocalized && !E.IsMounted) {
-						NeedMount = true;
-						HasDll = E.HasDll;
-						HasSol = E.HasSolutions || E.HasBranchFilters;
-					}
+			KBCatalogEntryView CurE;
+			if (!KBLifecycleQueryEntryImpl(DepId, CurE)) continue;
+			if (CurE.IsMounted) continue;
+			if (!CurE.IsLocalized) {
+				KBHostSyncResult PullRes;
+				KBLifecycleHostSyncPullImpl(DepId, false, PullRes);
+				if (!PullRes.Ok) continue;
+				if (!KBLifecycleQueryEntryImpl(DepId, CurE) || !CurE.IsLocalized || CurE.IsMounted) {
+					continue;
 				}
 			}
-			if (!NeedMount) continue;
-			Element ArgId, RngTmp, RegDom, UpDom, U;
+			bool HasDll = CurE.HasDll;
+			bool HasSol = CurE.HasSolutions || CurE.HasBranchFilters;
+
+			Element ArgId, R1, R2, R3, R4, R5, RegDom, UpDom, U;
 			LcMakeStream(DepId, ArgId);
-			KBEntryAllocContextFunction(ArgId, RngTmp);
-			KBEntryLoadIntentionalityFunction(ArgId, RngTmp);
-			if (HasDll) KBEntryLoadPluginDllFunction(ArgId, RngTmp);
+			KBEntryAllocContextFunction(ArgId, R1);
+			LcReleaseKnownOrder(R1);
+			KBEntryLoadIntentionalityFunction(ArgId, R2);
+			LcReleaseKnownOrder(R2);
+			if (HasDll) {
+				KBEntryLoadPluginDllFunction(ArgId, R3);
+				LcReleaseKnownOrder(R3);
+			}
 			if (HasSol) {
 				NewUIntElementFunction(EmptyElement, U);
 				GetUIntElement(U) = 2;
@@ -2061,9 +2087,10 @@ namespace Q_A {
 					GetEleOrder(RegDom, LcSlot_0) |= EngineArg;
 				}
 				LcMakeStream(DepId, GetEleOrder(RegDom, LcSlot_1));
-				KBEntryRegisterSolutionsFunction(RegDom, RngTmp);
+				KBEntryRegisterSolutionsFunction(RegDom, R4);
 				ZeroElementFunction(EmptyElement, GetEleOrder(RegDom, LcSlot_0));
-				ReleaseElementFunction(EmptyElement, RegDom);
+				LcReleaseKnownOrder(RegDom);
+				LcReleaseKnownOrder(R4);
 			}
 			NewUIntElementFunction(EmptyElement, U);
 			GetUIntElement(U) = 4;
@@ -2073,9 +2100,9 @@ namespace Q_A {
 			LcMakeUInt(1u, GetEleOrder(UpDom, LcSlot_1));
 			LcMakeUInt(1u, GetEleOrder(UpDom, LcSlot_2));
 			LcMakeUInt(0u, GetEleOrder(UpDom, LcSlot_3));
-			KBEntryUpsertStateFunction(UpDom, RngTmp);
-			ReleaseElementFunction(EmptyElement, UpDom);
-			ReleaseElementFunction(EmptyElement, RngTmp);
+			KBEntryUpsertStateFunction(UpDom, R5);
+			LcReleaseKnownOrder(UpDom);
+			LcReleaseKnownOrder(R5);
 			ReleaseElementFunction(EmptyElement, ArgId);
 			++Drained;
 		}
@@ -2689,6 +2716,10 @@ namespace Q_A {
 				std::string Sha = KBLifecycleComputeDirManifestSha256(LcResolveKBPhysicalDir(Loc));
 				if (!Sha.empty()) Loc.ManifestSha256 = Sha;
 				OutRev = Loc.Rev;
+				auto CIt = gLcLastCascadeDependents.find(KBId);
+				if (CIt != gLcLastCascadeDependents.end() && !CIt->second.empty()) {
+					gLcPendingHotRestoreDependents[KBId] = CIt->second;
+				}
 				LcSaveCatalogLocked();
 			}
 		}
@@ -2741,6 +2772,34 @@ namespace Q_A {
 						E.ManifestSha256 = Sha;
 					}
 					if (!SemverHint.empty() && SemverHint != "-") E.Semver = SemverHint;
+					{
+						std::ifstream MetaIn((DirPath + "\\kb_meta.json").c_str(), std::ios::in | std::ios::binary);
+						if (MetaIn.is_open()) {
+							std::string MJ((std::istreambuf_iterator<char>(MetaIn)), std::istreambuf_iterator<char>());
+							MetaIn.close();
+							if (!MJ.empty()) {
+								std::string MSum = LcJsonStr(MJ, 0, MJ.size(), "summary");
+								if (!MSum.empty()) E.EvalSummary = MSum;
+								std::string MKw = LcJsonStr(MJ, 0, MJ.size(), "keywordsText");
+								if (!MKw.empty()) E.EvalKeywords = MKw;
+								std::vector<unsigned int> NewDeps;
+								std::vector<std::string> NewDepIds;
+								LcJsonUIntVec(MJ, 0, MJ.size(), "depends", NewDeps);
+								LcJsonStrVec(MJ, 0, MJ.size(), "dependKBIds", NewDepIds);
+								if (!NewDepIds.empty()) E.DependKBIds = NewDepIds;
+								if (!NewDeps.empty()) E.Depends = NewDeps;
+								for (size_t D = 0; D < E.DependKBIds.size(); ++D) {
+									int DIdx = LcFindEntryIndexLocked(E.DependKBIds[D]);
+									if (DIdx >= 0 && gLcCatalogEntries[(size_t)DIdx].AnchorUid != 0) {
+										unsigned int DUid = gLcCatalogEntries[(size_t)DIdx].AnchorUid;
+										if (std::find(E.Depends.begin(), E.Depends.end(), DUid) == E.Depends.end()) {
+											E.Depends.push_back(DUid);
+										}
+									}
+								}
+							}
+						}
+					}
 					NewRev = E.Rev;
 					Ok = LcSaveCatalogLocked();
 				}
@@ -2850,6 +2909,15 @@ namespace Q_A {
 								if (!MKw.empty()) NewE.EvalKeywords = MKw;
 								LcJsonUIntVec(MJ, 0, MJ.size(), "depends", NewE.Depends);
 								LcJsonStrVec(MJ, 0, MJ.size(), "dependKBIds", NewE.DependKBIds);
+								for (size_t D = 0; D < NewE.DependKBIds.size(); ++D) {
+									int DIdx = LcFindEntryIndexLocked(NewE.DependKBIds[D]);
+									if (DIdx >= 0 && gLcCatalogEntries[(size_t)DIdx].AnchorUid != 0) {
+										unsigned int DUid = gLcCatalogEntries[(size_t)DIdx].AnchorUid;
+										if (std::find(NewE.Depends.begin(), NewE.Depends.end(), DUid) == NewE.Depends.end()) {
+											NewE.Depends.push_back(DUid);
+										}
+									}
+								}
 							}
 						}
 					}
@@ -3035,6 +3103,11 @@ namespace Q_A {
 			if (Idx >= 0) {
 				FirstDep = LcFindLeafMountedDependentLocked(Idx);
 			}
+			std::vector<std::string>& Vec = gLcLastCascadeDependents[KBId];
+			Vec.clear();
+			if (!FirstDep.empty()) {
+				Vec.push_back(FirstDep);
+			}
 		}
 		LcMakeStream(FirstDep, Range);
 		return true;
@@ -3117,6 +3190,13 @@ namespace Q_A {
 
 			LcReleaseKnownOrder(UpDom);
 			LcReleaseKnownOrder(R4);
+			{
+				std::lock_guard<std::recursive_mutex> L(gLcCatalogMtx);
+				std::vector<std::string>& Vec = gLcLastCascadeDependents[TargetKBId];
+				if (std::find(Vec.begin(), Vec.end(), LeafDep) == Vec.end()) {
+					Vec.push_back(LeafDep);
+				}
+			}
 			++Unloaded;
 		}
 		LcMakeUInt(Unloaded, Range);
@@ -3363,6 +3443,15 @@ namespace Q_A {
 		Out = KBHostLoadResult();
 		KBHostSpecifyResult Spec;
 		if (!KBLifecycleHostSpecifyImpl(KBIdOrQuery, Mode, Spec) || Spec.KBId.empty()) {
+			// In a pure-seed package before first roster sync, pull remote catalog once and retry
+			KBHostSyncResult RosterSync;
+			KBLifecycleHostSyncPullImpl("", true, RosterSync);
+			if (RosterSync.Ok) {
+				Spec = KBHostSpecifyResult();
+				KBLifecycleHostSpecifyImpl(KBIdOrQuery, Mode, Spec);
+			}
+		}
+		if (!Spec.Ok || Spec.KBId.empty()) {
 			Out.Ok = false;
 			Out.Code = 404u;
 			Out.Summary = "target_kb_not_found";
@@ -3497,6 +3586,10 @@ namespace Q_A {
 			return true;
 		}
 		if (Tag == "CascadeDependents") {
+			{
+				std::lock_guard<std::recursive_mutex> L(gLcCatalogMtx);
+				gLcLastCascadeDependents[KBId].clear();
+			}
 			Element DrainDom, DrainRng;
 			LcBuildKnownOrder(2u, DrainDom);
 			if (gLcSvcEnginePtr != nullptr && !NullElementSetTest(*gLcSvcEnginePtr, NullElementSet) &&
@@ -3510,7 +3603,14 @@ namespace Q_A {
 			LcReleaseKnownOrder(DrainDom);
 			ReleaseElementFunction(EmptyElement, DrainRng);
 
+			{
+				std::lock_guard<std::recursive_mutex> L(gLcCatalogMtx);
+				Out.UnloadedKBs = gLcLastCascadeDependents[KBId];
+			}
 			bool TargetOk = LcHostUnmountSingleLeafKB(KBId);
+			if (TargetOk) {
+				Out.UnloadedKBs.push_back(KBId);
+			}
 			Out.Ok = TargetOk;
 			Out.Code = TargetOk ? 201u : 500u;
 			Out.UnloadedCount = Drained + (TargetOk ? 1u : 0u);
@@ -3519,6 +3619,9 @@ namespace Q_A {
 		}
 		if (Tag == "CanUnload") {
 			bool TargetOk = LcHostUnmountSingleLeafKB(KBId);
+			if (TargetOk) {
+				Out.UnloadedKBs.push_back(KBId);
+			}
 			Out.Ok = TargetOk;
 			Out.Code = TargetOk ? 200u : 500u;
 			Out.UnloadedCount = TargetOk ? 1u : 0u;
@@ -3565,6 +3668,7 @@ namespace Q_A {
 
 		if (ApplyUpdate && (Out.Verdict == 1u || Out.Verdict == 2u)) {
 			bool WasHot = (Out.Action == "OutdatedHot" || Out.IsMounted);
+			std::vector<std::string> CascadeUpperDeps;
 			if (WasHot) {
 				KBHostUnloadResult UnRes;
 				KBLifecycleHostUnloadImpl(KBId, true, UnRes);
@@ -3573,6 +3677,11 @@ namespace Q_A {
 					Out.Code = UnRes.Code;
 					Out.Summary = std::string("hot_update_unload_blocked:") + UnRes.Summary;
 					return true;
+				}
+				for (size_t U = 0; U < UnRes.UnloadedKBs.size(); ++U) {
+					if (UnRes.UnloadedKBs[U] != KBId) {
+						CascadeUpperDeps.push_back(UnRes.UnloadedKBs[U]);
+					}
 				}
 			}
 			KBHostSyncResult PullRes;
@@ -3588,10 +3697,20 @@ namespace Q_A {
 			KBVersionSyncLocalStampFunction(SyncArg, SyncRng);
 			ReleaseElementFunction(EmptyElement, SyncArg);
 			ReleaseElementFunction(EmptyElement, SyncRng);
+			{
+				std::lock_guard<std::recursive_mutex> L(gLcCatalogMtx);
+				gLcPendingHotRestoreDependents.erase(KBId);
+			}
 
 			if (WasHot) {
 				KBHostLoadResult LoadRes;
 				KBLifecycleHostLoadImpl(KBId, "DirectId", LoadRes);
+				if (LoadRes.Ok) {
+					for (auto RIt = CascadeUpperDeps.rbegin(); RIt != CascadeUpperDeps.rend(); ++RIt) {
+						KBHostLoadResult DepLoadRes;
+						KBLifecycleHostLoadImpl(*RIt, "DirectId", DepLoadRes);
+					}
+				}
 				Out.Updated = LoadRes.Ok;
 				Out.Ok = LoadRes.Ok;
 				Out.Code = LoadRes.Ok ? 4u : 500u;

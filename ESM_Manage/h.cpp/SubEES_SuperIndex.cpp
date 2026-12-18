@@ -6,10 +6,18 @@
 #include"Math/h.cpp/Math_Base.h"
 #include"ESM_Manage/h.cpp/ESM_Manage_Lib.h"
 #include"Intentionality/h.cpp/All_Intentionality.h"
+#include<unordered_set>
 
 namespace Q_A{
 
 	using namespace SuperIndexSubEES_Struct;
+
+	namespace {
+		// Tracks SuperIndexSubEES instances (by outer Range.KeySpace) whose [0..End) entries
+		// contain zero lazy slots and are strictly sorted in ascending key SuperIndex order.
+		// Guarded by KRSWriteMutex.
+		std::unordered_set<const void*> gCleanSortedSuperIndexSubEES;
+	}
 
 	bool SuperIndexSubEESTest(Element& Ele, Set& S)
 	{
@@ -191,6 +199,7 @@ namespace Q_A{
 
 	bool SortSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
+		std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
 		unsigned int midI, midJ;
 
 		Element* PageOrder;
@@ -200,7 +209,21 @@ namespace Q_A{
 
 		unsigned int OrderLength = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End));
 
+		unsigned int LazySize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_LazySize));
+
 		bool AscendingState = GetBoolElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_Asc));
+
+		if (OrderLength <= 1) {
+			if (AscendingState && LazySize == 0 && Range.KeySpace != nullptr &&
+				(OrderLength == 0 || !NullElementSetTest(GetEleOrder(GetEleOrder(*PageOrder, 0), 0), NullElementSet))) {
+				gCleanSortedSuperIndexSubEES.insert(Range.KeySpace);
+			}
+			return true;
+		}
+		if (AscendingState && LazySize == 0 && Range.KeySpace != nullptr &&
+			gCleanSortedSuperIndexSubEES.count(Range.KeySpace) != 0) {
+			return true;
+		}
 
 		bool SwapState;
 
@@ -261,6 +284,14 @@ namespace Q_A{
 			}
 		}
 
+		ZeroElementFunction(EmptyElement, GetEleOrder(SwapPair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(SwapPair, 1));
+		ReleaseElementFunction(EmptyElement, SwapPair);
+		ReleaseElementFunction(EmptyElement, BoolState);
+
+		if (AscendingState && LazySize == 0 && Range.KeySpace != nullptr) {
+			gCleanSortedSuperIndexSubEES.insert(Range.KeySpace);
+		}
 		return true;
 	}
 
@@ -306,6 +337,12 @@ namespace Q_A{
 		ZeroElementFunction(EmptyElement, GetEleOrder(Range, SEES_SI_Order));
 
 		GetEleOrder(Range, SEES_SI_Parameter) &= Domain;
+		{
+			std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+			if (Range.KeySpace != nullptr) {
+				gCleanSortedSuperIndexSubEES.insert(Range.KeySpace);
+			}
+		}
 
 		return true;
 	}
@@ -335,6 +372,7 @@ namespace Q_A{
 	bool PutInformationSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
 	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		if (Range.KeySpace != nullptr) gCleanSortedSuperIndexSubEES.erase(Range.KeySpace);
 		unsigned int midAddress = GetUIntElement(GetEleOrder(Domain, 0));
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_PageSize));
 		GetEleOrder(GetEleOrder(GetEleOrder(Range, SEES_SI_Order), midAddress / PageSize), (midAddress % PageSize) * 3) &= GetEleOrder(Domain, 1);
@@ -578,12 +616,55 @@ namespace Q_A{
 			}
 		}
 
+		unsigned int InsertedIdx = PageEnd * PageSize + End;
+		unsigned int LazySize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_LazySize));
+		bool AscendingState = GetBoolElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_Asc));
+
 		End++;
 		if (End == PageSize) {
 			End = 0;
 			PageEnd++;
 		}
 		GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End)) = PageEnd * PageSize + End;
+
+		// Fast path: when prefix [0..InsertedIdx) is already clean & ascending, backward-insert
+		// the single appended record in O(1) (for ascending input) / O(k) instead of O(N^2) bubble sort.
+		if (AscendingState && LazySize == 0 && Range.KeySpace != nullptr &&
+			(InsertedIdx == 0 || gCleanSortedSuperIndexSubEES.count(Range.KeySpace) != 0)) {
+			Element& Pages = GetEleOrder(Range, SEES_SI_Order);
+			Element BoolState2;
+			NewBoolElementFunction(EmptyElement, BoolState2);
+			unsigned int Cur = InsertedIdx;
+			while (Cur > 0) {
+				unsigned int Prev = Cur - 1;
+				Element& PrevPage = GetEleOrder(Pages, Prev / PageSize);
+				Element& CurPage = GetEleOrder(Pages, Cur / PageSize);
+				unsigned int PrevBase = (Prev % PageSize) * 3;
+				unsigned int CurBase = (Cur % PageSize) * 3;
+				GetEleOrder(ElementPair, 0) |= GetEleOrder(PrevPage, PrevBase);
+				GetEleOrder(ElementPair, 1) |= GetEleOrder(CurPage, CurBase);
+				SuperIndexGreaterFunction(ElementPair, BoolState2);
+				if (!GetBoolElement(BoolState2)) {
+					break;
+				}
+				SwapElementFunction(GetEleOrder(PrevPage, PrevBase), GetEleOrder(CurPage, CurBase));
+				SwapElementFunction(GetEleOrder(PrevPage, PrevBase + 1), GetEleOrder(CurPage, CurBase + 1));
+				SwapElementFunction(GetEleOrder(PrevPage, PrevBase + 2), GetEleOrder(CurPage, CurBase + 2));
+				Cur = Prev;
+			}
+			ZeroElementFunction(EmptyElement, GetEleOrder(ElementPair, 0));
+			ZeroElementFunction(EmptyElement, GetEleOrder(ElementPair, 1));
+			ReleaseElementFunction(EmptyElement, BoolState2);
+			ReleaseElementFunction(EmptyElement, ElementPair);
+			ReleaseElementFunction(EmptyElement, midUInt);
+			gCleanSortedSuperIndexSubEES.insert(Range.KeySpace);
+			return true;
+		}
+
+		ZeroElementFunction(EmptyElement, GetEleOrder(ElementPair, 0));
+		ZeroElementFunction(EmptyElement, GetEleOrder(ElementPair, 1));
+		ReleaseElementFunction(EmptyElement, ElementPair);
+		ReleaseElementFunction(EmptyElement, midUInt);
 
 		SortSuperIndexSubEESFunction(EmptyElement, Range);
 
@@ -595,6 +676,9 @@ namespace Q_A{
 	bool LogoutSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
 	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		if (GetEleOrder(Domain, 1).KeySpace != nullptr) {
+			gCleanSortedSuperIndexSubEES.erase(GetEleOrder(Domain, 1).KeySpace);
+		}
 		Element midUIntElement;
 		Element midPairElement;
 		Element midStreamElement;
@@ -666,6 +750,7 @@ namespace Q_A{
 	bool DefragmentSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
 	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		if (Range.KeySpace != nullptr) gCleanSortedSuperIndexSubEES.erase(Range.KeySpace);
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_PageSize));
 		unsigned int PageOrderSize = GetEleOrder(Range, SEES_SI_Order).Size / sizeof(Element);
 		unsigned int End = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_End));
@@ -732,6 +817,7 @@ namespace Q_A{
 	bool RetainSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
 	std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+		if (Range.KeySpace != nullptr) gCleanSortedSuperIndexSubEES.erase(Range.KeySpace);
 		unsigned int midI;
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_PageSize));
 		unsigned int PageOrderSize = GetEleOrder(Range, SEES_SI_Order).Size / sizeof(Element);
@@ -778,6 +864,10 @@ namespace Q_A{
 
 	bool ReleaseSuperIndexSubEESFunction(Element& Domain, Element& Range)
 	{
+		{
+			std::lock_guard<std::recursive_mutex> KRSLock(KRSWriteMutex);
+			if (Range.KeySpace != nullptr) gCleanSortedSuperIndexSubEES.erase(Range.KeySpace);
+		}
 		unsigned int midI;
 
 		unsigned int PageSize = GetUIntElement(GetEleOrder(GetEleOrder(Range, SEES_SI_Parameter), SEES_SI_PageSize));

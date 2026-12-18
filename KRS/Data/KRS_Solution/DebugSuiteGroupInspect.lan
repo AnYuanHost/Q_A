@@ -1,0 +1,28 @@
+{
+	DebugSuiteGroupInspect
+	( QueryParentStem )
+	GroupInspectRes
+	Pending
+}
+{
+	SolutionCatalogEnum
+	( RoleFilterDbs )
+	RawDbgSolOrd
+	Tractable
+	UIntFromStream
+	( ZeroTxtDbs )
+	Idx0Dbs
+	TraUntractable
+	ServiceOrderItemKeep
+	( RawDbgSolOrd Idx0Dbs )
+	CatOkDbs
+	TraUntractable
+	DebugSuiteResolveGroupStep
+	( QueryParentStem )
+	StepCodeDbs
+	Untractable
+	UIntAdd
+	( CatOkDbs StepCodeDbs )
+	GroupInspectRes
+	TraUntractable
+}

@@ -1,13 +1,11 @@
 /**
- * 系统调试工作区（对齐沙盒调试模式 SandboxDebug_KRS + 16 个 <Domain>_Debug_KRS）：
+ * 系统调试工作区（对齐 SandboxDebug_KRS + DebugSuite_KRS + 28 个 <Domain>_Debug_KRS）：
  *
- * 统一八段式链路：
- *   1.自检(status) → 2.布防(inspire.start) → 3.子图替换布桩(stubs: Child -> *_DbgReplace)
- *   → 4.登记路由(task.register + 未打桩 refs) → 5.按名绑参投递(task.post + named args)
- *   → 6.逐轮泵进(step × N, 原生 SolutionReplace 子图替换) → 7.观测断言(qflow + vars + simTrace + expect)
- *   → 8.收场(exit)
- *
- * 同时支持一键闭环断言（sandbox.dbg.case）与按专属调试知识库批量回归检验。
+ * 核心能力：
+ *   1. 调试知识库 · 解决方案群全景导航（28 个专属调试库 → 解决方案群拓扑卡片 → 检验案例一键快跑/单步/真桩对比/整群回归）
+ *   2. 统一八段式沙盒调试链路（布防 → 子图替换布桩/真子方案路由 → 具名绑参投递 → 单步/快跑泵进 → 流图与变量观测 → 闭环断言）
+ *   3. 逐轮执行时间轴回放（断言快跑与交互步进均自动记录每一轮流图、语境变量活值与模拟原语轨迹，支持任意回退/拖动对比）
+ *   4. 「全桩模拟 vs 全真子方案」一键对比运行，以及批量检验报告点击即时回放现场流图。
  */
 (function () {
   'use strict';
@@ -23,6 +21,7 @@
     playing: false,
     stepping: false,
     batchRunning: false,
+    compareRunning: false,
     attach: 0,
     step: 0,
     finished: false,
@@ -30,15 +29,25 @@
     vars: [],
     varLastGood: {},
     simTrace: [],
+    frames: [],        // [{ round, finished, inflight, qflow, vars, varLastGoodSnapshot, simTrace }]
+    frameCursor: -1,   // -1 = 最新帧；0..frames.length-1 = 回放指定轮
     caseReport: null,
+    compareReport: null, // { caseId, parentStem, stubbed: {...}, real: {...}, activeView: 'stubbed'|'real' }
     batchReport: null,
+    kbPassBadges: {},  // { [kbId]: { passed, total, ok } }
+    groupPassBadges: {}, // { [groupId]: { passed, total, ok } }
     solution: '',
     log: [],
 
-    // 目录与当前目标状态
+    // 目录、解决方案群全景与当前目标状态
     targetMode: 'case', // 'case' | 'entry' | 'solution'
     catalogLoaded: false,
     debugLibs: [],
+    debugSuites: [],   // 来自 DebugSuite_KRS / debug-suites.json 的 28 库解决方案群结构
+    suiteMeta: null,
+    suiteCategory: 'ALL',
+    suiteSearch: '',
+    activeSuiteKb: 'Calc_Debug_KRS',
     cases: [],
     stubsByTask: {},
     solutions: [],
@@ -51,10 +60,10 @@
     inspection: null,
 
     // 当前表单配置（参数 / 子图替换桩 / 断言）
-    argValues: {},      // { ParamName: number | boolean }
-    extraArgsText: '',  // "Key=Val, ..."
-    stubConfigs: {},    // { TaskKey: { enabled: bool, stem: string, outText: string, isBool: bool } }
-    expectText: '',     // "OutSlot=Val, ..."
+    argValues: {},
+    extraArgsText: '',
+    stubConfigs: {},
+    expectText: '',
     rounds: 36,
   };
 
@@ -72,6 +81,13 @@
     st.log = st.log.slice(0, 80);
     const el = $('#sysdbg-log');
     if (el) el.textContent = st.log.join('\n\n');
+  }
+
+  function isCasePayloadOk(p) {
+    if (!p || typeof p !== 'object') return false;
+    const okFlag = p.ok === true || (p.ok === undefined && Number(p.code) === 1);
+    const converged = !!p.finished || !!p.expectSeen;
+    return okFlag && converged && Number(p.failed || 0) === 0 && Number(p.stubFailed || 0) === 0;
   }
 
   function parseKvPairs(text) {
@@ -109,7 +125,6 @@
         }
       }
     }
-    // 合并案例或附加参数框中的键值
     for (const [k, v] of Object.entries(st.argValues)) {
       if (!Object.prototype.hasOwnProperty.call(out, k) && v !== '' && v != null) {
         out[k] = typeof v === 'boolean' ? v : (Number(v) >>> 0);
@@ -120,7 +135,8 @@
     return out;
   }
 
-  function collectActiveStubs() {
+  function collectActiveStubs(forceAllOff) {
+    if (forceAllOff) return {};
     const out = {};
     for (const [taskKey, cfg] of Object.entries(st.stubConfigs)) {
       if (!cfg || !cfg.enabled) continue;
@@ -186,6 +202,80 @@
     }
   }
 
+  async function recycleSandboxDaemon() {
+    try {
+      await call('stop', { id: st.sandboxId });
+      await call('start', { id: st.sandboxId });
+      st.started = false;
+    } catch (e) {
+      note('sandbox recycle → warn', String(e.message || e));
+    }
+  }
+
+  function buildFallbackSuitesFromCatalog(debugLibs, cases, stubsByTask) {
+    return (debugLibs || []).map((d) => {
+      const kbCases = (cases || []).filter((c) => c.owner === d.dir);
+      const byStem = new Map();
+      for (const c of kbCases) {
+        const p = c.stem || c.name || 'Default';
+        if (!byStem.has(p)) byStem.set(p, []);
+        byStem.get(p).push(c);
+      }
+      const kbStubs = Object.values(stubsByTask || {}).filter((s) => s.debugKbDir === d.dir);
+      const groups = Array.from(byStem.entries()).map(([pStem, gCases]) => {
+        const stubKeys = new Set();
+        gCases.forEach((c) => Object.keys(c.stubs || {}).forEach((k) => stubKeys.add(k)));
+        return {
+          groupId: `${d.dir}::${pStem}`,
+          debugKBId: d.dir,
+          debugKBName: d.name,
+          title: `${pStem} 解决方案群`,
+          patternTag: gCases.length > 1 ? '多分支筛选派发' : '单层父子拆分',
+          entryStem: pStem,
+          parentStem: pStem,
+          ownerKBId: (d.targetDirs && d.targetDirs[0]) || d.dir,
+          parentSolutionSI: 0,
+          taskSummary: `检验 ${pStem} 父方案拆分为子任务与替换桩收敛正确性。`,
+          atomicMaps: [],
+          heuristicSlots: Array.from(stubKeys).map((tk) => ({
+            taskKey: tk,
+            state: 'Untractable',
+            stubStem: (stubsByTask[tk] && stubsByTask[tk].stem) || (tk + '_DbgReplace'),
+            simMap: d.simMap,
+            hasStub: true,
+          })),
+          stubStems: Array.from(stubKeys).map((tk) => (stubsByTask[tk] && stubsByTask[tk].stem) || (tk + '_DbgReplace')),
+          cases: gCases.map((c) => ({
+            id: c.id,
+            owner: d.dir,
+            name: c.name,
+            stem: c.stem,
+            parentStem: pStem,
+            rounds: c.rounds || 36,
+            args: c.args || {},
+            stubs: c.stubs || {},
+            expect: c.expect || {},
+            expectStubs: c.expectStubs || Object.keys(c.stubs || {}),
+            argsSummary: formatKvPairs(c.args) || '默认源头常量',
+            expectSummary: formatKvPairs(c.expect) || ('桩命中: ' + (c.expectStubs || []).join(', ')),
+            note: c.note || '',
+          })),
+        };
+      });
+      return {
+        kbId: d.dir,
+        name: d.name,
+        category: '专属调试库',
+        simMap: d.simMap,
+        targetKBs: (d.targetDirs || []).map((tk) => ({ kbId: tk, name: tk, anchorSI: 0 })),
+        stubCount: kbStubs.length,
+        groupCount: groups.length,
+        caseCount: kbCases.length,
+        groups,
+      };
+    });
+  }
+
   async function loadCatalogOnce(force) {
     if (st.catalogLoaded && !force) return;
     try {
@@ -195,6 +285,26 @@
         st.cases = Array.isArray(cat.cases) ? cat.cases : [];
         st.stubsByTask = (cat.stubsByTask && typeof cat.stubsByTask === 'object') ? cat.stubsByTask : {};
         st.solutions = Array.isArray(cat.solutions) ? cat.solutions : [];
+        if (cat.debugSuites && Array.isArray(cat.debugSuites.suites) && cat.debugSuites.suites.length) {
+          st.suiteMeta = cat.debugSuites;
+          st.debugSuites = cat.debugSuites.suites;
+        } else {
+          try {
+            const resp = await fetch('/api/v1/debug-suites');
+            const dsJson = await resp.json();
+            const dsPayload = (dsJson && dsJson.data) || dsJson;
+            if (dsPayload && Array.isArray(dsPayload.suites) && dsPayload.suites.length) {
+              st.suiteMeta = dsPayload;
+              st.debugSuites = dsPayload.suites;
+            }
+          } catch (_) { }
+        }
+        if (!st.debugSuites.length) {
+          st.debugSuites = buildFallbackSuitesFromCatalog(st.debugLibs, st.cases, st.stubsByTask);
+        }
+        if (!st.activeSuiteKb || !st.debugSuites.some((s) => s.kbId === st.activeSuiteKb)) {
+          st.activeSuiteKb = st.debugSuites[0] ? st.debugSuites[0].kbId : '';
+        }
         st.catalogLoaded = true;
         if (!st.selectedCaseId && st.cases.length) {
           st.selectedCaseId = st.cases[0].id;
@@ -203,6 +313,7 @@
           const def = st.solutions.find((x) => x.stem === 'CalcIntAdd') || st.solutions[0];
           st.selectedSol = def.stem;
         }
+        renderSuiteExplorer();
         renderTargetSelectors();
         await syncInspectionForSelection();
       }
@@ -219,7 +330,7 @@
       return;
     }
     try {
-      const cat = await call('debugCatalog', { stem: tgt.stem });
+      const cat = await call('debugCatalog', { stem: tgt.stem, inspectOnly: true });
       st.inspection = (cat && cat.inspection) || null;
     } catch {
       st.inspection = null;
@@ -273,7 +384,6 @@
           };
         }
       } else {
-        // 非案例模式：默认对存在专属调试库 *_DbgReplace 且非自环的 Untractable 子任务开启子图替换桩
         st.stubConfigs[h.taskKey] = {
           enabled: !!(h.hasStub && !h.isSelfLoop && h.state === 'Untractable'),
           stem: h.stubStem,
@@ -284,7 +394,6 @@
         };
       }
     }
-    // 案例里声明了孙层/跨层替换桩（不在父图2 直接子节点中）也一并纳入展示与开关
     if (caseStubs) {
       for (const [k, cs] of Object.entries(caseStubs)) {
         if (st.stubConfigs[k]) continue;
@@ -503,8 +612,8 @@
       if (cv.width !== w) cv.width = w;
       if (cv.height !== h) cv.height = h;
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = '#5c6670'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('（选择调试案例或方案 → 点击「布桩并投递」观察父子子图替换）', w / 2, h / 2);
+      ctx.fillStyle = '#5c6670'; ctx.font = '12.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('在上方「解决方案群全景」点击任意案例的 [⚡ 快跑看图] / [👣 布桩单步]，或使用左侧控制栏运行查看父子子图替换流图', w / 2, h / 2);
       return;
     }
     const g = flowGraph(st.qflow);
@@ -538,6 +647,127 @@
       }
     }
     return clean;
+  }
+
+  function buildLastGoodMapFromList(list, prevMap) {
+    const m = Object.assign({}, prevMap || {});
+    if (Array.isArray(list)) {
+      for (const v of list) {
+        if (v && v.name && v.size > 0 && v.data) {
+          m[v.name] = { data: v.data, size: v.size };
+        }
+      }
+    }
+    return m;
+  }
+
+  function normalizeReturnedFrames(rawFrames, finalQflow, finalVars, finalLastGood, finalSimTrace, totalRounds, finishedFlag) {
+    const out = [];
+    let runningLastGood = {};
+    if (Array.isArray(rawFrames) && rawFrames.length) {
+      for (const f of rawFrames) {
+        if (!f || typeof f !== 'object') continue;
+        if (Array.isArray(f.lastGoodVars)) {
+          runningLastGood = buildLastGoodMapFromList(f.lastGoodVars, runningLastGood);
+        }
+        runningLastGood = buildLastGoodMapFromList(f.vars, runningLastGood);
+        out.push({
+          round: Number(f.round) || (out.length + 1),
+          finished: !!f.finished,
+          inflight: Number(f.inflight) || 0,
+          qflow: (f.qflow && typeof f.qflow === 'object') ? f.qflow : { chains: [], nodes: [], edges: [] },
+          vars: Array.isArray(f.vars) ? f.vars : [],
+          lastGoodMap: Object.assign({}, runningLastGood),
+          simTrace: Array.isArray(f.simTrace) ? f.simTrace : [],
+        });
+      }
+    }
+    const tot = Number(totalRounds) || out.length;
+    if (finalQflow && qflowCounts(finalQflow).nodes > 0 &&
+        (!out.length || out[out.length - 1].round < tot)) {
+      runningLastGood = buildLastGoodMapFromList(finalLastGood, runningLastGood);
+      runningLastGood = buildLastGoodMapFromList(finalVars, runningLastGood);
+      out.push({
+        round: tot || 1,
+        finished: !!finishedFlag,
+        inflight: 0,
+        qflow: finalQflow,
+        vars: Array.isArray(finalVars) ? finalVars : [],
+        lastGoodMap: Object.assign({}, runningLastGood),
+        simTrace: Array.isArray(finalSimTrace) ? finalSimTrace : [],
+      });
+    }
+    return out;
+  }
+
+  function applyFrameAt(idx) {
+    if (!st.frames.length) {
+      st.frameCursor = -1;
+      renderTimelineBar();
+      return;
+    }
+    const clamped = Math.max(0, Math.min(st.frames.length - 1, idx));
+    st.frameCursor = clamped;
+    const f = st.frames[clamped];
+    st.step = f.round;
+    st.finished = !!f.finished;
+    st.varLastGood = Object.assign({}, f.lastGoodMap || {});
+    st.vars = Array.isArray(f.vars) ? f.vars : [];
+    st.simTrace = Array.isArray(f.simTrace) ? f.simTrace : [];
+    st.qflow = f.qflow || { chains: [], nodes: [], edges: [] };
+    renderAll();
+  }
+
+  function renderTimelineBar() {
+    const bar = $('#sysdbg-timeline-bar');
+    if (!bar) return;
+    if (!st.frames || st.frames.length <= 1) {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    const idx = st.frameCursor >= 0 && st.frameCursor < st.frames.length
+      ? st.frameCursor : (st.frames.length - 1);
+    const cur = st.frames[idx];
+    const cnt = qflowCounts(cur.qflow);
+    const simHits = (cur.simTrace || []).reduce((a, t) => a + (Number(t.calls) || 0), 0);
+    if (!bar.dataset.tlMounted) {
+      bar.dataset.tlMounted = '1';
+      bar.innerHTML =
+        `<span class="sdbg-tl-badge">逐轮轨迹回放</span>` +
+        `<button class="ws-btn ws-btn-small" type="button" id="sysdbg-tl-prev">◀ 上一轮</button>` +
+        `<input type="range" class="sdbg-tl-slider" id="sysdbg-tl-range" min="0" max="1" value="0">` +
+        `<button class="ws-btn ws-btn-small" type="button" id="sysdbg-tl-next">下一轮 ▶</button>` +
+        `<button class="ws-btn ws-btn-small" type="button" id="sysdbg-tl-end">⏭ 末轮</button>` +
+        `<span class="sdbg-tl-info" id="sysdbg-tl-info"></span>`;
+      $('#sysdbg-tl-prev', bar).addEventListener('click', () => {
+        const curIdx = st.frameCursor >= 0 ? st.frameCursor : (st.frames.length - 1);
+        applyFrameAt(curIdx - 1);
+      });
+      $('#sysdbg-tl-next', bar).addEventListener('click', () => {
+        const curIdx = st.frameCursor >= 0 ? st.frameCursor : (st.frames.length - 1);
+        applyFrameAt(curIdx + 1);
+      });
+      $('#sysdbg-tl-end', bar).addEventListener('click', () => applyFrameAt(st.frames.length - 1));
+      $('#sysdbg-tl-range', bar).addEventListener('input', (ev) => applyFrameAt(Number(ev.target.value) || 0));
+    }
+    const prevB = $('#sysdbg-tl-prev', bar);
+    const nextB = $('#sysdbg-tl-next', bar);
+    const endB = $('#sysdbg-tl-end', bar);
+    const rng = $('#sysdbg-tl-range', bar);
+    const infoEl = $('#sysdbg-tl-info', bar);
+    if (prevB) prevB.disabled = idx <= 0;
+    if (nextB) nextB.disabled = idx >= st.frames.length - 1;
+    if (endB) endB.disabled = idx >= st.frames.length - 1;
+    if (rng) {
+      rng.max = String(st.frames.length - 1);
+      if (Number(rng.value) !== idx) rng.value = String(idx);
+    }
+    if (infoEl) {
+      infoEl.innerHTML = `第 <b>${cur.round}</b> / ${st.frames[st.frames.length - 1].round} 轮 ` +
+        `(${idx + 1}/${st.frames.length} 帧) · ${cnt.chains} 链 / ${cnt.nodes} 节点 · 模拟命中 ${simHits} 次` +
+        `${cur.finished ? ' · <em class="is-ok">已收敛</em>' : ''}`;
+    }
   }
 
   function varModeOf(v) {
@@ -634,11 +864,28 @@
       : '<div class="ide-item ide-empty">暂无变量快照</div>';
   }
 
+  function applyStoredSnapshotToView(snap) {
+    if (!snap) return;
+    st.varLastGood = {};
+    if (Array.isArray(snap.lastGoodVars)) captureVars(snap.lastGoodVars);
+    st.vars = Array.isArray(snap.vars) ? captureVars(snap.vars) : [];
+    st.simTrace = Array.isArray(snap.simTrace) ? snap.simTrace : [];
+    st.step = Number(snap.rounds) || 0;
+    st.finished = !!(snap.finished || snap.expectSeen);
+    st.frames = Array.isArray(snap.framesNormalized) ? snap.framesNormalized : [];
+    st.frameCursor = st.frames.length ? (st.frames.length - 1) : -1;
+    st.qflow = (snap.qflow && typeof snap.qflow === 'object') ? snap.qflow
+      : (st.frames.length ? st.frames[st.frames.length - 1].qflow : { chains: [], nodes: [], edges: [] });
+    st.caseReport = Object.assign({ source: 'dbgCase' }, snap.rawPayload || {});
+    st._refit = true;
+    renderAll();
+  }
+
   function renderSimTraceAndReport() {
     const simEl = $('#sysdbg-simtrace');
     if (simEl) {
       if (!st.simTrace || !st.simTrace.length) {
-        simEl.innerHTML = '<div class="ide-hint" style="margin:0">尚无模拟原语命中记录（启用 *_DbgReplace 子图替换后步进或快跑可捕获）</div>';
+        simEl.innerHTML = '<div class="ide-hint" style="margin:0">尚无模拟原语命中记录（启用 *_DbgReplace 子图替换后步进或快跑可捕获；全真模式下走真实子方案故为 0）</div>';
       } else {
         simEl.innerHTML = st.simTrace.map((t) =>
           `<div class="sdbg-sim-row">` +
@@ -655,6 +902,41 @@
     if (!repEl) return;
     const htmlParts = [];
 
+    // 1. 「全桩模拟 vs 全真子方案」对比报告卡
+    if (st.compareReport) {
+      const cr = st.compareReport;
+      const sb = cr.stubbed;
+      const rl = cr.real;
+      const sbCnt = qflowCounts(sb && sb.qflow);
+      const rlCnt = qflowCounts(rl && rl.qflow);
+      const sbHits = ((sb && sb.simTrace) || []).reduce((a, x) => a + (Number(x.calls) || 0), 0);
+      const rlHits = ((rl && rl.simTrace) || []).reduce((a, x) => a + (Number(x.calls) || 0), 0);
+      htmlParts.push(
+        `<div class="sdbg-rep-box is-ok sdbg-compare-box">` +
+        `<div class="sdbg-rep-head">` +
+        `<b>真/桩对比 · ${esc(cr.parentStem)} (${esc(cr.caseId)})</b>` +
+        `<span class="sdbg-cmp-tabs">` +
+        `<button type="button" class="ws-btn ws-btn-small${cr.activeView === 'stubbed' ? ' ws-btn-accent' : ''}" data-cmp-view="stubbed">全桩模拟流图</button>` +
+        `<button type="button" class="ws-btn ws-btn-small${cr.activeView === 'real' ? ' ws-btn-accent' : ''}" data-cmp-view="real">全真展开流图</button>` +
+        `</span></div>` +
+        `<div class="sdbg-cmp-grid">` +
+        `<div class="sdbg-cmp-col">` +
+        `<div class="sdbg-cmp-title">① 全桩替换（隔离验证父拆分）</div>` +
+        `<div>结果：<b class="${sb.ok ? 'is-ok' : 'is-fail'}">${sb.ok ? 'PASS' : 'FAIL'}</b> · ${sb.rounds} 轮</div>` +
+        `<div>流图：<b>${sbCnt.chains}</b> 链 / <b>${sbCnt.nodes}</b> 节点</div>` +
+        `<div>模拟命中：<b>${sbHits}</b> 次</div>` +
+        `</div>` +
+        `<div class="sdbg-cmp-col">` +
+        `<div class="sdbg-cmp-title">② 全真子方案（端到端递归展开）</div>` +
+        `<div>结果：<b class="${rl.ok ? 'is-ok' : 'is-fail'}">${rl.ok ? 'PASS（与桩一致）' : (rl.finished ? '已收敛（实算值≠桩注入值）' : '未收敛/需交互')}</b> · ${rl.rounds} 轮</div>` +
+        `<div>流图：<b>${rlCnt.chains}</b> 链 / <b>${rlCnt.nodes}</b> 节点</div>` +
+        `<div>模拟命中：<b>${rlHits}</b> 次</div>` +
+        `</div>` +
+        `</div></div>`
+      );
+    }
+
+    // 2. 批量检验报告卡（支持点击任一行回放流图与现场变量）
     if (st.batchReport) {
       const br = st.batchReport;
       const allOk = br.failed === 0 && br.done === br.total;
@@ -664,25 +946,29 @@
         `<b>批量检验 · ${esc(br.kbLabel)}</b>` +
         `<span>${br.passed}/${br.total} PASS${br.failed ? ' · ' + br.failed + ' FAIL' : ''}${br.running ? '（进行中…）' : ''}</span>` +
         `</div>` +
+        `<div class="ide-hint" style="margin:0 0 4px;font-size:10.5px">点击任意案例行即可在中央画布回放其父子替换流图与变量</div>` +
         `<div class="sdbg-batch-list">` +
-        br.items.map((it) =>
-          `<div class="sdbg-rep-line ${it.ok ? 'is-ok' : 'is-fail'}">` +
+        br.items.map((it, idx) =>
+          `<div class="sdbg-rep-line sdbg-batch-row ${it.ok ? 'is-ok' : 'is-fail'}${br.activeIdx === idx ? ' is-selected' : ''}" data-batch-idx="${idx}" title="点击查看 ${esc(it.id)} 的收敛流图与变量快照">` +
           `<b>${it.ok ? 'PASS' : 'FAIL'}</b> ` +
           `<span>${esc(it.id)} (${esc(it.stem)}) · ${it.rounds || 0}轮 · 槽=${it.passed}/${it.passed + it.failed} · 桩=${it.stubPassed || 0}</span>` +
+          `<em class="sdbg-row-act">看图 ▸</em>` +
           `</div>`
         ).join('') +
         `</div></div>`
       );
     }
 
+    // 3. 当前单案例闭环断言报告
     const rep = st.caseReport || (st.finished ? evaluateLiveExpect() : null);
     if (rep) {
-      const okAll = Number(rep.failed || 0) === 0 && Number(rep.stubFailed || 0) === 0 && !!rep.finished;
+      const converged = !!rep.finished || !!rep.expectSeen;
+      const okAll = Number(rep.failed || 0) === 0 && Number(rep.stubFailed || 0) === 0 && converged;
       const tag = rep.source === 'live' ? '步进收敛校验' : 'dbg.case 闭环断言';
       htmlParts.push(
         `<div class="sdbg-rep-box ${okAll ? 'is-ok' : 'is-fail'}">` +
         `<div class="sdbg-rep-head">` +
-        `<b>${esc(tag)} · ${okAll ? 'PASS' : (rep.finished ? 'ASSERT FAIL' : '未收敛')}</b>` +
+        `<b>${esc(tag)} · ${okAll ? 'PASS' : (converged ? 'ASSERT FAIL' : '未收敛')}</b>` +
         `<span>${Number(rep.rounds) || 0} 轮 · 槽 ${rep.passed || 0}/${(rep.passed || 0) + (rep.failed || 0)}` +
         `${(rep.stubReports && rep.stubReports.length) ? ` · 桩 ${rep.stubPassed || 0}/${(rep.stubPassed || 0) + (rep.stubFailed || 0)}` : ''}</span>` +
         `</div>` +
@@ -691,18 +977,47 @@
           `<b>${r.ok ? 'OK' : 'FAIL'}</b> <code>${esc(r.name)}</code> 期望=${esc(r.expect)} 实测=${esc(r.got)}` +
           `</div>`
         ).join('')) +
-        ((rep.stubReports || []).map((sr) =>
-          `<div class="sdbg-rep-line ${sr.ok ? 'is-ok' : 'is-fail'}">` +
-          `<b>${sr.ok ? 'STUB' : 'MISS'}</b> <code>${esc(sr.taskKey)}</code> 替换命中=${Number(sr.calls) || 0}次` +
-          `</div>`
-        ).join('')) +
+        ((rep.stubReports || []).map((sr) => {
+          const sk = sr.taskKey || sr.name || '';
+          return `<div class="sdbg-rep-line ${sr.ok ? 'is-ok' : 'is-fail'}">` +
+            `<b>${sr.ok ? 'STUB' : 'MISS'}</b> <code>${esc(sk)}</code> 替换命中=${Number(sr.calls) || 0}次` +
+            `${sr.domainLib ? ` <span class="sdbg-badge">${esc(sr.domainLib)}</span>` : ''}` +
+            `</div>`;
+        }).join('')) +
         `</div>`
       );
     }
 
     repEl.innerHTML = htmlParts.length
       ? htmlParts.join('')
-      : '<div class="ide-hint" style="margin:0">配置收敛期望或选择专属调试库案例后，点击「断言快跑」生成闭环校验报告</div>';
+      : '<div class="ide-hint" style="margin:0">在上方解决方案群卡片点击 [⚡ 快跑看图] / [▶ 运行本群] 或左侧 [断言快跑] 生成可视化闭环报告</div>';
+
+    repEl.querySelectorAll('[data-cmp-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!st.compareReport) return;
+        const mode = btn.dataset.cmpView;
+        st.compareReport.activeView = mode;
+        applyStoredSnapshotToView(mode === 'real' ? st.compareReport.real : st.compareReport.stubbed);
+      });
+    });
+
+    repEl.querySelectorAll('[data-batch-idx]').forEach((row) => {
+      row.addEventListener('click', async () => {
+        const idx = Number(row.dataset.batchIdx);
+        if (!st.batchReport || !st.batchReport.items[idx]) return;
+        st.batchReport.activeIdx = idx;
+        const it = st.batchReport.items[idx];
+        if (it.caseId && st.cases.some((c) => c.id === it.caseId)) {
+          st.targetMode = 'case';
+          st.selectedCaseId = it.caseId;
+          renderTargetSelectors();
+          await syncInspectionForSelection();
+        }
+        if (it.snapshot) {
+          applyStoredSnapshotToView(it.snapshot);
+        }
+      });
+    });
   }
 
   const LEGEND_ORDER = ['untractable', 'tra-untractable', 'pending', 'wait',
@@ -747,18 +1062,292 @@
     const c = qflowCounts(st.qflow);
     const activeStubs = Object.values(st.stubConfigs).filter((x) => x && x.enabled).length;
     const simHits = (st.simTrace || []).reduce((acc, t) => acc + (Number(t.calls) || 0), 0);
-    el.textContent = `沙盒=${st.sandboxId} · ${st.started ? '启发循环就绪' : '待启动'} · 第 ${st.step} 轮` +
+    el.textContent = `沙盒=${st.sandboxId} · ${st.started ? '启发循环就绪' : '按需闭环态'} · 第 ${st.step} 轮` +
       `${st.finished ? ' · 已收敛' : ''} · ${c.chains} 链 / ${c.nodes} 节点 / ${c.edges} 边` +
       ` · 替换桩 ${activeStubs} 个 · 模拟命中 ${simHits} 次`;
     const pb = $('#sysdbg-play');
     if (pb) pb.textContent = st.playing ? '停止' : '自动步进';
     const bb = $('#sysdbg-batch');
     if (bb) bb.textContent = st.batchRunning ? '停止批量' : '批量检验本库';
+
+    const suiteBtn = $('#sysdbg-toggle-suites');
+    if (suiteBtn && st.debugSuites.length) {
+      const folded = suiteBtn.classList.contains('is-folded');
+      const totGrps = st.debugSuites.reduce((a, s) => a + (s.groupCount || 0), 0);
+      suiteBtn.textContent = `${folded ? '▸' : '▾'} 解决方案群全景 (${st.debugSuites.length}库·${totGrps}群·${st.cases.length}例)`;
+    }
+  }
+
+  function openSolutionOverviewSafe(stem) {
+    if (!stem) return;
+    if (window.MapOverviewUI && typeof window.MapOverviewUI.showSolutionOverview === 'function') {
+      window.MapOverviewUI.showSolutionOverview(stem);
+    } else if (window.MapOverviewUI && typeof window.MapOverviewUI.showForNode === 'function') {
+      window.MapOverviewUI.showForNode({ label: stem });
+    }
+  }
+
+  function openMapOverviewSafe(mapName) {
+    if (!mapName) return;
+    if (window.MapOverviewUI && typeof window.MapOverviewUI.showMapOverview === 'function') {
+      window.MapOverviewUI.showMapOverview(mapName);
+    } else if (window.MapOverviewUI && typeof window.MapOverviewUI.showForNode === 'function') {
+      window.MapOverviewUI.showForNode({ label: mapName });
+    }
+  }
+
+  function renderSuiteExplorer() {
+    const box = $('#sysdbg-suite-explorer');
+    if (!box) return;
+    if (!st.debugSuites.length) {
+      box.innerHTML = '<div class="ide-hint" style="padding:8px">正在加载 28 个专属调试知识库的解决方案群网络…</div>';
+      return;
+    }
+
+    const categories = ['ALL'].concat(Array.from(new Set(st.debugSuites.map((s) => s.category).filter(Boolean))));
+    const kw = st.suiteSearch.trim().toLowerCase();
+    const filteredSuites = st.debugSuites.filter((s) => {
+      if (st.suiteCategory !== 'ALL' && s.category !== st.suiteCategory) return false;
+      if (!kw) return true;
+      if (s.kbId.toLowerCase().includes(kw) || s.name.toLowerCase().includes(kw) || (s.simMap || '').toLowerCase().includes(kw)) return true;
+      return (s.groups || []).some((g) =>
+        (g.parentStem || '').toLowerCase().includes(kw) ||
+        (g.stubStems || []).some((st2) => st2.toLowerCase().includes(kw)) ||
+        (g.cases || []).some((cs) => cs.id.toLowerCase().includes(kw))
+      );
+    });
+
+    if (filteredSuites.length && !filteredSuites.some((s) => s.kbId === st.activeSuiteKb)) {
+      st.activeSuiteKb = filteredSuites[0].kbId;
+    }
+    const activeSuite = filteredSuites.find((s) => s.kbId === st.activeSuiteKb) || filteredSuites[0] || null;
+
+    const catHtml = categories.map((cat) => {
+      const label = cat === 'ALL' ? `全部 (${st.debugSuites.length})` : cat;
+      return `<button type="button" class="sdbg-cat-pill${st.suiteCategory === cat ? ' is-active' : ''}" data-suite-cat="${esc(cat)}">${esc(label)}</button>`;
+    }).join('');
+
+    const kbListHtml = filteredSuites.map((s) => {
+      const badge = st.kbPassBadges[s.kbId];
+      const badgeHtml = badge
+        ? `<span class="sdbg-pass-pill ${badge.ok ? 'is-ok' : 'is-fail'}">${badge.passed}/${badge.total}</span>`
+        : `<span class="sdbg-cnt-pill">${s.groupCount}群 · ${s.caseCount}例</span>`;
+      return `<div class="sdbg-kb-item${activeSuite && activeSuite.kbId === s.kbId ? ' is-active' : ''}" data-suite-kb="${esc(s.kbId)}">` +
+        `<div class="sdbg-kb-row1"><b>${esc(s.name)}</b>${badgeHtml}</div>` +
+        `<div class="sdbg-kb-row2"><code>${esc(s.kbId)}</code> · <span class="sdbg-sim-tag">${esc(s.simMap)}</span></div>` +
+        `</div>`;
+    }).join('');
+
+    let detailHtml = '<div class="ide-hint" style="padding:12px">无匹配的调试知识库或解决方案群</div>';
+    if (activeSuite) {
+      const tgtLinks = (activeSuite.targetKBs || []).map((t) =>
+        `<span class="sdbg-badge" title="被测本体知识库 ${esc(t.kbId)}${t.anchorSI ? ' · 锚点 SI=' + t.anchorSI : ''}">${esc(t.name || t.kbId)}</span>`
+      ).join(' ');
+      const kbBadge = st.kbPassBadges[activeSuite.kbId];
+
+      const groupsHtml = (activeSuite.groups || []).map((g) => {
+        const gBadge = st.groupPassBadges[g.groupId];
+        const srcStep = g.entryStem && g.entryStem !== g.parentStem
+          ? `<span class="sdbg-topo-node is-source" data-open-sol="${esc(g.entryStem)}" title="点击查看源头触发方案概述">源头: ${esc(g.entryStem)}</span><span class="sdbg-topo-arr">→</span>`
+          : '';
+        const ovStem = g.overviewStem || g.parentStem;
+        const branchChips = Array.isArray(g.branchStems) && g.branchStems.length
+          ? `<span class="sdbg-topo-arr">⇒ 分支候选:</span>` +
+            g.branchStems.map((bst) =>
+              `<span class="sdbg-topo-node" data-open-sol="${esc(bst)}" title="点击查看分支方案 ${esc(bst)} 概述">${esc(bst)}</span>`
+            ).join('')
+          : '';
+        const mapsChips = (g.atomicMaps || []).slice(0, 5).map((m) =>
+          `<span class="sdbg-chip is-map" data-open-map="${esc(m)}" title="点击查看原子映射 ${esc(m)} 概述">${esc(m)}</span>`
+        ).join('');
+        const moreMaps = (g.atomicMaps || []).length > 5 ? `<span class="sdbg-chip">+${g.atomicMaps.length - 5}</span>` : '';
+
+        const stubPairsHtml = (g.heuristicSlots || []).map((h) =>
+          `<div class="sdbg-pair-chip">` +
+          `<span class="sdbg-pair-child" data-open-sol="${esc(h.taskKey)}" title="启发性子问题 ${esc(h.taskKey)}（点击查看真实子方案概述）">${esc(h.taskKey)}</span>` +
+          `<span class="sdbg-pair-swap">⇄</span>` +
+          `<span class="sdbg-pair-stub" data-open-sol="${esc(h.stubStem)}" title="专属替换方案 ${esc(h.stubStem)}（点击查看替换桩方案概述）">${esc(h.stubStem)}</span>` +
+          `</div>`
+        ).join('');
+
+        const casesHtml = (g.cases || []).length
+          ? `<div class="sdbg-grp-cases">` +
+            g.cases.map((cs) => {
+              const isSel = st.targetMode === 'case' && st.selectedCaseId === cs.id;
+              const canCompare = Object.keys(cs.stubs || {}).length > 0 && Object.keys(cs.expect || {}).length > 0;
+              return `<div class="sdbg-case-row${isSel ? ' is-selected' : ''}">` +
+                `<div class="sdbg-case-meta" data-pick-case="${esc(cs.id)}" title="${esc(cs.note || '')}">` +
+                `<b>${esc(cs.id)}</b>` +
+                `<span class="sdbg-case-io">入参: <code>${esc(cs.argsSummary)}</code> → 期望: <code>${esc(cs.expectSummary)}</code></span>` +
+                `</div>` +
+                `<div class="sdbg-case-acts">` +
+                `<button type="button" class="ws-btn ws-btn-small ws-btn-accent" data-fast-case="${esc(cs.id)}" title="一键闭环快跑并在下方画布展示父子替换流图与逐轮回放时间轴">⚡ 快跑看图</button>` +
+                `<button type="button" class="ws-btn ws-btn-small" data-step-case="${esc(cs.id)}" title="布桩并投递第 1 轮，进入交互式逐轮单步观测">👣 布桩单步</button>` +
+                (canCompare
+                  ? `<button type="button" class="ws-btn ws-btn-small" data-cmp-case="${esc(cs.id)}" title="先后执行『全桩模拟』与『全真子方案展开』并对比流图规模与收敛结果">🔀 真/桩对比</button>`
+                  : '') +
+                `</div>` +
+                `</div>`;
+            }).join('') +
+            `</div>`
+          : `<div class="ide-hint" style="margin:4px 0 0;font-size:11px">以上替换桩供任意上层父方案在单步或快跑时按需勾选隔离（点击任意芯片可查看方案概述）。</div>`;
+
+        return `<div class="sdbg-grp-card">` +
+          `<div class="sdbg-grp-head">` +
+          `<div class="sdbg-grp-title-wrap">` +
+          `<b>${esc(g.title)}</b>` +
+          `<span class="sdbg-pattern-tag">${esc(g.patternTag)}</span>` +
+          (g.groupEntitySI ? `<span class="sdbg-si-tag" title="DebugSuite_KRS 解决方案群意向性对象超索引">SI #${g.groupEntitySI}</span>` : '') +
+          (gBadge ? `<span class="sdbg-pass-pill ${gBadge.ok ? 'is-ok' : 'is-fail'}">${gBadge.passed}/${gBadge.total} PASS</span>` : '') +
+          `</div>` +
+          `<div class="sdbg-grp-head-ops">` +
+          `<button type="button" class="ws-btn ws-btn-small" data-open-sol="${esc(ovStem)}">📖 方案概述</button>` +
+          (g.cases && g.cases.length >= 1
+            ? `<button type="button" class="ws-btn ws-btn-small" data-run-group="${esc(g.groupId)}"${st.batchRunning ? ' disabled' : ''}>▶ 运行本群 (${g.cases.length})</button>`
+            : '') +
+          `</div>` +
+          `</div>` +
+          `<div class="sdbg-grp-summary">${esc(g.taskSummary || '')}</div>` +
+          `<div class="sdbg-topo-bar">` +
+          srcStep +
+          `<span class="sdbg-topo-node is-parent" data-open-sol="${esc(ovStem)}" title="点击查看被测父方案 ${esc(ovStem)} 概述">父方案: ${esc(g.parentStem)}</span>` +
+          branchChips +
+          (mapsChips ? `<span class="sdbg-topo-arr">──</span><span class="sdbg-topo-maps">原子映射: ${mapsChips}${moreMaps}</span>` : '') +
+          (stubPairsHtml ? `<span class="sdbg-topo-arr">⟹</span><div class="sdbg-topo-stubs">${stubPairsHtml}</div>` : '') +
+          `</div>` +
+          casesHtml +
+          `</div>`;
+      }).join('');
+
+      detailHtml =
+        `<div class="sdbg-suite-detail-head">` +
+        `<div>` +
+        `<b>${esc(activeSuite.name)}</b> <code>${esc(activeSuite.kbId)}</code> ` +
+        `<span class="sdbg-badge sdbg-badge-sim" data-open-map="${esc(activeSuite.simMap)}" style="cursor:pointer" title="点击查看模拟原语映射概述">${esc(activeSuite.simMap)}</span> ` +
+        (activeSuite.debugKBEntitySI ? `<span class="sdbg-si-tag">DebugSuite SI #${activeSuite.debugKBEntitySI}</span> ` : '') +
+        tgtLinks +
+        `</div>` +
+        `<div style="display:inline-flex;gap:6px;align-items:center">` +
+        (kbBadge ? `<span class="sdbg-pass-pill ${kbBadge.ok ? 'is-ok' : 'is-fail'}">${kbBadge.passed}/${kbBadge.total} PASS</span>` : '') +
+        `<button type="button" class="ws-btn ws-btn-small ws-btn-accent" id="sysdbg-run-active-kb"${st.batchRunning ? ' disabled' : ''}>▶ 批量检验 ${esc(activeSuite.name)} (${activeSuite.caseCount}例)</button>` +
+        `</div>` +
+        `</div>` +
+        `<div class="sdbg-grp-list">${groupsHtml}</div>`;
+    }
+
+    box.innerHTML =
+      `<div class="sdbg-suite-top">` +
+      `  <div class="sdbg-cat-bar">${catHtml}</div>` +
+      `  <input class="ide-input sdbg-suite-search" id="sysdbg-suite-search" placeholder="检索调试库 / 父方案 / *_DbgReplace / 案例 ID…" value="${esc(st.suiteSearch)}">` +
+      `</div>` +
+      `<div class="sdbg-suite-body">` +
+      `  <div class="sdbg-kb-rail">${kbListHtml}</div>` +
+      `  <div class="sdbg-suite-detail">${detailHtml}</div>` +
+      `</div>`;
+
+    const searchInp = $('#sysdbg-suite-search', box);
+    if (searchInp) {
+      searchInp.addEventListener('input', (e) => {
+        const pos = e.target.selectionStart;
+        st.suiteSearch = e.target.value;
+        renderSuiteExplorer();
+        const again = $('#sysdbg-suite-search', box);
+        if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (_) { } }
+      });
+    }
+    box.querySelectorAll('[data-suite-cat]').forEach((b) => {
+      b.addEventListener('click', () => {
+        st.suiteCategory = b.dataset.suiteCat;
+        renderSuiteExplorer();
+      });
+    });
+    box.querySelectorAll('[data-suite-kb]').forEach((el) => {
+      el.addEventListener('click', async () => {
+        st.activeSuiteKb = el.dataset.suiteKb;
+        st.selectedKb = st.activeSuiteKb;
+        renderSuiteExplorer();
+        renderTargetSelectors();
+        await syncInspectionForSelection();
+      });
+    });
+    const runKbBtn = $('#sysdbg-run-active-kb', box);
+    if (runKbBtn && activeSuite) {
+      runKbBtn.addEventListener('click', async () => {
+        st.selectedKb = activeSuite.kbId;
+        renderTargetSelectors();
+        await doBatchRun(activeSuite.kbId, null);
+      });
+    }
+    box.querySelectorAll('[data-run-group]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const gid = btn.dataset.runGroup;
+        if (!activeSuite) return;
+        const grp = (activeSuite.groups || []).find((x) => x.groupId === gid);
+        if (grp && grp.cases && grp.cases.length) {
+          await doBatchRun(activeSuite.kbId, grp);
+        }
+      });
+    });
+    box.querySelectorAll('[data-open-sol]').forEach((el) => {
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openSolutionOverviewSafe(el.dataset.openSol);
+      });
+    });
+    box.querySelectorAll('[data-open-map]').forEach((el) => {
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openMapOverviewSafe(el.dataset.openMap);
+      });
+    });
+    box.querySelectorAll('[data-pick-case]').forEach((el) => {
+      el.addEventListener('click', async () => {
+        await selectCaseById(el.dataset.pickCase);
+      });
+    });
+    box.querySelectorAll('[data-fast-case]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await selectCaseById(btn.dataset.fastCase);
+        await doRunCase();
+      });
+    });
+    box.querySelectorAll('[data-step-case]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await selectCaseById(btn.dataset.stepCase);
+        await doPost();
+      });
+    });
+    box.querySelectorAll('[data-cmp-case]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await selectCaseById(btn.dataset.cmpCase);
+        await doCompareStubVsReal();
+      });
+    });
+  }
+
+  async function selectCaseById(caseId) {
+    const c = st.cases.find((x) => x.id === caseId);
+    if (!c) return;
+    st.targetMode = 'case';
+    if (c.owner) {
+      st.selectedKb = c.owner;
+      st.activeSuiteKb = c.owner;
+    }
+    st.selectedCaseId = c.id;
+    renderTargetSelectors();
+    renderSuiteExplorer();
+    await syncInspectionForSelection();
   }
 
   function renderTargetSelectors() {
     const modeEl = $('#sysdbg-mode');
-    if (modeEl && modeEl.value !== st.targetMode) modeEl.value = st.targetMode;
+    if (modeEl) {
+      const caseOpt = modeEl.querySelector('option[value="case"]');
+      if (caseOpt && st.debugLibs.length) {
+        caseOpt.textContent = `专属调试库检验案例（${st.debugLibs.length}库 · ${st.cases.length}例）`;
+      }
+      if (modeEl.value !== st.targetMode) modeEl.value = st.targetMode;
+    }
 
     const boxCase = $('#sysdbg-box-case');
     const boxEntry = $('#sysdbg-box-entry');
@@ -769,7 +1358,7 @@
 
     const kbSel = $('#sysdbg-kb');
     if (kbSel) {
-      const opts = [`<option value="ALL">全部 16 个专属调试库（${st.cases.length} 条案例）</option>`]
+      const opts = [`<option value="ALL">全部 ${st.debugLibs.length || 28} 个专属调试库（${st.cases.length} 条案例）</option>`]
         .concat(st.debugLibs.map((d) =>
           `<option value="${esc(d.dir)}"${d.dir === st.selectedKb ? ' selected' : ''}>` +
           `${esc(d.name)} · ${esc(d.dir)} (${d.caseCount}例/${d.stubCount}桩)</option>`));
@@ -829,7 +1418,11 @@
       } else {
         const srcNote = (insp && insp.isSource && insp.sourceTarget)
           ? `（源头抛问题 → ${insp.sourceTarget}）` : '';
-        targetHint.textContent = `父任务键: ${tgt.name} · 方案: ${tgt.stem}${srcNote}`;
+        const ovStem = (insp && insp.answerStem) || tgt.stem;
+        targetHint.innerHTML = `父任务键: <code>${esc(tgt.name)}</code> · 方案: <code>${esc(tgt.stem)}</code>${esc(srcNote)} ` +
+          `<a href="#" id="sysdbg-open-target-ov" style="color:var(--amber);text-decoration:none">[概述]</a>`;
+        const ovA = $('#sysdbg-open-target-ov', targetHint);
+        if (ovA) ovA.addEventListener('click', (e) => { e.preventDefault(); openSolutionOverviewSafe(ovStem); });
       }
     }
 
@@ -882,7 +1475,7 @@
             `<label class="sdbg-chk" title="勾选=经 SolutionReplace 替换为 ${esc(cfg.stem)}；取消=走真实子方案 ${esc(taskKey)}">` +
             `<input type="checkbox" data-stub-toggle="${esc(taskKey)}"${cfg.enabled ? ' checked' : ''}>` +
             `<b>${esc(taskKey)}</b></label>` +
-            `<span class="sdbg-badge">${esc(kbLabel)}</span>` +
+            `<span class="sdbg-badge" data-stub-ov="${esc(cfg.stem)}" style="cursor:pointer" title="点击查看替换桩方案 ${esc(cfg.stem)} 概述">${esc(kbLabel)}</span>` +
             `<input class="ide-input sdbg-out-inp" type="text" data-stub-out="${esc(taskKey)}" ` +
             `placeholder="默认模拟值" title="可选：指定模拟原语写回值（UInt 或 true/false）" value="${esc(cfg.outText)}">` +
             `</div>`;
@@ -900,6 +1493,9 @@
             if (st.stubConfigs[k]) st.stubConfigs[k].outText = inp.value;
           });
         });
+        stubsBox.querySelectorAll('[data-stub-ov]').forEach((b) => {
+          b.addEventListener('click', () => openSolutionOverviewSafe(b.dataset.stubOv));
+        });
       }
     }
 
@@ -909,6 +1505,7 @@
 
   function renderAll() {
     renderStat();
+    renderTimelineBar();
     draw();
     renderVars();
     renderLegend();
@@ -935,13 +1532,23 @@
     try {
       const p = await op('step', {});
       if (!p) { status('系统调试：沙盒无响应（可在沙盒监视面板重启 dbg）'); return false; }
-      st.step = Number(p.step) || st.step;
+      st.step = Number(p.step) || (st.step + 1);
       st.finished = !!p.finished;
       st.solution = p.solution || st.solution;
       st.vars = Array.isArray(p.vars) ? captureVars(p.vars) : [];
       if (Array.isArray(p.simTrace)) st.simTrace = p.simTrace;
       st.qflow = (p.qflow && typeof p.qflow === 'object') ? p.qflow
         : { source: '', chains: [], nodes: [], edges: [] };
+      st.frames.push({
+        round: st.step,
+        finished: st.finished,
+        inflight: Number(p.inflight) || 0,
+        qflow: st.qflow,
+        vars: st.vars.slice(),
+        lastGoodMap: Object.assign({}, st.varLastGood),
+        simTrace: (st.simTrace || []).slice(),
+      });
+      st.frameCursor = st.frames.length - 1;
       renderAll();
       status(`系统调试：第 ${st.step} 轮${st.finished ? ' · 已收敛' : ''} · 模拟命中 ${(st.simTrace || []).length} 项`);
       return true;
@@ -1004,7 +1611,10 @@
       st.step = 0;
       st.varLastGood = {};
       st.simTrace = [];
+      st.frames = [];
+      st.frameCursor = -1;
       st.caseReport = null;
+      st.compareReport = null;
       st._refit = true;
     }
 
@@ -1013,7 +1623,7 @@
     const dupEl = $('#sysdbg-dup');
     const dup = (dupEl && dupEl.checked) || count > 1 ? 1 : 0;
     const args = collectActiveArgs();
-    const stubs = collectActiveStubs();
+    const stubs = collectActiveStubs(false);
 
     const p = await op('taskPost', {
       name: tgt.name,
@@ -1030,102 +1640,238 @@
     return true;
   }
 
-  async function doRunCase() {
-    const tgt = resolveCurrentTarget();
-    if (!tgt.name) { status('请选择要检验的案例或方案'); return false; }
-    if (!(await ensureSandbox())) return false;
-    st.playing = false;
-
-    const args = collectActiveArgs();
-    const stubs = collectActiveStubs();
-    const expect = parseKvPairs(st.expectText);
-    const expectStubs = (tgt.caseObj && Array.isArray(tgt.caseObj.expectStubs))
-      ? tgt.caseObj.expectStubs.filter((k) => stubs[k])
-      : Object.keys(stubs);
-
+  async function runSingleDbgCaseWithSpec({ tgt, args, stubs, expect, expectStubs, rounds, captureFrames }) {
     const p = await op('dbgCase', {
       name: tgt.name,
       stem: tgt.stem || tgt.name,
-      rounds: st.rounds || 36,
+      rounds: rounds || 36,
       attach: st.attach,
       stopOnExpect: 1,
+      captureFrames: captureFrames ? 1 : 0,
       args,
       stubs,
       expect,
       expectStubs,
     });
-    if (!p) return false;
-
-    st.started = false; // dbg.case 收尾自带 clean exit
-    st.step = Number(p.rounds) || 0;
-    st.finished = !!p.finished;
-    st.varLastGood = {};
-    if (Array.isArray(p.lastGoodVars)) captureVars(p.lastGoodVars);
-    st.vars = Array.isArray(p.vars) ? captureVars(p.vars) : [];
-    st.simTrace = Array.isArray(p.simTrace) ? p.simTrace : [];
-    st.caseReport = Object.assign({ source: 'dbgCase' }, p);
-    renderAll();
-    const okAll = Number(p.failed || 0) === 0 && Number(p.stubFailed || 0) === 0 && !!p.finished;
-    status(`断言快跑 ${tgt.name}：${okAll ? 'PASS' : 'FAIL'} · ${st.step} 轮 · 槽 ${p.passed || 0}/${(p.passed || 0) + (p.failed || 0)} · 桩 ${p.stubPassed || 0}`);
-    return okAll;
+    if (!p) return null;
+    const framesNormalized = normalizeReturnedFrames(
+      p.frames, p.qflow, p.vars, p.lastGoodVars, p.simTrace, p.rounds, p.finished
+    );
+    const effQflow = (p.qflow && qflowCounts(p.qflow).nodes > 0)
+      ? p.qflow
+      : (framesNormalized.length ? framesNormalized[framesNormalized.length - 1].qflow : { chains: [], nodes: [], edges: [] });
+    return {
+      ok: isCasePayloadOk(p),
+      rounds: Number(p.rounds) || 0,
+      finished: !!p.finished,
+      expectSeen: !!p.expectSeen,
+      qflow: effQflow,
+      vars: p.vars || [],
+      lastGoodVars: p.lastGoodVars || [],
+      simTrace: p.simTrace || [],
+      framesNormalized,
+      rawPayload: p,
+    };
   }
 
-  async function doBatchRun() {
+  // 展开真实子方案时，对底层长轮询阻塞型 UI 表单汇点（如 CalcResultForm/CalcResultError/KBTargetSpecifyConfirm）
+  // 保留轻量非阻塞回执桩，使真实中间子方案（如 CalcIntAdd → TwoIntAdd）完整展开并自然收敛，不阻塞 60s 表单工作线程。
+  const UI_BLOCKING_FORM_SINKS = {
+    CalcResultForm: 'CalcResultForm_DbgReplace',
+    CalcResultError: 'CalcResultError_DbgReplace',
+    KBTargetSpecifyConfirm: 'KBTargetSpecifyConfirm_DbgReplace',
+  };
+
+  function buildRealExpansionStubs(primaryStubs) {
+    const out = {};
+    for (const [sinkKey, sinkStem] of Object.entries(UI_BLOCKING_FORM_SINKS)) {
+      // 仅当该表单汇点不是当前案例唯一直接测试的桩时，才作为底层防阻塞汇点兜底；
+      // 若当前案例本身（如 calc-decomp-add）直接测试的就是 CalcIntAdd -> CalcResultForm，则全真模式放开后若未收敛自动回收沙盒进程。
+      if (!primaryStubs || !primaryStubs[sinkKey]) {
+        out[sinkKey] = sinkStem;
+      }
+    }
+    return out;
+  }
+
+  async function doRunCase(forceRealNoStubs) {
+    const tgt = resolveCurrentTarget();
+    if (!tgt.name) { status('请选择要检验的案例或方案'); return false; }
+    if (!(await ensureSandbox())) return false;
+    st.playing = false;
+    st.compareReport = null;
+
+    const args = collectActiveArgs();
+    const baseStubs = collectActiveStubs(false);
+    const stubs = forceRealNoStubs ? buildRealExpansionStubs(baseStubs) : baseStubs;
+    const expect = parseKvPairs(st.expectText);
+    const expectStubs = forceRealNoStubs
+      ? []
+      : ((tgt.caseObj && Array.isArray(tgt.caseObj.expectStubs))
+          ? tgt.caseObj.expectStubs.filter((k) => stubs[k])
+          : Object.keys(stubs));
+
+    const snap = await runSingleDbgCaseWithSpec({
+      tgt,
+      args,
+      stubs,
+      expect,
+      expectStubs,
+      rounds: forceRealNoStubs ? Math.max(st.rounds || 36, 24) : (st.rounds || 36),
+      captureFrames: true,
+    });
+    if (!snap) return false;
+
+    st.started = false;
+    applyStoredSnapshotToView(snap);
+    if (!snap.finished) {
+      await recycleSandboxDaemon();
+    }
+    const modeLabel = forceRealNoStubs ? '全真快跑' : '断言快跑';
+    status(`${modeLabel} ${tgt.name}：${snap.ok ? 'PASS' : '已捕获展开态'} · ${snap.rounds} 轮 · 已加载 ${snap.framesNormalized.length} 帧流图轨迹`);
+    return snap.ok;
+  }
+
+  async function doCompareStubVsReal() {
+    if (st.compareRunning) return;
+    const tgt = resolveCurrentTarget();
+    if (!tgt.name) { status('请先选择一个带子图替换桩的案例或方案'); return; }
+    if (!(await ensureSandbox())) return;
+    st.compareRunning = true;
+    st.playing = false;
+    try {
+      const args = collectActiveArgs();
+      const stubs = collectActiveStubs(false);
+      const expect = parseKvPairs(st.expectText);
+      const expectStubs = (tgt.caseObj && Array.isArray(tgt.caseObj.expectStubs))
+        ? tgt.caseObj.expectStubs.filter((k) => stubs[k])
+        : Object.keys(stubs);
+
+      status(`真/桩对比 [1/2] 正在执行全桩模拟：${tgt.stem}…`);
+      const stubSnap = await runSingleDbgCaseWithSpec({
+        tgt, args, stubs, expect, expectStubs, rounds: st.rounds || 36, captureFrames: true,
+      });
+      if (!stubSnap) return;
+      if (!stubSnap.finished) await recycleSandboxDaemon();
+
+      status(`真/桩对比 [2/2] 正在执行真子方案展开：${tgt.stem}…`);
+      const realGuardStubs = buildRealExpansionStubs(stubs);
+      const realSnap = await runSingleDbgCaseWithSpec({
+        tgt, args, stubs: realGuardStubs, expect, expectStubs: [], rounds: Math.max(st.rounds || 36, 20), captureFrames: true,
+      });
+      if (!realSnap) return;
+      if (!realSnap.finished) await recycleSandboxDaemon();
+
+      st.started = false;
+      st.compareReport = {
+        caseId: (tgt.caseObj && tgt.caseObj.id) || tgt.stem,
+        parentStem: (st.inspection && st.inspection.answerStem) || tgt.stem,
+        stubbed: stubSnap,
+        real: realSnap,
+        activeView: 'real',
+      };
+      applyStoredSnapshotToView(realSnap);
+      status(`真/桩对比完成：全桩(${stubSnap.rounds}轮/${qflowCounts(stubSnap.qflow).chains}链) vs 全真(${realSnap.rounds}轮/${qflowCounts(realSnap.qflow).chains}链)，可在右侧对比卡一键切换流图`);
+    } finally {
+      st.compareRunning = false;
+    }
+  }
+
+  async function doBatchRun(explicitKbId, explicitGroupObj) {
     if (st.batchRunning) { st.batchRunning = false; renderStat(); return; }
     await loadCatalogOnce(false);
-    const list = st.selectedKb === 'ALL'
-      ? st.cases
-      : st.cases.filter((c) => c.owner === st.selectedKb);
+    const scopeKb = explicitKbId || st.selectedKb;
+    let list = [];
+    let kbLabel = '';
+    if (explicitGroupObj && Array.isArray(explicitGroupObj.cases)) {
+      list = explicitGroupObj.cases.map((gc) => st.cases.find((c) => c.id === gc.id) || gc);
+      kbLabel = `${explicitGroupObj.debugKBName || scopeKb} · ${explicitGroupObj.title}`;
+    } else {
+      list = scopeKb === 'ALL'
+        ? st.cases
+        : st.cases.filter((c) => c.owner === scopeKb);
+      const kbObj = st.debugLibs.find((d) => d.dir === scopeKb);
+      kbLabel = scopeKb === 'ALL'
+        ? `全部 ${st.debugLibs.length} 库 (${list.length}例)`
+        : `${(kbObj && kbObj.name) || scopeKb} (${list.length}例)`;
+    }
     if (!list.length) { status('当前筛选范围无检验案例'); return; }
     if (!(await ensureSandbox())) return;
 
-    const kbObj = st.debugLibs.find((d) => d.dir === st.selectedKb);
-    const kbLabel = st.selectedKb === 'ALL' ? `全部16库 (${list.length}例)` : ((kbObj && kbObj.name) || st.selectedKb);
-
     st.batchRunning = true;
-    st.batchReport = { kbLabel, total: list.length, done: 0, passed: 0, failed: 0, running: true, items: [] };
+    st.compareReport = null;
+    st.batchReport = { kbLabel, total: list.length, done: 0, passed: 0, failed: 0, running: true, activeIdx: -1, items: [] };
     renderAll();
+    renderSuiteExplorer();
 
+    let runSinceRecycle = 0;
     try {
-      for (const c of list) {
+      for (let i = 0; i < list.length; i++) {
         if (!st.batchRunning) break;
+        const c = list[i];
+        if (runSinceRecycle >= 12) {
+          await recycleSandboxDaemon();
+          runSinceRecycle = 0;
+        }
         status(`批量检验 [${st.batchReport.done + 1}/${list.length}] ${c.id}…`);
-        const p = await op('dbgCase', {
-          name: c.name,
-          stem: c.stem,
-          rounds: c.rounds || 36,
-          attach: 0,
-          stopOnExpect: 1,
+        const snap = await runSingleDbgCaseWithSpec({
+          tgt: { name: c.name, stem: c.stem, caseObj: c },
           args: c.args || {},
           stubs: c.stubs || {},
           expect: c.expect || {},
-          expectStubs: c.expectStubs || [],
+          expectStubs: c.expectStubs || Object.keys(c.stubs || {}),
+          rounds: c.rounds || 36,
+          captureFrames: list.length <= 12,
         });
-        const okOne = !!(p && Number(p.code) === 1 && p.finished &&
-          Number(p.failed || 0) === 0 && Number(p.stubFailed || 0) === 0);
+        runSinceRecycle++;
+        const p = snap && snap.rawPayload;
+        const okOne = !!(snap && snap.ok);
         st.batchReport.done++;
         if (okOne) st.batchReport.passed++;
         else st.batchReport.failed++;
         st.batchReport.items.push({
+          caseId: c.id,
           id: c.id,
           stem: c.stem,
           ok: okOne,
           rounds: p ? p.rounds : 0,
           passed: p ? (p.passed || 0) : 0,
-          failed: p ? (p.failed || 0) : 1,
+          failed: p ? (p.failed || 0) : (okOne ? 0 : 1),
           stubPassed: p ? (p.stubPassed || 0) : 0,
+          snapshot: snap,
         });
-        if (p && Array.isArray(p.simTrace)) st.simTrace = p.simTrace;
-        renderSimTraceAndReport();
-        renderStat();
+        if (c.stem === 'UiAppRun' && p && !p.finished) {
+          await recycleSandboxDaemon();
+          runSinceRecycle = 0;
+        }
+        if (snap && i === list.length - 1) {
+          st.batchReport.activeIdx = st.batchReport.items.length - 1;
+          applyStoredSnapshotToView(snap);
+        } else {
+          renderSimTraceAndReport();
+          renderStat();
+        }
+      }
+      if (st.batchReport.done === st.batchReport.total) {
+        const badgeObj = {
+          passed: st.batchReport.passed,
+          total: st.batchReport.total,
+          ok: st.batchReport.failed === 0,
+        };
+        if (explicitGroupObj && explicitGroupObj.groupId) {
+          st.groupPassBadges[explicitGroupObj.groupId] = badgeObj;
+        } else if (scopeKb && scopeKb !== 'ALL') {
+          st.kbPassBadges[scopeKb] = badgeObj;
+        }
       }
     } finally {
       st.batchRunning = false;
       st.started = false;
       if (st.batchReport) st.batchReport.running = false;
+      renderSuiteExplorer();
       renderAll();
       if (st.batchReport) {
-        status(`批量检验完成（${st.batchReport.kbLabel}）：${st.batchReport.passed}/${st.batchReport.total} PASS`);
+        status(`批量检验完成（${st.batchReport.kbLabel}）：${st.batchReport.passed}/${st.batchReport.total} PASS（点击右侧任意案例行可回放其流图）`);
       }
     }
   }
@@ -1151,26 +1897,29 @@
     const initSdbgL = window.QAFold ? window.QAFold.get('sysdbg.left', false) : false;
     const initSdbgR = window.QAFold ? window.QAFold.get('sysdbg.right', false) : false;
     const initSdbgLg = window.QAFold ? window.QAFold.get('sysdbg.legend', false) : false;
+    const initSdbgSuites = window.QAFold ? window.QAFold.get('sysdbg.suites', false) : false;
 
     r.innerHTML =
       '<div class="plug-row sysdbg-toolbar">' +
-      '  <input class="ide-input" id="sysdbg-id" value="dbg" title="沙盒ID" style="width:72px">' +
+      '  <input class="ide-input" id="sysdbg-id" value="dbg" title="沙盒ID" style="width:66px">' +
       '  <label class="sdbg-chk" title="默认按需路由(attach=0, ~50ms极速重臂)；勾选则挂载全量档案解法字典(attach=1)"><input type="checkbox" id="sysdbg-attach">挂载档案字典</label>' +
-      '  <label class="sdbg-chk" title="投递前自动重臂清空旧链，保证单次父子拆分观测干净无残留"><input type="checkbox" id="sysdbg-clean-post" checked>投递前净空重臂</label>' +
+      '  <label class="sdbg-chk" title="投递前自动重臂清空旧链，保证单次父子拆分观测干净无残留"><input type="checkbox" id="sysdbg-clean-post" checked>投递前净空</label>' +
       '  <span class="ide-hint" id="sysdbg-stat" style="margin-bottom:0"></span>' +
       '  <span style="margin-left:auto;display:inline-flex;gap:6px;align-items:center">' +
+      '    <button class="qa-fold-btn sdbg-suite-toggle' + (initSdbgSuites ? ' is-folded' : '') + '" id="sysdbg-toggle-suites" type="button" title="展开或收起 28 个专属调试知识库与解决方案群全景导航">' + (initSdbgSuites ? '▸ 解决方案群全景' : '▾ 解决方案群全景') + '</button>' +
       '    <button class="qa-fold-btn' + (initSdbgLg ? ' is-folded' : '') + '" id="sysdbg-toggle-legend" type="button" title="折叠或展开节点状态颜色图例">' + (initSdbgLg ? '▸ 图例' : '▾ 图例') + '</button>' +
       '    <button class="qa-fold-btn' + (initSdbgL ? ' is-folded' : '') + '" id="sysdbg-toggle-left" type="button" title="折叠或展开左侧配置与变量快照栏">' + (initSdbgL ? '» 配置栏' : '◧ 配置栏') + '</button>' +
       '    <button class="qa-fold-btn' + (initSdbgR ? ' is-folded' : '') + '" id="sysdbg-toggle-right" type="button" title="折叠或展开右侧轨迹、断言报告与日志栏">' + (initSdbgR ? '« 观测栏' : '◨ 观测栏') + '</button>' +
       '  </span>' +
       '</div>' +
+      '<div class="sdbg-suite-panel' + (initSdbgSuites ? ' is-collapsed' : '') + '" id="sysdbg-suite-explorer"></div>' +
       '<div class="plug-row sysdbg-legend-row' + (initSdbgLg ? ' is-collapsed' : '') + '" id="sysdbg-legend-row"><span class="sysdbg-legend" id="sysdbg-legend"></span></div>' +
       '<div class="sysdbg-main' + (initSdbgL ? ' is-left-collapsed' : '') + (initSdbgR ? ' is-right-collapsed' : '') + '" id="sysdbg-main-grid">' +
       '  <div class="dbg-vars sdbg-left-col">' +
       '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-sec-form"><span>沙盒调试目标与子图替换桩</span><i class="dbg-sec-caret">▸</i></div>' +
       '    <div class="sysdbg-form sdbg-scroll-form" id="sysdbg-sec-form">' +
       '      <label>目标来源<select class="ide-input" id="sysdbg-mode">' +
-      '        <option value="case">专属调试库检验案例（25库 · 71例）</option>' +
+      '        <option value="case">专属调试库检验案例（28库 · 77例）</option>' +
       '        <option value="entry">工作坊顶层启发入口</option>' +
       '        <option value="solution">任意解决方案拆分检验</option>' +
       '      </select></label>' +
@@ -1179,6 +1928,7 @@
       '        <label>父子拆分检验案例<select class="ide-input" id="sysdbg-case"></select></label>' +
       '        <div class="plug-row" style="margin-bottom:0">' +
       '          <button class="ws-btn ws-btn-small" id="sysdbg-batch" title="顺序执行当前所选调试知识库的全部回归案例">批量检验本库</button>' +
+      '          <button class="ws-btn ws-btn-small" id="sysdbg-compare" title="对比『全桩模拟』与『全真子方案展开』两套流图">🔀 真/桩对比</button>' +
       '        </div>' +
       '      </div>' +
       '      <div id="sysdbg-box-entry" class="sdbg-subbox" hidden>' +
@@ -1208,25 +1958,28 @@
       '        <label style="flex-direction:row;align-items:center;gap:4px">快跑轮数<input class="ide-input" id="sysdbg-rounds" type="number" min="4" max="200" value="36" style="width:58px"></label>' +
       '      </div>' +
       '      <div class="plug-row" style="margin-bottom:2px">' +
-      '        <button class="ws-btn ws-btn-small ws-btn-accent" id="sysdbg-post">布桩并投递</button>' +
-      '        <button class="ws-btn ws-btn-small" id="sysdbg-runcase" title="调用内核 sandbox.dbg.case 一键完成布防→布桩→绑参→泵进→断言">断言快跑</button>' +
+      '        <button class="ws-btn ws-btn-small ws-btn-accent" id="sysdbg-runcase" title="一键闭环快跑并在画布渲染父子替换流图与逐轮回放时间轴">⚡ 断言快跑看图</button>' +
+      '        <button class="ws-btn ws-btn-small" id="sysdbg-runreal" title="不启用任何 *_DbgReplace 替换桩，让真实子方案递归展开执行">全真快跑</button>' +
       '      </div>' +
       '      <div class="plug-row" style="margin-bottom:0">' +
+      '        <button class="ws-btn ws-btn-small" id="sysdbg-post">布桩单步</button>' +
       '        <button class="ws-btn ws-btn-small" id="sysdbg-step">步进一轮</button>' +
       '        <button class="ws-btn ws-btn-small" id="sysdbg-play">自动步进</button>' +
-      '        <button class="ws-btn ws-btn-small" id="sysdbg-rearm">重臂</button>' +
       '        <button class="ws-btn ws-btn-small" id="sysdbg-exit">退出</button>' +
       '      </div>' +
       '    </div>' +
       '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-vars"><span>变量快照（含释放前最后有效值）</span><i class="dbg-sec-caret">▸</i></div>' +
       '    <div class="dbg-vars-list" id="sysdbg-vars"></div>' +
       '  </div>' +
-      '  <div class="dbg-flow sysdbg-flow"><canvas id="sysdbg-canvas"></canvas>' +
-      '    <div class="dbg-flow-tip">拖拽平移 · 滚轮缩放 · 双击复位（父链向右展开 SolutionReplace 子图替换链）</div></div>' +
+      '  <div class="dbg-flow sysdbg-flow">' +
+      '    <div class="sdbg-timeline-bar" id="sysdbg-timeline-bar" hidden></div>' +
+      '    <canvas id="sysdbg-canvas"></canvas>' +
+      '    <div class="dbg-flow-tip">拖拽平移 · 滚轮缩放 · 双击复位 · 点击任意流图节点或 [概述] 胶囊查看映射/方案三元概述</div>' +
+      '  </div>' +
       '  <div class="dbg-vars sdbg-right-col">' +
       '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-simtrace"><span>模拟原语轨迹（simTrace）</span><i class="dbg-sec-caret">▸</i></div>' +
       '    <div class="sdbg-sim-box" id="sysdbg-simtrace"></div>' +
-      '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-report"><span>闭环断言与批量检验报告</span><i class="dbg-sec-caret">▸</i></div>' +
+      '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-report"><span>闭环断言、真/桩对比与批量报告</span><i class="dbg-sec-caret">▸</i></div>' +
       '    <div class="sdbg-report-box" id="sysdbg-report"></div>' +
       '    <div class="dbg-vars-head dbg-sec-fold" data-sdbg-sec="sysdbg-log"><span>操作日志</span><i class="dbg-sec-caret">▸</i></div>' +
       '    <pre class="plug-out sysdbg-log" id="sysdbg-log"></pre>' +
@@ -1235,10 +1988,18 @@
 
     const sdbgGrid = $('#sysdbg-main-grid');
     const sdbgLgRow = $('#sysdbg-legend-row');
+    const sdbgSuiteBox = $('#sysdbg-suite-explorer');
     const refitSysdbgCanvas = () => {
       st._refit = true;
       setTimeout(() => { try { draw(); } catch (_) { } window.dispatchEvent(new Event('resize')); }, 30);
     };
+    $('#sysdbg-toggle-suites').addEventListener('click', (ev) => {
+      const folded = sdbgSuiteBox.classList.toggle('is-collapsed');
+      ev.currentTarget.classList.toggle('is-folded', folded);
+      if (window.QAFold) window.QAFold.set('sysdbg.suites', folded);
+      renderStat();
+      refitSysdbgCanvas();
+    });
     $('#sysdbg-toggle-left').addEventListener('click', (ev) => {
       const folded = sdbgGrid.classList.toggle('is-left-collapsed');
       ev.currentTarget.textContent = folded ? '» 配置栏' : '◧ 配置栏';
@@ -1296,11 +2057,16 @@
     });
     $('#sysdbg-kb').addEventListener('change', async (e) => {
       st.selectedKb = e.target.value;
+      if (st.selectedKb !== 'ALL') {
+        st.activeSuiteKb = st.selectedKb;
+        renderSuiteExplorer();
+      }
       renderTargetSelectors();
       await syncInspectionForSelection();
     });
     $('#sysdbg-case').addEventListener('change', async (e) => {
       st.selectedCaseId = e.target.value;
+      renderSuiteExplorer();
       await syncInspectionForSelection();
     });
     $('#sysdbg-task').addEventListener('change', async (e) => {
@@ -1342,8 +2108,10 @@
 
     $('#sysdbg-refresh').addEventListener('click', () => refreshTasks(false));
     $('#sysdbg-post').addEventListener('click', doPost);
-    $('#sysdbg-runcase').addEventListener('click', doRunCase);
-    $('#sysdbg-batch').addEventListener('click', doBatchRun);
+    $('#sysdbg-runcase').addEventListener('click', () => doRunCase(false));
+    $('#sysdbg-runreal').addEventListener('click', () => doRunCase(true));
+    $('#sysdbg-compare').addEventListener('click', doCompareStubVsReal);
+    $('#sysdbg-batch').addEventListener('click', () => doBatchRun(null, null));
     $('#sysdbg-step').addEventListener('click', doStep);
     $('#sysdbg-play').addEventListener('click', async () => {
       if (st.playing) { st.playing = false; renderStat(); return; }
@@ -1360,21 +2128,13 @@
         st.playing = false; renderStat();
       }
     });
-    $('#sysdbg-rearm').addEventListener('click', async () => {
-      st.playing = false;
-      const p = await op('inspireStart', { attach: st.attach });
-      if (p && Number(p.code) === 1) st.started = true;
-      st.step = 0; st.finished = false; st.qflow = null; st.vars = [];
-      st.varLastGood = {}; st.simTrace = []; st.caseReport = null;
-      st._flowSig = '';
-      renderAll();
-    });
     $('#sysdbg-exit').addEventListener('click', async () => {
       st.playing = false;
       st.batchRunning = false;
       await op('exit', {});
       st.started = false; st.step = 0; st.finished = false; st.qflow = null; st.vars = [];
-      st.varLastGood = {}; st.simTrace = []; st.caseReport = null;
+      st.varLastGood = {}; st.simTrace = []; st.frames = []; st.frameCursor = -1;
+      st.caseReport = null; st.compareReport = null;
       st._flowSig = '';
       renderAll();
     });

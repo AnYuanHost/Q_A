@@ -1,0 +1,6 @@
+EmptyElement EmptyElement Null Unlimited Common
+Engine SuperIndex 2 Unlimited Common
+TargetParentStem String Slot_TargetParentStem_DbsRes_DbgReplace Unlimited Login
+ResolveGroupCode String Slot_ResolveGroupCode_DbsRes_DbgReplace Unlimited Login
+SimKeyDbs String DebugSuiteResolveGroupStep Unlimited Common
+SimDefaultOutDbs UInt 15 Unlimited Common

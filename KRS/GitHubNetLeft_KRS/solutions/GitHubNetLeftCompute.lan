@@ -1,0 +1,20 @@
+{
+	GitHubNetLeftCompute
+	( InVal )
+	OutVal
+	Pending
+}
+{
+	UIntFromStream
+	( AddendTxt )
+	AddendU
+	Tractable
+	GitHubNetHubCompute
+	( InVal )
+	SubRes1
+	Untractable
+	UIntAdd
+	( SubRes1 AddendU )
+	OutVal
+	TraUntractable
+}

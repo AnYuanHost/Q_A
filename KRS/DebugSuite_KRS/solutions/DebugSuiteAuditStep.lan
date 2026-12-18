@@ -1,0 +1,20 @@
+{
+	DebugSuiteAuditStep
+	( ScopeCopyDbs )
+	SuiteAuditOkOut
+	Pending
+}
+{
+	SolutionOverviewAudit
+	( ScopeCopyDbs )
+	RawSuiteAuditOrd
+	Tractable
+	UIntFromStream
+	( ZeroTxtDbsA )
+	Idx0DbsA
+	TraUntractable
+	ServiceOrderItemKeep
+	( RawSuiteAuditOrd Idx0DbsA )
+	SuiteAuditOkOut
+	TraUntractable
+}

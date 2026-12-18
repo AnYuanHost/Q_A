@@ -465,6 +465,7 @@ def query_node_solution_owners():
 
 
 PREFIX_OWNER_RULES = [
+    ("debugsuite", "DebugSuite_KRS"),
     ("solutionoverview", "SolutionOverview_KRS"),
     ("mapoverview", "MapOverview_KRS"),
     ("category", "CategoryService_KRS"),
@@ -1529,7 +1530,28 @@ def write_solution_overview_manual(kb_dir, sol_records, triad_index, owned_sols)
     write_utf8(os.path.join(kb_dir, "意向性对象手册.md"), "\n".join(lines))
 
 
-def make_catalog_entry(kb_id, name, uid, offset, depends, depend_ids, has_solutions, load_profile, sha, domain, summary, keywords):
+def make_catalog_entry(
+    kb_id,
+    name,
+    uid,
+    offset,
+    depends,
+    depend_ids,
+    has_solutions,
+    load_profile,
+    sha,
+    domain,
+    summary,
+    keywords,
+    has_dll=False,
+    dll_path="",
+    prev_version_info=None,
+):
+    vi = dict(prev_version_info) if isinstance(prev_version_info, dict) else {}
+    vi.setdefault("rev", 2)
+    vi.setdefault("semver", "1.1.0")
+    vi["manifestSha256"] = sha
+    vi.setdefault("originChannel", "local")
     return {
         "kbId": kb_id,
         "name": name,
@@ -1544,8 +1566,8 @@ def make_catalog_entry(kb_id, name, uid, offset, depends, depend_ids, has_soluti
             "storageKind": "merged",
             "localFolder": f"..\\..\\KRS\\{kb_id}",
             "relativeEntry": "merged.txt",
-            "hasDll": False,
-            "dllPath": "",
+            "hasDll": bool(has_dll),
+            "dllPath": dll_path if has_dll else "",
             "hasSolutions": bool(has_solutions),
             "hasBranchFilters": False,
             "isLocalized": True,
@@ -1555,12 +1577,7 @@ def make_catalog_entry(kb_id, name, uid, offset, depends, depend_ids, has_soluti
             "depends": [int(x) for x in depends],
             "dependKBIds": list(depend_ids),
         },
-        "versionInfo": {
-            "rev": 1,
-            "semver": "1.0.0",
-            "manifestSha256": sha,
-            "originChannel": "local",
-        },
+        "versionInfo": vi,
         "evalProfile": {
             "domain": domain,
             "summary": summary,
@@ -2090,6 +2107,11 @@ def cmd_build_all(_args):
     )
 
     # 6) Update `kb_catalog.json`, `kb_conninfo_truth.json`, `dbg_cases.all.json`, and `前端网页/app/data/solution-overviews.json`
+    prev_vi_by_id = {
+        e.get("kbId"): dict(e.get("versionInfo") or {})
+        for e in cat_doc["entries"]
+        if e.get("kbId") in (CENTRAL_KB_ID, DEBUG_KB_ID)
+    }
     c_sha = pub.compute_dir_manifest_sha256(c_dir)
     d_sha = pub.compute_dir_manifest_sha256(d_dir)
     new_entries = [
@@ -2109,11 +2131,14 @@ def cmd_build_all(_args):
                 "MapOverview_KRS",
             ],
             has_solutions=True,
-            load_profile="SolutionLib",
+            load_profile="FullFeatured",
             sha=c_sha,
             domain="dom.service",
             summary=f"{CENTRAL_KB_NAME}：构建全平台 {len(sol_records)} 套解决方案的『方案实体-方案概述-脚本手册』意向性元网络及全覆盖审计解决方案。",
             keywords=f"{CENTRAL_KB_ID} {CENTRAL_KB_NAME} SolutionCatalogEnum SolutionOverviewQuery SolutionOverviewSync SolutionOverviewAudit 解决方案概述 方案概述 子任务拆分",
+            has_dll=True,
+            dll_path="..\\..\\x64\\Debug\\SolutionOverview_Base.dll",
+            prev_version_info=prev_vi_by_id.get(CENTRAL_KB_ID),
         ),
         make_catalog_entry(
             DEBUG_KB_ID,
@@ -2128,6 +2153,9 @@ def cmd_build_all(_args):
             domain="dom.debug",
             summary=f"{DEBUG_KB_NAME}：提供 SolutionOverviewDebugSim 与子图替换方案检验解决方案概述父子拆分流程。",
             keywords=f"{DEBUG_KB_ID} {DEBUG_KB_NAME} SolutionOverviewDebugSim 调试 替换",
+            has_dll=False,
+            dll_path="",
+            prev_version_info=prev_vi_by_id.get(DEBUG_KB_ID),
         ),
     ]
     merged_entries = old_entries + new_entries
